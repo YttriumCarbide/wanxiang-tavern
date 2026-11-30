@@ -63,7 +63,7 @@ test('saving a missing preset key to the device repairs that selected preset and
     save: async (value) => (saved = structuredClone(value)),
   });
   await settings.saveProfile({ ...connection, kind: 'script' });
-  for (const kind of ['character', 'script', 'chat', 'quick-chat', 'summary', 'creation', 'map'])
+  for (const kind of ['character', 'script', 'chat', 'quick-chat', 'variable', 'map'])
     await settings.preset({ kind, action: 'apply', id: 'api-old' });
   const reopened = createConnectionStore({ snapshot: saved });
   for (const profile of Object.values(reopened.visible()))

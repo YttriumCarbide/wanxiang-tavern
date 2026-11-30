@@ -243,7 +243,7 @@ ${escapeText(entry.keysecondary.join(', '))}</textarea>
       </div>
       <div class="world-targets">
         <span>发送给</span
-        >${['character', 'script', 'chat', 'summary', 'creation', 'map'].map((kind) => html`<label class="world-check"><input type="checkbox" data-world-target="${kind}" ${entry.apiTargets.includes(kind) ? 'checked' : ''} />${{ character: '角色 API', script: '剧本 API', chat: '聊天 API', summary: '总结 API', creation: '造物 API', map: '地图 API' }[kind]}</label>`).join('')}<small
+        >${['character', 'script', 'chat', 'variable', 'map'].map((kind) => html`<label class="world-check"><input type="checkbox" data-world-target="${kind}" ${entry.apiTargets.includes(kind) ? 'checked' : ''} />${{ character: '角色 API', script: '剧本 API', chat: '聊天 API', variable: '变量 API', map: '地图 API' }[kind]}</label>`).join('')}<small
           >仍需满足本条的触发条件；都不勾选则不发送。</small
         >
       </div>

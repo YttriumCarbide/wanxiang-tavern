@@ -72,7 +72,6 @@ export function createRecords(context) {
     `<button type="button" data-archive-tab="items">道具</button>` +
     `<button type="button" data-archive-tab="enemies">敌人</button>` +
     `<button type="button" data-archive-tab="records">记录</button>` +
-    `<button type="button" data-archive-tab="memory">总结</button>` +
     `<button type="button" data-archive-tab="manual">酒馆手册</button>` +
     `</div>` +
     `<button type="button" id="archive-close" aria-label="关闭图鉴">×</button>` +
@@ -91,31 +90,10 @@ export function createRecords(context) {
     `<p role="status"></p>` +
     `</div>` +
     `<nav id="records-list" hidden></nav>` +
-    `<nav id="memory-index" hidden></nav>` +
-    `<nav class="memory-pages" aria-label="摘要预览分页" hidden>` +
-    `<button type="button" id="memory-prev">上一页</button>` +
-    `<span id="memory-page"></span>` +
-    `<button type="button" id="memory-next">下一页</button>` +
-    `</nav>` +
     `</div>` +
     `<div class="archive-content-col">` +
     `<article id="archive-text"></article>` +
     `<article id="records-text" hidden></article>` +
-    `<section id="memory-pane" hidden>` +
-    `<div class="skyrim-folio-head">` +
-    `<div class="skyrim-folio-badges"><span>MEMORY / SUMMARY · 记忆总结</span><span>长程上下文压缩</span></div>` +
-    `<h3 class="skyrim-folio-title">把经历留在记忆里</h3>` +
-    `<div class="skyrim-archive-divider">${SKYRIM_DIVIDER_SVG}</div>` +
-    `</div>` +
-    `<p id="memory-count"></p>` +
-    `<div id="memory-items"></div>` +
-    `<p id="memory-status" role="status"></p>` +
-    `<footer class="memory-pane-footer">` +
-    `<button type="button" id="memory-generate">全部总结</button>` +
-    `<button type="button" id="memory-cancel" hidden>取消请求</button>` +
-    `<button type="button" id="memory-accept" class="primary" disabled>确认使用摘要</button>` +
-    `</footer>` +
-    `</section>` +
     `</div>` +
     `</div>`;
   document.body.append(archive);
@@ -196,21 +174,13 @@ export function createRecords(context) {
     });
     const listNav = archive.querySelector('#archive-list');
     const recordsNav = archive.querySelector('#records-list');
-    const memoryNav = archive.querySelector('#memory-index');
-    const memoryPages = archive.querySelector('.memory-pages');
     const archiveArticle = archive.querySelector('#archive-text');
     const recordsArticle = archive.querySelector('#records-text');
-    const memoryPane = archive.querySelector('#memory-pane');
-
     const isRecords = tab === 'records';
-    const isMemory = tab === 'memory';
-    listNav.hidden = isRecords || isMemory;
+    listNav.hidden = isRecords;
     recordsNav.hidden = !isRecords;
-    memoryNav.hidden = !isMemory;
-    memoryPages.hidden = !isMemory;
-    archiveArticle.hidden = isRecords || isMemory;
+    archiveArticle.hidden = isRecords;
     recordsArticle.hidden = !isRecords;
-    memoryPane.hidden = !isMemory;
     enemyExport.hidden = tab !== 'enemies';
   }
 
@@ -787,18 +757,6 @@ export function createRecords(context) {
       return;
     }
 
-    if (tab === 'memory') {
-      const tierBar = archive.querySelector('.archive-enemy-tiers');
-      const categoryToggle = archive.querySelector('[data-enemy-category-toggle]');
-      const categoryBar = archive.querySelector('.archive-enemy-categories');
-      tierBar.hidden = true;
-      categoryToggle.hidden = true;
-      categoryBar.hidden = true;
-      archive.classList.remove('is-empty');
-      void context.memory?.syncPanel?.();
-      return;
-    }
-
     if (tab === 'manual') {
       renderManual(index);
       return;
@@ -1010,7 +968,7 @@ export function createRecords(context) {
   }
 
   function openTab(nextTab = 'npcs') {
-    const valid = ['npcs', 'items', 'enemies', 'records', 'memory', 'manual'];
+    const valid = ['npcs', 'items', 'enemies', 'records', 'manual'];
     tab = valid.includes(nextTab) ? nextTab : 'npcs';
     archiveEditing = false;
     if (tab === 'records') selectedRecord = library().history.length - 1;

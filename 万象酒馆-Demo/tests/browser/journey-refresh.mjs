@@ -78,7 +78,7 @@ export async function journeyRefreshChecks({ browser, baseURL, output }) {
     await page.setViewportSize({ width: 1904, height: 900 });
     const start = await page.evaluate(() => window.assetPreview.camera.position.toArray());
     await page.evaluate(() => window.assetPreview.moveTo('supplies'));
-    await page.locator('#condenser-open').waitFor({ state: 'visible' });
+    await page.locator('#equipment-exchange-open').waitFor({ state: 'visible' });
     await page.locator('#vending-open').waitFor({ state: 'visible' });
     const end = await page.evaluate(() => window.assetPreview.camera.position.toArray());
     assert.notDeepEqual(end, start);
@@ -124,7 +124,7 @@ export async function journeyRefreshChecks({ browser, baseURL, output }) {
     assert(
       geometry.projected.every(([x, y, z]) => Math.abs(x) < 0.95 && Math.abs(y) < 0.95 && z < 1),
     );
-    const forgeButton = await page.locator('#condenser-open').boundingBox();
+    const forgeButton = await page.locator('#equipment-exchange-open').boundingBox();
     assert(forgeButton.y + forgeButton.height <= 900);
     await page.screenshot({ path: path.join(output, 'tavern-machines-refreshed.png') });
     await page.evaluate(() => {

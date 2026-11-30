@@ -1,12 +1,45 @@
 {
-  "browserConcurrency": 1,
-  "scopes": ["core"],
+  "scopes": [
+    "quality",
+    "core",
+    "daily",
+    "overland",
+    "gal",
+    "adventure",
+    "generation-experience",
+    "onboarding",
+    "settings",
+    "chat",
+    "preparation",
+    "destinations"
+  ],
   "coreFiles": [
+    "tests/ai-request-lifecycle.test.js",
+    "tests/api-client.test.js",
+    "tests/adventure.test.js",
+    "tests/backend-pipeline-contracts.test.js",
+    "tests/backend-pipeline-drift.test.js",
+    "tests/backend-pipeline-harness.test.js",
+    "tests/backend-pipeline-parity.test.js",
+    "tests/cat-preset.test.js",
+    "tests/character-constraints.test.js",
+    "tests/contracts.test.js",
+    "tests/creation-api.test.js",
+    "tests/daily.test.js",
+    "tests/engine.test.js",
+    "tests/equipment.test.js",
+    "tests/equipment-affixes.test.js",
+    "tests/generation-boundary.test.js",
+    "tests/generation-experience.test.js",
+    "tests/invitation-location.test.js",
+    "tests/invitation.test.js",
+    "tests/memory.test.js",
     "tests/overlord-arena-collector.test.js",
-    "tests/workshop.test.js",
-    "tests/assets.test.js",
-    "tests/silver-crown-syndicate.test.js",
-    "tests/arena-qualifiers.test.js",
-    "tests/main-world.test.js"
-  ]
+    "tests/phase-a-dc-gems-map.test.js",
+    "tests/phase-b-dc-pipeline.test.js",
+    "tests/playback.test.js",
+    "tests/worldbook-split.test.js",
+    "tests/worldbook.test.js"
+  ],
+  "browserConcurrency": 2
 }

@@ -160,9 +160,8 @@ export function createAntiRoutePanel({ events, apiClient }) {
           <option value="script">剧本</option>
           <option value="chat">酒馆交流</option>
           <option value="quick-chat">快速闲聊</option>
-          <option value="summary">记忆总结</option>
           <option value="map">地图</option>
-          <option value="creation">以太造物</option>
+          <option value="variable">变量处理</option>
         </select></label
       >
       <label class="route-alias-input"

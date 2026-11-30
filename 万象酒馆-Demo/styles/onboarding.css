@@ -571,11 +571,26 @@
   backdrop-filter: blur(6px);
 }
 [data-android-web-view] #new-game,
-[data-android-web-view] #new-game::backdrop {
+[data-android-web-view] #new-game::backdrop,
+[data-android-web-view] #new-game button {
   backdrop-filter: none;
 }
+[data-android-web-view] #new-game #creation-start:disabled {
+  filter: none;
+}
 [data-android-web-view] #new-game[open] {
+  display: block;
+  overflow-y: auto;
   animation: none;
+}
+[data-android-web-view] #new-game::before {
+  content: none;
+}
+[data-android-web-view] #new-game :is(.creation-workspace, .creation-fields, #creation-review) {
+  overflow: visible;
+}
+[data-android-web-view] #new-game #creation-review {
+  max-height: none;
 }
 .creation-heading {
   position: relative;
@@ -1484,5 +1499,16 @@
   }
   #creation-review .identity-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-height: 240px) and (orientation: landscape) {
+  [data-android-web-view] #setup-wizard[open] {
+    display: block;
+  }
+  [data-android-web-view] #setup-wizard .wizard-body {
+    overflow: visible;
+  }
+  [data-android-web-view] #setup-wizard .wizard-actions {
+    position: static;
   }
 }

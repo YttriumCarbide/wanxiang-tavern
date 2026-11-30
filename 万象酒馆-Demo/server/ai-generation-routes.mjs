@@ -6,7 +6,7 @@ import { redactDiagnostic } from './generation-result.mjs';
 import { API_KINDS } from './ai-settings.mjs';
 
 const GENERATION_PATH =
-  /^(generate|models)\/(character|script|chat|quick-chat|summary|creation|map)$/;
+  /^(generate|models)\/(character|script|chat|quick-chat|variable|map)$/;
 const MAX_ACTIVE = 2;
 const MAX_PENDING_WORLD_STATES = 20;
 const MAX_CONTENT_LENGTH = 2000000;

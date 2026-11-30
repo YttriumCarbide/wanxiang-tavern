@@ -18,6 +18,7 @@ import {
   EQUIPMENT_CATEGORIES,
   EQUIPMENT_SLOT_ORDER,
   resolveEquipmentTemplate,
+  migrateLegacyEquipmentArchives,
 } from '../equipment.js';
 import { ENCOUNTER_COUNT } from '../content/journey-rules.js';
 import { REGIONS } from '../content/regions.js';
@@ -319,6 +320,7 @@ export function restoreLibrary(value) {
         boss: book.boss,
         chapter: book.chapter,
         ...(book.exploration ? { exploration: structuredClone(book.exploration) } : {}),
+        ...(Number.isInteger(book.reservationSteps) ? { reservationSteps: book.reservationSteps } : {}),
       });
     } catch {
       /* Ignore damaged scripts. */
@@ -381,5 +383,6 @@ export function restoreLibrary(value) {
   if (value.arcade) library.arcade = restoreTetris(value.arcade);
   hydrateArchiveMaps(library);
   lockUnopenedRear(library);
+  migrateLegacyEquipmentArchives(library);
   return library;
 }

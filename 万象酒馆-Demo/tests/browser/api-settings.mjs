@@ -184,7 +184,7 @@ export async function firstRunApplyChecks({ browser, baseURL, output }) {
     await page.locator('#ai-baseUrl').fill('http://127.0.0.1:9999/v1');
     await page.locator('#ai-model').fill('first-run-fixture');
     await page.locator('#ai-key').fill('test-only-key');
-    for (const id of ['script', 'chat', 'creation'])
+    for (const id of ['script', 'chat', 'variable'])
       await page.locator(`[data-apply-kind][value="${id}"]`).check();
     const confirm = page.locator('#setup-apply');
     await confirm.scrollIntoViewIfNeeded();
@@ -198,10 +198,10 @@ export async function firstRunApplyChecks({ browser, baseURL, output }) {
       document.querySelector('#ai-status').textContent.includes('已将所选连接预设应用到 3'),
     );
     const profiles = await page.evaluate(async () => (await fetch('/api/ai/config')).json());
-    for (const id of ['script', 'chat', 'quick-chat', 'creation'])
+    for (const id of ['script', 'chat', 'quick-chat', 'variable'])
       assert.equal(profiles[id].model, 'first-run-fixture');
     await page.screenshot({ path: path.join(output, 'first-run-confirm-mobile.png') });
-    for (const id of ['summary', 'map'])
+    for (const id of ['variable', 'map'])
       await page.locator(`[data-apply-kind][value="${id}"]`).check();
     await confirm.click();
     await page.locator('#ai-status').filter({ hasText: '已将所选连接预设应用到 5' }).waitFor();
@@ -272,7 +272,7 @@ export async function firstRunApplyChecks({ browser, baseURL, output }) {
     assert.equal(await lazyPage.locator('#wizard-preset-file').count(), 0);
     const cfg = await lazyPage.evaluate(async () => (await fetch('/api/ai/config')).json());
     assert.equal(cfg.script.model, 'strong-script-model');
-    for (const k of ['character', 'chat', 'summary', 'map', 'creation']) {
+    for (const k of ['character', 'chat', 'map', 'variable']) {
       assert.equal(cfg[k].model, 'fast-helper-model');
     }
 
@@ -378,19 +378,19 @@ export async function apiSettingsChecks({ browser, baseURL, output }) {
       false,
     );
     await page.screenshot({ path: path.join(output, 'api-connections-selectable.png') });
-    await page.locator('#ai-kind').selectOption('summary');
+    await page.locator('#ai-kind').selectOption('variable');
     await page.locator('#api-preset-select').selectOption(first);
     await page.waitForFunction(() => document.querySelector('#ai-model').value === 'b-model');
     await page.locator('#ai-dialog details').first().locator('summary').click();
     await page.locator('#ai-contextSize').fill('64000');
     await page.locator('#ai-profile-save').click();
     await page.locator('#ai-status').filter({ hasText: '当前连接已保存' }).waitFor();
-    const summaryConnection = await page.evaluate(
-      async () => (await (await fetch('/api/ai/config')).json()).summary,
+    const variableConnection = await page.evaluate(
+      async () => (await (await fetch('/api/ai/config')).json()).variable,
     );
-    assert.equal(summaryConnection.contextSize, 64000);
-    assert.equal(summaryConnection.promptPresetId, 'summary-default');
-    assert.equal(await page.locator('#prompt-kind option[value="summary"]').count(), 1);
+    assert.equal(variableConnection.contextSize, 64000);
+    assert.equal(variableConnection.promptPresetId, 'variable-default');
+    assert.equal(await page.locator('#prompt-kind option[value="variable"]').count(), 1);
     await page.locator('[data-ai-tab="prompts"]').click();
     await page.locator('#prompt-kind').selectOption('chat');
     assert.equal(await page.locator('#prompt-import-file, #ai-regex, #helper-open').count(), 0);

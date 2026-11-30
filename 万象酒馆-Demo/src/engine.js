@@ -6,7 +6,12 @@ export {
   makeReposition,
   makeSwap,
 } from './battle-plan-actions.js';
-import { enemyTimeline, intent } from './battle-enemy-intents.js';
+import {
+  enemyTimeline,
+  enemyTimelineWithMeta,
+  intent,
+  recomputeFutureEnemySlots,
+} from './battle-enemy-intents.js';
 export { enemyActionsCount, enemyIntents, enemyTimeline, intent } from './battle-enemy-intents.js';
 import { effectiveBuff, front, getEnemies, livingEnemies, rear } from './battle-state-readers.js';
 export { effectiveBuff, front, getEnemies, livingEnemies, rear } from './battle-state-readers.js';
@@ -98,6 +103,7 @@ export function newBattle(
     revealedWeaknesses: mergeRevealedWeaknessMap({}, revealedWeaknesses),
     phase: 'opening',
     round: 0,
+    contribution: Object.fromEntries(heroes.map(({ id }) => [id, { damage: 0, healing: 0, shield: 0, kills: 0 }])),
     enemyIds: [...enemyIds],
     formation: HEROES.map((h) => (heroes.some((hero) => hero.id === h.id) ? h.id : null)),
     units: Object.fromEntries(
@@ -141,9 +147,12 @@ export function newBattle(
     seed: 37,
   };
 }
-function simulate(s, plan, slots) {
+function simulate(s, plan) {
   const definitions = definitionsFor(s),
     heroes = heroesFor(s);
+  const timelineMeta = enemyTimelineWithMeta(s),
+    slots = timelineMeta.slots,
+    actionSlows = {};
   const work = clone(s),
     rearAtStart = new Set(rear(s)),
     movedToFront = new Set(),
@@ -154,7 +163,9 @@ function simulate(s, plan, slots) {
     slows = {},
     pendingPhases = new Map(),
     pendingOverlordCounters = [],
-    usedSlots = new Map();
+    plannedSlots = new Map(),
+    plannedActions = new Map(),
+    executedSlots = new Set();
   for (const u of Object.values(work.units)) {
     const nextStage = nextBossStage(work, u.id, definitions[u.id]);
     if (nextStage > 0) {
@@ -180,7 +191,6 @@ function simulate(s, plan, slots) {
     s.phase !== 'opening' && Number.isInteger(work.sinkingPlague?.corruptedSlot)
       ? work.sinkingPlague.corruptedSlot
       : null;
-  const valid = [];
   for (const a of sorted) {
     let error = '';
     if (
@@ -195,26 +205,17 @@ function simulate(s, plan, slots) {
       continue;
     }
     for (let i = a.start; i < a.start + a.ap; i++) {
-      if (slots[i]) error = '与敌人行动重叠';
-      if (usedSlots.has(i)) error = '与其他行动重叠';
-      if (
-        !error &&
-        corruptedSlot !== null &&
-        i === corruptedSlot &&
-        !slots[corruptedSlot] &&
-        !['swap', 'reposition'].includes(a.kind)
-      ) {
-        error = '该格已被【沉疫】腐化：仅限换位，或以迟缓逼敌踩占解除';
-      }
+      if (plannedSlots.has(i)) error = '与其他行动重叠';
     }
     if (error) {
       invalid.push({ id: a.id, message: error });
       continue;
     }
-    for (let i = a.start; i < a.start + a.ap; i++) usedSlots.set(i, a.id);
-    valid.push(a);
+    for (let i = a.start; i < a.start + a.ap; i++) plannedSlots.set(i, a.id);
+    plannedActions.set(a.start, a);
   }
   let at = -1,
+    slowCutoff = -1,
     currentLogs = [],
     currentStatusTriggers = [],
     currentStatusApplications = [],
@@ -223,6 +224,12 @@ function simulate(s, plan, slots) {
     attackHits = null,
     attackInjuries = null;
   work.procUses ||= {};
+  work.contribution ||= Object.fromEntries(heroes.map(({ id }) => [id, { damage: 0, healing: 0, shield: 0, kills: 0 }]));
+  const contribute = (source, kind, amount = 0) => {
+    if (work.units[source]?.side !== 'hero' || amount <= 0) return;
+    const entry = (work.contribution[source] ||= { damage: 0, healing: 0, shield: 0, kills: 0 });
+    entry[kind] = (entry[kind] || 0) + amount;
+  };
   work.cooperationHits = {};
   work.cooperations = [];
   function trigger(event, owner = null, detail = {}) {
@@ -288,19 +295,21 @@ function simulate(s, plan, slots) {
     death(u, reason);
     return before - u.hp;
   }
-  function heal(id, n, generated = false) {
+  function heal(id, n, generated = false, source = id) {
     const u = work.units[id];
-    if (!u || u.hp <= 0) return;
+    if (!u || u.hp <= 0) return 0;
     if (isPlagueSealed(work, id)) {
       if (n > 0) currentLogs.push(`${definitions[id].name}受【沉疫封锁】影响，无法回复生命`);
-      return;
+      return 0;
     }
     const gain = Math.max(0, Math.min(n, u.maxHp - u.hp));
     u.hp += gain;
     if (gain) {
       currentLogs.push(`${definitions[id].name}回复${gain}生命`);
+      contribute(source, 'healing', gain);
       if (!generated) trigger('healed', id, { targets: [id] });
     }
+    return gain;
   }
   function restoreMana(id, n, generated = false) {
     const unit = work.units[id];
@@ -354,12 +363,22 @@ function simulate(s, plan, slots) {
       currentStatusApplications.push({ actor, target: id, buff: key, value: gained, source });
       overlords.onNegative(id);
     }
-    const hasMovableSlot = slots.some(
-      (slotId, slotIndex) =>
-        slotId === id && slotIndex > at && !(slotIndex === 0 && definitions[id]?.fixedFirstSlot),
-    );
-    if (key === 'slow' && unit.side === 'enemy' && hasMovableSlot)
-      slows[id] = (slows[id] || 0) + gained;
+    if (key === 'slow' && unit.side === 'enemy' && gained > 0) {
+      const movableTargets = [];
+      for (let slotIndex = slowCutoff + 1; slotIndex < slots.length; slotIndex++) {
+        const meta = timelineMeta.slotActions[slotIndex];
+        if (!meta || meta.id !== id || meta.immovable || !(meta.speed > 1)) continue;
+        movableTargets.push(meta);
+      }
+      if (movableTargets.length > 0) {
+        slows[id] = (slows[id] || 0) + gained;
+        for (const meta of movableTargets) {
+          const actionKey = `${id}:${meta.actionIndex}`;
+          actionSlows[actionKey] = (actionSlows[actionKey] || 0) + gained;
+        }
+        recomputeFutureEnemySlots(s, timelineMeta, actionSlows, slowCutoff);
+      }
+    }
     if (gained && !generated) {
       trigger('gainBuff', id, { targets: [id] });
       trigger(POSITIVE_BUFFS.includes(key) ? 'gainPositive' : 'gainNegative', id, {
@@ -441,7 +460,7 @@ function simulate(s, plan, slots) {
       work.units[actorId]?.combined > 0 &&
       definitions[actorId]?.emblemId === BREAKER_EMBLEM_ID,
     );
-  const grantShield = (unitId, baseValue) => {
+  const grantShield = (unitId, baseValue, source = unitId) => {
     const unit = work.units[unitId];
     if (!unit || unit.hp <= 0) return false;
     if (isPlagueSealed(work, unitId)) {
@@ -451,6 +470,7 @@ function simulate(s, plan, slots) {
     }
     const n = applyGuardShield(baseValue, effectiveBuff(work, unitId, 'guard'));
     unit.block += n;
+    contribute(source, 'shield', n);
     companions.gain(unitId, { type: 'shield', value: n });
     currentLogs.push(`${definitions[unitId].name}获得${n}护盾`);
     return true;
@@ -535,7 +555,7 @@ function simulate(s, plan, slots) {
       let applied = false;
       if (eff.type === 'selfHeal') {
         if (!allowed(eff, actor)) continue;
-        heal(actor, value, generated);
+        heal(actor, value, generated, actor);
         consumedMark ||= eff.consumeMark === true;
         continue;
       }
@@ -547,7 +567,7 @@ function simulate(s, plan, slots) {
         continue;
       }
       if ((eff.type === 'shield' && eff.target === 'self') || eff.type === 'selfShield') {
-        if (allowed(eff, actor) && grantShield(actor, value))
+        if (allowed(eff, actor) && grantShield(actor, value, actor))
           consumedMark ||= eff.consumeMark === true;
         continue;
       }
@@ -625,6 +645,7 @@ function simulate(s, plan, slots) {
             damage = n - absorbed;
           }
           const lost = lose(u, damage, '攻击', true);
+          if (!generated && u.side === 'enemy' && lost > 0) contribute(actor, 'damage', lost);
           if (!missedByBlind && n > 0) overlords.onAttackHit(actor, id, Boolean(redirected));
           if (!generated && !missedByBlind && n > 0) {
             overlords.recordIncomingDamage(id, damageType, n);
@@ -653,13 +674,16 @@ function simulate(s, plan, slots) {
             trigger('damageTaken', id, { attacker: actor, targets: [actor] });
             if (actor) trigger('damageDealt', actor, { targets: [id] });
           }
-          if (killed && actor && !generated) trigger('kill', actor, { targets: [id] });
+          if (killed && actor && !generated) {
+            contribute(actor, 'kills', 1);
+            trigger('kill', actor, { targets: [id] });
+          }
           if (!generated) mechanics.damage(actor, id, damage);
         }
-        if (eff.type === 'shield') grantShield(id, value);
+        if (eff.type === 'shield') grantShield(id, value, actor);
         if (eff.type === 'heal') {
           const recovery = eff.maxHpPercent ? Math.round(u.maxHp * eff.maxHpPercent) : value;
-          heal(id, recovery, generated);
+          heal(id, recovery, generated, actor);
         }
         if (eff.type === 'mana') {
           const recovery = eff.maxMpPercent ? Math.round(u.maxMp * eff.maxMpPercent) : value;
@@ -915,7 +939,9 @@ function simulate(s, plan, slots) {
         unit.toughness = 0;
         unit.maxToughness = 0;
         delete unit.chargingMove;
-        delete unit.buffs.bind;
+        // Phase transition halts both sides remaining regular actions this round.
+        unit.buffs.bind = 1;
+        unit.phaseRest = true;
         const scale = unit.damageScale || 1;
         const shield = Math.round((profile.shield || 0) * scale);
         if (shield > 0) unit.block += shield;
@@ -1045,7 +1071,30 @@ function simulate(s, plan, slots) {
   });
   const enemyActionIndex = {};
   for (at = 0; at < slots.length; at++) {
-    let a = valid.find((a) => a.start === at);
+    slowCutoff = Math.max(slowCutoff, at);
+    let a = plannedActions.get(at);
+    if (a) {
+      let slotError = '';
+      for (let i = a.start; i < a.start + a.ap; i++) {
+        if (slots[i]) slotError = '与敌人行动重叠';
+        else if (
+          corruptedSlot !== null &&
+          i === corruptedSlot &&
+          !slots[corruptedSlot] &&
+          !['swap', 'reposition'].includes(a.kind)
+        ) {
+          slotError = '该格已被【沉疫】腐化：仅限换位，或以迟缓逼敌踩占解除';
+        }
+        if (slotError) break;
+      }
+      if (slotError) {
+        invalid.push({ id: a.id, message: slotError });
+        a = undefined;
+      } else {
+        for (let i = a.start; i < a.start + a.ap; i++) executedSlots.add(i);
+        slowCutoff = Math.max(slowCutoff, a.start + a.ap - 1);
+      }
+    }
     const enemy = slots[at];
     if (enemy) {
       const u = work.units[enemy];
@@ -1060,10 +1109,13 @@ function simulate(s, plan, slots) {
         move.fixedFirstSlot && definitions[enemy]?.fixedFirstSlot?.breakable === false,
       );
       if ((u.broken || u.buffs.bind) && !unbreakableFixed) {
+        const phaseRest = Boolean(!u.broken && u.phaseRest);
         currentLogs.push(
           u.broken
             ? `${definitions[enemy].name}处于破防失衡，本回合行动取消`
-            : `${definitions[enemy].name}受到禁锢，本回合行动取消`,
+            : phaseRest
+              ? `${definitions[enemy].name}正在切换阶段，本回合余下常规行动跳过`
+              : `${definitions[enemy].name}受到禁锢，本回合行动取消`,
         );
         currentStatusTriggers.push({ id: enemy, type: u.broken ? 'breakSkip' : 'bind', value: 1 });
         record(
@@ -1073,7 +1125,9 @@ function simulate(s, plan, slots) {
             ? move.fixedFirstSlot
               ? '破防失衡 · 定式先制跳过'
               : '破防失衡 · 行动取消'
-            : '禁锢 · 行动取消',
+            : phaseRest
+              ? '阶段切换 · 余下常规行动跳过'
+              : '禁锢 · 行动取消',
           [],
           null,
           null,
@@ -1586,10 +1640,11 @@ function simulate(s, plan, slots) {
           }
         }
       }
-    } else if (!usedSlots.has(at)) record('wait', null, '保留行动');
+    } else if (!executedSlots.has(at)) record('wait', null, '保留行动');
   }
   if (s.phase !== 'opening') {
     at = slots.length;
+    slowCutoff = slots.length;
     resolveBattleRoundEnd(work, {
       definitions,
       heroes,
@@ -1605,27 +1660,14 @@ function simulate(s, plan, slots) {
       statusTrigger: (entry) => currentStatusTriggers.push(entry),
     });
   }
-  for (const u of Object.values(work.units)) delete u.buffs.bind;
+  for (const u of Object.values(work.units)) {
+    delete u.buffs.bind;
+    delete u.phaseRest;
+  }
   return { final: work, events, invalid, skipped, deaths, slows, slots };
 }
 export function preview(s, plan = s?.plan || []) {
-  let extra = {},
-    result,
-    signature = '',
-    stable = false;
-  for (let i = 0; i < 12; i++) {
-    const slots = enemyTimeline(s, extra);
-    result = simulate(s, plan, slots);
-    const next = JSON.stringify(result.slows);
-    if (next === signature) {
-      stable = true;
-      break;
-    }
-    signature = next;
-    extra = result.slows;
-  }
-  if (!stable)
-    result.invalid.push({ id: 'timeline', message: '迟缓与行动位置互相冲突，请调整编排' });
+  const result = simulate(s, plan);
   result.valid = result.invalid.length === 0;
   result.outcome =
     livingEnemies(result.final).length === 0

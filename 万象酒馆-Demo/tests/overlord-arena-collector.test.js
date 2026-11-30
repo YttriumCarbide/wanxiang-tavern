@@ -29,8 +29,6 @@ import { BIOMES } from '../src/content/biomes.js';
 import {
   isTestScriptRecord,
   journeyMemories,
-  pendingAdventureMemories,
-  pendingMemories,
   purgeScriptFromLibrary,
 } from '../src/memory.js';
 import { validateGameData } from '../src/validation.js';
@@ -401,14 +399,6 @@ test('Test scripts and defeated runs stay out of memory, summary queue, and are 
     ],
   };
 
-  assert.deepEqual(
-    pendingMemories(library).map((m) => m.id),
-    [],
-  );
-  assert.deepEqual(
-    pendingAdventureMemories(library).map((m) => m.label),
-    ['正式通关'],
-  );
   assert.deepEqual(
     journeyMemories(library).map((m) => m.title),
     ['正式通关'],

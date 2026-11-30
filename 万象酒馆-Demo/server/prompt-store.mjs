@@ -9,8 +9,7 @@ const DEFAULT_PRESET_IDS = [
   'chat-default',
   'quick-chat-default',
   'map-default',
-  'creation-default',
-  'summary-default',
+  'variable-default',
 ];
 
 export async function createPromptStore(directory) {

@@ -152,9 +152,8 @@ export async function createWorldbookStore(directory) {
           character: clean(settings.character),
           script: clean(settings.script),
           chat: clean(settings.chat),
-          summary: clean(settings.summary),
           map: clean(settings.map),
-          creation: clean(settings.creation),
+          variable: clean(settings.variable),
           bindings: Object.fromEntries(
             Object.entries(settings.bindings || {}).map(([key, value]) => [key, clean(value)]),
           ),

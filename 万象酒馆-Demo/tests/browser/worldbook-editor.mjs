@@ -10,7 +10,7 @@ export async function worldbookEditorChecks({ page, output }) {
   await page.locator('#ai-open').click();
   await page.locator('#ai-worldbooks').click();
   await page.locator('[data-world-format="script"]').click();
-  for (const kind of ['character', 'script', 'chat', 'summary', 'creation', 'map'])
+  for (const kind of ['character', 'script', 'chat', 'variable', 'map'])
     assert.equal(await page.locator(`[data-world-target="${kind}"]`).count(), 1);
   assert.equal(await page.locator('[data-world-target="quick-chat"]').count(), 0);
   const expanded = page.locator('.world-entry-row').filter({ has: page.locator('.world-editor') });

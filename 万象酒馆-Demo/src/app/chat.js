@@ -15,6 +15,13 @@ import { resolveGalBackdrop } from './gal-backdrop.js';
 
 const HALL_CHAT_PLACES = Object.freeze(['bar', 'bar2', 'table', 'table2']);
 
+function recentRawChat(messages, limit = 12) {
+  return (messages || [])
+    .filter((message) => !message.journeyArchived && ['user', 'assistant'].includes(message.role))
+    .slice(-limit)
+    .map(({ role, content }) => ({ role, content }));
+}
+
 export function createChat(context) {
   const api = context.apiClient.request;
   const { session, events } = context;
@@ -239,11 +246,9 @@ export function createChat(context) {
               .join('\n') || ''
           }`
         : context.daily?.chatEnvironment() || '',
-      history: memoryChat(
-        quick
-          ? state().quick
-          : (library().tavernChat || []).filter((message) => !message.journeyArchived),
-      ),
+      history: quick
+        ? memoryChat(state().quick)
+        : recentRawChat(library().tavernChat),
     };
   }
   function status(kind, text, { technical = false } = {}) {
@@ -287,9 +292,10 @@ export function createChat(context) {
       session.runtime.token === token &&
       (kind !== 'chat' || (payload.place === place && scene === context.daily?.scene()));
     if (retryId) {
-      payload.history = memoryChat(
-        history.slice(0, retryIndex).filter((message) => !message.journeyArchived),
-      );
+      payload.history =
+        kind === 'chat'
+          ? recentRawChat(history.slice(0, retryIndex))
+          : memoryChat(history.slice(0, retryIndex).filter((message) => !message.journeyArchived));
       payload.archiveContext = relevantArchives(
         library(),
         text +

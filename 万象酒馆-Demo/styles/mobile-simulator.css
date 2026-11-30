@@ -1,0 +1,205 @@
+body.mobile-sim-host {
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: #090c18;
+  color: #eee7d7;
+  font:
+    14px/1.4 system-ui,
+    sans-serif;
+}
+body.mobile-sim-host > :not(#mobile-simulator) {
+  display: none !important;
+}
+#mobile-simulator {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  background: radial-gradient(ellipse at 50% 0, #222b45, #090c18 68%);
+}
+.mobile-sim-toolbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 18px;
+  align-items: center;
+  padding: 10px 16px 8px;
+  border-bottom: 1px solid rgba(230, 199, 136, 0.22);
+  background: rgba(10, 13, 25, 0.94);
+}
+.mobile-sim-brand {
+  color: #f3dca8;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mobile-sim-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.mobile-sim-controls button,
+.mobile-sim-controls select {
+  min-height: 34px;
+  padding: 0 10px;
+  color: #eee7d7;
+  background: #171d31;
+  border: 1px solid rgba(230, 199, 136, 0.3);
+  border-radius: 4px;
+  font: inherit;
+}
+.mobile-sim-controls button:hover,
+.mobile-sim-controls button:focus-visible,
+.mobile-sim-controls button[aria-pressed='true'] {
+  border-color: #e6c788;
+  color: #ffe5ad;
+}
+.mobile-sim-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.mobile-sim-scene-label {
+  margin-left: 8px;
+  color: #b8c1d5;
+  font-size: 12px;
+}
+#mobile-sim-status {
+  grid-column: 1 / -1;
+  min-height: 18px;
+  color: #afbdd1;
+  font-size: 12px;
+}
+.mobile-sim-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+}
+.mobile-sim-stage.is-comparing {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mobile-sim-canvas {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.mobile-sim-canvas[hidden] {
+  display: none;
+}
+.mobile-sim-device-wrap {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid rgba(241, 214, 159, 0.68);
+  border-radius: 12px;
+  background: #02040a;
+  box-shadow:
+    0 14px 44px rgba(0, 0, 0, 0.58),
+    0 0 0 4px rgba(4, 6, 12, 0.8);
+}
+.mobile-sim-device {
+  position: relative;
+  width: 844px;
+  height: 390px;
+  overflow: hidden;
+  transform: scale(var(--sim-scale, 1));
+  transform-origin: top left;
+  background: #000;
+}
+#mobile-sim-frame,
+#mobile-sim-desktop-frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #080a12;
+}
+#mobile-sim-frame.is-rotated {
+  top: 50%;
+  left: 50%;
+  inset: auto;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center;
+}
+.mobile-sim-desktop-device {
+  border-radius: 2px;
+}
+.mobile-sim-notch {
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+  z-index: 4;
+}
+.mobile-sim-device.has-notch .mobile-sim-notch {
+  display: block;
+}
+.mobile-sim-notch i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 44px;
+  background: rgba(0, 0, 0, 0.82);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.mobile-sim-notch i:first-child {
+  left: 0;
+  border-radius: 0 0 8px 0;
+}
+.mobile-sim-notch i:last-child {
+  right: 0;
+  border-radius: 0 0 0 8px;
+}
+#mobile-sim-touch-layer,
+#mobile-sim-radar-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+#mobile-sim-touch-layer.is-active {
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+#mobile-sim-radar-layer {
+  z-index: 6;
+}
+.mobile-sim-radar-box {
+  position: absolute;
+  display: block;
+  border: 2px solid #ff6262;
+  background: rgba(255, 35, 65, 0.15);
+  box-shadow: 0 0 0 1px rgba(20, 0, 0, 0.6);
+}
+.mobile-sim-radar-box.is-overflow {
+  border-color: #ffc85c;
+  background: rgba(255, 180, 50, 0.12);
+}
+@media (max-width: 800px) {
+  .mobile-sim-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 8px;
+  }
+  .mobile-sim-controls {
+    max-height: 108px;
+    overflow: auto;
+  }
+  .mobile-sim-stage.is-comparing {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr 1fr;
+  }
+}

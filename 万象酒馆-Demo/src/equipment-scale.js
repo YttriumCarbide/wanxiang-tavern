@@ -4,6 +4,7 @@ export const EQUIPMENT_STATS = Object.freeze({
   mp: '法力',
   attack: '攻击力',
   skillDamage: '技能伤害',
+  startingShield: '开场护盾',
   limit: '行动次数',
   manaCost: '耗蓝降低',
 });
@@ -32,8 +33,6 @@ export const EQUIPMENT_QUALITIES = Object.freeze({
     allowManaCost: false,
     allowLimit: false,
     powerScale: 0.85,
-    ascendTo: 'uncommon',
-    ascendGoldBase: 12,
   }),
   uncommon: Object.freeze({
     id: 'uncommon',
@@ -50,8 +49,6 @@ export const EQUIPMENT_QUALITIES = Object.freeze({
     allowManaCost: false,
     allowLimit: false,
     powerScale: 1.0,
-    ascendTo: 'rare',
-    ascendGoldBase: 28,
   }),
   rare: Object.freeze({
     id: 'rare',
@@ -68,8 +65,6 @@ export const EQUIPMENT_QUALITIES = Object.freeze({
     allowManaCost: true,
     allowLimit: false,
     powerScale: 1.2,
-    ascendTo: 'epic',
-    ascendGoldBase: 60,
   }),
   epic: Object.freeze({
     id: 'epic',
@@ -86,8 +81,6 @@ export const EQUIPMENT_QUALITIES = Object.freeze({
     allowManaCost: true,
     allowLimit: true,
     powerScale: 1.45,
-    ascendTo: 'legendary',
-    ascendGoldBase: 120,
   }),
   legendary: Object.freeze({
     id: 'legendary',
@@ -104,8 +97,6 @@ export const EQUIPMENT_QUALITIES = Object.freeze({
     allowManaCost: true,
     allowLimit: true,
     powerScale: 1.75,
-    ascendTo: null,
-    ascendGoldBase: 0,
   }),
 });
 
@@ -114,6 +105,7 @@ export const STAT_UNIT_COSTS = Object.freeze({
   mp: 3.2,
   attack: 10,
   skillDamage: 7,
+  startingShield: 5,
   manaCost: 22,
   limit: 36,
 });

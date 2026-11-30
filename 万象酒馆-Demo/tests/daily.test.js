@@ -97,7 +97,7 @@ test('promotion counts completed shifts and held cores, recruitment uses ranked 
   library.daily.rank = 1;
   assert.equal(tavernPromotion(library.daily, stock).ready, false);
   library.daily.rank = 2;
-  library.relationships['official-lumi'] = { affection: 199 };
+  library.relationships['official-lumi'] = { affection: 49 };
   assert.equal(recruitmentStatus(library, 'official-lumi').ready, false);
   library.relationships['official-lumi'].affection++;
   assert.equal(recruitmentStatus(library, 'official-lumi').ready, true);
@@ -1039,18 +1039,6 @@ test('invitation keeps the model reply separate from diagnostics and accepts sho
   assert.deepEqual(response.request.warnings, ['diagnostic only']);
   assert.equal(response.invitation.stages[0].intro, '【旁白】她取出了琴。');
   assert.equal(response.invitation.finale.intro, '【旁白】她把琴收了起来。');
-  const topicsJob = { kind: 'script', input: { invitationTopics: { title: '试琴' } } };
-  assert.equal(pipe.completionOptions(topicsJob).responseSchema, null);
-  const topics = {
-    unrelated: '一只猫混进早市',
-    weak: ['找琴弦', '摊主的信'],
-    strong: '把曲子演给新听众',
-  };
-  assert.deepEqual((await pipe.acceptResult(topicsJob, { content: tagged(topics) })).topics, [
-    topics.unrelated,
-    ...topics.weak,
-    topics.strong,
-  ]);
 });
 
 test('shared chat connection migrates legacy quick chat without losing either prompt preset', async () => {

@@ -2,9 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp } from 'node:fs/promises';
 import path from 'node:path';
-import { equipmentGenerationPlan, compileEquipmentDesign } from '../src/equipment-generation.js';
-import { equipmentBudget, equipmentCost, restoreEquipment } from '../src/equipment.js';
-import { creationInput, creationResponse } from '../src/ai/pipeline/creation-request.js';
+import { instantiateEquipmentFromDescriptor } from '../src/equipment-v2.js';
+import { readVariableResponse } from '../src/ai/pipeline/variable-request.js';
 import { needsContinuationWorld, continuationInput } from '../src/continuation-world.js';
 import { newLibrary } from '../src/ai/library.js';
 import {
@@ -25,116 +24,45 @@ import { emblemRing, EMBLEM_ID } from '../src/emblems.js';
 import { EDITH } from '../src/content/edith.js';
 import { finalSkillText } from '../src/skill-text.js';
 
-test('ether-value plans bound stats, event complexity, side effects and code-generated values', () => {
-  for (const value of [0, 5, 10, 11, 30, 31, 80, 81, 200, 201, 1000, 10000]) {
-    const source = {
-      id: 'ore-' + value,
-      name: '星矿',
-      description: '月下的矿石',
-      value,
-      map: 'ruins',
-    };
-    const plan = equipmentGenerationPlan(source);
-    const raw = {
-      name: source.name,
-      description: '一次设计',
-      design: {
-        statFocus: ['attack', 'mp'],
-        rules: plan.maxRules
-          ? [
-              {
-                mode: 'event',
-                event: 'afterAttack',
-                target: 'lowestEnemy',
-                conditions: [],
-                effects: [{ type: 'damage', power: 'high' }],
-              },
-            ]
-          : [],
-      },
-    };
-    const item = compileEquipmentDesign(raw, source);
-    assert(equipmentCost(item) <= equipmentBudget(value));
-    assert.deepEqual(
-      compileEquipmentDesign(raw, source),
-      item,
-      'Preview and acceptance compile the same source deterministically',
-    );
-    assert.equal(item.price, value);
-    assert(item.rules.length <= plan.maxRules);
-    assert.equal(restoreEquipment({ catalog: [item], owned: [] }).catalog.length, 1);
-    if (!plan.maxRules)
-      assert.throws(() =>
-        compileEquipmentDesign(
-          {
-            ...raw,
-            design: {
-              ...raw.design,
-              rules: [
-                {
-                  mode: 'continuous',
-                  target: 'self',
-                  conditions: [],
-                  effects: [{ type: 'buff', buff: 'iron', power: 'high' }],
-                },
-              ],
-            },
-          },
-          source,
-        ),
-      );
-  }
-  const input = {
-    items: [
-      {
-        id: 'ore',
-        name: '星矿',
-        description: '来自旧塔',
-        value: 50,
-        map: 'ruins',
-        script: '旅人从旧塔找到矿石。',
-      },
-    ],
+test('variable API returns text-only equipment shells that compile locally into bounded gear', () => {
+  const input = { mode: 'dungeon', markedVictory: true, npcPlaceholders: [] };
+  const shell = {
+    id: 'variable-gear',
+    name: '星潮短剑',
+    value: 60,
+    flavor: '刃上留有潮汐般的微光。',
+    category: 'weapon',
   };
-  assert.equal(creationInput(input).items[0].designPlan.tier, 3);
-  const response = creationResponse(
-    JSON.stringify({
-      schemaVersion: 2,
-      items: [
-        {
-          id: 'ore',
-          name: '星矿剑',
-          description: '留有星辉',
-          design: { statFocus: ['attack'], rules: [] },
-        },
-      ],
-    }),
-    input.items,
+  const output = {
+    schemaVersion: 1,
+    mode: 'dungeon',
+    summary: '',
+    nextHook: '',
+    npcs: [],
+    equipment: [shell],
+    topics: { unrelated: '', weak: [], strong: '' },
+    bond: null,
+  };
+  const accepted = readVariableResponse(
+    '<wanxiang_output>' + JSON.stringify(output) + '</wanxiang_output>',
+    input,
   );
-  assert(response[0].stats.attack > 0);
-  assert.throws(
-    () =>
-      compileEquipmentDesign(
-        {
-          name: 'bad',
-          description: '',
-          design: {
-            statFocus: ['hp'],
-            rules: [
-              {
-                mode: 'event',
-                event: 'roundEnd',
-                target: 'self',
-                conditions: [],
-                effects: [{ type: 'damage', power: 'high' }],
-              },
-            ],
-          },
-        },
-        input.items[0],
-      ),
-    /阵营/,
-  );
+  assert.deepEqual(accepted.equipment, [shell]);
+  const compiled = instantiateEquipmentFromDescriptor(shell, { seed: 42, level: 5 });
+  assert(compiled.instance.stats.attack > 0 || compiled.instance.stats.skillDamage > 0);
+  assert.equal(compiled.template.name, shell.name);
+  assert.equal(compiled.template.flavor, shell.flavor);
+  assert(Array.isArray(compiled.instance.skillGrants));
+  assert(Array.isArray(compiled.instance.sockets));
+  for (const invalid of [
+    { ...shell, stats: { attack: 999 } },
+    { ...shell, rules: [] },
+    { ...shell, sockets: [3] },
+  ]) {
+    assert.throws(() => readVariableResponse(
+      '<wanxiang_output>' + JSON.stringify({ ...output, equipment: [invalid] }) + '</wanxiang_output>', input,
+    ));
+  }
 });
 
 test('six completed stories feed one guarded continuation world with three fresh goals and a new boss', async () => {

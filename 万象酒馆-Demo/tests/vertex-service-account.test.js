@@ -136,11 +136,11 @@ test('service JSON persists privately with connection presets and is stripped fr
   assert.equal(store.visible().map.vertexProject, 'tavern-fixture');
   await store.preset({ kind: 'map', action: 'save', name: '服务账号' });
   const preset = store.listPresets()[0];
-  await store.preset({ kind: 'creation', action: 'apply', id: preset.id });
-  assert.equal(store.get('creation').vertexAuth, 'service-account');
-  assert.equal(store.get('creation').apiKey, text.trim());
+  await store.preset({ kind: 'variable', action: 'apply', id: preset.id });
+  assert.equal(store.get('variable').vertexAuth, 'service-account');
+  assert.equal(store.get('variable').apiKey, text.trim());
   const restored = createConnectionStore({ snapshot: saved });
-  assert.equal(restored.get('creation').apiKey, text.trim());
+  assert.equal(restored.get('variable').apiKey, text.trim());
   const backup = await exportDatabase({ entries: () => [['api.config', saved]] }, {});
   assert(!JSON.stringify(backup).includes('PRIVATE KEY'));
   assert(!JSON.stringify(backup).includes('fixture-access-token'));

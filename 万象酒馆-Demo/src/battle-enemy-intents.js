@@ -224,52 +224,49 @@ export function enemyIntents(s, id) {
   const count = enemyActionsCount(s, id);
   return Array.from({ length: count }, (_, actionIndex) => intent(s, id, actionIndex));
 }
-export function enemyTimeline(s, extraSlow = {}) {
-  if (s.phase === 'opening') return [null];
-  const enemies = livingEnemies(s),
-    entries = enemies.map((e, i) => {
-      const unit = s.units[e.id];
-      const stage =
-        unit?.bossStage || (Array.isArray(e.overlordPhases) ? overlordTargetStage(unit, e) : 1);
-      const chargingStage3 = Boolean(e.overlord && unit?.chargingMove && stage >= 3);
-      const baseSpeed = chargingStage3 ? Math.max(1, e.speed - 1) : e.speed;
-      return {
-        def: e,
-        id: e.id,
-        count: enemyActionsCount(s, e.id),
-        fixedFirst: Boolean(e.fixedFirstSlot),
-        speed:
-          e.tactic?.mode === 'ares' && aresDecision(s, e.id, e).priority
-            ? 999
-            : Math.max(1, baseSpeed - (unit.buffs.slow || 0) - (extraSlow[e.id] || 0)),
-        tie:
-          e.tactic?.mode === 'moon-tree'
-            ? { crown: 2, eye: 1, root: 0 }[e.tactic.part]
-            : (i * 17 + s.seed + s.round * 11) % 31,
-      };
-    }),
-    totalEnemyActions = entries.reduce((sum, entry) => sum + entry.count, 0),
-    length = 3 + totalEnemyActions,
-    slots = Array(length).fill(null);
-  let lockedFrontCount = 0;
-  for (const entry of entries) {
-    if (!entry.fixedFirst) continue;
-    while (lockedFrontCount < length && slots[lockedFrontCount]) lockedFrontCount++;
-    if (lockedFrontCount < length) slots[lockedFrontCount++] = entry.id;
-  }
-  const minSlot = lockedFrontCount;
+function buildTimelineEntries(s, extraSlow = {}) {
+  const enemies = livingEnemies(s);
+  return enemies.map((e, i) => {
+    const unit = s.units[e.id];
+    const stage =
+      unit?.bossStage || (Array.isArray(e.overlordPhases) ? overlordTargetStage(unit, e) : 1);
+    const chargingStage3 = Boolean(e.overlord && unit?.chargingMove && stage >= 3);
+    const baseSpeed = chargingStage3 ? Math.max(1, e.speed - 1) : e.speed;
+    const priority = Boolean(e.tactic?.mode === 'ares' && aresDecision(s, e.id, e).priority);
+    return {
+      def: e,
+      id: e.id,
+      count: enemyActionsCount(s, e.id),
+      fixedFirst: Boolean(e.fixedFirstSlot),
+      priority,
+      baseSpeed: Math.max(1, baseSpeed - (unit.buffs.slow || 0) - (extraSlow[e.id] || 0)),
+      tie:
+        e.tactic?.mode === 'moon-tree'
+          ? { crown: 2, eye: 1, root: 0 }[e.tactic.part]
+          : (i * 17 + s.seed + s.round * 11) % 31,
+    };
+  });
+}
+
+function buildRegularActionItems(s, entries, length, minSlot, actionSlows = {}) {
   const actions = [];
   for (const entry of entries) {
     const regularCount = Math.max(0, entry.count - (entry.fixedFirst ? 1 : 0));
     if (!regularCount) continue;
-    const speed = entry.speed === 999 ? length + 1 : entry.speed;
+    const speedFor = (actionIndex) => {
+      if (entry.priority) return length + 1;
+      const slow = actionSlows[`${entry.id}:${actionIndex}`] || 0;
+      return Math.max(1, entry.baseSpeed - slow);
+    };
     if (entry.def.ironCoachMechanic) {
       const normalCount = Math.max(0, regularCount - 1);
-      const normalFirst = Math.max(
-        minSlot,
-        Math.min(length - 3, length - 1 - speed - Math.max(0, normalCount - 1)),
-      );
       for (let actionIndex = 0; actionIndex < normalCount; actionIndex++) {
+        const actionIdx = actionIndex + (entry.fixedFirst ? 1 : 0);
+        const speed = speedFor(actionIdx);
+        const normalFirst = Math.max(
+          minSlot,
+          Math.min(length - 3, length - 1 - speed - Math.max(0, normalCount - 1)),
+        );
         const desired =
           normalCount === 1
             ? Math.max(minSlot, Math.min(length - 2, length - speed))
@@ -278,8 +275,9 @@ export function enemyTimeline(s, extraSlow = {}) {
           id: entry.id,
           speed,
           tie: entry.tie,
-          actionIndex: actionIndex + (entry.fixedFirst ? 1 : 0),
+          actionIndex: actionIdx,
           desired,
+          immovable: entry.priority,
         });
       }
       actions.push({
@@ -288,16 +286,19 @@ export function enemyTimeline(s, extraSlow = {}) {
         tie: entry.tie,
         actionIndex: regularCount - 1 + (entry.fixedFirst ? 1 : 0),
         desired: Math.max(minSlot, length - 1),
+        immovable: true,
       });
     } else if (entry.def.collectorMechanic) {
       const isCharging = Boolean(s.units[entry.id]?.chargingMove);
       const normalCount = Math.max(0, regularCount - 1);
-      const normalFirst = Math.max(
-        minSlot,
-        Math.min(length - 2, length - 1 - speed - Math.max(0, normalCount - 1)),
-      );
-      const normalSpan = Math.max(0, length - 2 - normalFirst);
       for (let actionIndex = 0; actionIndex < normalCount; actionIndex++) {
+        const actionIdx = actionIndex + (entry.fixedFirst ? 1 : 0);
+        const speed = speedFor(actionIdx);
+        const normalFirst = Math.max(
+          minSlot,
+          Math.min(length - 2, length - 1 - speed - Math.max(0, normalCount - 1)),
+        );
+        const normalSpan = Math.max(0, length - 2 - normalFirst);
         const desired =
           normalCount === 1
             ? Math.max(minSlot, Math.min(length - 2, length - speed))
@@ -309,39 +310,48 @@ export function enemyTimeline(s, extraSlow = {}) {
           id: entry.id,
           speed,
           tie: entry.tie,
-          actionIndex: actionIndex + (entry.fixedFirst ? 1 : 0),
+          actionIndex: actionIdx,
           desired,
+          immovable: false,
         });
       }
+      const tailIdx = regularCount - 1 + (entry.fixedFirst ? 1 : 0);
+      const speed = speedFor(tailIdx);
       const tailSpeed = isCharging ? 1 : Math.min(speed, 4);
       actions.push({
         id: entry.id,
         speed: tailSpeed,
         tie: entry.tie,
-        actionIndex: regularCount - 1 + (entry.fixedFirst ? 1 : 0),
+        actionIndex: tailIdx,
         desired: Math.max(
           minSlot,
           isCharging ? length - 1 : Math.min(length - 1, length - tailSpeed),
         ),
+        immovable: isCharging,
       });
     } else if (regularCount === 1 || entry.def.splitActions === false) {
-      const desired = Math.max(minSlot, Math.min(length - 1, length - speed));
       for (let actionIndex = 0; actionIndex < regularCount; actionIndex++) {
+        const actionIdx = actionIndex + (entry.fixedFirst ? 1 : 0);
+        const speed = speedFor(actionIdx);
+        const desired = Math.max(minSlot, Math.min(length - 1, length - speed));
         actions.push({
           id: entry.id,
           speed,
           tie: entry.tie,
-          actionIndex: actionIndex + (entry.fixedFirst ? 1 : 0),
+          actionIndex: actionIdx,
           desired,
+          immovable: entry.priority,
         });
       }
     } else {
-      const first = Math.max(
-        minSlot,
-        Math.min(length - regularCount, length - speed - (regularCount - 1)),
-      );
-      const span = length - 1 - first;
       for (let actionIndex = 0; actionIndex < regularCount; actionIndex++) {
+        const actionIdx = actionIndex + (entry.fixedFirst ? 1 : 0);
+        const speed = speedFor(actionIdx);
+        const first = Math.max(
+          minSlot,
+          Math.min(length - regularCount, length - speed - (regularCount - 1)),
+        );
+        const span = length - 1 - first;
         const desired =
           regularCount === 2 && actionIndex === 1
             ? Math.min(length - 1, first + Math.min(3, span))
@@ -353,25 +363,92 @@ export function enemyTimeline(s, extraSlow = {}) {
           id: entry.id,
           speed,
           tie: entry.tie,
-          actionIndex: actionIndex + (entry.fixedFirst ? 1 : 0),
+          actionIndex: actionIdx,
           desired,
+          immovable: entry.priority,
         });
       }
     }
   }
+  return actions;
+}
+
+function placeTimelineActions(actions, slots, slotActions, length, floorSlot) {
   actions.sort((a, b) => b.speed - a.speed || a.tie - b.tie || a.actionIndex - b.actionIndex);
   for (const item of actions) {
-    let at = item.desired;
+    const desired = Math.max(floorSlot, Math.min(length - 1, item.desired));
+    let at = desired;
     while (at < length && slots[at]) at++;
     if (at === length) {
-      at = item.desired - 1;
-      while (at >= minSlot && slots[at]) at--;
-      if (at < minSlot) {
+      at = desired - 1;
+      while (at >= floorSlot && slots[at]) at--;
+      if (at < floorSlot) {
         at = length - 1;
-        while (at >= minSlot && slots[at]) at--;
+        while (at >= floorSlot && slots[at]) at--;
       }
     }
-    if (at >= minSlot) slots[at] = item.id;
+    if (at >= floorSlot) {
+      slots[at] = item.id;
+      if (slotActions) slotActions[at] = item;
+    }
   }
-  return slots;
+}
+
+export function enemyTimelineWithMeta(s, extraSlow = {}) {
+  if (s.phase === 'opening') {
+    return { slots: [null], slotActions: [null], entries: [], minSlot: 0, length: 1 };
+  }
+  const entries = buildTimelineEntries(s, extraSlow);
+  const totalEnemyActions = entries.reduce((sum, entry) => sum + entry.count, 0);
+  const length = 3 + totalEnemyActions;
+  const slots = Array(length).fill(null);
+  const slotActions = Array(length).fill(null);
+  let lockedFrontCount = 0;
+  for (const entry of entries) {
+    if (!entry.fixedFirst) continue;
+    while (lockedFrontCount < length && slots[lockedFrontCount]) lockedFrontCount++;
+    if (lockedFrontCount < length) {
+      slots[lockedFrontCount] = entry.id;
+      slotActions[lockedFrontCount] = {
+        id: entry.id,
+        speed: length + 2,
+        tie: entry.tie,
+        actionIndex: 0,
+        desired: lockedFrontCount,
+        immovable: true,
+        fixedFirst: true,
+      };
+      lockedFrontCount++;
+    }
+  }
+  const minSlot = lockedFrontCount;
+  const actions = buildRegularActionItems(s, entries, length, minSlot);
+  placeTimelineActions(actions, slots, slotActions, length, minSlot);
+  return { slots, slotActions, entries, minSlot, length };
+}
+
+export function recomputeFutureEnemySlots(s, timelineMeta, actionSlows, cutoff) {
+  if (s.phase === 'opening') return false;
+  const { slots, slotActions, entries, minSlot, length } = timelineMeta;
+  const futureKeys = new Set();
+  for (let i = Math.max(0, cutoff + 1); i < length; i++) {
+    const meta = slotActions[i];
+    if (meta) futureKeys.add(`${meta.id}:${meta.actionIndex}`);
+  }
+  if (!futureKeys.size) return false;
+  for (let i = Math.max(0, cutoff + 1); i < length; i++) {
+    slots[i] = null;
+    slotActions[i] = null;
+  }
+  const allRegular = buildRegularActionItems(s, entries, length, minSlot, actionSlows);
+  const futureActions = allRegular.filter((item) =>
+    futureKeys.has(`${item.id}:${item.actionIndex}`),
+  );
+  const floorSlot = Math.max(minSlot, cutoff + 1);
+  placeTimelineActions(futureActions, slots, slotActions, length, floorSlot);
+  return true;
+}
+
+export function enemyTimeline(s, extraSlow = {}) {
+  return enemyTimelineWithMeta(s, extraSlow).slots;
 }

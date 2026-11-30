@@ -1,3 +1,91 @@
+.blacksmith-reforge-preview {
+  display: grid;
+  gap: 9px;
+  min-inline-size: 0;
+  padding: 10px;
+  border: 1px solid rgba(226, 192, 120, 0.42);
+  border-radius: 4px;
+  background: linear-gradient(135deg, rgba(35, 39, 74, 0.94), rgba(13, 17, 39, 0.96));
+}
+.blacksmith-reforge-preview > header,
+.blacksmith-reforge-card > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.blacksmith-reforge-preview > header small {
+  color: var(--astral-sub);
+  font-size: 11px;
+}
+.blacksmith-reforge-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.blacksmith-reforge-card {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-inline-size: 0;
+  padding: 8px;
+  border: 1px solid rgba(226, 192, 120, 0.22);
+  background: rgba(8, 11, 29, 0.68);
+}
+.blacksmith-reforge-card > header {
+  padding-block-end: 5px;
+  border-block-end: 1px solid rgba(226, 192, 120, 0.18);
+}
+.blacksmith-reforge-card > header small {
+  color: var(--astral-gold-hi);
+  font-weight: 700;
+}
+.blacksmith-reforge-card > header strong {
+  color: #b6dccb;
+  font-size: 11px;
+}
+.blacksmith-reforge-card > header strong[data-overbudget='true'] {
+  color: #ffe28f;
+  text-shadow: 0 0 10px rgba(255, 193, 86, 0.36);
+}
+.blacksmith-reforge-card p {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr);
+  gap: 6px;
+  color: #ddd2bf;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.blacksmith-reforge-card p b {
+  color: #a8bdba;
+}
+.blacksmith-reforge-warning {
+  color: #d9c294;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.blacksmith-reforge-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.blacksmith-reforge-actions button {
+  min-block-size: 42px;
+  padding: 6px 10px;
+  border: 1px solid rgba(226, 192, 120, 0.42);
+  border-radius: 3px;
+  background: rgba(36, 43, 82, 0.86);
+  color: var(--astral-text);
+}
+.blacksmith-reforge-actions button:first-child {
+  border-color: rgba(226, 192, 120, 0.72);
+  color: #f3dda7;
+}
+.blacksmith-reforge-actions button:hover:not(:disabled) {
+  background: rgba(66, 70, 112, 0.94);
+}
+
 .blacksmith-heading {
   display: flex;
   align-items: center;
@@ -179,6 +267,11 @@
   100% {
     opacity: 0;
     scale: 1.35;
+  }
+}
+@media (max-width: 540px) {
+  .blacksmith-reforge-columns {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 540px), (max-height: 440px) {

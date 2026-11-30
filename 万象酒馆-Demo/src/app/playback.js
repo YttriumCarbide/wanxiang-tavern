@@ -151,6 +151,17 @@ export function createPlayback(context) {
       if (!current()) return;
       context.generation.recordRound(result, session.battle.state);
       const wasOpening = session.battle.state.phase === 'opening';
+      for (const death of result.deaths || []) {
+        const actorIndex = Object.keys(session.journey.expedition.heroDefinitions || {}).indexOf(death.id);
+        const memberId = session.journey.expedition.partyIds?.[actorIndex];
+        const member = session.ai.library.characters.find((entry) => entry.id === memberId);
+        const key = [session.journey.expedition.id, session.battle.state.encounter, death.id].join(':');
+        const claims = (session.journey.expedition.nearDeathClaims ||= []);
+        if (member && !claims.includes(key)) {
+          claims.push(key);
+          context.battleBarks?.nearDeath(member);
+        }
+      }
       const gains = claimKillExperience(
         session.ai.library,
         session.journey.expedition,
@@ -179,8 +190,8 @@ export function createPlayback(context) {
         session.journey.expedition,
         result,
       );
-      if (cooperation?.delta)
-        context.shell?.toast(`合作击破 · ${cooperation.name}好感 +${cooperation.delta}`);
+      for (const pair of cooperation || [])
+        context.shell?.toast(`合作击破 · ${pair.names.join(' 与 ')} 好感 +${pair.delta}`);
       context.emblems?.accepted(result);
       session.battle.state = advance(result);
       if (!['victory', 'defeat'].includes(session.battle.state.phase)) {

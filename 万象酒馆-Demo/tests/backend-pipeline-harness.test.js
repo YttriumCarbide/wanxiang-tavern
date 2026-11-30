@@ -261,7 +261,7 @@ export function configSnapshot(profile = profileFixture()) {
     version: 5,
     antiRoute: { enabled: false },
     profiles: Object.fromEntries(
-      ['character', 'script', 'chat', 'quick-chat', 'summary', 'creation', 'map'].map((kind) => [
+      ['character', 'script', 'chat', 'quick-chat', 'variable', 'map'].map((kind) => [
         kind,
         { ...profile, promptPresetId: kind + '-default' },
       ]),

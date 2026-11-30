@@ -3,7 +3,6 @@ import path from 'node:path';
 import { newCampaign, firstCompanion } from '../../src/campaign.js';
 import { defaultProtagonist } from '../../src/content/qingyuan.js';
 import { joinPandora } from '../../src/companion-events.js';
-import { overlandPlan } from '../../src/overland-travel.js';
 import { legacySession } from './legacy-session.mjs';
 import { worldFixture } from '../fixtures/multiverse.js';
 import { mapResponse } from '../../src/ai/pipeline/map-request.js';
@@ -15,8 +14,8 @@ import { openCityDirectory } from './town-navigation.mjs';
 
 export async function overlandChecks({ browser, baseURL, output }) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 768 } });
-  const requests = [];
   const discoveries = [];
+  const retiredOutingRequests = [];
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('requestfailed', (request) => {
@@ -74,8 +73,9 @@ export async function overlandChecks({ browser, baseURL, output }) {
     return route.fulfill({ json: { world: mapResponse(JSON.stringify(fixture), { discovery }) } });
   });
   await page.route('**/api/ai/generate/script', (route) => {
-    const { overland, playerIntent, socialQuest } = route.request().postDataJSON();
-    if (socialQuest)
+    const input = route.request().postDataJSON();
+    if (input.overland || input.outing) retiredOutingRequests.push(input);
+    if (input.socialQuest)
       return route.fulfill({
         json: {
           quest: {
@@ -88,29 +88,11 @@ export async function overlandChecks({ browser, baseURL, output }) {
           },
         },
       });
-    assert.equal(
-      playerIntent,
-      overland.discovery
-        ? ''
-        : overland.to === 'eternal-city'
-          ? '想看看首都。'
-          : '过桥时留心河水。',
-    );
-    const plan = overlandPlan(overland.from, overland.to, overland.discovery);
-    requests.push(plan.stages.length);
-    return route.fulfill({
-      json: {
-        acts: plan.stages.map((leg) => ({
-          id: leg.id,
-          title: leg.to.name,
-          story: '【旁白】你们在途中遭遇了一段值得留意的插曲。',
-          ...(leg.type === 'event' ? { choices: ['上前交涉', '留心四周'] } : {}),
-        })),
-      },
-    });
+    return route.fulfill({ status: 410, json: { error: '大地图行走不再调用剧本 API' } });
   });
   await page.route('**/api/ai/generate/quick-chat', (route) => {
     const payload = route.request().postDataJSON();
+    if (payload.overland || payload.outing) retiredOutingRequests.push(payload);
     assert(
       payload.dialogueContext?.title &&
         payload.dialogueContext?.place &&
@@ -120,16 +102,6 @@ export async function overlandChecks({ browser, baseURL, output }) {
     return route.fulfill({ json: { content: reply, display: reply } });
   });
   const frame = page.frameLocator('#inn-frame iframe');
-  await page.route('**/api/ai/summary/plan', (route) => {
-    const { items } = route.request().postDataJSON();
-    return route.fulfill({ json: { batches: [{ ids: items.map(({ id }) => id) }] } });
-  });
-  await page.route('**/api/ai/generate/summary', (route) => {
-    const { items } = route.request().postDataJSON();
-    return route.fulfill({
-      json: { items: items.map(({ id, gameTime }) => ({ id, summary: gameTime + ' 已发生。' })) },
-    });
-  });
   const chooseExit = (id) => page.locator(`[data-tavern-exit="${id}"]`);
   async function waitForStreet(id) {
     await page.waitForFunction((id) => {
@@ -188,7 +160,7 @@ export async function overlandChecks({ browser, baseURL, output }) {
       scene:
         document.querySelector('#inn-frame iframe')?.contentWindow?.streetPreview?.definition.id,
     }));
-    throw Error(`未到达 ${selector} · ${JSON.stringify({ requests, errors, state })}`);
+    throw Error(`未到达 ${selector} · ${JSON.stringify({ errors, state })}`);
   }
   async function openLedger() {
     if (await page.locator('#ledger-drawer-host.is-open').count()) return;
@@ -254,7 +226,7 @@ export async function overlandChecks({ browser, baseURL, output }) {
     assert(spans[2] > Math.max(spans[0], spans[1]));
     await reeds.focus();
     await atlas.locator('.street-atlas-route-preview.previewed').waitFor();
-    assert.deepEqual(requests, []);
+    assert.deepEqual(retiredOutingRequests, []);
     await page.screenshot({ path: path.join(output, 'travel-map.png') });
     const bridgeBefore = await bridge.boundingBox();
     await page.mouse.move(640, 285);
@@ -304,61 +276,18 @@ export async function overlandChecks({ browser, baseURL, output }) {
     });
     assert.equal(overlaps, false, 'leg annotations leave the stop names clear on narrow screens');
     await page.screenshot({ path: path.join(output, 'travel-map-mobile.png') });
-    await capital.click();
-    await page.locator('#player-intent textarea').fill('过桥时留心河水。');
-    await page.locator('#player-intent button[value="continue"]').click();
-    await page.setViewportSize({ width: 1280, height: 768 });
-    await readUntil('[data-daily="travel:fight"]');
+    await bridge.click();
+    await waitForStreet('road-bridge');
     assert.equal(await page.evaluate(() => demo.getLibrary().daily.active.turns), 3);
     assert.equal(await page.evaluate(() => demo.getLibrary().daily.active.scene), 'road-bridge');
-    await page.locator('[data-daily="travel:fight"]').click();
-    await page.waitForFunction(() => demo.getStatus().mode === 'battle');
-    assert.deepEqual(await page.evaluate(() => demo.getState().enemyIds), ['patrolHound']);
-    for (let round = 0; round < 4; round++) {
-      await page.waitForFunction(() => !demo.getStatus().animating);
-      const continueBtn = page.getByRole('button', { name: '继续行程', exact: true });
-      if (await continueBtn.isVisible()) break;
-      const heroes = await page.evaluate(() =>
-        demo
-          .getState()
-          .formation.slice(0, 3)
-          .filter((id) => id && (demo.getState().units[id]?.hp ?? 0) > 0),
-      );
-      for (const actor of heroes) {
-        if ((await page.evaluate(() => demo.getForecast()?.outcome)) === 'victory') break;
-        const startSlot = page.locator('[data-start]:enabled').first();
-        if (!(await startSlot.count())) break;
-        await startSlot.click();
-        await page.locator(`[data-unit="${actor}"]`).click();
-        const skill =
-          actor === 'aegis' && round === 0
-            ? page.locator('[data-skill="generated-2"]:enabled')
-            : page.locator('[data-skill="attack"]:enabled');
-        const chosen = (await skill.count())
-          ? skill.first()
-          : page.locator('[data-skill]:enabled').first();
-        if (!(await chosen.count())) break;
-        await chosen.click();
-        if (await page.evaluate(() => demo.getStatus().interactionStep === 'target'))
-          await page.locator('[data-unit="patrolHound"]').click();
-      }
-      await page.locator('#commit:enabled').click();
-    }
-    const continueBtn = page.getByRole('button', { name: '继续行程', exact: true });
-    await continueBtn.waitFor({ state: 'visible' });
-    await continueBtn.click();
-    await readUntil('#overland-rp [data-overland-continue]:enabled');
+    await openAtlas();
+    await capital.click();
+    await waitForStreet('road-capital');
     assert.equal(await page.evaluate(() => demo.getLibrary().daily.active.turns), 10);
     assert.equal(await page.evaluate(() => demo.getLibrary().daily.active.scene), 'road-capital');
-    await page.locator('#overland-rp [data-overland-choice]').first().click();
-    await readUntil('#overland-rp [data-overland-continue]:enabled');
-    const choiceError = await page.locator('#overland-rp .invite-error').textContent();
-    assert.equal(choiceError, '');
-    await page.locator('#overland-rp .invite-choices').waitFor({ state: 'hidden', timeout: 5000 });
-    await page.locator('#overland-rp [data-overland-continue]').click();
-    await readUntil('[data-daily="home"]');
-    assert.equal(await page.evaluate(() => demo.getLibrary().daily.active.scene), 'road-capital');
-    assert.equal(await page.evaluate(() => demo.getLibrary().daily.active.turns), 10);
+    assert.equal(await page.locator('[data-request-stop="script"]').count(), 0);
+    assert.equal(await page.locator('#player-intent').count(), 1);
+    assert.deepEqual(retiredOutingRequests, []);
     await page.waitForFunction(() => !document.querySelector('#toast.visible'));
     await openAtlas();
     await capital.waitFor();
@@ -467,22 +396,10 @@ export async function overlandChecks({ browser, baseURL, output }) {
     assert.equal(await atlas.locator('[data-atlas-preview-leg].previewed').count(), 4);
     await page.screenshot({ path: path.join(output, 'eternal-city-route.png') });
     await pin('eternal-city').click();
-    await page.locator('#player-intent textarea').fill('想看看首都。');
-    await page.locator('#player-intent button[value="continue"]').click();
-    await readUntil('#overland-rp [data-overland-continue]:enabled');
-    assert.equal(
-      await page.evaluate(() => demo.getLibrary().daily.active.scene),
-      'eternal-road-mill',
-    );
-    await page.locator('#overland-input').fill('顺路打听首都近况。');
-    await page.locator('#overland-send').click();
-    await readUntil('#overland-rp [data-overland-continue]:enabled');
-    await page.locator('#overland-rp [data-overland-continue]').click();
-    await readUntil('#overland-rp [data-overland-continue]:enabled');
-    assert.equal(await page.evaluate(() => demo.getLibrary().daily.active.scene), 'eternal-city');
-    await page.locator('#overland-rp [data-overland-continue]').click();
-    await readUntil('[data-daily="home"]');
     await waitForStreet('eternal-city');
+    assert.equal(await page.evaluate(() => demo.getLibrary().daily.active.scene), 'eternal-city');
+    assert.equal(await page.evaluate(() => demo.getLibrary().daily.active.turns), 13);
+    assert.equal(await page.locator('[data-request-stop="script"]').count(), 0);
     await verifyCityFacilityDistribution(page, 'eternal');
     assert.equal(await page.evaluate(() => demo.getLibrary().daily.active.turns), 13);
     await walk('eternal-avenue');
@@ -676,30 +593,8 @@ export async function overlandChecks({ browser, baseURL, output }) {
     assert((await journal.locator('.skyrim-folio-desc').innerText()).length > 0);
     await journal.getByRole('button', { name: '关闭任务日志' }).click();
     await journal.waitFor({ state: 'hidden' });
-    assert.deepEqual(
-      discoveries[0].route.map(({ id }) => id),
-      ['outskirts', 'road-bridge', 'road-reeds', 'road-capital'],
-    );
-    assert(discoveries[1].route.some(({ id }) => id === 'eternal-city'));
-    assert.notEqual(discoveries[0].point.id, discoveries[1].point.id);
-    await page.locator('[data-daily="home"]').click();
-    await page.evaluate(() => demo.flushStorage());
-    await page.reload();
-    await page.waitForFunction(() => demo.getLibrary().atlasDiscoveries.length === 2);
-    await openTavernDoor();
-    await chooseExit('city-center').click();
-    await waitForStreet('city-center');
-    await openAtlas();
-    await pin('world-road-discovery-1').click();
-    await page.locator('#player-intent[open]').waitFor();
-    await page.screenshot({ path: path.join(output, 'player-intent.png') });
-    await page.locator('#player-intent button[value="continue"]').click();
-    await readUntil('#overland-rp [data-overland-continue]:enabled');
-    await page.locator('#overland-rp [data-overland-continue]').click();
-    await readUntil('#destination-dialog[open]');
-    assert.match(await page.locator('#destination-title').textContent(), /路旁遗址 1/);
-    assert(await page.locator('#destination-start').isEnabled());
-    await page.locator('#destination-close').click();
+    assert.deepEqual(retiredOutingRequests, []);
+    assert.deepEqual(discoveries, []);
 
     await questHandle.click();
     await page.locator('#tavern-quests[open] .skyrim-journal-grid').waitFor();
@@ -764,9 +659,9 @@ export async function overlandChecks({ browser, baseURL, output }) {
       toast: document.querySelector('#toast').textContent,
     }));
     assert(reward.owned, JSON.stringify(reward));
-    assert.deepEqual(requests, [2, 2, 1]);
+    assert.deepEqual(retiredOutingRequests, []);
     assert.deepEqual(errors, []);
-    return { acts: 2, capitalActs: 2, capitalAreas: 10, routeBattle: true, twoTavernExits: true };
+    return { freeOverlandTravel: true, capitalAreas: 10, noTravelScriptApi: true, twoTavernExits: true };
   } finally {
     await page.close();
   }

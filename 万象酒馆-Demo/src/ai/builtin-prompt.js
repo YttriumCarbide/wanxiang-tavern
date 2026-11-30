@@ -104,7 +104,6 @@ export async function createBuiltinPromptSource(readText, settings, fixture) {
       if (fixture && !profile.promptPresetId.endsWith('-default')) {
         return (await fixture(profile.promptPresetId)).preset;
       }
-      if (kind === 'summary') return JSON.parse(await readText('framework/summary-default.json'));
       const options = settings.promptOptions();
       return builtinPrompt(
         config,

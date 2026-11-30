@@ -128,7 +128,6 @@ test('AI defaults preserve an existing Qingyuan for explicit developer fallback'
     skipAiGeneration: false,
     protagonistApi: true,
     scriptApi: true,
-    skipOverlandApi: false,
     developerMode: false,
     allowRetreat: false,
     editArchives: false,

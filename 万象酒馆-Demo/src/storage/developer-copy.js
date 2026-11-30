@@ -21,8 +21,7 @@ export function developerCopySeed(session, checkpoint) {
         ...session.ai.generationOptions,
         developerMode: true,
         skipAiGeneration: true,
-        skipOverlandApi: true,
-        allowRetreat: true,
+              allowRetreat: true,
       },
     ],
   ];

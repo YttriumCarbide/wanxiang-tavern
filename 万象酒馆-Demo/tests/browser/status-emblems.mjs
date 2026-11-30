@@ -334,12 +334,10 @@ export async function statusEmblemChecks({ browser, baseURL, output }) {
     );
     assert.equal(
       await page
-        .locator(
-          '#battle.emblem-active, #emblem-screen.active, dialog.emblem-skill-cinematic[open]',
-        )
-        .count(),
-      0,
-      'combined status stays local with no full-screen cinematic',
+        .locator('.emblem-combine-cutin:not([data-removed])')
+        .evaluate((node) => node.isConnected),
+      true,
+      'engage leaves an active full-screen emblem combine cut-in',
     );
     assert.equal(await page.evaluate(() => document.fullscreenElement), null);
     await page.waitForFunction(() => window.demo.getEmblemStatus()?.active >= 1, null, {
@@ -357,6 +355,12 @@ export async function statusEmblemChecks({ browser, baseURL, output }) {
       ),
       'Engaging Kamui triggers geyser PixelFX',
     );
+    const cutInVisible = await page
+      .locator('.emblem-combine-cutin')
+      .first()
+      .isVisible()
+      .catch(() => false);
+    assert(!cutInVisible, 'full-screen combine cut-in is cleaned up after playback');
     await page.locator(`[data-unit="${pandoraId}"]`).click();
     await page.locator('[data-skill="emblem-dragon-vein"]').click();
     if ((await page.evaluate(() => window.demo.getStatus())).interactionStep === 'target') {

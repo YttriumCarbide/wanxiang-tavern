@@ -38,7 +38,7 @@ export const guiding = (library) =>
     'table',
     'invite',
     'shop',
-    'condenser',
+    'equipment-exchange',
     'depart-again',
   ].includes(library.campaign?.tutorial);
 

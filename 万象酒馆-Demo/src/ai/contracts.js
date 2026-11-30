@@ -169,12 +169,36 @@ function skill(value, id, allowPassive = true, strict = false, actorDef = null) 
 }
 export function normalizeCharacter(raw, id, input = {}) {
   raw = stripRetiredFields(raw);
+  const authoredBattleLines = {
+    nearDeathLines: raw.setting?.nearDeathLines,
+    mvpLines: raw.setting?.mvpLines,
+    protagonistBond: raw.setting?.protagonistBond,
+  };
   if (raw.schemaVersion === 4) raw = compileCharacterDesign(raw, input);
   object(raw, '角色');
   if (![1, 2, 3].includes(raw.schemaVersion)) fail('角色schemaVersion无效');
   const sourceSetting = object(raw.setting, '设定层');
   const setting =
     raw.schemaVersion === 3 ? normalizeCharacterSetting(sourceSetting) : sourceSetting;
+  const shortLines = (value, label) => Array.isArray(value) && value.length >= 1 && value.length <= 2
+    ? value.map((line) => text(line, label, 120))
+    : null;
+  setting.nearDeathLines = shortLines(authoredBattleLines.nearDeathLines, '濒死台词') || ['我还不能倒下……'];
+  setting.mvpLines = shortLines(authoredBattleLines.mvpLines, 'MVP台词') || ['这次就由我来收尾吧。'];
+  if (authoredBattleLines.protagonistBond && typeof authoredBattleLines.protagonistBond === 'object') {
+    const bond = authoredBattleLines.protagonistBond;
+    setting.protagonistBond = {
+      title: text(bond.title, '主角羁绊标题', 80),
+      lines: Array.isArray(bond.lines) && bond.lines.length >= 3 && bond.lines.length <= 5
+        ? bond.lines.map((line) => ({
+            speaker: choice(line.speaker, ['self', 'player'], '主角羁绊发言人'),
+            text: text(line.text, '主角羁绊台词', 240),
+          }))
+        : fail('主角羁绊台词'),
+    };
+  } else {
+    setting.protagonistBond = null;
+  }
   const sourceData = object(raw.data, '数据层');
   const data = raw.schemaVersion === 3 ? characterDataFromSetting(setting, sourceData) : sourceData;
   const base = HEROES.find((hero) => hero.id === data.archetype);
@@ -331,6 +355,7 @@ function normalizeNovelScript(raw, id, encounterCount, map = null) {
     fail(`剧本正文需要${encounterCount}段文字`);
   const story = raw.story.map((part, index) => text(part, `story[${index}]`, 24000));
   const modern = raw.schemaVersion >= 4;
+  const lightweight = raw.schemaVersion === 6;
   const prologue =
     typeof data.prologue === 'string' && data.prologue.trim()
       ? stripGalTags(text(data.prologue, '开场散文', 2000))
@@ -349,8 +374,13 @@ function normalizeNovelScript(raw, id, encounterCount, map = null) {
       ? data.npcs.map((npc, index) => ({
           id: `npc-${index + 1}`,
           name: text(npc.name, 'NPC名', 30),
-          ...(modern && !npc.setting
+          ...(lightweight
             ? {
+                roleHint: text(npc.roleHint, 'NPC身份提示', 100),
+                encounter: integer(npc.encounter, 0, encounterCount - 1, 'NPC初次出现章节'),
+              }
+            : modern && !npc.setting
+              ? {
                 appearance: text(npc.appearance, 'NPC外貌', 800),
                 history: text(npc.history, 'NPC经历', 800),
                 encounter: integer(npc.encounter, 0, encounterCount - 1, 'NPC初次出现章节'),
@@ -358,7 +388,7 @@ function normalizeNovelScript(raw, id, encounterCount, map = null) {
             : { setting: text(npc.setting, 'NPC设定', 2000), encounter: npc.encounter ?? 0 }),
         }))
       : fail('NPC列表');
-  const hook = object(data.nextHook, '下章引子');
+  const hook = lightweight ? null : object(data.nextHook, '下章引子');
   return {
     id,
     schemaVersion: raw.schemaVersion,
@@ -367,7 +397,7 @@ function normalizeNovelScript(raw, id, encounterCount, map = null) {
     ...(battleLines ? { battleLines } : {}),
     ...(epilogueGal ? { epilogueGal } : {}),
     ...(epilogueProse ? { epilogueProse } : {}),
-    ...(raw.schemaVersion === 5
+    ...(raw.schemaVersion >= 5
       ? {
           adventure: normalizeAdventureDefinition(data.adventure, { map }),
           original: structuredClone(raw.original || { story, data }),
@@ -377,9 +407,9 @@ function normalizeNovelScript(raw, id, encounterCount, map = null) {
     title: text(data.title, '剧本名', 60),
     synopsis: modern ? '' : text(data.synopsis, '概要', 2000),
     setting: modern ? '' : text(data.setting, '世界设定', 4000),
-    tags: tags(raw.schemaVersion === 5 && data.tags === undefined ? [] : data.tags),
+    tags: tags(raw.schemaVersion >= 5 && data.tags === undefined ? [] : data.tags),
     npcs,
-    ...(modern
+    ...(modern && !lightweight
       ? {
           items: (data.items || [])
             .filter((item) => raw.schemaVersion !== 5 || item.encounter !== 1)
@@ -409,7 +439,7 @@ function normalizeNovelScript(raw, id, encounterCount, map = null) {
             })),
         }
       : {}),
-    nextHook: {
+    ...(hook ? { nextHook: {
       setting: modern && !hook.setting ? '' : text(hook.setting, '下章伏笔', 2000),
       ...(hook.phase
         ? { phase: choice(hook.phase, ['起', '承1', '承2', '转1', '转2', '合'], '伏笔阶段') }
@@ -423,7 +453,7 @@ function normalizeNovelScript(raw, id, encounterCount, map = null) {
                 ? hook.artNodes.map((node) => text(node, '美术节点', 60))
                 : fail('美术节点'),
           }),
-    },
+    } } : {}),
   };
 }
 
@@ -434,7 +464,7 @@ export function normalizeScript(
   { encounterCount = ENCOUNTER_COUNT, map = null } = {},
 ) {
   object(raw, '剧本');
-  if ([3, 4, 5].includes(raw.schemaVersion))
+  if ([3, 4, 5, 6].includes(raw.schemaVersion))
     return normalizeNovelScript(raw, id, encounterCount, map);
   if (![1, 2].includes(raw.schemaVersion)) fail('剧本schemaVersion必须为3（旧存档兼容1/2）');
   const structured = raw.schemaVersion === 2;

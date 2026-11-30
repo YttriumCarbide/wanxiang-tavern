@@ -14,11 +14,8 @@ export async function developerModeChecks({ browser, baseURL, output }) {
     return route.fulfill({ status: 400, json: { error: '不应调用真实模型' } });
   });
   const controls = [
-    '#creation-generate',
     '#chat-send',
     '#quick-chat-send',
-    '#memory-generate',
-    '#forge-refine',
     '[data-world-submit]',
   ];
   async function openOptions() {
@@ -49,11 +46,7 @@ export async function developerModeChecks({ browser, baseURL, output }) {
       true,
       'Existing busy state is not lost',
     );
-    assert.equal(
-      await page.locator('#forge-refine').isDisabled(),
-      true,
-      'No-source-items validation is not lost',
-    );
+    assert.equal(await page.locator('#forge-refine, #forge-config').count(), 0);
     await page.evaluate(() => {
       document.querySelector('#chat-send').disabled = false;
     });
@@ -71,7 +64,7 @@ export async function developerModeChecks({ browser, baseURL, output }) {
     const repository = 'https://github.com/YttriumCarbide/wanxiang-tavern';
     assert.equal(
       await page.locator('#settings-download-windows').getAttribute('href'),
-      `${repository}/releases/download/v2.3.1/wanxiang-tavern-2.3.1-windows-x64.zip`,
+      `${repository}/releases/download/v2.4.0/wanxiang-tavern-2.4.0-windows-x64.zip`,
     );
     assert.equal(
       await page.locator('#settings-download-develop').getAttribute('href'),
@@ -118,7 +111,7 @@ export async function developerModeChecks({ browser, baseURL, output }) {
         'chat',
         'quick-chat',
         'summary',
-        'creation',
+        'variable',
         'map',
       ]) {
         try {

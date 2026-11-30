@@ -786,7 +786,6 @@ const ARENA_QUALIFIER_ARCHIVE_DEFINITIONS = Object.freeze(
         overlordPhases: Object.freeze([0.68, 0.34]),
         breakLayersByPhase: Object.freeze([2, 2, 3]),
         phaseShields: Object.freeze([0, 18, 26]),
-        artifactByPhase: Object.freeze([0, 1, 2]),
         buffs: {},
         tactic: { target: 'fixed' },
         attackStyle: 'stone-slam',

@@ -11,6 +11,7 @@ import {
   makeReposition,
 } from '../src/engine.js';
 import { HEROES, BUFFS, DEFINITIONS } from '../src/data.js';
+import { reorderPlan } from '../src/plan-order.js';
 // A deliberate advanced fixture keeps status/speed rule coverage independent of room balance.
 const tacticalEnemies = ['hound', 'warden', 'hexer'];
 const newBattle = () => createBattle(tacticalEnemies);
@@ -121,6 +122,86 @@ test('slow applied after an enemy action leaves this timeline fixed and affects 
   assert.equal(result.final.units.warden.buffs.slow, 1);
   assert.equal(result.slows.warden, undefined);
   assert(enemyTimeline(advance(result)).indexOf('warden') > enemyAt);
+});
+test('slow applied after an enemy earlier action never moves past actions or fixed speed-1 slams, and only delays future movable actions', () => {
+  // 1. Iron coach: action 0 at slot 0, fixed speed-1 slam at slot 4; slow at slot 1 must stay valid and keep slot 0 fixed.
+  const coachState = createBattle(['arenaQualifierIronCoach']);
+  coachState.phase = 'battle';
+  coachState.round = 3;
+  coachState.units.arenaQualifierIronCoach.buffs.slow = 1;
+  const coachSlow = makeAction(coachState, 'morrow', 'delay', 'arenaQualifierIronCoach', 1);
+  const coachRes = preview(coachState, [coachSlow]);
+  assert.equal(coachRes.valid, true, JSON.stringify(coachRes.invalid));
+  assert.deepEqual(coachRes.slots, [
+    'arenaQualifierIronCoach',
+    null,
+    null,
+    null,
+    'arenaQualifierIronCoach',
+  ]);
+  assert.equal(coachRes.slows.arenaQualifierIronCoach, undefined);
+  assert.equal(coachRes.final.units.arenaQualifierIronCoach.buffs.slow, 2);
+
+  // 2. Two-action movable enemy: slowing after action 0 only delays action 1 without retroactively moving action 0.
+  const twoActDef = {
+    ...DEFINITIONS.warden,
+    id: 'two-act-scout',
+    name: '双动斥候',
+    speed: 5,
+    actions: 2,
+    intents: [{ name: '突袭', slot: 0, effects: [{ type: 'damage', value: 4 }] }],
+  };
+  const twoActState = createBattle(['two-act-scout'], {}, { 'two-act-scout': twoActDef });
+  twoActState.phase = 'battle';
+  twoActState.round = 1;
+  assert.deepEqual(enemyTimeline(twoActState), [
+    'two-act-scout',
+    null,
+    null,
+    'two-act-scout',
+    null,
+  ]);
+  const midSlow = makeAction(twoActState, 'morrow', 'delay', 'two-act-scout', 1);
+  const midRes = preview(twoActState, [midSlow]);
+  assert.equal(midRes.valid, true, JSON.stringify(midRes.invalid));
+  assert.deepEqual(midRes.slots, ['two-act-scout', null, null, null, 'two-act-scout']);
+  assert.equal(midRes.events.find((e) => e.actor === 'two-act-scout').at, 0);
+
+  // 3. Causal swap check: [0: slow+1, 1: slow+1, 2: attack] is valid, but swapping 2 and 3 cannot push slot 2 retroactively.
+  const slowOneSkill = {
+    id: 'slow-one',
+    name: '缓步咒',
+    ap: 1,
+    mp: 1,
+    target: 'enemy',
+    effects: [{ type: 'buff', buff: 'slow', value: 1 }],
+  };
+  const morrow = structuredClone(HEROES.find((h) => h.id === 'morrow'));
+  morrow.skills = [...morrow.skills, slowOneSkill];
+  const aegis = structuredClone(HEROES.find((h) => h.id === 'aegis'));
+  aegis.skills = [...aegis.skills, slowOneSkill];
+  const swapDef = { ...twoActDef, id: 'two-act-slow-swap', speed: 3 };
+  const swapState = createBattle(
+    ['two-act-slow-swap'],
+    { morrow, aegis },
+    { 'two-act-slow-swap': swapDef },
+  );
+  swapState.phase = 'battle';
+  swapState.round = 1;
+  assert.deepEqual(enemyTimeline(swapState), [
+    null,
+    'two-act-slow-swap',
+    null,
+    null,
+    'two-act-slow-swap',
+  ]);
+  const p0 = makeAction(swapState, 'morrow', 'slow-one', 'two-act-slow-swap', 0);
+  const p1 = makeAction(swapState, 'aegis', 'slow-one', 'two-act-slow-swap', 1);
+  const p2 = makeAction(swapState, 'lyria', 'attack', 'two-act-slow-swap', 2);
+  const validOrder = preview(swapState, [p0, p1, p2]);
+  assert.equal(validOrder.valid, true, JSON.stringify(validOrder.invalid));
+  const swapped = reorderPlan(swapState, [p0, p1, p2], p1.id, 2);
+  assert(swapped.error && swapped.error.includes('与敌人行动重叠'), JSON.stringify(swapped));
 });
 test('front reposition occupies one AP and enemy attacks the new occupant', () => {
   const s = normal(),

@@ -58,7 +58,14 @@ export function createAdventure(context) {
     window,
     'pointermove',
     (event) => {
-      if (!sceneActive() || event.pointerType !== 'mouse' || reduceMotion.matches) return;
+      if (
+        !sceneActive() ||
+        event.pointerType !== 'mouse' ||
+        reduceMotion.matches ||
+        document.documentElement.matches('[data-game-layout="mobile"], [data-android-web-view]')
+      ) {
+        return;
+      }
       const { left, top, width, height } = root.getBoundingClientRect();
       if (!width || !height) return;
       const offset = (value, size) => Math.max(-1, Math.min(1, (value / size) * 2 - 1));

@@ -102,7 +102,7 @@ test('keys persist by default, explicit opt-out stays ephemeral and public setti
   assert.equal(createConnectionStore({ snapshot }).get('chat').apiKey, '');
 });
 
-test('map and creation use imported preset, editable worldbook format, wrapped responses and raw failure diagnostics', async () => {
+test('map worldbook guidance and variable text-only responses use the imported preset', async () => {
   const builtin = JSON.parse(
     await readFile(new URL('../assets/builtin-worldbook.json', import.meta.url), 'utf8'),
   );
@@ -110,10 +110,7 @@ test('map and creation use imported preset, editable worldbook format, wrapped r
     Object.values(builtin.entries).find(
       (item) => item.extensions?.wanxiang?.generationRule === rule,
     );
-  const contents = {
-    map: entryFor('map-output').content,
-    creation: entryFor('creation-output').content,
-  };
+  const contents = { map: entryFor('map-output').content };
   const book = {
     id: 'asset-format',
     name: '资产格式',
@@ -129,18 +126,6 @@ test('map and creation use imported preset, editable worldbook format, wrapped r
         order: 9999,
         apiTargets: ['map'],
         extensions: { wanxiang: { generationRule: 'map-output' } },
-      },
-      1: {
-        ...newWorldEntry(1),
-        comment: '以太造物格式',
-        content: contents.creation,
-        constant: true,
-        ignoreBudget: true,
-        position: 4,
-        depth: 0,
-        order: 9999,
-        apiTargets: ['creation'],
-        extensions: { wanxiang: { generationRule: 'creation-output' } },
       },
     },
   };
@@ -167,29 +152,17 @@ test('map and creation use imported preset, editable worldbook format, wrapped r
   const cases = [
     ['map', { brief: '去潮灯港' }, worldFixture()],
     [
-      'creation',
+      'variable',
+      { mode: 'dungeon', markedVictory: true, npcPlaceholders: [] },
       {
-        items: [
-          {
-            id: 'stone',
-            name: '港口石片',
-            description: '潮湿石片',
-            value: 10,
-            map: 'metropolis',
-            script: '旅人从港口拾起一块石片。',
-          },
-        ],
-      },
-      {
-        schemaVersion: 2,
-        items: [
-          {
-            id: 'stone',
-            name: '港口石片',
-            description: '生命强化',
-            design: { statFocus: ['hp'], rules: [] },
-          },
-        ],
+        schemaVersion: 1,
+        mode: 'dungeon',
+        summary: '',
+        nextHook: '',
+        npcs: [],
+        equipment: [{ id: 'shell', name: '港口石片', value: 10, flavor: '潮湿石片' }],
+        topics: { unrelated: '', weak: [], strong: '' },
+        bond: null,
       },
     ],
   ];
@@ -197,15 +170,18 @@ test('map and creation use imported preset, editable worldbook format, wrapped r
     const prepared = await pipeline.buildRequest(kind, input, preset);
     const messages = prepared.messages.map((message) => message.content).join('\n');
     assert(messages.includes('IMPORTED_COMMUNITY_PRESET'));
-    assert(messages.includes(contents[kind]));
-    assert(!messages.includes(contents[kind === 'map' ? 'creation' : 'map']));
+    if (kind === 'map') assert(messages.includes(contents.map));
+    else {
+      assert(messages.includes('VARIABLE v1'));
+      assert(!messages.includes(contents.map));
+    }
     assert.equal(prepared.sampling.temperature, 0.63);
     const job = { kind, input, source: preset, prepared, requestId: 'asset-test' };
     const result = await pipeline.acceptResult(job, {
       content:
         '<think>ignored</think><wanxiang_json>' + JSON.stringify(response) + '</wanxiang_json>',
     });
-    assert(kind === 'map' ? result.world.enemyIds.length > 0 : result.items.length === 1);
+    assert(kind === 'map' ? result.world.enemyIds.length > 0 : result.variable.equipment.length === 1);
     await assert.rejects(
       pipeline.acceptResult(job, { content: 'BROKEN RAW RESPONSE' }),
       (failure) => {

@@ -1,7 +1,11 @@
 /** Rotated iframes otherwise let Chromium treat a vertical in-game swipe as browser Back. */
 export function mountRotatedScrolling(events) {
-  if (window === window.top || !window.top.document.body.classList.contains('landscape-host'))
+  if (
+    window === window.top ||
+    !window.top.document.body.matches('.landscape-host, .mobile-sim-host')
+  )
     return;
+  const rotated = () => window.top.document.body.matches('.landscape-host, .mobile-sim-rotated');
   let gesture = null;
   function scrollers(target) {
     const result = [];
@@ -16,6 +20,10 @@ export function mountRotatedScrolling(events) {
     document,
     'touchstart',
     (event) => {
+      if (!rotated()) {
+        gesture = null;
+        return;
+      }
       if (event.target.closest('input,textarea,[contenteditable="true"]')) {
         gesture = null;
         return;
@@ -36,7 +44,7 @@ export function mountRotatedScrolling(events) {
     document,
     'touchmove',
     (event) => {
-      if (!gesture || event.touches.length !== 1) return;
+      if (!rotated() || !gesture || event.touches.length !== 1) return;
       const touch = event.touches[0];
       if (!gesture.scrolling) {
         const vertical = Math.abs(touch.clientY - gesture.y);

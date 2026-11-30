@@ -2,6 +2,28 @@ html,
 body {
   overscroll-behavior: none;
 }
+:root:is([data-game-layout='mobile'], [data-android-web-view]) {
+  -webkit-tap-highlight-color: transparent;
+}
+:root:is([data-game-layout='mobile'], [data-android-web-view]) :focus:not(:focus-visible) {
+  outline: none;
+}
+/* Backdrop blur over moving map and narrative layers can expose incomplete tiles in WebView. */
+:root:is([data-game-layout='mobile'], [data-android-web-view])
+  :is(#destination-dialog, #workshop-dialog, #story-feed, #gal-stage, #chapter-theater, #rp-scene),
+:root:is([data-game-layout='mobile'], [data-android-web-view])
+  :is(#destination-dialog, #workshop-dialog, #story-feed, #gal-stage, #chapter-theater, #rp-scene)
+  *,
+:root:is([data-game-layout='mobile'], [data-android-web-view])
+  :is(#destination-dialog, #workshop-dialog, #story-feed)::backdrop {
+  backdrop-filter: none;
+}
+:root:is([data-game-layout='mobile'], [data-android-web-view])
+  #chapter-theater[data-enhanced='true']
+  .chapter-theater-prose-wrap,
+:root:is([data-game-layout='mobile'], [data-android-web-view]) #rp-scene .rp-rays {
+  filter: none;
+}
 :root[data-game-layout='mobile'] {
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);

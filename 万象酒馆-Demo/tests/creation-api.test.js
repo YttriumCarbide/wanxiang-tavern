@@ -8,8 +8,8 @@ import { readGenerationResult } from '../server/generation-result.mjs';
 import { parseCharacterOutput } from '../src/ai/contracts.js';
 import { compactCharacterDocument } from './fixtures/ai.js';
 
-test('creation API uses an independent connection, exact source IDs and value budget, with shared presets, worldbook formats and no automatic retries', async () => {
-  const directory = await mkdtemp(path.join(process.cwd(), '.runtime/tests/creation-api-'));
+test('variable API returns text-only equipment shells and rejects the retired creation route', async () => {
+  const directory = await mkdtemp(path.join(process.cwd(), '.runtime/tests/variable-api-'));
   const calls = [];
   let invalid = false;
   const api = await createAiApi({
@@ -20,24 +20,20 @@ test('creation API uses an independent connection, exact source IDs and value bu
     fetchImpl: async (_url, options) => {
       const payload = JSON.parse(options.body);
       calls.push(payload);
-      const items = [{ id: 'source-ore', name: '石片' }];
-      assert(payload.messages.some((message) => message.content.includes('玩家在回廊拾起石片。')));
+      assert(payload.messages.some((message) => message.content.includes('回廊通关摘要')));
+      const output = {
+        schemaVersion: 1,
+        mode: 'dungeon',
+        summary: '',
+        nextHook: '',
+        npcs: [],
+        equipment: [{ id: 'shell-1', name: '回廊短剑', value: 40, flavor: '留有微光' }],
+        topics: { unrelated: '', weak: [], strong: '' },
+        bond: null,
+      };
+      if (invalid) output.equipment[0].stats = { attack: 999 };
       return Response.json({
-        choices: [
-          {
-            message: {
-              content: JSON.stringify({
-                schemaVersion: 2,
-                items: items.map((item) => ({
-                  id: item.id,
-                  name: item.name,
-                  description: '增加生命',
-                  design: { statFocus: invalid ? ['limit'] : ['hp'], rules: [] },
-                })),
-              }),
-            },
-          },
-        ],
+        choices: [{ message: { content: '<wanxiang_output>' + JSON.stringify(output) + '</wanxiang_output>' } }],
         usage: { prompt_tokens: 100, completion_tokens: 40 },
       });
     },
@@ -45,7 +41,7 @@ test('creation API uses an independent connection, exact source IDs and value bu
   const server = createServer((req, res) => void api(req, res, req.url));
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   async function post(route, body) {
-    const response = await fetch(`http://127.0.0.1:${server.address().port}/api/ai/${route}`, {
+    const response = await fetch('http://127.0.0.1:' + server.address().port + '/api/ai/' + route, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -53,55 +49,27 @@ test('creation API uses an independent connection, exact source IDs and value bu
     return { status: response.status, data: await response.json() };
   }
   try {
-    await post('config', {
-      kind: 'creation',
+    const configured = await post('config', {
+      kind: 'variable',
       baseUrl: 'http://127.0.0.1:9876/v1',
-      model: 'creation-model',
+      model: 'variable-model',
       apiKey: '',
       maxTokens: 2048,
       contextSize: 16000,
       tokenField: 'max_tokens',
     });
-    const input = {
-      items: [
-        {
-          id: 'source-ore',
-          name: '石片',
-          description: '一枚晶体石片',
-          value: 4,
-          level: 15,
-          quality: 'rare',
-          script: '玩家在回廊拾起石片。',
-          map: 'ruins',
-        },
-      ],
-      characters: '禁止额外角色注入',
-      world: '禁止额外世界注入',
-    };
-    assert.equal((await post('creation/plan', input)).status, 200);
-    assert.equal(calls.length, 0);
-    const accepted = await post('generate/creation', input);
+    assert.equal(configured.status, 200);
+    const input = { mode: 'dungeon', markedVictory: true, npcPlaceholders: [], brief: '回廊通关摘要' };
+    const accepted = await post('generate/variable', input);
     assert.equal(accepted.status, 200, JSON.stringify(accepted.data));
-    assert.equal(accepted.data.items[0].price, 4);
-    assert.equal(accepted.data.items[0].level, 15);
-    assert.equal(accepted.data.items[0].quality, 'rare');
-    assert.equal(calls[0].model, 'creation-model');
-    assert(!JSON.stringify(calls[0]).includes('禁止额外角色注入'));
-    assert(!JSON.stringify(calls[0]).includes('禁止额外世界注入'));
-    assert(
-      calls[0].messages.some(
-        (message) =>
-          /"quality":\s*"rare"/.test(message.content) && !/"budget"\s*:/.test(message.content),
-      ),
-    );
-    assert(calls[0].messages.some((message) => message.content.includes('以太装备设计者')));
-    assert.equal(
-      (await post('prompts/select', { kind: 'creation', id: 'character-default' })).status,
-      200,
-    );
-    await post('prompts/select', { kind: 'creation', id: 'creation-default' });
+    assert.equal(accepted.data.variable.equipment[0].name, '回廊短剑');
+    assert(!JSON.stringify(accepted.data.variable.equipment[0]).match(/stats|rules|sockets/));
+    assert.equal(calls[0].model, 'variable-model');
+    assert(calls[0].messages.some((message) => message.content.includes('不得输出数值、技能、规则或孔位')));
+    assert.equal((await post('config', { kind: 'creation' })).status, 400);
+    assert.equal((await post('generate/creation', input)).status, 404);
     invalid = true;
-    assert.equal((await post('generate/creation', input)).status, 400);
+    assert.equal((await post('generate/variable', input)).status, 400);
     assert.equal(calls.length, 2);
   } finally {
     await new Promise((resolve) => server.close(resolve));

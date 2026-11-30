@@ -10,8 +10,6 @@ import {
 import { scriptOutputSchema } from '../src/ai/script-schema.js';
 import { normalizeScript } from '../src/ai/contracts.js';
 import { archiveOverlandLoot, resolveItemReferences } from '../src/archives.js';
-import { creationItems } from '../src/ai/pipeline/creation-request.js';
-import { compileEquipmentDesign } from '../src/equipment-generation.js';
 import {
   normalizeOverlandItems,
   normalizeOverlandStory,
@@ -166,7 +164,7 @@ test('character generation schema & compiler validate dcAttrs while keeping lega
   assert.deepEqual(compiled.data.dcAttrs, { str: 10, dex: 16, con: 10, int: 12, wis: 14, cha: 10 });
 });
 
-test('script / overland / creation pipeline preserves optional category, DC choices and rejects gem crafting', () => {
+test('script and overland preserve optional category, DC choices and reject gem crafting', () => {
   const schema = scriptOutputSchema();
   const choiceProps =
     schema.properties.data.properties.adventure.properties.event.properties.choices.items
@@ -311,22 +309,6 @@ test('script / overland / creation pipeline preserves optional category, DC choi
     items: loot,
   });
   assert.equal(archived[0].category, 'weapon');
-
-  const prepared = creationItems({
-    items: [{ ...archived[0], script: '路上捡到短弓' }],
-  });
-  assert.equal(prepared[0].category, 'weapon');
-
-  const crafted = compileEquipmentDesign(
-    {
-      id: prepared[0].id,
-      name: '巡林短弓',
-      description: '射程稳定',
-      design: { statFocus: ['attack'], rules: [] },
-    },
-    prepared[0],
-  );
-  assert.equal(crafted.category, 'weapon');
 
   const inv = normalizeInvitationPlan({
     title: '支援断章｜微雨茶会',

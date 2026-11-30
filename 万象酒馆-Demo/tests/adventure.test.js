@@ -19,7 +19,7 @@ import {
 import { applyBossPatches, linesProse } from '../src/adventure/patches.js';
 import { newLibrary, restoreLibrary, compileRoster } from '../src/ai/library.js';
 import { newExpedition, beginEncounter, completeAdventureNode } from '../src/expedition.js';
-import { pendingAdventureMemories, pendingMemories, applyMemorySummaries } from '../src/memory.js';
+import { journeyMemories } from '../src/memory.js';
 import { adventureSnapshot, validAdventureSnapshot } from '../src/adventure/snapshot.js';
 import { createCheckpoint } from '../src/storage/checkpoint.js';
 import { chatResponse } from '../src/ai/pipeline/chat-response.js';
@@ -112,18 +112,28 @@ function fixture() {
   return { raw, book, library, expedition, state: expedition.adventure };
 }
 
-test('v5 keeps prose and metadata, assigns stable IDs and preserves original through restoration', () => {
+test('v6 keeps prose and metadata, assigns stable IDs and preserves original through restoration', () => {
   const f = fixture();
-  const raw = structuredClone(f.raw);
-  delete raw.map;
-  checkOutputSchema(raw, scriptInputSchema(), 'script');
-  delete raw.data.tags;
+  const legacy = structuredClone(f.raw);
+  const raw = {
+    schemaVersion: 6,
+    story: legacy.story,
+    data: {
+      title: legacy.data.title,
+      npcs: legacy.data.npcs,
+      adventure: legacy.data.adventure,
+      prologue: legacy.data.prologue,
+      battleLines: legacy.data.battleLines,
+      epilogueGal: legacy.data.epilogueGal,
+      epilogueProse: legacy.data.epilogueProse,
+    },
+  };
   checkOutputSchema(raw, scriptOutputSchema(), 'script');
   checkOutputSchema(raw, scriptInputSchema(), 'script');
   assert.equal(
     readGenerationResult('script', JSON.stringify(raw), { party: [], adventureVersion: 1 }).entry
       .schemaVersion,
-    5,
+    6,
   );
   assert.equal(f.book.adventure.quest.goals[0].id, 'goal-1');
   const original = structuredClone(f.book.original);
@@ -395,35 +405,19 @@ test('new adventures checkpoint RP and pending choices; legacy unfinished fights
   checkpoint.dispose();
 });
 
-test('three archived actual records produce independent atomic summaries; unplayed and incomplete stories never count', () => {
+test('journey memories include completed records and exclude unfinished stories', () => {
   const library = newLibrary();
   for (let index = 0; index < 4; index++)
     library.history.push({
-      runId: `r${index}`,
-      title: `独立旅程${index}`,
+      runId: 'r' + index,
+      title: '独立旅程' + index,
       adventureVersion: 1,
       complete: index < 3,
-      lines: [{ speaker: '旁白', text: `真实经历${index}` }],
+      lines: [{ speaker: '旁白', text: '真实经历' + index }],
     });
-  assert.equal(pendingAdventureMemories(library).length, 3);
-  assert.equal(pendingMemories(library).length, 0);
-  const batch = pendingAdventureMemories(library).slice(0, 3);
-  assert.throws(
-    () => applyMemorySummaries(library, [], batch, [{ id: batch[0].id, summary: '遗漏' }]),
-    /数量/,
-  );
-  assert(library.history.every((record) => !record.summary));
-  applyMemorySummaries(
-    library,
-    [],
-    batch,
-    batch.map((item, index) => ({ id: item.id, summary: `这仅是第${index}次经历` })),
-  );
-  assert.equal(pendingAdventureMemories(library).length, 0);
-  assert.deepEqual(
-    library.history.slice(0, 3).map((record) => record.summary.text),
-    ['这仅是第0次经历', '这仅是第1次经历', '这仅是第2次经历'],
-  );
+  const memories = journeyMemories(library);
+  assert.deepEqual(memories.map((item) => item.id), ['dungeon:r0', 'dungeon:r1', 'dungeon:r2']);
+  assert.deepEqual(memories.map((item) => item.text), ['旁白：真实经历0', '旁白：真实经历1', '旁白：真实经历2']);
 });
 
 test('RP protocol separates data from prose and rejects malformed task data without treating it as dialogue', async () => {

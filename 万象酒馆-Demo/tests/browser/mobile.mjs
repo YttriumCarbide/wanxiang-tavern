@@ -414,14 +414,24 @@ export async function mobileChecks({ browser, baseURL, output }) {
           problems.push({ label: 'formation', viewport, slot });
       await page.locator('[data-prepare-slot="0"]').click();
       await page.locator('#prepare-detail .prepare-inspector-col').waitFor({ state: 'visible' });
-      await page.locator('#prepare-close').click();
+      await page.locator('#prepare-detail [data-mobile-inspect="status"]').tap();
+      await page.waitForFunction(
+        () => document.querySelector('#party-panel').dataset.mobileView === 'inspect',
+      );
+      await page.locator('#party-panel .prepare-tabpanels').waitFor({ state: 'visible' });
+      await measure('#party-panel', 'preparation-inspect');
+      await page.locator('#party-panel .prepare-mobile-topbar [data-mobile-back]').tap();
+      await page.waitForFunction(
+        () => document.querySelector('#party-panel').dataset.mobileView === 'overview',
+      );
+      assert(await page.locator('#party-panel .prepare-formation-col').isVisible());
+      await page.locator('#party-panel .prepare-mobile-topbar [data-mobile-back]').tap();
       await page.locator('#party-panel').waitFor({ state: 'hidden' });
       await page.locator('#ledger-close').click();
       await page.locator('#ledger-drawer-host').waitFor({ state: 'hidden' });
       if (viewport.width === 667) await checkDiceContinue(page, output);
       await frame.locator('canvas').evaluate(() => window.assetPreview.placeNow('supplies'));
-      await frame.locator('#condenser-open').click();
-      await page.locator('[data-forge-page="exchange"]').click();
+      await frame.locator('#equipment-exchange-open').click();
       await measure('#ether-forge', 'forge');
       await measure('#forge-list', 'forge-list');
       const list = page.locator('#forge-list');
@@ -488,6 +498,7 @@ export async function mobileChecks({ browser, baseURL, output }) {
       for (const tab of ['enemies', 'records', 'memory', 'manual']) {
         await page.locator(`#archive-dialog [data-archive-tab="${tab}"]`).click();
         if (tab === 'enemies') {
+          await page.locator('#archive-dialog [data-enemy-tier="minion"]').click();
           const index = page.locator('#archive-list');
           const taxonomyLayout = await page.evaluate(() => {
             const inspect = (selector) => {
@@ -603,7 +614,7 @@ export async function mobileChecks({ browser, baseURL, output }) {
           () => ({}),
           () => workshop,
         );
-        const kinds = ['character', 'script', 'chat', 'quick-chat', 'summary', 'creation', 'map'];
+        const kinds = ['character', 'script', 'chat', 'quick-chat', 'variable', 'map'];
         window.mobileWait = {
           client,
           workshop,
@@ -807,6 +818,45 @@ export async function mobileChecks({ browser, baseURL, output }) {
   } finally {
     await desktopLayout.close();
   }
+  const simulator = await browser.newPage({ viewport: { width: 1360, height: 900 } });
+  const simulatorErrors = [];
+  simulator.on('pageerror', (error) => simulatorErrors.push(error.message));
+  try {
+    await simulator.goto(new URL('/?mobile_sim=1', baseURL).href);
+    await simulator.locator('#mobile-simulator').waitFor();
+    const simFrame = simulator.locator('#mobile-sim-frame');
+    await simulator.waitForFunction(() => {
+      const frame = document.querySelector('#mobile-sim-frame');
+      const game = frame?.contentWindow;
+      return (
+        game?.location.search.includes('layout=mobile') &&
+        frame.contentDocument?.readyState === 'complete' &&
+        Boolean(game.demo)
+      );
+    });
+    await simulator.locator('[data-sim-preset="short"]').click();
+    await simulator.waitForFunction(
+      () => document.querySelector('#mobile-sim-frame')?.contentWindow?.innerWidth === 780,
+    );
+    await simulator.locator('[data-sim-safe]').click();
+    await simulator.waitForFunction(
+      () => document.querySelector('#mobile-sim-frame')?.contentDocument?.documentElement?.style.getPropertyValue('--safe-left') === '44px',
+    );
+    await simulator.locator('[data-sim-radar]').click();
+    await simulator.locator('[data-sim-rotate]').click();
+    await simulator.waitForFunction(
+      () => document.querySelector('#mobile-sim-frame')?.contentWindow?.innerWidth === 310,
+    );
+    await simulator.locator('[data-sim-rotate]').click();
+    await simulator.locator('[data-sim-keyboard]').click();
+    await simulator.waitForFunction(
+      () => document.querySelector('#mobile-sim-frame')?.contentWindow?.innerHeight === 175,
+    );
+    assert.equal(await simFrame.getAttribute('title'), '手机横屏游戏画面');
+    assert.deepEqual(simulatorErrors, []);
+  } finally {
+    await simulator.close();
+  }
   assert.deepEqual(errors, []);
   assert.deepEqual(problems, [], 'All mobile panel failures are collected together');
   return {
@@ -829,9 +879,10 @@ export async function mobileChecks({ browser, baseURL, output }) {
 
 export async function androidWindowResizeChecks({ browser, baseURL }) {
   const tablet = { width: 1200, height: 900 };
+  const landscape = { width: 667, height: 375 };
   const page = await browser.newPage({ viewport: tablet, hasTouch: true });
   try {
-    await legacySession(page);
+    await legacySession(page, { enableAi: true });
     await page.addInitScript(() => {
       window.wanxiangNativeUpdate = {};
     });
@@ -840,11 +891,53 @@ export async function androidWindowResizeChecks({ browser, baseURL }) {
     const root = page.locator('html');
     assert.equal(await root.getAttribute('data-android-web-view'), '');
     assert.equal(await root.getAttribute('data-game-layout'), 'desktop');
-    await page.setViewportSize({ width: 667, height: 375 });
+    const mobileEffects = await page.evaluate(() => {
+      const style = (selector) => getComputedStyle(document.querySelector(selector));
+      return {
+        tapHighlight: style('#start-journey').webkitTapHighlightColor,
+        mapHeading: style('.destination-map-heading').backdropFilter,
+        storyPanel: style('#story-feed').backdropFilter,
+      };
+    });
+    assert.deepEqual(mobileEffects, {
+      tapHighlight: 'rgba(0, 0, 0, 0)',
+      mapHeading: 'none',
+      storyPanel: 'none',
+    });
+    await page.setViewportSize(landscape);
     await page.waitForFunction(() => document.documentElement.dataset.gameLayout === 'mobile');
     await page.setViewportSize(tablet);
     await page.waitForFunction(() => document.documentElement.dataset.gameLayout === 'desktop');
-    return { switchesLayoutOnResize: true };
+
+    await page.setViewportSize(landscape);
+    await page.evaluate(() => window.demo.newAdventure());
+    const name = page.locator('#new-game[open] input[name="name"]');
+    await name.tap();
+    const configure = page.locator('#creation-api');
+    assert.equal(await configure.evaluate((node) => getComputedStyle(node).backdropFilter), 'none');
+    await configure.tap();
+    const key = page.locator('#ai-dialog[open] #ai-key');
+    assert.equal(
+      await page.locator('#ai-dialog').evaluate((node) => getComputedStyle(node).backdropFilter),
+      'none',
+    );
+    await key.focus();
+    await page.setViewportSize({ ...landscape, height: 121 });
+    await page.waitForFunction(() => {
+      const input = document.querySelector('#ai-dialog[open] #ai-key');
+      const bounds = input.getBoundingClientRect();
+      return (
+        document.activeElement === input &&
+        bounds.top >= 0 &&
+        bounds.bottom <= innerHeight &&
+        document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2) ===
+          input
+      );
+    });
+    await page.setViewportSize(landscape);
+    await page.locator('#ai-close').tap();
+    await name.tap();
+    return { switchesLayoutOnResize: true, creationAndKeyReachable: true };
   } finally {
     await page.close();
   }

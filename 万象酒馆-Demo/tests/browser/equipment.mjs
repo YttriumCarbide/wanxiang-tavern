@@ -7,6 +7,16 @@ import { newCampaign, firstCompanion } from '../../src/campaign.js';
 import { defaultProtagonist } from '../../src/content/qingyuan.js';
 import { normalizeCharacter } from '../../src/ai/contracts.js';
 import { characterDocument, tavernPresetFixture } from '../fixtures/ai.js';
+import {
+  blacksmithSaleGold,
+  buyEquipment,
+  equip,
+  grantDecoration,
+  grantGem,
+  instantiateEquipmentFromDescriptor,
+} from '../../src/equipment.js';
+import { DECORATION_POOL } from '../../src/content/decorations.js';
+import { GEM_POOL } from '../../src/content/gems.js';
 
 async function assertEquipmentVoucherIconCentered(page) {
   const icon = page.locator('#ledger-drawer #inn-resources img[src$="equipment-voucher.svg"]');
@@ -86,10 +96,12 @@ export async function equipmentChecks({ browser, baseURL, output }) {
     // Mark the mainline route complete using the persisted field checked by gameplay.
     library.exploration.ruins.completed = 6;
     library.inventory.ether = 40;
+    library.inventory.equipmentVouchers = 1;
     library.inventory.items['health-potion'] = 2;
     library.archives.items.push({
       id: 'item-test',
       name: '回廊晶片',
+      category: 'pendant',
       description: '微光晶片',
       value: 10,
       map: 'ruins',
@@ -151,24 +163,9 @@ export async function equipmentChecks({ browser, baseURL, output }) {
       await page.frameLocator('#inn-frame iframe').locator('[data-shelf-action]').count(),
       1,
     );
-    await page.route('**/api/ai/generate/creation', async (route) => {
-      const body = route.request().postDataJSON();
-      assert(body.items[0].script.includes('在回廊中遇见时砂'));
-      calls.push('creation');
-      await route.fulfill({
-        json: {
-          items: [
-            {
-              id: 'item-test',
-              name: '回廊晶片',
-              description: '生命增加2',
-              stats: { hp: 2 },
-              rules: [],
-            },
-          ],
-          request: { tokens: { inputEstimate: 500 } },
-        },
-      });
+    await page.route('**/api/ai/generate/*', (route) => {
+      calls.push(new URL(route.request().url()).pathname.split('/').at(-1));
+      return route.fulfill({ status: 400, json: { error: 'Unexpected generation request' } });
     });
     async function innMessage(type) {
       const frame = page.frameLocator('#inn-frame iframe');
@@ -177,30 +174,38 @@ export async function equipmentChecks({ browser, baseURL, output }) {
         .locator('canvas')
         .evaluate((_, type) => parent.postMessage({ type }, location.origin), type);
     }
-    await innMessage('tavern-condenser');
-    await page.locator('#forge-refine').click();
-    await page.locator('#forge-status').filter({ hasText: '已' }).waitFor();
-    await page.locator('#forge-results').waitFor({ state: 'visible' });
-    assert((await page.locator('#forge-results').innerText()).includes('hp上限 +2'));
-    assert.equal(await page.locator('#forge-list [data-forge-select="item-test"]').count(), 0);
-    await page.locator('[data-batch-favorite="item-test"]').click();
-    assert(
-      (await page.evaluate(() => demo.getLibrary())).equipment.favorites.includes('item-test'),
-    );
-    await page.locator('[data-batch-buy="item-test"]').click();
-    assert.equal((await page.evaluate(() => demo.getLibrary())).inventory.ether, 30);
-    await page.screenshot({ path: path.join(output, 'new-batch-results.png') });
-    await page.locator('#forge-results [data-batch-close]').first().click();
-    await page.locator('[data-forge-page="exchange"]').click();
-    await page.locator('#forge-redeem').waitFor();
-    assert.equal(
-      await page.locator('.forge-item > p').count(),
-      0,
-      'Only the compiled equipment effect is shown',
-    );
-    assert.equal(await page.locator('.forge-effects').count(), 1);
-    assert.equal((await page.evaluate(() => demo.getLibrary())).inventory.ether, 30);
-    await page.screenshot({ path: path.join(output, 'ether-construction.png') });
+    await innMessage('tavern-equipment-exchange');
+    const forge = page.locator('#ether-forge');
+    await forge.waitFor({ state: 'visible' });
+    assert.equal(await forge.locator('#forge-refine, #forge-config').count(), 0);
+    const archived = await page.evaluate(() => {
+      const { equipment, archives } = demo.getLibrary();
+      return equipment.catalog.find(({ id }) => id === archives.items[0].refinedTemplateId);
+    });
+    assert.equal(archived.name, '回廊晶片');
+    assert(archived.skillGrants.length > 0);
+    await forge.locator(`[data-forge-select="${archived.id}"]`).click();
+    await forge.locator(`[data-forge-favorite="${archived.id}"]`).click();
+    await page.waitForFunction((id) => demo.getLibrary().equipment.favorites.includes(id), archived.id);
+    await forge.locator('#forge-redeem').click();
+    await forge.locator('#forge-status').filter({ hasText: '已兑换' }).waitFor();
+    const pendantId = await page.evaluate((id) => {
+      const { inventory, equipment } = demo.getLibrary();
+      return { ether: inventory.ether, owned: equipment.owned.find((item) => item.templateId === id)?.id };
+    }, archived.id);
+    assert.equal(pendantId.ether, 30);
+    assert(pendantId.owned);
+    await forge.locator('#forge-voucher-btn').click();
+    await forge.locator('#forge-status').filter({ hasText: '已兑换并获得' }).waitFor();
+    const voucherResult = await page.evaluate(() => {
+      const { inventory, equipment } = demo.getLibrary();
+      return { inventory, gear: equipment.owned.find((entry) => entry.id.startsWith('voucher-')) };
+    });
+    assert.equal(voucherResult.inventory.equipmentVouchers, 0);
+    assert.equal(voucherResult.inventory.ether, 30);
+    assert(voucherResult.gear.skillGrants.length > 0);
+    assert.deepEqual(calls, []);
+    await page.screenshot({ path: path.join(output, 'equipment-exchange.png') });
     await page.locator('[data-forge-close]').click();
     const handle = await page.locator('#ledger-handle').boundingBox();
     await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
@@ -213,9 +218,8 @@ export async function equipmentChecks({ browser, baseURL, output }) {
     await page.locator('#party-toggle').click();
     await page.locator('[data-prepare-slot="0"]').click();
     const select = page.locator('[data-equipment-slot="2"]');
-    const id = await select.locator('option').nth(1).getAttribute('value');
-    await select.selectOption(id);
-    assert.equal((await page.evaluate(() => demo.getLibrary())).characters[0].equipment[2], id);
+    await select.selectOption(pendantId.owned);
+    assert.equal((await page.evaluate(() => demo.getLibrary())).characters[0].equipment[2], pendantId.owned);
     await page.screenshot({ path: path.join(output, 'preparation-equipment.png') });
     await page.locator('#prepare-done').click();
     await page.locator('#ledger-drawer-host.is-open #ledger-close').click();
@@ -415,9 +419,10 @@ export async function equipmentChecks({ browser, baseURL, output }) {
     await page.locator('#commit').click();
     await page.waitForFunction(() => demo.getLibrary().progression.entryLesson === 'done');
     assert.deepEqual(errors, []);
-    assert.deepEqual(calls, ['creation', 'npc', 'script']);
+    assert.deepEqual(calls, ['npc', 'script']);
     return {
-      creation: true,
+      legacyArchiveExchange: true,
+      localVoucher: true,
       exactPrice: true,
       equipmentSlots: true,
       knownNpc: true,
@@ -428,17 +433,14 @@ export async function equipmentChecks({ browser, baseURL, output }) {
       realSwapLesson: true,
       retreatGuard: true,
       actualEntrySkillLesson: true,
-      ...(await forgeAffixWorkspaceChecks({ browser, baseURL, output })),
+      ...(await forgeWorkspaceChecks({ browser, baseURL, output })),
     };
   } finally {
     await page.close();
   }
 }
 
-async function forgeAffixWorkspaceChecks({ browser, baseURL, output }) {
-  const { normalizeEquipment, buyEquipment, equip, grantGem } =
-    await import('../../src/equipment.js');
-  const { GEM_POOL } = await import('../../src/content/gems.js');
+async function forgeWorkspaceChecks({ browser, baseURL, output }) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 836 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -447,252 +449,167 @@ async function forgeAffixWorkspaceChecks({ browser, baseURL, output }) {
     await page.goto(baseURL);
     await page.waitForFunction(() => !!window.demo);
     const library = newCampaign(defaultProtagonist());
-    library.campaign.completed = true;
-    library.inventory.summonContracts = 5;
     firstCompanion(library);
+    library.campaign.completed = true;
     library.campaign.tutorial = 'complete';
-    library.inventory.ether = 20000;
+    library.inventory.ether = 500;
     library.inventory.gold = 1000;
+    library.inventory.equipmentVouchers = 1;
     library.characters[0].growth.level = 25;
-
-    const templates = [
-      { id: 'ui-eq-1', category: 'weapon' },
-      { id: 'ui-eq-2', category: 'armor' },
-      { id: 'ui-eq-3', category: 'pendant' },
-    ].map(({ id, category }) =>
-      normalizeEquipment(
-        {
-          name: id,
-          description: 'UI fixture',
-          category,
-          stats: { hp: 2 },
-          rules: [],
-          level: 1,
-          quality: 'common',
-        },
-        { id, value: 10, name: id, category, level: 1, quality: 'common' },
-      ),
+    const templates = ['weapon', 'armor', 'pendant'].map((category) =>
+      instantiateEquipmentFromDescriptor({
+        id: `ui-eq-${category}`,
+        name: `UI · ${category}`,
+        flavor: '',
+        value: 10,
+        level: 1,
+        quality: 'rare',
+        category,
+        seed: 12,
+      }).template,
     );
     library.equipment.catalog = templates;
-    for (let index = 0; index < 2; index++)
-      buyEquipment(library, templates[0].id, `ui-owned-${index + 1}`);
-    buyEquipment(library, templates[1].id, 'ui-owned-armor');
-    buyEquipment(library, templates[2].id, 'ui-owned-pendant');
-    equip(library, library.characters[0].id, 1, 'ui-owned-armor');
-    equip(library, library.characters[0].id, 2, 'ui-owned-pendant');
-    library.equipment.affixesByTemplate = {
-      [templates[1].id]: { id: 'affix-offense', quality: 'rare' },
-      [templates[2].id]: { id: 'affix-offense', quality: 'rare' },
-    };
+    for (const template of templates)
+      buyEquipment(library, template.id, `ui-owned-${template.category}`, { seed: 12 });
+    const member = library.characters[0].id;
+    equip(library, member, 0, 'ui-owned-weapon');
+    equip(library, member, 1, 'ui-owned-armor');
+    const jewel = DECORATION_POOL.find((entry) => entry.slotSize === 1);
+    grantDecoration(library, jewel.id, 'ui-jewel');
     grantGem(library, GEM_POOL[0].id, 'ui-gem');
 
     await page.evaluate((library) => {
       localStorage.setItem('wanxiang.worldbooks.v1', JSON.stringify(library));
-      localStorage.setItem(
-        'wanxiang.generation-options.v1',
-        JSON.stringify({ developerMode: true, skipAiGeneration: false }),
-      );
     }, library);
     await page.reload();
     await page.waitForFunction(() => !!window.demo);
-
-    const frame = page.frameLocator('#inn-frame iframe');
-    await frame.locator('#status').waitFor({ state: 'detached', timeout: 60000 });
-    await frame
-      .locator('canvas')
-      .evaluate(() => parent.postMessage({ type: 'tavern-condenser' }, location.origin));
-    await page.locator('[data-forge-page="exchange"]').click();
-    await page.locator('[data-forge-select="ui-eq-1"]').click();
-
-    const panel = page.locator('#ether-forge');
-    const box = await panel.boundingBox();
-    assert(box.width > 1000, `forge panel width ${box.width}`);
-    assert(box.height > 650, `forge panel height ${box.height}`);
-    const overflow = await panel.evaluate((node) => node.scrollWidth > node.clientWidth + 1);
-    assert.equal(overflow, false, 'forge panel has no horizontal overflow');
-    assert.equal(
-      (await page.evaluate(() => demo.getLibrary())).equipment.affixesByTemplate['ui-eq-1'],
-      undefined,
+    const item = (category) => page.evaluate(
+      (id) => demo.getLibrary().equipment.owned.find((entry) => entry.id === id),
+      `ui-owned-${category}`,
     );
-
-    assert.equal(await page.locator('#forge-catalog #forge-redeem').count(), 0);
-    const dismantle = page.locator('#forge-catalog [data-dismantle-instance]');
-    assert(await dismantle.evaluate((button) => button.closest('.forge-source-line') !== null));
-    await page.locator('#forge-redeem').click();
-    await page.waitForFunction(
-      (kind) => document.querySelector('.forge-operation-feedback')?.dataset.kind === kind,
-      'forge',
-    );
-    assert.equal(
-      (await page.evaluate(() => demo.getLibrary())).equipment.owned.filter(
-        (item) => item.templateId === 'ui-eq-1',
-      ).length,
-      3,
-    );
-
-    await page.locator('[data-dismantle-choice]').selectOption('ui-owned-2');
-    await page.locator('[data-dismantle-instance]').click();
+    const gold = () => page.evaluate(() => demo.getLibrary().inventory.gold);
     const confirm = page.locator('.equipment-feedback-dialog[open]');
-    await confirm.locator('.equipment-feedback-confirm').click();
-    await page.waitForFunction(
-      () => !demo.getLibrary().equipment.owned.some((entry) => entry.id === 'ui-owned-2'),
+    const accept = () => confirm.locator('.equipment-feedback-confirm').click();
+    const cancel = () => confirm.locator('.equipment-feedback-cancel').click();
+    const openParty = async () => {
+      await page.locator('#ledger-handle').press('Enter');
+      await page.locator('#ledger-drawer-host.is-open').waitFor();
+      await assertEquipmentVoucherIconCentered(page);
+      await page.locator('#party-toggle').click();
+      await page.locator('[data-prepare-slot="0"]').click();
+    };
+    const closeParty = async () => {
+      await page.locator('#prepare-done').click();
+      await page.locator('#ledger-drawer-host.is-open #ledger-close').click();
+    };
+    const socket = (category) => page.locator(
+      `[data-equipment-id="ui-owned-${category}"][data-decoration-slot="0"]`,
     );
-    await page.locator('[data-forge-close]').click();
+    const mount = async (category) => {
+      const row = socket(category);
+      await row.locator('[data-decoration-choice]').selectOption('ui-jewel');
+      await row.locator('[data-decoration-insert]').click();
+    };
+    const waitForJewel = (category, mounted) => page.waitForFunction(({ id, mounted }) => {
+      const gear = demo.getLibrary().equipment.owned.find((entry) => entry.id === id);
+      return (gear?.socketedDecorationIds[0] === 'ui-jewel') === mounted;
+    }, { id: `ui-owned-${category}`, mounted });
+    await openParty();
+    await mount('weapon');
+    await waitForJewel('weapon', true);
+    await mount('armor');
+    assert.match(await confirm.innerText(), /转移.*珠/s);
+    await cancel();
+    assert.equal((await item('weapon')).socketedDecorationIds[0], 'ui-jewel');
+    assert.equal((await item('armor')).socketedDecorationIds[0], null);
+    await mount('armor');
+    await accept();
+    await waitForJewel('armor', true);
+    assert.equal((await item('weapon')).socketedDecorationIds[0], null);
+    await socket('armor').locator('[data-decoration-remove]').click();
+    assert.match(await confirm.innerText(), /摘下.*珠/s);
+    await accept();
+    await waitForJewel('armor', false);
+    await mount('weapon');
+    await waitForJewel('weapon', true);
+    await closeParty();
 
     await openCityFacility(page, 'blacksmith');
     const smith = page.locator('#city-blacksmith[open]');
-    await smith.locator('[data-smith-pick="ui-owned-armor"]').click();
-    assert.equal(await smith.locator('[data-smith-service="sell"]').isDisabled(), true);
-    await smith.locator('[data-smith-pick="ui-owned-1"]').click();
-    const wallet = await page.evaluate(() => demo.getLibrary().inventory);
-    const item = () =>
-      page.evaluate(() => demo.getLibrary().equipment.owned.find(({ id }) => id === 'ui-owned-1'));
+    await smith.locator('[data-smith-pick="ui-owned-weapon"]').click();
+    assert.deepEqual(await smith.locator('[data-smith-service]').evaluateAll(
+      (buttons) => buttons.map((button) => button.dataset.smithService),
+    ), ['temper', 'reforge', 'sell']);
+    assert(await smith.locator('[data-smith-service="sell"]').isDisabled());
     const service = async (name) => {
       await smith.locator(`[data-smith-service="${name}"]`).click();
-      assert((await confirm.locator('.equipment-feedback-cost').textContent()).includes('金币'));
-      await confirm.locator('.equipment-feedback-confirm').click();
-      const effect = smith.locator(`.forge-operation-feedback[data-kind="${name}"]`);
-      await effect.waitFor({ state: 'visible' });
-      assert.equal(
-        await effect.evaluate((overlay) => getComputedStyle(overlay, '::before').animationName),
-        'blacksmith-strike',
-        'each confirmed gold service visibly triggers the forge strike',
-      );
+      assert.match(await confirm.locator('.equipment-feedback-cost').innerText(), /金币/);
     };
+    const original = await item('weapon');
     await service('temper');
-    assert.equal((await item()).level, 2);
+    await accept();
+    const strike = smith.locator('.forge-operation-feedback[data-kind="temper"]');
+    await strike.waitFor();
+    assert.equal(await strike.evaluate((node) => getComputedStyle(node, '::before').animationName), 'blacksmith-strike');
+    const upgraded = await item('weapon');
+    assert.equal(upgraded.level, 2);
+    for (const field of ['skillGrants', 'sockets', 'socketedDecorationIds'])
+      assert.deepEqual(upgraded[field], original[field], field);
+
+    const preview = smith.locator('.blacksmith-reforge-preview');
+    const beforeReforge = await gold();
     await service('reforge');
-    await service('ascend');
-    assert.equal((await item()).quality, 'uncommon');
-    assert.equal(await page.evaluate(() => demo.getLibrary().inventory.ether), wallet.ether);
-    assert((await page.evaluate(() => demo.getLibrary().inventory.gold)) < wallet.gold);
-    await service('affix');
-    const readAffixState = () =>
-      page.evaluate(() => {
-        const { inventory, equipment } = demo.getLibrary();
-        return {
-          gold: inventory.gold,
-          ether: inventory.ether,
-          affix: equipment.affixesByTemplate['ui-eq-1'],
-        };
-      });
-    const beforeReroll = await readAffixState();
-    assert(beforeReroll.affix);
-    await smith.locator('[data-smith-service="reroll"]').click();
-    await confirm.locator('.equipment-feedback-cancel').click();
-    await confirm.waitFor({ state: 'hidden' });
-    assert.deepEqual(await readAffixState(), beforeReroll);
-    await service('reroll');
-    const afterReroll = await readAffixState();
-    assert(afterReroll.gold < beforeReroll.gold);
-    assert.equal(afterReroll.ether, beforeReroll.ether);
+    await cancel();
+    assert.equal(await gold(), beforeReforge, 'cancelling the fee confirmation does not charge');
+    await service('reforge');
+    await accept();
+    await preview.waitFor();
+    assert.equal(await preview.locator('.blacksmith-reforge-card').count(), 2);
+    assert.match(await preview.innerText(), /原装备.*新候选.*无损退回/s);
+    const paid = await gold();
+    assert(paid < beforeReforge);
+    assert.deepEqual(await item('weapon'), upgraded);
+    await preview.locator('[data-reforge-choice="keep"]').click();
+    await preview.waitFor({ state: 'hidden' });
+    assert.deepEqual(await item('weapon'), upgraded);
+    assert.equal(await gold(), paid);
+    await service('reforge');
+    await accept();
+    await preview.waitFor();
+    await smith.screenshot({ path: path.join(output, 'blacksmith-reforge.png') });
+    await preview.locator('[data-reforge-choice="replace"]').click();
+    await preview.waitFor({ state: 'hidden' });
+    const reforged = await item('weapon');
+    assert.deepEqual(reforged.socketedDecorationIds, Array(reforged.sockets.length).fill(null));
+    assert.equal(await page.evaluate(() => demo.getLibrary().equipment.decorations.filter(({ id }) => id === 'ui-jewel').length), 1);
+
     await smith.locator('[data-smith-pick="ui-gem"]').click();
-    assert(await smith.locator('[data-smith-service="reforge"]').isDisabled());
-    await service('affix');
-    assert(
-      await page.evaluate(
-        (id) => demo.getLibrary().equipment.affixesByTemplate[id],
-        GEM_POOL[0].id,
-      ),
-    );
-    await smith.locator('[data-smith-pick="ui-owned-1"]').click();
-    const goldBeforeSale = await page.evaluate(() => demo.getLibrary().inventory.gold);
-    await smith.locator('[data-smith-service="sell"]').click();
-    await confirm.locator('.equipment-feedback-confirm').click();
-    await page.waitForFunction(() =>
-      document.querySelector('#city-blacksmith [role="status"]')?.textContent.includes('已出售'),
-    );
-    assert.equal(await item(), undefined);
-    assert.equal(await page.evaluate(() => demo.getLibrary().inventory.gold), goldBeforeSale + 6);
-    await page.screenshot({ path: path.join(output, 'blacksmith-desktop.png') });
+    assert.equal(await smith.locator('[data-smith-service]').count(), 0);
+    assert.match(await smith.innerText(), /探索.*DC/);
+    await smith.locator('[data-smith-pick="ui-owned-pendant"]').click();
+    const beforeSale = await gold();
+    await service('sell');
+    await accept();
+    await smith.locator('[role="status"]').filter({ hasText: '已出售' }).waitFor();
+    assert.equal(await item('pendant'), undefined);
+    assert.equal(await gold(), beforeSale + blacksmithSaleGold(templates[2]));
     await smith.getByRole('button', { name: '离开铁匠铺' }).click();
     await smith.waitFor({ state: 'hidden' });
     await travelTownScene(page, 'tavern');
+    const frame = page.frameLocator('#inn-frame iframe');
     await frame.locator('canvas').evaluate(() => window.assetPreview.placeNow('supplies'));
-    await frame.locator('#condenser-open').click();
-    await page.locator('[data-forge-page="exchange"]').click();
-    await page.locator('[data-forge-select="ui-eq-1"]').click();
-
-    const obsoleteAffixActions = page.locator(
-      '#forge-catalog [data-add-affix], #forge-catalog [data-refresh-affix]',
-    );
-    assert.equal(await obsoleteAffixActions.count(), 0);
-    assert(
-      await page.locator('.forge-affix-card').isVisible(),
-      'the affix is still readable in the condenser',
-    );
-    await page.locator(`[data-forge-select="${GEM_POOL[0].id}"]`).click();
-    assert(
-      await page.locator('#forge-redeem').isHidden(),
-      'gems cannot be manufactured from blueprints',
-    );
-    await page.screenshot({ path: path.join(output, 'forge-affixes-desktop.png') });
-    await page.locator('[data-forge-close]').click();
-
-    const handle = await page.locator('#ledger-handle').boundingBox();
-    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(Math.max(10, handle.x - 140), handle.y + handle.height / 2, {
-      steps: 6,
-    });
-    await page.mouse.up();
-    await page.locator('#ledger-drawer-host.is-open').waitFor();
-    await assertEquipmentVoucherIconCentered(page);
-    await page.locator('#party-toggle').click();
-    await page.locator('[data-prepare-slot="0"]').click();
-    const progress = page.locator('.prepare-affix-progress');
-    await progress.waitFor({ state: 'visible' });
-    await progress.locator('summary').first().click();
-    const progressText = await progress.textContent();
-    assert(progressText.includes('6 点'), progressText);
-    assert(progressText.includes('已解锁'), progressText);
-    await page.locator('#prepare-done').click();
-
-    await frame.locator('#status').waitFor({ state: 'detached', timeout: 60000 });
-    await frame
-      .locator('canvas')
-      .evaluate(() => parent.postMessage({ type: 'tavern-condenser' }, location.origin));
-    await page.locator('[data-forge-page="exchange"]').click();
-    await page.locator('[data-forge-select="ui-eq-1"]').click();
+    await frame.locator('#equipment-exchange-open').click();
     await page.setViewportSize({ width: 844, height: 390 });
-    const catalogue = page.locator('#forge-catalog');
-    await catalogue.waitFor({ state: 'visible' });
-    await page.waitForFunction(() => {
-      const box = document.querySelector('#forge-catalog').getBoundingClientRect();
-      return box.right <= window.innerWidth + 1;
-    });
-    const catalogueBox = await catalogue.boundingBox();
-    assert(catalogueBox.x >= 0 && catalogueBox.x + catalogueBox.width <= 844);
-    assert(catalogueBox.y >= 0 && catalogueBox.y + catalogueBox.height <= 390);
-    assert.equal(await page.locator('#forge-category-tabs [data-forge-category]').count(), 5);
-    await page.locator('[data-forge-category="weapon"]').click();
-    assert.equal(
-      await page.locator('[data-forge-category="weapon"]').getAttribute('aria-pressed'),
-      'true',
-    );
-    await page.locator('[data-forge-category="all"]').click();
-    assert.equal(await page.locator('#forge-redeem').first().isVisible(), true);
-    await page.screenshot({ path: path.join(output, 'forge-affixes-844.png') });
-    const fits = await page.evaluate(() => {
-      const panel = document.querySelector('#ether-forge');
-      return {
-        noOverflow: document.documentElement.scrollWidth <= window.innerWidth,
-        panelFits: panel.scrollWidth <= panel.clientWidth + 1,
-      };
-    });
-    assert.equal(fits.noOverflow, true);
-    assert.equal(fits.panelFits, true);
-
+    const panel = page.locator('#ether-forge');
+    await panel.locator('[data-forge-category="gem"]').click();
+    assert(await panel.locator('#forge-redeem').isHidden(), 'exploration gems cannot be bought');
+    await panel.locator('[data-forge-category="weapon"]').click();
+    assert(await panel.locator('#forge-redeem').isVisible());
+    assert(await panel.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
+    await panel.screenshot({ path: path.join(output, 'equipment-exchange-844.png') });
     assert.deepEqual(errors, []);
-    return {
-      sharedAffixes: true,
-      confirmCancel: true,
-      blacksmithGoldServices: true,
-      gemAffixes: true,
-      passiveProgress: true,
-      voucherIconCentered: true,
-      responsiveForge: true,
-    };
+    return { socketConfirmation: true, blacksmithGoldServices: true, reforgeComparison: true,
+      explorationGemIsolation: true, voucherIconCentered: true, responsiveExchange: true };
   } finally {
     await page.close();
   }

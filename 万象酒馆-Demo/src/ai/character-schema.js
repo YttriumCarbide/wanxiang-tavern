@@ -205,6 +205,18 @@ export function characterOutputSchema({ version = 4, acceptLegacyNames = false }
   if (version === 3) return legacyCharacterSchema({ acceptLegacyNames });
   const schema = legacyCharacterSchema({ buffs: GENERATED_BUFFS });
   schema.properties.schemaVersion.const = 4;
+  schema.properties.setting.properties.nearDeathLines = array(string(120), 1, 2);
+  schema.properties.setting.properties.mvpLines = array(string(120), 1, 2);
+  schema.properties.setting.properties.protagonistBond = {
+    anyOf: [
+      object({
+        title: string(80),
+        lines: array(object({ speaker: choice(['self', 'player']), text: string(240) }), 3, 5),
+      }),
+      { type: 'null' },
+    ],
+  };
+  schema.properties.setting.required.push('nearDeathLines', 'mvpLines', 'protagonistBond');
   const condition = {
     type: 'object',
     properties: {

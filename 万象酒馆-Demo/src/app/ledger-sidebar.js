@@ -13,9 +13,8 @@ const LOCKED_CLOSE_SELECTOR = [
   '#generation-review',
   '#archives-open',
   '#records-open',
-  '#memory-open',
   '#ledger-bookshelf-open',
-  '#ledger-condenser-open',
+  '#ledger-equipment-exchange-open',
   '#ledger-emblem-open',
   '#ledger-atlas-open',
   '#ledger-guild-open',
@@ -221,8 +220,8 @@ export function createLedgerSidebar(context) {
           <div class="ledger-grid" data-ledger-main-grid></div>
         </section>
 
-        <section class="ledger-section" aria-label="造物、贸易与世界">
-          <h3 class="ledger-section-title">造物、贸易与世界</h3>
+        <section class="ledger-section" aria-label="装备、贸易与世界">
+          <h3 class="ledger-section-title">装备、贸易与世界</h3>
           <div class="ledger-grid-compact" data-ledger-archive-grid></div>
         </section>
       </div>
@@ -274,10 +273,10 @@ export function createLedgerSidebar(context) {
   shopBtn.id = 'ledger-shop-open';
   shopBtn.type = 'button';
   shopBtn.textContent = '药剂售货机';
-  const condenserBtn = document.createElement('button');
-  condenserBtn.id = 'ledger-condenser-open';
-  condenserBtn.type = 'button';
-  condenserBtn.textContent = '以太凝聚';
+  const equipmentExchangeBtn = document.createElement('button');
+  equipmentExchangeBtn.id = 'ledger-equipment-exchange-open';
+  equipmentExchangeBtn.type = 'button';
+  equipmentExchangeBtn.textContent = '装备兑换台';
   const emblemBtn = document.createElement('button');
   emblemBtn.id = 'ledger-emblem-open';
   emblemBtn.type = 'button';
@@ -295,12 +294,12 @@ export function createLedgerSidebar(context) {
   const hiddenActions = document.createElement('div');
   hiddenActions.hidden = true;
   hiddenActions.setAttribute('aria-hidden', 'true');
-  for (const legacyBtn of [$('#records-open'), $('#memory-open'), bookshelfBtn].filter(Boolean)) {
+  for (const legacyBtn of [$('#records-open'), bookshelfBtn].filter(Boolean)) {
     hiddenActions.append(legacyBtn);
   }
   host.append(hiddenActions);
   const archiveTiles = {
-    condenser: makeActionTile(archiveGrid, condenserBtn, 'condenser'),
+    equipmentExchange: makeActionTile(archiveGrid, equipmentExchangeBtn, 'equipment-exchange'),
     emblem: makeActionTile(archiveGrid, emblemBtn, 'emblem'),
     shop: makeActionTile(archiveGrid, shopBtn, 'shop'),
     guild: makeActionTile(archiveGrid, guildBtn, 'guild'),
@@ -349,7 +348,6 @@ export function createLedgerSidebar(context) {
   }
 
   function modeTagText(state) {
-    if (state.foregroundApiBusy) return '接口请求中';
     if (state.inBattle) return state.playingBattle ? '回合演出中' : '战斗备战中';
     if (state.inEvent) return '副本事件中';
     if (state.scene === 'tavern') return '酒馆大厅';
@@ -537,7 +535,7 @@ export function createLedgerSidebar(context) {
       : state.inEvent
         ? '副本事件中暂不可用'
         : '';
-    const apiReason = state.foregroundApiBusy ? 'AI 请求进行中' : '';
+    const apiReason = '';
     const promoReason =
       battleOrEventReason || apiReason || (state.dailyLocked ? '行动中暂不可用' : '');
     setTileAvailability(
@@ -569,7 +567,7 @@ export function createLedgerSidebar(context) {
 
     const partyReason =
       battleOrEventReason ||
-      (state.foregroundApiBusy && !session.ai.departureParty ? '生成中暂缓整备' : '');
+      '';
     setTileAvailability(mainTiles.party, Boolean(partyReason), partyReason);
 
     setTileAvailability(mainTiles.bag, false, state.inBattle ? '战斗中只读' : '');
@@ -590,8 +588,8 @@ export function createLedgerSidebar(context) {
     const shopReason = battleOrEventReason || apiReason || (state.dailyBusy ? '外出移动中' : '');
     setTileAvailability(archiveTiles.shop, Boolean(shopReason), shopReason);
 
-    const condenserReason = battleOrEventReason || apiReason;
-    setTileAvailability(archiveTiles.condenser, Boolean(condenserReason), condenserReason);
+    const exchangeReason = battleOrEventReason || apiReason;
+    setTileAvailability(archiveTiles.equipmentExchange, Boolean(exchangeReason), exchangeReason);
 
     const emblemReason =
       battleOrEventReason ||
@@ -941,10 +939,10 @@ export function createLedgerSidebar(context) {
     close();
     context.bookshelf?.open();
   });
-  events.on(condenserBtn, 'click', () => {
-    if (condenserBtn.disabled) return;
+  events.on(equipmentExchangeBtn, 'click', () => {
+    if (equipmentExchangeBtn.disabled) return;
     close();
-    context.equipment?.openCondenser?.();
+    context.equipment?.openTavernExchange?.();
   });
   events.on(emblemBtn, 'click', () => {
     if (emblemBtn.disabled) return;

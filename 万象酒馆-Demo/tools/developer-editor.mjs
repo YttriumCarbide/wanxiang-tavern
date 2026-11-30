@@ -98,7 +98,6 @@ export function mountDeveloperEditor(workshop) {
       </fieldset>
       <fieldset data-sandbox><legend>接口模拟</legend>
         <div class="developer-group">
-          <label class="developer-checkbox"><input type="checkbox" data-field="offline" /> <span>跳过界外行纪 API</span></label>
           <div class="developer-combo">
             <label>下一次生成 <select data-field="failure"><option value="none">无</option><option value="timeout">超时</option><option value="429">HTTP 429</option><option value="malformed">响应格式错误</option></select></label>
             <button type="button" data-command="failure">设置单次故障</button>
@@ -241,7 +240,6 @@ export function mountDeveloperEditor(workshop) {
     panel
       .querySelector('[data-command="skip-scenes"]')
       .setAttribute('aria-pressed', String(!!state?.skip));
-    field('offline').checked = !!state?.skipOverlandApi;
     panel.querySelector('[data-failure]').textContent = state?.nextFailure
       ? `已设置 ${state.nextFailure}，下一次请求触发。`
       : '';
@@ -298,14 +296,6 @@ export function mountDeveloperEditor(workshop) {
     render();
   });
   field('map').addEventListener('change', nodes);
-  field('offline').addEventListener('change', async () => {
-    try {
-      await request('offline', { enabled: field('offline').checked });
-    } catch (error) {
-      setNotice(error.message);
-      render();
-    }
-  });
   function argumentsFor(action) {
     if (action === 'encounter')
       return {

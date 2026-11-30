@@ -1,19 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  normalizeOverlandItems,
-  normalizeOverlandStory,
-  overlandOrigin,
-  overlandPlan,
-  overlandRunPlan,
-  restoreOverlandRun,
-} from '../src/overland-travel.js';
-import {
-  overlandItemsResponse,
-  overlandRequest,
-  overlandResponse,
-  rollOverlandLootStages,
-} from '../src/ai/pipeline/overland-request.js';
+import { overlandOrigin, overlandPlan, overlandRunPlan } from '../src/overland-travel.js';
 import { combatRank, combatScale, scaleMoveEffects } from '../src/combat-scale.js';
 import { grownCombat, restoreGrowth } from '../src/growth.js';
 import { EDITH } from '../src/content/edith.js';
@@ -28,13 +15,12 @@ import {
 } from '../src/tavern-quests.js';
 import { chatResponse } from '../src/ai/pipeline/chat-response.js';
 import { createMapExpansion } from '../src/app/map-expansion.js';
-import { restoreGenerationOptions } from '../src/generation-options.js';
 import { CITIES, cityForScene, cityPlaceId } from '../src/city-directory.js';
 import { destinationMap, destinationRegionTerrain } from '../src/destination-map.js';
 import { explorationPreview } from '../src/exploration.js';
 import { newLibrary } from '../src/ai/library.js';
 
-test('at the second cleared area, map expansion finishes before summary and applies only once', async () => {
+test('map expansion applies once without starting a legacy summary request', async () => {
   const world = { id: 'world-example', name: '地点', map: 'ruins', enemyDefinitions: {} };
   const node = { id: 'cleared', map: 'ruins', world };
   const library = {
@@ -55,9 +41,8 @@ test('at the second cleared area, map expansion finishes before summary and appl
     },
   });
   void controller.extend(node);
-  await controller.afterMaps(() => calls.push('generate/summary'));
   await controller.extend(node);
-  assert.deepEqual(calls, ['generate/map', 'generate/summary']);
+  assert.deepEqual(calls, ['generate/map']);
   assert.equal(library.exploration[world.id].frontier[0].world.expandedAt, 2);
 });
 
@@ -231,87 +216,6 @@ test('bridge and city request exactly the traversed legs, including reverse path
       ['outskirts', 3],
     ],
   );
-  const input = { overland: { from: bridge.from, to: bridge.to } };
-  const request = overlandRequest(
-    input,
-    { contextSize: 16000, maxTokens: 2048 },
-    (s) => s.length / 3,
-  );
-  assert.match(request.messages[0].content, /恰好写 1 幕/);
-  const mechanics = JSON.parse(request.messages.at(-1).content).stages;
-  assert.deepEqual(mechanics[0].enemyIds, ['patrolHound']);
-  assert.equal(mechanics[0].level, 3);
-});
-
-test('overland output can author prose and suggestion choices, with validated save restoration', () => {
-  const plan = overlandPlan('outskirts', 'road-reeds');
-  const raw = {
-    acts: plan.stages.map((leg) => ({
-      id: leg.id,
-      title: '路况',
-      story: '【旁白】沿岸传来水声。',
-      ...(leg.type === 'event' ? { choices: ['上前搭话', '保持警惕'] } : {}),
-    })),
-  };
-  const acts = overlandResponse(`<wanxiang_json>${JSON.stringify(raw)}</wanxiang_json>`, {
-    overland: plan,
-  });
-  assert.deepEqual(
-    acts[1].choices.map((item) => item.label),
-    ['上前搭话', '保持警惕'],
-  );
-  const run = {
-    id: 'route',
-    from: plan.from,
-    to: plan.to,
-    acts,
-    index: 1,
-    phase: 'choice',
-    history: [
-      { role: 'user', content: '上前搭话', index: 1 },
-      { role: 'assistant', content: '【旁白】对方抬眼看你。', index: 1 },
-    ],
-    draft: '再试着套两句近乎',
-  };
-  assert.deepEqual(restoreOverlandRun(run), run);
-  const legacyRaw = {
-    acts: plan.stages.map((leg) => ({
-      id: leg.id,
-      title: '旧路况',
-      story: '【旁白】沿岸传来水声。',
-      ...(leg.type === 'event'
-        ? {
-            choices: [
-              { id: 'legacy', label: '出示路引', outcome: '顺利通过。' },
-              { id: 'legacy-2', label: '绕道而行', outcome: '绕路离开。' },
-            ],
-          }
-        : {}),
-    })),
-  };
-  const legacyActs = overlandResponse(
-    `<wanxiang_json>${JSON.stringify(legacyRaw)}</wanxiang_json>`,
-    { overland: plan },
-  );
-  assert.equal(legacyActs[1].choices[0].outcome, '顺利通过。');
-  const prior = {
-    id: 'route',
-    from: plan.from,
-    to: 'road-bridge',
-    acts: [acts[1], acts[0]],
-    index: 1,
-    phase: 'battle',
-  };
-  assert.deepEqual(restoreOverlandRun(prior), prior);
-  assert.deepEqual(
-    overlandRunPlan(prior).stages.map((leg) => leg.to.id),
-    ['road-reeds', 'road-bridge'],
-  );
-  assert.throws(() => normalizeOverlandStory({ acts: acts.slice(0, 1) }, plan), /2 幕/);
-  assert.throws(
-    () => normalizeOverlandStory({ acts: [{ ...acts[0], enemyIds: ['ares'] }, acts[1]] }, plan),
-    /只能/,
-  );
 });
 
 test('same-rank growth uses shared scales, SP grows slower, and multi-hit gets one bonus', () => {
@@ -331,57 +235,6 @@ test('same-rank growth uses shared scales, SP grows slower, and multi-hit gets o
   );
 });
 
-test('overland loot stages roll only for battle legs and validate optional loot items', () => {
-  const reeds = overlandPlan('outskirts', 'road-reeds');
-  const rolled = rollOverlandLootStages(reeds.stages, () => 0.1);
-  assert.deepEqual(rolled, ['bridge-patrol']);
-  assert.deepEqual(
-    rollOverlandLootStages(reeds.stages, () => 0.9),
-    [],
-  );
-
-  const stageId = reeds.stages[0].id;
-  const raw = {
-    acts: reeds.stages.map((leg) => ({
-      id: leg.id,
-      title: '沿途所见',
-      story: '【旁白】石桥旁雾色低垂。',
-      ...(leg.choices
-        ? {
-            choices: leg.choices.map(({ id, action }) => ({
-              id,
-              label: action,
-              outcome: '稳步渡过。',
-            })),
-          }
-        : {}),
-    })),
-    items: [{ stageId, name: '涉水铜徽', description: '浸过桥下溪水的旧铜章。', value: 16 }],
-  };
-  const items = overlandItemsResponse(`<wanxiang_json>${JSON.stringify(raw)}</wanxiang_json>`, {
-    overland: reeds,
-  });
-  assert.deepEqual(items, [
-    { stageId, name: '涉水铜徽', description: '浸过桥下溪水的旧铜章。', value: 16 },
-  ]);
-  assert.throws(
-    () =>
-      normalizeOverlandItems(
-        [{ stageId: reeds.stages[1].id, name: '非战斗站物品', description: '不合法', value: 12 }],
-        reeds,
-      ),
-    /战斗/,
-  );
-  assert.throws(
-    () =>
-      normalizeOverlandItems(
-        [{ stageId, name: '超价物品', description: '超限', value: 999 }],
-        reeds,
-      ),
-    /4～120/,
-  );
-});
-
 test('mill sits one turn directly southwest of Starbell outskirts while ruins lies further east', () => {
   const millPlan = overlandPlan('outskirts', 'mill');
   assert.equal(millPlan.turns, 1);
@@ -396,11 +249,7 @@ test('mill sits one turn directly southwest of Starbell outskirts while ruins li
   assert.equal(ruinsPlan.legs.at(-1).to.id, 'ruins');
 });
 
-test('skipOverlandApi option restores without developerMode and city directories and dungeon maps resolve', () => {
-  const opts = restoreGenerationOptions({ developerMode: false, skipOverlandApi: true });
-  assert.equal(opts.skipOverlandApi, true);
-  assert.equal(opts.scriptApi, true);
-
+test('city directories and dungeon maps resolve for local overland travel', () => {
   assert.equal(cityForScene('street'), 'starbell');
   assert.equal(cityForScene('starlamp-street'), 'starbell');
   assert.equal(cityForScene('road-capital'), 'silver-crown');

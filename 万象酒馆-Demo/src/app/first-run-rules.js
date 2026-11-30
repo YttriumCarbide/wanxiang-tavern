@@ -3,8 +3,7 @@ export const API_LABELS = Object.freeze({
   script: '副本剧本',
   chat: '酒馆交流',
   'quick-chat': '快速闲聊',
-  summary: '记忆总结',
-  creation: '以太造物',
+  variable: '变量处理',
   map: '地图构筑',
 });
 export const CONNECTION_KINDS = Object.freeze(

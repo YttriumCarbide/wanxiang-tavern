@@ -243,6 +243,12 @@ export function createBattleBarks(context) {
     );
   }
 
+  function nearDeath(member) {
+    const lines = Array.isArray(member.setting?.nearDeathLines) ? member.setting.nearDeathLines : [];
+    const line = lines[Math.floor(Math.random() * lines.length)];
+    if (line) void runSequence([{ speaker: member.setting.name, text: line, tone: 'party' }], 1800);
+  }
+
   async function battleWon() {
     if (context.overlordBattle?.isOverlordBattle?.()) {
       await context.overlordBattle.onVictory();
@@ -274,6 +280,7 @@ export function createBattleBarks(context) {
     roundOneStart,
     bossEnraged,
     battleWon,
+    nearDeath,
     clear,
     dispose: clear,
   };

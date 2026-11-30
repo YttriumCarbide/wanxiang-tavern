@@ -8,13 +8,13 @@ import { completeExploration } from '../../src/exploration.js';
 import { worldFixture } from '../fixtures/multiverse.js';
 import { mapResponse } from '../../src/ai/pipeline/map-request.js';
 import { normalizeScript } from '../../src/ai/contracts.js';
+import { dungeonMemoryText, memoryHash } from '../../src/memory.js';
 import { expandedHallPosition } from '../../src/content/tavern-layout.js';
 import { tavernPresetFixture } from '../fixtures/ai.js';
 
 export async function generationExperienceChecks({ browser, baseURL, output }) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 836 } });
   const errors = [],
-    summaries = [],
     mapCalls = [],
     scriptCalls = [];
   let releaseChat;
@@ -52,6 +52,8 @@ export async function generationExperienceChecks({ browser, baseURL, output }) {
         stage: 'before',
       })),
     });
+    const record = library.history.at(-1);
+    record.summary = { text: '整趟副本摘要：' + record.title, sourceHash: memoryHash(dungeonMemoryText(record)) };
     completeExploration(library.exploration, node, { runId: id, title: '章节' + sequence });
   }
   await legacySession(page);
@@ -85,23 +87,9 @@ export async function generationExperienceChecks({ browser, baseURL, output }) {
     await frame.locator('canvas').evaluate(() => window.assetPreview.placeNow('bookshelf'));
     await frame.locator('#bookshelf-archives').click();
     await page.locator('#archive-dialog').waitFor({ state: 'visible' });
-    await page.locator('#archive-dialog [data-archive-tab="memory"]').click();
-    await page.locator('#memory-pane').waitFor({ state: 'visible' });
+    await page.locator('#archive-dialog [data-archive-tab="records"]').click();
   }
   try {
-    await page.route('**/api/ai/generate/summary', async (route) => {
-      const input = route.request().postDataJSON();
-      summaries.push(...input.items);
-      await route.fulfill({
-        json: {
-          items: input.items.map((item) => ({
-            id: item.id,
-            summary: '整趟副本摘要：' + item.label,
-          })),
-          usage: { input: 100, output: 30 },
-        },
-      });
-    });
     await page.route('**/api/ai/generate/chat', async (route) => {
       await new Promise((resolve) => {
         releaseChat = resolve;
@@ -253,29 +241,9 @@ export async function generationExperienceChecks({ browser, baseURL, output }) {
     );
     await page.screenshot({ path: path.join(output, 'bookshelf-against-wall.png') });
     await shelf();
-    await page.waitForFunction(
-      () =>
-        document.querySelectorAll('#memory-items article').length === 6 &&
-        [...document.querySelectorAll('#memory-items article > small')].every((node) =>
-          /\d+ TK/.test(node.textContent),
-        ),
-    );
-    assert.equal(await page.locator('#memory-items input[type="checkbox"]').count(), 0);
-    await page.locator('#memory-generate').click();
-    await page.waitForFunction(() => !document.querySelector('#memory-accept').disabled);
-    assert.equal(summaries.length, 6);
-    assert(
-      summaries.every(
-        (item) => item.text.includes('真实正文') && item.text.split('真实正文').length === 6,
-      ),
-    );
-    await page.screenshot({ path: path.join(output, 'whole-dungeon-memory.png') });
-    await page.locator('#memory-accept').click();
-    assert.equal(
-      (await page.evaluate(() => demo.getLibrary())).history.filter((record) => record.summary)
-        .length,
-      6,
-    );
+    assert.equal(await page.locator('#memory-open, #chat-memory-open, #memory-generate, .memory-settings').count(), 0);
+    assert.match(await page.locator('.records-reading-content').textContent(), /整趟副本摘要：/);
+    await page.locator('#archive-close').click();
 
     await page.locator('#ai-open').click();
     await page.locator('#ai-worldbooks').click();
@@ -335,7 +303,7 @@ export async function generationExperienceChecks({ browser, baseURL, output }) {
         undefined,
         () => ({ begin() {}, finish() {}, open() {} }),
       );
-      const kinds = ['character', 'script', 'chat', 'quick-chat', 'summary', 'creation', 'map'];
+      const kinds = ['character', 'script', 'chat', 'quick-chat', 'variable', 'map'];
       const requests = kinds.map((kind) => client.request('generate/' + kind, {}));
       const stops = document.querySelectorAll('[data-request-stop]').length;
       const games = document.querySelectorAll('[data-workshop-wait]').length;
@@ -343,7 +311,7 @@ export async function generationExperienceChecks({ browser, baseURL, output }) {
       client.dispose();
       return { stops, games, remaining: document.querySelectorAll('.api-request-control').length };
     });
-    assert.deepEqual(sharedControls, { stops: 7, games: 7, remaining: 0 });
+    assert.deepEqual(sharedControls, { stops: 6, games: 6, remaining: 0 });
 
     await post('config', {
       kind: 'script',
@@ -389,7 +357,7 @@ export async function generationExperienceChecks({ browser, baseURL, output }) {
       vertexJsonValidatedAndSaved: true,
       bookcaseWallPlacement: bounds,
       bookshelfNavigation: true,
-      wholeDungeonSummariesAndTokens: true,
+      historicalSummariesRemainReadable: true,
       retiredMinigameAndKeptAllStopButtons: true,
       sixthToEndlessWorldGate: true,
       previousSixStories: true,

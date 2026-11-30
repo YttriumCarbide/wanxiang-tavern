@@ -31,8 +31,6 @@ test('legacy character and script presets split into definition anchors, data co
     'script-act-battle',
     'script-act-choice',
     'script-invitation',
-    'script-overland',
-    'script-invitation-topics',
   ]) {
     assert(
       rules.some((entry) => entry.extensions?.wanxiang?.generationRule === required),
@@ -44,6 +42,12 @@ test('legacy character and script presets split into definition anchors, data co
   );
   assert.equal(player.position, 0);
   assert.deepEqual(player.apiTargets, ['script']);
+  const variableFormat = Object.values(result.entries).find(
+    (entry) => entry.extensions?.wanxiang?.generationRule === 'variable-output',
+  );
+  assert(variableFormat);
+  assert.deepEqual(variableFormat.apiTargets, ['variable']);
+  assert(variableFormat.content.includes('{{outputSchema}}'));
   const formats = rules.filter((entry) => entry.comment.includes('JSON输出格式'));
   assert.equal(formats.length, 2);
   for (const entry of formats) {

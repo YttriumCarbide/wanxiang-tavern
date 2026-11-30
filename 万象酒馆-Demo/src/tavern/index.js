@@ -87,7 +87,7 @@ export async function createTavernView() {
       anchor: [3.84, 0.95, 3.88],
     },
     supplies: {
-      name: '补给角 · 售货机与以太凝聚器',
+      name: '补给角 · 售货机与装备兑换台',
       button: '走向补给角',
       p: [-3.65, 1.5, 1.25],
       focus: [-3.75, 1.3, 4.45],
@@ -548,16 +548,16 @@ export async function createTavernView() {
     )
       ringDisplay?.setCollection(event.data.collection);
   });
-  const condenser = document.createElement('button');
-  condenser.id = 'condenser-open';
-  condenser.className = 'supply-open';
-  condenser.textContent = '以太凝聚器';
-  condenser.hidden = true;
-  condenser.onclick = () => {
-    if (!condenser.hidden && !travel)
-      parent.postMessage({ type: 'tavern-condenser' }, location.origin);
+  const equipmentExchange = document.createElement('button');
+  equipmentExchange.id = 'equipment-exchange-open';
+  equipmentExchange.className = 'supply-open';
+  equipmentExchange.textContent = '装备兑换台';
+  equipmentExchange.hidden = true;
+  equipmentExchange.onclick = () => {
+    if (!equipmentExchange.hidden && !travel)
+      parent.postMessage({ type: 'tavern-equipment-exchange' }, location.origin);
   };
-  document.getElementById('talk-open').before(condenser);
+  document.getElementById('talk-open').before(equipmentExchange);
   const vending = document.createElement('button');
   vending.id = 'vending-open';
   vending.className = 'supply-open';
@@ -566,7 +566,7 @@ export async function createTavernView() {
   vending.onclick = () => {
     if (!vending.hidden && !travel) parent.postMessage({ type: 'tavern-vending' }, location.origin);
   };
-  condenser.after(vending);
+  equipmentExchange.after(vending);
   const talk = document.getElementById('talk-open');
   shelfButtons.push(
     ...[{ action: 'archives', label: '图鉴', height: 1.24 }].map((shelf) => {
@@ -701,7 +701,7 @@ export async function createTavernView() {
       }
     }
     projectAction(emblem, 'fate', ringButtonAnchor);
-    projectAction(condenser, 'supplies', [-4.59, 1.48, 4.17]);
+    projectAction(equipmentExchange, 'supplies', [-4.59, 1.48, 4.17]);
     projectAction(vending, 'supplies', [-2.9, 1.48, 4.17]);
     talk.hidden = !loaded || !!travel || !['bar', 'bar2', 'table', 'table2'].includes(current);
     dine.hidden = talk.hidden;
@@ -790,7 +790,7 @@ export async function createTavernView() {
       corridorDoor,
       streetDoor,
       emblem,
-      condenser,
+      equipmentExchange,
       vending,
       ...Object.values(spotElements),
     ];

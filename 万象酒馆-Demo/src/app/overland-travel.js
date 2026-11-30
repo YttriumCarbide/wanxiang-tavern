@@ -1,16 +1,14 @@
 import { actHistory, createOverlandWorkspace } from './overland-workspace.js';
 import { escapeText } from '../ui.js';
 import {
-  normalizeOverlandStory,
-  normalizeOverlandTheater,
   overlandOrigin,
   overlandPlan,
   overlandRunPlan,
 } from '../overland-travel.js';
 import { archiveOverlandLoot, dungeonLoot, settleEther } from '../archives.js';
-import { settingOnly } from '../ai/contracts.js';
 
-import { gameTime, memoryChat, withInvitationMemories } from '../memory.js';
+import { gameTime, memoryChat } from '../memory.js';
+import { settingOnly } from '../ai/contracts.js';
 import { applyFutureDialogue, dialogueTargets } from './future-dialogue.js';
 import { prepareFreeDcContext, resolveFixedChoiceCheck } from '../dc-rp.js';
 import {
@@ -30,7 +28,7 @@ import { recordGuildSparringWin } from '../guild.js';
 
 export function createOverlandTravel(
   context,
-  { active, intent, scene, navigate, save, render, spendTurns },
+  { active, scene, navigate, save, render, spendTurns },
 ) {
   const { session } = context;
   const owner = 'overland-travel';
@@ -44,7 +42,6 @@ export function createOverlandTravel(
     active()?.kind === 'outing' && active().stage === 'roaming' ? active() : null;
   const run = () => outing()?.overland;
   const stage = (current) => overlandRunPlan(current).stages[current.index];
-  let request = null;
   let rpRequest = null;
   let reading = false;
   let fighting = false;
@@ -170,139 +167,35 @@ export function createOverlandTravel(
     render();
   }
 
-  async function start(to, options = {}) {
+  function start(to, options = {}) {
     const fromTavern = options.fromTavern === true && !outing() && !active();
     const library = session.ai.library;
-    const dungeonSite = IMPERIAL_DUNGEONS.find((item) => item.id === to) || null;
-    const tutorialMillWalk = Boolean(dungeonSite?.id === 'mill' && learning(library));
-    if (
-      (!tutorialMillWalk && !fromTavern && !outing()) ||
-      request ||
-      run() ||
-      session.runtime.mode !== 'inn'
-    )
+    const tutorialMillWalk = to === 'mill' && learning(library);
+    if ((!tutorialMillWalk && !fromTavern && !outing()) || run() || session.runtime.mode !== 'inn')
       return;
-    let entry = outing();
-    const originScene = entry ? scene() : options.destination || 'city-center';
-    let control;
     try {
       const discovery = library.atlasDiscoveries?.find(({ id }) => id === to);
-      const origin = overlandOrigin(originScene);
+      const origin = overlandOrigin(outing() ? scene() : options.destination || 'city-center');
       const plan = overlandPlan(origin, to, discovery);
-      control = new AbortController();
-      request = control;
-      render();
       const known = isOverlandRouteKnown(library, origin, plan.to);
-      const destination = plan.stages.at(-1).to.name;
-      if (tutorialMillWalk) {
-        markOverlandRouteExplored(library, plan);
-        const newlyUnlocked = unlockDungeonMap(library, dungeonSite.id);
-        dismissedSkirmish = null;
-        save();
-        context.daily.arriveDungeon?.(dungeonSite.id);
-        context.shell.toast(
-          newlyUnlocked
-            ? `已沿水渠小径抵达${destination}，并已将该副本加入副本之门`
-            : `已抵达${destination}`,
-        );
-        render();
-        return;
-      }
-      const originName = plan.stages[0]?.from?.name || origin;
-      const routeLevel =
-        dungeonSite?.level ||
-        plan.stages.at(-1)?.to?.level ||
-        Math.max(...plan.stages.map((step) => step.level || 1));
-      const playerIntent = await intent.ask(
-        dungeonSite ? `前往${destination}` : '确认外出路线',
-        `${originName} → ${destination} · 约 ${plan.turns} 回合 · 推荐 Lv.${routeLevel}`,
-        {
-          kicker: dungeonSite ? 'EXPEDITION MARCH · 遗迹远行' : 'OVERLAND MARCH · 大陆赶路',
-          fastTravelLabel: known ? '熟路直行（本次跳过）' : '',
-          showSkipApi: true,
-          skipApi: Boolean(session.ai.generationOptions?.skipOverlandApi),
-          routeMeta: {
-            originName,
-            destinationName: destination,
-            turns: plan.turns,
-            level: routeLevel,
-          },
-          onToggleSkip(checked) {
-            if (context.generation?.setOption) {
-              context.generation.setOption('skipOverlandApi', checked);
-            } else {
-              session.ai.generationOptions = {
-                ...session.ai.generationOptions,
-                skipOverlandApi: Boolean(checked),
-              };
-            }
-          },
-        },
-      );
-      if (playerIntent === null || control.signal.aborted) {
-        context.daily.cancelAtlasPlan?.();
-        return;
-      }
-      if (entry && outing() !== entry) return;
-      if (playerIntent?.fast) {
-        if (!entry) entry = options.ensureOuting?.();
-        if (!entry || outing() !== entry) return;
-        const finalStage = plan.stages.at(-1);
-        spendTurns(plan.turns);
-        markOverlandRouteExplored(library, plan);
-        const reachedDiscovery = Boolean(discovery && finalStage?.to?.id === discovery.id);
-        completeOverlandArrival(library, {
-          entry,
-          fromId: finalStage.from.id,
-          toId: finalStage.to.id,
-          toName: destination,
-          reachedDiscovery,
-          discoveryId: discovery?.id,
-          fast: true,
-          known,
-        });
-        return;
-      }
-      const party = partyIds()
-        .map((id) => library.characters.find((item) => item.id === id))
-        .filter(Boolean)
-        .map(settingOnly);
-      const result = await context.apiClient.request(
-        'generate/script',
-        withInvitationMemories(
-          'script',
-          {
-            overland: { from: plan.from, to: plan.to, discovery },
-            party,
-            protagonistId: library.campaign?.protagonistId,
-            playerIntent,
-          },
-          library,
-        ),
-        { signal: control.signal },
-      );
-      if (control.signal.aborted) return;
-      if (!entry) entry = options.ensureOuting?.();
-      if (!entry || outing() !== entry) return;
-      entry.overland = {
-        id: crypto.randomUUID(),
-        from: plan.from,
-        to: plan.to,
-        ...(discovery ? { discovery } : {}),
-        acts: normalizeOverlandStory({ acts: result.acts }, plan),
-        ...normalizeOverlandTheater(result),
-        ...(Array.isArray(result.items) && result.items.length ? { items: result.items } : {}),
-        index: 0,
-        phase: 'depart',
-        gameTime: gameTime(session.ai.library.daily),
-      };
-      save();
-      resume();
+      const final = plan.stages.at(-1);
+      const entry = outing() || (!tutorialMillWalk && options.ensureOuting?.()) || null;
+      if (!tutorialMillWalk && (!entry || outing() !== entry)) return;
+      if (entry) spendTurns(plan.turns);
+      markOverlandRouteExplored(library, plan);
+      completeOverlandArrival(library, {
+        entry,
+        fromId: final.from.id,
+        toId: final.to.id,
+        toName: final.to.name,
+        reachedDiscovery: discovery?.id === final.to.id,
+        discoveryId: discovery?.id,
+        fast: known,
+        known,
+      });
     } catch (failure) {
-      if (!control?.signal.aborted) context.shell.toast(failure.message);
-    } finally {
-      if (request === control) request = null;
-      render();
+      context.daily.cancelAtlasPlan?.();
+      context.shell.toast(failure.message);
     }
   }
 
@@ -385,7 +278,6 @@ export function createOverlandTravel(
       if (continueNow) resume();
     }
     save();
-    if (!entry.overland) void context.memory?.autoSummarize();
     render();
     return true;
   }
@@ -446,7 +338,7 @@ export function createOverlandTravel(
           complete = true;
         },
       });
-      if (current.index === 0 && phase === 'intro') context.mapExpansion?.discover(current);
+
       await playback;
     } finally {
       reading = false;
@@ -710,7 +602,7 @@ export function createOverlandTravel(
     if (
       !outing() ||
       run() ||
-      request ||
+      rpRequest ||
       fighting ||
       skirmishDialog.open ||
       session.runtime.mode !== 'inn' ||
@@ -922,7 +814,6 @@ export function createOverlandTravel(
   }
 
   function status() {
-    if (request && !run()) return '<span>正在生成外出剧本…</span>';
     const current = run();
     if (!current) return '';
     const act = current.acts[current.index];
@@ -1061,9 +952,8 @@ export function createOverlandTravel(
     dialogueContext,
     dialogueScenes,
     recordDialogue,
-    busy: () => Boolean(request || rpRequest || run()),
+    busy: () => Boolean(rpRequest || run()),
     dispose() {
-      request?.abort();
       rpRequest?.abort();
       context.gal.cancel(owner);
       form.remove();

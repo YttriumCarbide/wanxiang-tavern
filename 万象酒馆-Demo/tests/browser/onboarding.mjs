@@ -630,31 +630,31 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     await page.locator('[data-buy=mana-potion]').click();
     await page.locator('#shop-status').filter({ hasText: '+1' }).waitFor();
     assert.equal((await page.evaluate(() => demo.getLibrary())).inventory.gold, gold - 20);
-    assert.equal((await page.evaluate(() => demo.getLibrary())).campaign.tutorial, 'condenser');
+    assert.equal((await page.evaluate(() => demo.getLibrary())).campaign.tutorial, 'equipment-exchange');
     await page.screenshot({ path: path.join(output, 'void-shop.png') });
     await page.locator('#shop-close').click();
     await finishDialogue();
     assert.equal(
       await page.locator('#tutorial-text').textContent(),
-      EDITH_LESSONS.condenser.lines.slice(1).join('\n'),
-      'The condenser tutorial points to the remaining machine',
+      EDITH_LESSONS.equipmentExchange.lines.slice(1).join('\n'),
+      'The tutorial points to the equipment exchange',
     );
     await page.locator('#tutorial-action').click();
-    await supplies.locator('#condenser-open').click();
+    await supplies.locator('#equipment-exchange-open').click();
     await page.locator('#ether-forge').waitFor({ state: 'visible' });
     await finishDialogue();
-    assert.equal((await page.evaluate(() => demo.getLibrary())).campaign.tutorial, 'condenser');
+    assert.equal((await page.evaluate(() => demo.getLibrary())).campaign.tutorial, 'equipment-exchange');
     await page.locator('#forge-lesson').waitFor({ state: 'visible' });
-    assert((await page.locator('#forge-lesson-text').textContent()).includes('造物 API'));
+    const lessonText = () => page.locator('#forge-lesson-text').textContent();
+    assert.match(await lessonText(), /以太.*兑换券/);
     await page.locator('#forge-lesson-next').click();
-    assert.equal(
-      await page.locator('[data-forge-page=exchange]').getAttribute('aria-pressed'),
-      'true',
-    );
+    assert.match(await lessonText(), /宝珠.*宝石/);
+    await page.locator('#forge-lesson-next').click();
+    assert.match(await lessonText(), /铁匠铺.*升级.*重铸/);
     await page.locator('#forge-lesson-next').click();
     assert.equal((await page.evaluate(() => demo.getLibrary())).campaign.tutorial, 'depart-again');
     await finishDialogue();
-    await page.screenshot({ path: path.join(output, 'tutorial-condenser.png') });
+    await page.screenshot({ path: path.join(output, 'tutorial-equipment-exchange.png') });
     await page.locator('[data-forge-close]').click();
     await finishDialogue();
     const returnedFrame = await innReady();

@@ -235,7 +235,7 @@ test('Gal is the only narrative presentation and ignores retired mode preference
     assert.equal(galRequestInput(kind, source, options).presentationMode, 'gal');
     assert.equal(galRequestInput(kind, source, {}).presentationMode, 'gal');
   }
-  for (const kind of ['character', 'map', 'creation', 'summary'])
+  for (const kind of ['character', 'map', 'variable'])
     assert.equal(galRequestInput(kind, source, options), source);
   assert.deepEqual(source, { brief: '出发' });
 });

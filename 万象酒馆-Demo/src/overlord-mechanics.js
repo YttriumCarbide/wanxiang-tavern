@@ -53,7 +53,7 @@ export function overlordPhaseProfile(def, stage = 1) {
       bombSeconds,
       shield: def?.phaseShields?.[1] ?? 12,
       strengthBonus: 0,
-      artifactBonus: def?.artifactByPhase?.[1] ?? 0,
+      artifactBonus: def?.id === 'alchemicalPuppet' ? (def?.artifactByPhase?.[1] ?? 0) : 0,
       title: '',
       subtitle: '',
     };
@@ -66,7 +66,7 @@ export function overlordPhaseProfile(def, stage = 1) {
     bombSeconds,
     shield: def?.phaseShields?.[2] ?? 16,
     strengthBonus: 1,
-    artifactBonus: def?.artifactByPhase?.[2] ?? 0,
+    artifactBonus: def?.id === 'alchemicalPuppet' ? (def?.artifactByPhase?.[2] ?? 0) : 0,
     title: '',
     subtitle: '',
   };

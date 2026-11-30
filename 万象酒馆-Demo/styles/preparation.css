@@ -790,6 +790,59 @@
 .prepare-tabpanel[hidden] {
   display: none;
 }
+.prepare-bond-list {
+  display: grid;
+  gap: 9px;
+  padding: 10px 2px;
+}
+.prepare-bond-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px 12px;
+  padding: 12px;
+  border: 1px solid rgba(226, 192, 120, 0.27);
+  background: linear-gradient(115deg, rgba(226, 192, 120, 0.1), rgba(22, 27, 34, 0.72));
+}
+.prepare-bond-person {
+  display: grid;
+  gap: 3px;
+}
+.prepare-bond-person strong {
+  color: var(--gold-hi);
+}
+.prepare-bond-person span,
+.prepare-bond-row > small {
+  color: #c7c0ad;
+  font-size: 12px;
+}
+.prepare-bond-track {
+  grid-column: 1 / -1;
+  height: 5px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.1);
+}
+.prepare-bond-track i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #9a7133, #f6d785);
+}
+.prepare-bond-row button {
+  grid-column: 1 / -1;
+  min-height: 38px;
+  color: #fff0be;
+  border: 1px solid rgba(232, 197, 118, 0.62);
+  background: rgba(137, 94, 29, 0.28);
+}
+.prepare-bond-row button:hover,
+.prepare-bond-row button:focus-visible {
+  background: rgba(181, 131, 49, 0.5);
+}
+.prepare-bond-empty {
+  padding: 18px 8px;
+  color: #c7c0ad;
+  text-align: center;
+}
 .prepare-status-split {
   display: grid;
   grid-template-columns: minmax(195px, 0.92fr) minmax(0, 1.08fr);
@@ -1913,57 +1966,297 @@ body:has(#party-panel[open]) .api-request-dock {
   width: 100%;
   resize: vertical;
 }
-.prepare-universal-bar {
-  margin-bottom: 12px;
-  padding: 10px 12px;
-  border: 1px solid rgba(108, 236, 214, 0.28);
-  border-radius: 6px;
-  background: rgba(16, 36, 42, 0.56);
+/* Fire Emblem-inspired Skill, Class & Universal Slot Board */
+.fe-skill-board {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
-.prepare-universal-head {
+.fe-class-banner {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--c, #d8b26e) 18%, rgba(18, 22, 42, 0.92)),
+    rgba(11, 14, 28, 0.94)
+  );
+  border: 1px solid rgba(226, 192, 120, 0.42);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 241, 196, 0.12);
+}
+.fe-class-badge {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  font-size: 20px;
+  color: var(--gold-hi, #fff1c4);
+  background: radial-gradient(circle at 30% 25%, #3d488c, #141934);
+  border: 1px solid rgba(226, 192, 120, 0.65);
+  box-shadow: inset 0 0 0 2px rgba(10, 12, 24, 0.75);
+}
+.fe-class-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fe-class-kicker {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--gold, #e2c078);
+}
+.fe-class-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.fe-class-title strong {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+}
+.fe-class-title span {
+  font-size: 11.5px;
+  color: #b9c8ef;
+}
+.fe-class-info small {
+  font-size: 11px;
+  color: #9ba5c4;
+  line-height: 1.4;
+}
+.fe-class-btn {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(226, 192, 120, 0.35);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #a8afc7;
+  font-size: 12px;
+  cursor: not-allowed;
+  white-space: nowrap;
+}
+.fe-skill-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fe-section-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 6px;
-  margin-bottom: 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(226, 192, 120, 0.2);
 }
-.prepare-universal-head strong {
-  color: #a9fff0;
-  font-size: 12.5px;
+.fe-section-head strong {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--gold-hi, #fff1c4);
 }
-.prepare-universal-head small {
-  color: #9dc4bd;
+.fe-section-head small {
   font-size: 11px;
+  color: #9da8c6;
 }
-.prepare-universal-slots {
+.fe-slots-grid,
+.fe-cards-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
-.prepare-universal-slot {
-  display: grid;
-  gap: 4px;
+.fe-equip-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   min-width: 0;
+  padding: 10px 11px;
+  border-radius: 6px;
+  border: 1px solid rgba(108, 236, 214, 0.32);
+  background: linear-gradient(165deg, rgba(16, 38, 46, 0.72), rgba(10, 16, 28, 0.88));
+  transition:
+    border-color 160ms,
+    background 160ms,
+    transform 160ms;
+  cursor: pointer;
 }
-.prepare-universal-slot span {
-  color: #d7e7e4;
-  font-size: 11px;
+.fe-equip-slot:hover,
+.fe-equip-slot:focus-within {
+  border-color: #7ef7e2;
+  background: linear-gradient(165deg, rgba(22, 52, 62, 0.85), rgba(12, 20, 34, 0.94));
+  transform: translateY(-1px);
 }
-.prepare-universal-slot select {
-  min-width: 0;
+.fe-equip-slot.is-empty {
+  border-style: dashed;
+  border-color: rgba(154, 216, 208, 0.28);
+  background: rgba(10, 16, 26, 0.55);
+}
+.fe-equip-slot.is-locked {
+  cursor: default;
+  border-style: dashed;
+  border-color: rgba(140, 148, 178, 0.24);
+  background: rgba(10, 12, 22, 0.45);
+  opacity: 0.72;
+}
+.fe-equip-slot.is-locked:hover {
+  transform: none;
+  border-color: rgba(140, 148, 178, 0.24);
+}
+.fe-equip-slot select {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid rgba(154, 216, 208, 0.32);
-  border-radius: 4px;
-  background: rgba(10, 16, 26, 0.85);
-  color: #f4f1ea;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.fe-slot-top {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+}
+.fe-slot-ico {
+  width: 36px !important;
+  height: 36px !important;
+}
+.fe-slot-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fe-slot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.fe-slot-index {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #84e8d7;
+}
+.fe-slot-action {
+  font-size: 10.5px;
+  color: var(--gold, #e2c078);
+}
+.fe-slot-lock {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #9ba5c4;
+}
+.fe-slot-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fe-equip-slot.is-empty .fe-slot-name {
+  color: #96a3b8;
+}
+.fe-slot-desc {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #bfd0d6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.fe-slot-empty {
+  padding: 8px 0 4px;
   font-size: 12px;
+  color: #7d87a4;
+}
+.fe-skill-card {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.34);
+  border: 1px solid rgba(226, 192, 120, 0.24);
+  transition:
+    border-color 180ms,
+    transform 180ms;
+}
+.fe-skill-card:hover {
+  border-color: var(--gold-hi);
+  transform: translateY(-1px);
+}
+.fe-skill-card.is-locked-preview {
+  border-style: dashed;
+  border-color: rgba(140, 148, 178, 0.26);
+  background: rgba(12, 15, 28, 0.42);
+  opacity: 0.74;
+}
+.fe-skill-card.is-locked-preview:hover {
+  transform: none;
+  border-color: rgba(140, 148, 178, 0.26);
+}
+.fe-lock-ico {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  border: 1px dashed rgba(140, 148, 178, 0.35);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 16px;
+}
+.fe-skill-body {
+  min-width: 0;
+}
+.fe-skill-body strong {
+  display: block;
+  margin: 4px 0 3px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #fff;
+}
+.fe-skill-body p {
+  margin: 0;
+  font-size: 12px;
+  color: #c9c6d6;
+  line-height: 1.5;
 }
 @media (max-width: 900px), (max-height: 500px) {
-  .prepare-universal-slots {
+  .fe-class-banner {
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 8px 10px;
+    padding: 9px 10px;
+  }
+  .fe-class-badge {
+    width: 38px;
+    height: 38px;
+    font-size: 17px;
+  }
+  .fe-class-btn {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 34px;
+  }
+  .fe-slots-grid,
+  .fe-cards-grid {
     grid-template-columns: 1fr;
+  }
+  .fe-equip-slot {
+    min-height: 44px;
   }
 }
 

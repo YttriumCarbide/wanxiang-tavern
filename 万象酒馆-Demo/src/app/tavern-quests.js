@@ -12,7 +12,7 @@ import { overlandOrigin, OVERLAND_STOPS } from '../overland-travel.js';
 import { ATLAS_PLACES } from '../content/atlas-geography.js';
 import { REGIONS } from '../content/regions.js';
 import { archiveOverlandLoot } from '../archives.js';
-import { compileEquipmentDesign } from '../equipment-generation.js';
+import { instantiateEquipmentFromDescriptor } from '../equipment.js';
 import { grantEquipment } from '../equipment.js';
 import { gameTime } from '../memory.js';
 import { GROWTH_REVISION, restoreGrowth } from '../growth.js';
@@ -769,8 +769,7 @@ export function createTavernQuests(context) {
         if (quest.type === 'character') {
           quest.met = true;
           archive(quest, [{ speaker: '旁白', text: story }]);
-          void context.memory.autoSummarize();
-        } else if (quest.index === 4) {
+            } else if (quest.index === 4) {
           if (owner.equipment.owned.length >= 1000) throw Error('装备背包已满，清理后领取本幕奖励');
           const runId = archive(
             quest,
@@ -785,24 +784,28 @@ export function createTavernQuests(context) {
           });
           const record =
             source || owner.archives.items.find((item) => item.source?.runId === runId);
-          const template = compileEquipmentDesign(
-            {
+          const templateId = `social-quest-${runId}`;
+          let template = owner.equipment.catalog.find(({ id }) => id === templateId);
+          if (!template) {
+            ({ template } = instantiateEquipmentFromDescriptor({
+              id: templateId,
               name: reward.name,
-              description: reward.description,
-              design: { statFocus: [reward.stat], rules: [] },
-            },
-            record,
-          );
-          if (!owner.equipment.catalog.some(({ id }) => id === template.id))
+              flavor: reward.description,
+              value: record?.value ?? reward.value ?? 25,
+              category: record?.category || reward.category,
+              level: quest.level,
+              quality: record?.quality,
+              source: { sourceName: quest.title, sourceDescription: reward.description },
+            }));
             owner.equipment.catalog.push(template);
+          }
           grantEquipment(owner, template.id, 'reward-' + runId);
           record.converted = true;
           quest.index++;
           quest.status = 'completed';
           showBanner('QUEST COMPLETED · 任务完结', quest.title, '获得装备 · ' + reward.name);
           context.shell.toast('获得装备 · ' + reward.name);
-          void context.memory.autoSummarize();
-        } else {
+              } else {
           quest.index++;
           showBanner(
             'OBJECTIVE UPDATED · 进展推进',

@@ -1,31 +1,24 @@
 {
-  "id": "summary-default",
-  "name": "记忆总结默认",
+  "id": "variable-default",
+  "name": "变量 API 默认框架",
   "prompts": [
     {
       "identifier": "main",
-      "name": "主提示词",
+      "name": "变量协议",
       "role": "system",
-      "content": "根据本轮已激活的世界书规则与待总结记录生成摘要。"
+      "content": "严格遵循变量 API 的结构化输出契约，只整理本次输入中已经发生的事实。"
     },
     {
       "identifier": "worldInfoBefore",
-      "name": "世界书（前置）",
-      "role": "system",
-      "marker": true
-    },
-    {
-      "identifier": "worldInfoAfter",
-      "name": "世界书（后置）",
+      "name": "世界书（规则）",
       "role": "system",
       "marker": true
     },
     {
       "identifier": "chatHistory",
-      "name": "待总结记录 / 当前任务",
+      "name": "本次已发生事实",
       "role": "user",
-      "marker": true,
-      "system_prompt": true
+      "marker": true
     }
   ],
   "prompt_order": [
@@ -38,10 +31,6 @@
         },
         {
           "identifier": "worldInfoBefore",
-          "enabled": true
-        },
-        {
-          "identifier": "worldInfoAfter",
           "enabled": true
         },
         {

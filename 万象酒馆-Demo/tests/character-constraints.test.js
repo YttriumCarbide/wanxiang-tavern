@@ -20,7 +20,9 @@ const readText = (name) => readFile(new URL('../prompts/' + name, import.meta.ur
 function design(mode = 'event') {
   const raw = compactCharacterDocument();
   raw.schemaVersion = 4;
-  raw.setting.name = '安耶尔';
+  raw.setting.nearDeathLines = ['暂时退后，重新稳住呼吸。'];
+  raw.setting.mvpLines = ['这一程配合得不错。'];
+  raw.setting.protagonistBond = null;
   raw.setting.skills[1] = { name: '翼蔽守律', description: '回合结束且在前场时获得护盾。' };
   raw.setting.entrySkill = { name: '降临压制', description: '禁锢对位敌人。' };
   raw.data = {
@@ -188,7 +190,7 @@ test('server and browser stores inject the same current-tier instruction and nar
         1,
       );
       assert(request.messages.some((message) => message.content.includes('CHARACTER v4')));
-      assert(request.messages.at(-1).content.includes('【数据生成输出边界】'));
+      assert(request.messages.some((message) => message.content.includes('【数据生成输出边界】')));
       const marker = combined.indexOf('本次动态JSON Schema：');
       assert(marker >= 0);
       const expected = JSON.stringify(

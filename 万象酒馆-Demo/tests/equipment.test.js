@@ -21,8 +21,6 @@ import {
   reforgeCost,
   temperEquipment,
   temperCost,
-  ascendEquipment,
-  ascendCost,
   dismantleEquipment,
   maxUnlockedEquipmentLevel,
   restoreEquipment,
@@ -30,7 +28,10 @@ import {
   materializeEquipment,
 } from '../src/equipment.js';
 import { equipmentDescription } from '../src/skill-text.js';
-import { compileEquipmentDesign, equipmentGenerationPlan } from '../src/equipment-generation.js';
+import { instantiateEquipmentFromDescriptor } from '../src/equipment.js';
+import { EQUIPMENT_SKILL_LIST } from '../src/content/equipment-skills.js';
+import { DECORATION_POOL } from '../src/content/decorations.js';
+import { readVariableResponse } from '../src/ai/pipeline/variable-request.js';
 import { archiveMilestone, archiveOverlandLoot } from '../src/archives.js';
 import { normalizeRules } from '../src/triggers.js';
 import { HEROES } from '../src/data.js';
@@ -42,7 +43,6 @@ import {
   performedFrontRearSwap,
 } from '../src/companion-events.js';
 import { officialSummonPool } from '../src/summoning.js';
-import { creationInput, creationPlan, creationResponse } from '../server/creation-request.mjs';
 import { developerOption, restoreGenerationOptions } from '../src/generation-options.js';
 
 function withRules(rules) {
@@ -191,48 +191,53 @@ test('trigger damage cannot masquerade as a natural kill and chain another equip
   );
 });
 
-test('creation validates batch identity and code budget, without importing presets or unrelated lore', () => {
-  const items = [
-    {
-      id: 'ore',
-      name: '晶矿',
-      description: '破碎晶石',
-      value: 10,
-      map: 'frost',
-      script: '矿洞中拾取晶矿。',
-    },
-  ];
-  const profile = {
-    tokenField: 'max_tokens',
-    maxTokens: 8192,
-    contextSize: 131072,
-    promptProcessing: 'merge_tools',
+test('variable equipment shells stay text-only while local blueprints build legal three-dimensional gear', () => {
+  const descriptors = [];
+  for (const quality of Object.keys(EQUIPMENT_QUALITIES)) {
+    for (const category of ['weapon', 'armor', 'pendant']) {
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const descriptor = {
+          id: `${quality}-${category}-${seed}`,
+          name: '变量 API 命名的装备',
+          value: 100,
+          flavor: '变量 API 返回的简介。',
+          category,
+          quality,
+          level: 1,
+          seed,
+        };
+        const { template, instance } = instantiateEquipmentFromDescriptor(descriptor);
+        descriptors.push(instance);
+        assert.equal(template.name, descriptor.name);
+        assert.equal(template.flavor, descriptor.flavor);
+        assert.ok(Object.keys(template.stats).length > 0);
+        assert.ok(template.skillGrants.length > 0);
+        assert.ok(template.sockets.length <= 3);
+        assert.ok(template.budget.used <= template.budget.total + 1e-8);
+        assert.deepEqual(instance.statBasis.stats, instance.stats);
+      }
+    }
+  }
+  assert.equal(descriptors.length, 180);
+  assert.equal(EQUIPMENT_SKILL_LIST.length, 20);
+  assert.equal(DECORATION_POOL.length, EQUIPMENT_SKILL_LIST.length);
+  const input = { mode: 'dungeon', markedVictory: true, npcPlaceholders: [], bondCandidate: null };
+  const shell = {
+    schemaVersion: 1,
+    mode: 'dungeon',
+    summary: '',
+    nextHook: '',
+    npcs: [],
+    equipment: [{ id: 'variable-gear', name: '长夜短剑', value: 60, flavor: '刃上凝着冷光。' }],
+    topics: { unrelated: '', weak: [], strong: '' },
+    bond: null,
   };
-  const request = creationInput({ items });
-  assert.equal(request.items.length, 1);
-  assert.equal(request.scripts[0], '矿洞中拾取晶矿。');
-  assert.deepEqual(creationPlan({ items }, profile, (text) => Math.ceil(text.length / 2)).batches, [
-    ['ore'],
-  ]);
-  const content = {
-    schemaVersion: 2,
-    items: [
-      { id: 'ore', name: '晶片', description: '星辉', design: { statFocus: ['hp'], rules: [] } },
-    ],
-  };
-  const result = creationResponse(JSON.stringify(content), items);
-  assert.equal(result[0].price, 10);
-  content.items[0].design.statFocus = ['limit'];
-  assert.throws(() => creationResponse(JSON.stringify(content), items), /档位/);
-  content.items[0].id = 'unknown';
-  assert.throws(() => creationResponse(JSON.stringify(content), items), /ID/);
-  assert.throws(
-    () =>
-      normalizeRules([
-        { mode: 'continuous', target: 'self', effects: [{ type: 'damage', value: 1 }] },
-      ]),
-    /持续/,
-  );
+  const parsed = readVariableResponse(`<wanxiang_output>${JSON.stringify(shell)}</wanxiang_output>`, input);
+  assert.equal(parsed.equipment[0].name, '长夜短剑');
+  assert.throws(() => readVariableResponse(
+    `<wanxiang_output>${JSON.stringify({ ...shell, equipment: [{ ...shell.equipment[0], stats: { attack: 1 } }] })}</wanxiang_output>`,
+    input,
+  ));
 });
 
 test('Pandora is excluded from all official draws and only joins once after two distinct settlements', () => {
@@ -272,7 +277,7 @@ test('developer-only retreat and archive editing require both switches; equipmen
   assert.ok(combat.skills.every((skill) => skill.passive || skill.mp >= 0));
 });
 
-test('equipment quality tiers, Lv.1..99 scaling, reforge, temper, ascend, dismantle, restore and natural text', () => {
+test('equipment quality tiers, Lv.1..99 scaling, reforge, temper, dismantle, restore and natural text', () => {
   const library = newLibrary();
   const droppedBook = {
     id: 'book-1',
@@ -350,17 +355,14 @@ test('equipment quality tiers, Lv.1..99 scaling, reforge, temper, ascend, disman
     /解锁/,
   );
 
-  remainingGold -= ascendCost(template, tempered);
-  const ascended = ascendEquipment(library, 'inst-1', 5);
-  assert.equal(library.inventory.gold, remainingGold);
   assert.equal(library.inventory.ether, afterBuyEther);
-  assert.equal(ascended.investedEther, invested);
-  assert.equal(ascended.quality, 'epic');
+  assert.equal(tempered.investedEther, invested);
 
   const restoredEq = restoreEquipment(JSON.parse(JSON.stringify(library.equipment)));
-  assert.equal(restoredEq.owned[0].quality, 'epic');
+  assert.equal(restoredEq.owned[0].quality, 'rare');
   assert.equal(restoredEq.owned[0].level, 12);
   assert(restoredEq.owned[0].statRanges);
+  assert(restoredEq.owned[0].statBasis);
 
   equip(library, library.characters[0].id, 1, 'inst-1');
   assert.throws(() => dismantleEquipment(library, 'inst-1'), /穿戴/);
@@ -574,60 +576,4 @@ test('legacy equipment blueprints keep their pre-scope materialization and budge
   assert.equal(legacy.rules[0].limit, 3);
   assert.equal(legacy.rules[0].triggerRevision, undefined);
   assert.equal(legacy.rules[0].effects[0].value, 30);
-});
-
-test('equipment generation advertises and rejects unlimited discrete effects by quality', () => {
-  assert.equal(
-    equipmentGenerationPlan({ quality: 'uncommon' }).scopeRestrictions.unlimitedCleanse,
-    false,
-  );
-  assert.equal(
-    equipmentGenerationPlan({ quality: 'rare' }).scopeRestrictions.unlimitedCleanse,
-    true,
-  );
-  assert.equal(
-    equipmentGenerationPlan({ quality: 'epic' }).scopeRestrictions.unlimitedNonDotBuffs,
-    true,
-  );
-  const create = (quality, effect, target = 'self') =>
-    compileEquipmentDesign(
-      {
-        name: '示例',
-        description: '',
-        design: {
-          statFocus: ['hp'],
-          rules: [
-            {
-              mode: 'event',
-              event: 'afterAttack',
-              scope: 'unlimited',
-              target,
-              conditions: [],
-              effects: [effect],
-            },
-          ],
-        },
-      },
-      { id: 'source', name: 'source', value: 100, quality, level: 20 },
-    );
-  assert.throws(
-    () => create('rare', { type: 'buff', buff: 'strength', power: 'low' }),
-    /史诗及以上/,
-  );
-  assert.throws(
-    () => create('uncommon', { type: 'cleanse', buffs: ['poison'], power: 'low' }),
-    /稀有及以上/,
-  );
-  assert.equal(
-    create('epic', { type: 'buff', buff: 'strength', power: 'low' }).rules[0].scope,
-    'unlimited',
-  );
-  assert.deepEqual(create('epic', { type: 'cleanse', power: 'low' }).rules[0].effects, [
-    { type: 'cleanse' },
-  ]);
-  for (const buff of ['artifact', 'flying', 'confusion', 'blind']) {
-    const target = ['confusion', 'blind'].includes(buff) ? 'lowestEnemy' : 'self';
-    const item = create('epic', { type: 'buff', buff, power: 'low' }, target);
-    assert.equal(item.rules[0].effects[0].buff, buff);
-  }
 });

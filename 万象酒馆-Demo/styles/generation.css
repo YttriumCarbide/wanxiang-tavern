@@ -67,6 +67,11 @@
   background: rgba(4, 5, 14, 0.82);
   backdrop-filter: blur(8px);
 }
+[data-android-web-view] #ai-dialog,
+[data-android-web-view] #ai-dialog::backdrop,
+[data-android-web-view] #ai-dialog button {
+  backdrop-filter: none;
+}
 .ai-heading,
 .ai-tabs,
 .ai-actions,
@@ -630,6 +635,27 @@
 #gal-stage .api-background-only {
   pointer-events: auto;
 }
+.api-background-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--gold, #d8b977) 42%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, #171411 94%, transparent);
+  color: var(--text, #f5eee1);
+  font-size: 12px;
+}
+.api-background-status span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.api-background-status button {
+  flex: 0 0 auto;
+}
+
 .api-request-control.api-background-control {
   gap: 6px;
   padding: 4px 8px;
@@ -748,5 +774,16 @@
   .connection-preset-picker label,
   .connection-preset-save label {
     min-width: 0;
+  }
+}
+@media (max-height: 240px) and (orientation: landscape) {
+  [data-android-web-view] #ai-dialog[data-tab='settings'][open] {
+    display: block;
+  }
+  [data-android-web-view] #ai-dialog[data-tab='settings'] :is(.ai-workspace, .ai-editor) {
+    overflow: visible;
+  }
+  [data-android-web-view] #ai-dialog[data-tab='settings'] .ai-heading {
+    position: static;
   }
 }

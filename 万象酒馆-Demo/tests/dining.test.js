@@ -260,7 +260,7 @@ test('retired monster boundary is removed by monsterNarrativeText without losing
   assert.equal(monsterNarrativeText('外形：灰色毛皮。\n' + boundary), '外形：灰色毛皮。');
 });
 
-test('meal food lore is injected exactly once and ordinary chats do not receive it', async () => {
+test('dining no longer injects meal food lore into ordinary or dining-flagged chats', async () => {
   const preset = normalizePromptPreset(tavernPresetFixture()).preset;
   const base = { text: '一起吃饭吧', place: 'bar', characters: [], selected: [], history: [] };
   const options = {
@@ -279,5 +279,6 @@ test('meal food lore is injected exactly once and ordinary chats do not receive 
     preset,
     options,
   );
-  assert.equal(meal.messages.filter((message) => message.content.includes('酒馆用餐：')).length, 1);
+  assert(!JSON.stringify(meal.messages).includes('酒馆用餐：'));
+  assert(!JSON.stringify(meal.messages).includes('本次餐桌数据'));
 });

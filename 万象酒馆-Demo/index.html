@@ -96,7 +96,6 @@
     <div hidden aria-hidden="true">
       <button id="archives-open" type="button">图鉴</button>
       <button id="records-open" type="button">记录</button>
-      <button id="memory-open" type="button">总结</button>
     </div>
     <section id="audio-panel" role="region" aria-label="BGM 播放与声音控制" hidden>
       <div class="audio-panel-head">
@@ -287,9 +286,8 @@
                     <option value="character">角色生成 API</option>
                     <option value="script">剧本 API</option>
                     <option value="chat">聊天 API（酒馆交流与快速闲聊）</option>
-                    <option value="summary">记忆总结 API（内置提示词）</option>
                     <option value="map">地图 API</option>
-                    <option value="creation">以太造物 API</option>
+                    <option value="variable">变量 API</option>
                   </select></label
                 >
                 <label class="connection-protocol"
@@ -455,15 +453,6 @@
                     max="131072"
                     value="32768"
                 /></label>
-                <label id="ai-summary-context" hidden
-                  >总结上下文长度<input
-                    autocomplete="off"
-                    id="ai-contextSize"
-                    type="number"
-                    min="1024"
-                    max="2000000"
-                    value="131072"
-                /></label>
                 <label
                   >提示词后处理<select id="ai-promptProcessing">
                     <option value="strict">严格无工具</option>
@@ -572,21 +561,11 @@
                     data-generation-option="quickTestOverlords"
                     role="switch"
                 /></label>
-                <label
-                  ><span><strong>跳过界外行纪 API</strong><small>使用离线探索内容。</small></span
-                  ><input type="checkbox" data-generation-option="skipOverlandApi" role="switch"
-                /></label>
                 <button id="game-modifier-open" type="button">打开游戏修改器</button>
                 <button id="developer-tools-open" type="button" hidden>打开调试工作台</button>
+                <button id="mobile-simulator-open" type="button" hidden>打开手游 UI 工作台</button>
               </div>
             </div>
-            <section class="memory-settings">
-              <h3>经历与聊天记忆</h3>
-              <p>
-                手动总结尚未处理的记录，检查并确认后用于后续上下文。完整原文保留，总结规则可在世界书中查看。
-              </p>
-              <p>顶部“总结”按钮可打开记忆整理。</p>
-            </section>
           </div>
           <div data-ai-page="prompts" hidden>
             <label
@@ -596,8 +575,7 @@
                 <option value="chat">酒馆交流 API</option>
                 <option value="quick-chat">快速闲聊 API</option>
                 <option value="map">地图 API</option>
-                <option value="creation">以太造物 API</option>
-                <option value="summary">记忆总结 API</option>
+                <option value="variable">变量 API</option>
               </select></label
             >
             <fieldset class="preset-box">
@@ -928,8 +906,7 @@
         ><button data-world-format="script">剧本 · @D</button
         ><button data-world-format="chat">聊天 · @D</button
         ><button data-world-format="map">地图 · @D</button
-        ><button data-world-format="creation">以太 · @D</button
-        ><button data-world-format="summary">总结 · @D</button>
+        ><button data-world-format="variable">变量 · @D</button>
       </div>
       <div class="world-workspace">
         <div class="world-table-labels world-row-grid">
@@ -950,8 +927,7 @@
             <option value="chat">酒馆交流 API</option>
             <option value="quick-chat">快速闲聊 API</option>
             <option value="map">地图 API</option>
-            <option value="creation">以太造物 API</option>
-            <option value="summary">记忆总结 API</option></select
+            <option value="variable">变量 API</option></select
           ><button id="world-preview-button">最终发送预览 / TK</button
           ><button id="world-edit-view" hidden>返回编辑</button>
         </div>
@@ -988,6 +964,11 @@
       <dialog id="party-panel" aria-labelledby="prepare-title">
         <header class="prepare-heading">
           <button id="prepare-close" aria-label="关闭整备"><span>×</span></button>
+          <div class="prepare-mobile-topbar">
+            <button type="button" data-mobile-back>← 返回</button>
+            <strong>整备</strong>
+            <span id="prepare-mobile-resources"></span>
+          </div>
         </header>
         <div class="prepare-body">
           <section class="prepare-formation-col">
@@ -1011,7 +992,7 @@
             <div class="prepare-xbtns">
               <button type="button" class="prepare-xbtn" data-prepare-exchange>
                 <span class="prepare-xbtn-ico" aria-hidden="true">✧</span>
-                <span><strong>以太凝聚器</strong><small id="prepare-ether-amt"></small></span>
+                <span><strong>装备兑换台</strong><small id="prepare-ether-amt"></small></span>
               </button>
               <button type="button" class="prepare-xbtn" data-prepare-buy>
                 <span class="prepare-xbtn-ico" aria-hidden="true">⚖</span>
@@ -1245,7 +1226,6 @@
           <p id="chat-focus-guidance" class="chat-focus-guidance" hidden></p>
           <div id="chat-participants"></div>
           <p id="chat-scene"></p>
-          <button id="chat-memory-open">总结记忆</button>
         </aside>
         <div class="chat-room">
           <div id="chat-messages" aria-live="polite"></div>

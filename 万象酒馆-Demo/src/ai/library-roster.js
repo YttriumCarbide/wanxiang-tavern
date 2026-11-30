@@ -33,6 +33,7 @@ export function createLibrary(customPortraits) {
     chapter: 1,
     history: [],
     invitationHistory: [],
+    bondStories: [],
     tavernChat: [],
     journeyActivities: [],
     archives: restoreArchives(),

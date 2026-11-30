@@ -1,6 +1,7 @@
 import {
   DOT_BUFFS,
   equipmentCost,
+  equipmentBudget,
   clampEquipmentLevel,
   resolveEquipmentQuality,
   EQUIPMENT_QUALITIES,
@@ -9,7 +10,6 @@ import {
   levelStatScale,
   hashSeed,
   EQUIPMENT_STATS,
-  equipmentBudget,
   EQUIPMENT_TRIGGER_SCOPE_MULTIPLIERS,
   equipmentTriggerLimit,
 } from './equipment-scale.js';
@@ -23,7 +23,15 @@ import {
 import { equipmentDescription } from './skill-text.js';
 import { normalizeEquipmentCategory, inferLegacyEquipmentCategory } from './equipment-slots.js';
 import { gemBonusText, findGemById } from './content/gems.js';
-import { restoreEquipmentAffixes } from './equipment-affixes.js';
+import { normalizeSkillGrants } from './content/equipment-skills.js';
+import {
+  findDecorationById,
+  findDecorationBySkill,
+  normalizeEquipmentSockets,
+  normalizeSocketedIds,
+  restoreDecorations,
+} from './content/decorations.js';
+import { upgradeToV2GearModel } from './equipment-v2.js';
 function powerBaseRange(effectType, power, buffKey) {
   const tier = power === 'standard' ? 'medium' : power;
   if (effectType === 'mana') {
@@ -351,7 +359,7 @@ export function normalizeEquipment(raw, source) {
     !raw ||
     typeof raw.name !== 'string' ||
     !raw.name.trim() ||
-    raw.name.length > 40 ||
+    raw.name.length > 60 ||
     typeof raw.description !== 'string' ||
     raw.description.length > 500
   )
@@ -365,6 +373,7 @@ export function normalizeEquipment(raw, source) {
     mp: Math.ceil(40 * mpScale),
     attack: Math.ceil(40 * scale),
     skillDamage: Math.ceil(40 * scale),
+    startingShield: Math.ceil(40 * scale),
     manaCost: 2,
     limit: 1,
   };
@@ -404,19 +413,28 @@ export function normalizeEquipment(raw, source) {
     rules: normalizeRules(raw.rules || []),
     ...(dcBonus ? { dcBonus } : {}),
     ...(raw.design ? { design: structuredClone(raw.design) } : {}),
+    ...(Array.isArray(raw.skillGrants) ? { skillGrants: normalizeSkillGrants(raw.skillGrants) } : {}),
+    ...(Array.isArray(raw.sockets) && category !== 'gem' ? { sockets: normalizeEquipmentSockets(raw.sockets) } : {}),
+    ...(Number.isInteger(raw.seed) ? { seed: raw.seed >>> 0 } : {}),
+    ...(raw.budget && typeof raw.budget === 'object' ? { budget: structuredClone(raw.budget) } : {}),
+    ...(raw.source && typeof raw.source === 'object' ? { source: structuredClone(raw.source) } : {}),
     ...(raw.statRanges ? { statRanges: structuredClone(raw.statRanges) } : {}),
+    ...(raw.statBasis && typeof raw.statBasis === 'object'
+      ? { statBasis: structuredClone(raw.statBasis) }
+      : Array.isArray(raw.skillGrants) || Array.isArray(raw.sockets)
+        ? { statBasis: { level, stats: structuredClone(stats), statRanges: structuredClone(raw.statRanges || {}) } }
+        : {}),
     ...(Number.isInteger(raw.rollPercent) ? { rollPercent: raw.rollPercent } : {}),
   };
-  if (!Object.keys(stats).length && !equipment.rules.length && !dcBonus)
+  if (!Object.keys(stats).length && !equipment.rules.length && !equipment.skillGrants?.length && !equipment.sockets?.length && !dcBonus)
     throw Error('装备至少需要一项属性或规则');
-  if (equipmentCost(equipment) > equipmentBudget(source, quality))
+  if (!equipment.skillGrants?.length && !equipment.sockets?.length && equipmentCost(equipment) > equipmentBudget(source, quality))
     throw Error('装备超过原物品的以太强度预算：' + source.name);
   return equipment;
 }
 
 function restoreOwnedInstance(item, template) {
-  const category = normalizeEquipmentCategory(item.category) || template.category;
-  if (category === 'gem') {
+  if (item.category === 'gem' || template.category === 'gem') {
     const gem = findGemById(item.templateId) || template;
     const dcBonus = structuredClone(item.dcBonus || gem.dcBonus || {});
     return {
@@ -433,12 +451,11 @@ function restoreOwnedInstance(item, template) {
       ...(gem.flavor ? { flavor: gem.flavor } : {}),
     };
   }
+  const category = normalizeEquipmentCategory(item.category) || template.category;
   const level = clampEquipmentLevel(item.level ?? template.level ?? 1);
   const quality = resolveEquipmentQuality(item.quality ?? template.quality, template.price);
-  const stats =
-    item.stats && typeof item.stats === 'object' ? structuredClone(item.stats) : undefined;
-  const rules = Array.isArray(item.rules) ? normalizeRules(item.rules) : undefined;
   const entry = {
+    ...structuredClone(item),
     id: item.id,
     templateId: item.templateId,
     category,
@@ -448,41 +465,44 @@ function restoreOwnedInstance(item, template) {
       ? Math.max(0, Math.trunc(item.investedEther))
       : Math.max(0, Math.trunc(Number(template.price) || 0)),
     ...(item.seed !== undefined ? { seed: Number(item.seed) >>> 0 } : {}),
-    ...(stats ? { stats } : {}),
-    ...(rules ? { rules } : {}),
-    ...(item.statRanges && typeof item.statRanges === 'object'
-      ? { statRanges: structuredClone(item.statRanges) }
-      : {}),
-    ...(Number.isInteger(item.rollPercent) ? { rollPercent: item.rollPercent } : {}),
-    ...(typeof item.description === 'string' && item.description.trim()
-      ? { description: item.description.trim() }
-      : {}),
+    ...(item.stats && typeof item.stats === 'object' ? { stats: structuredClone(item.stats) } : {}),
+    ...(Array.isArray(item.rules) ? { rules: normalizeRules(item.rules) } : {}),
+    ...(item.statRanges && typeof item.statRanges === 'object' ? { statRanges: structuredClone(item.statRanges) } : {}),
+    ...(Array.isArray(item.skillGrants) ? { skillGrants: normalizeSkillGrants(item.skillGrants) } : {}),
+    ...(Array.isArray(item.sockets) ? { sockets: normalizeEquipmentSockets(item.sockets) } : {}),
+    ...(item.socketedDecorationIds || item.socketed ? { socketedDecorationIds: item.socketedDecorationIds || item.socketed } : {}),
+    ...(Array.isArray(item.socketedDecorations) ? { socketedDecorations: structuredClone(item.socketedDecorations) } : {}),
+    ...(item.budget && typeof item.budget === 'object' ? { budget: structuredClone(item.budget) } : {}),
+    ...(item.statBasis && typeof item.statBasis === 'object' ? { statBasis: structuredClone(item.statBasis) } : {}),
   };
   if (!entry.stats || !entry.rules) {
-    entry.stats ||= structuredClone(template.stats);
-    entry.rules ||= structuredClone(template.rules);
+    entry.stats ||= structuredClone(template.stats || {});
+    entry.rules ||= structuredClone(template.rules || []);
     entry.description ||= equipmentDescription({ stats: entry.stats, rules: entry.rules });
   }
-  return entry;
+  const upgraded = upgradeToV2GearModel(entry, { kind: 'owned', template, templateId: item.templateId });
+  if (!Array.isArray(item.socketedDecorationIds) && !Array.isArray(item.socketed))
+    delete upgraded.socketedDecorationIds;
+  return upgraded;
 }
 
 export function restoreEquipment(value) {
   const catalog = [];
   for (const item of Array.isArray(value?.catalog) ? value.catalog : []) {
     try {
-      if (!catalog.some((entry) => entry.id === item.id))
-        catalog.push(
-          normalizeEquipment(item, {
-            id: item.id,
-            name: item.sourceName || item.name,
-            value: item.price,
-            category: item.category,
-            description: item.sourceDescription,
-            map: item.map,
-            level: item.level,
-            quality: item.quality,
-          }),
-        );
+      if (!catalog.some((entry) => entry.id === item.id)) {
+        const normalized = normalizeEquipment(item, {
+          id: item.id,
+          name: item.sourceName || item.name,
+          value: item.price,
+          category: item.category,
+          description: item.sourceDescription,
+          map: item.map,
+          level: item.level,
+          quality: item.quality,
+        });
+        catalog.push(upgradeToV2GearModel(normalized, { kind: 'catalog', template: normalized }));
+      }
     } catch {
       /* Damaged equipment is not equipped. */
     }
@@ -501,11 +521,46 @@ export function restoreEquipment(value) {
       /* Skip corrupted owned instance while keeping valid entries. */
     }
   }
+  const restoredOwned = owned.slice(0, 1000);
+  const decorations = restoreDecorations(value?.decorations);
+  const decorationIds = new Map(decorations.map((entry) => [entry.id, findDecorationById(entry.decorationId)]));
+  const mountedIds = new Set();
+  for (const instance of restoredOwned) {
+    if (instance.category === 'gem') continue;
+    const sockets = normalizeEquipmentSockets(instance.sockets || []);
+    const ids = normalizeSocketedIds(instance.socketedDecorationIds || instance.socketed, sockets);
+    instance.sockets = sockets;
+    instance.socketedDecorationIds = ids.map((id, index) => {
+      if (id && mountedIds.has(id)) return null;
+      const hasExplicitSocketState = Array.isArray(instance.socketedDecorationIds) || Array.isArray(instance.socketed);
+      if (!id && hasExplicitSocketState) return null;
+      if (id && decorationIds.has(id)) {
+        if (decorationIds.get(id)?.slotSize > sockets[index]) return null;
+        mountedIds.add(id);
+        return id;
+      }
+      const legacySkillId = instance.socketedDecorations?.[index]?.skillId;
+      const legacyDecoration = findDecorationBySkill(legacySkillId);
+      if (!legacyDecoration || legacyDecoration.slotSize > sockets[index] || decorations.length >= 2000) return null;
+      const restoredId = String(instance.id) + ':decoration:' + index;
+      if (decorationIds.has(restoredId)) return null;
+      decorations.push({ id: restoredId, decorationId: legacyDecoration.id });
+      decorationIds.set(restoredId, legacyDecoration);
+      mountedIds.add(restoredId);
+      return restoredId;
+    });
+    delete instance.socketed;
+    delete instance.socketedDecorations;
+  }
   return {
     catalog,
-    owned: owned.slice(0, 1000),
-    affixesByTemplate: restoreEquipmentAffixes(value?.affixesByTemplate, catalog),
-    favorites: (value?.favorites || []).filter((id) => catalog.some((item) => item.id === id)),
-    hidden: (value?.hidden || []).filter((id) => catalog.some((item) => item.id === id)),
+    owned: restoredOwned,
+    decorations,
+    favorites: (Array.isArray(value?.favorites) ? value.favorites : []).filter((id) =>
+      catalog.some((item) => item.id === id),
+    ),
+    hidden: (Array.isArray(value?.hidden) ? value.hidden : []).filter((id) =>
+      catalog.some((item) => item.id === id),
+    ),
   };
 }

@@ -661,7 +661,7 @@ body.gal-playing .ledger-corner :is(#scene-return-tavern, #scene-visitors-refres
 .ledger-tile button[data-tile-key='promotion']::before {
   content: '★';
 }
-.ledger-tile button[data-tile-key='condenser']::before {
+.ledger-tile button[data-tile-key='equipment-exchange']::before {
   content: '✦';
 }
 .ledger-tile button[data-tile-key='emblem']::before {

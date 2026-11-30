@@ -178,59 +178,6 @@ export function invitationResponse(raw, invite) {
   });
 }
 
-export async function buildInvitationTopicsRequest(
-  input,
-  preset,
-  profile,
-  countTokens,
-  options = {},
-) {
-  const { person, title, premise, transcript } = input.invitationTopics;
-  return buildSubScriptRequest({
-    input,
-    requiredRule: 'script-invitation-topics',
-    preset,
-    profile,
-    countTokens,
-    worldInfo: options.worldInfo,
-    presetProcessing: options.presetProcessing,
-    taskLabel: '后续约见主题构思',
-    brief: `${person?.name || ''} · ${title || ''}`.trim(),
-    userPayload: { person, title, premise, transcript },
-    includeActors: false,
-    includeIntent: false,
-    actorNames: person?.name ? [person.name] : [],
-    samplingAdjust: (base) => ({ ...base, maxTokens: 1000 }),
-  });
-}
-
-export function invitationTopicsRequest(input, profile, countTokens) {
-  const { person, title, premise, transcript } = input.invitationTopics;
-  return finalizeRequest(
-    {
-      messages: [
-        {
-          role: 'system',
-          content:
-            '根据这次已结束的约见，为同一角色想四个下一次约见可以选的事件主题。每条严格控制在8～18个中文字的精炼行动或去向短句，干脆利落（禁止写成长段落，不预设玩家怎么应对）。unrelated与本次无关；weak恰好两项，各自从不同的旁支、场所或人物发散；strong直接承接本次的主要事件，点出接下来的新动静。四项互不重复。只在<wanxiang_output>标签内输出JSON，字段为{"unrelated":"主题","weak":["主题","主题"],"strong":"主题"}。',
-        },
-        { role: 'user', content: JSON.stringify({ person, title, premise, transcript }) },
-      ],
-      sampling: { maxTokens: 1000 },
-      transport: { format: 'tagged-json', tag: 'wanxiang_output' },
-    },
-    profile,
-    countTokens,
-    [],
-  );
-}
-
-export function invitationTopicsResponse(raw) {
-  return normalizeInvitationTopics(
-    JSON.parse(extractGenerationEnvelope('script', raw).candidateText),
-  );
-}
-
 export function invitationChatInstruction(turn) {
   if (!turn) return '';
   const next = turn.nextScene;

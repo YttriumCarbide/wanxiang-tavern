@@ -26,7 +26,7 @@ export async function ringGalleryChecks({ browser, baseURL, output }) {
     const waitForSwitch = () =>
       scene.waitForFunction(() => !window.assetPreview.rings().transitioning);
     await frame.locator('canvas').evaluate(() => window.assetPreview.placeNow('supplies'));
-    await frame.locator('#condenser-open').waitFor({ state: 'visible' });
+    await frame.locator('#equipment-exchange-open').waitFor({ state: 'visible' });
     const vending = frame.locator('#vending-open');
     await vending.click();
     await page.locator('#void-shop[open][data-shop-mode="vending"]').waitFor();
@@ -35,7 +35,7 @@ export async function ringGalleryChecks({ browser, baseURL, output }) {
     await page.locator('#void-shop').waitFor({ state: 'hidden' });
     await page.screenshot({ path: path.join(output, 'supplies-actions.png') });
     await frame.locator('canvas').evaluate(() => window.assetPreview.placeNow('fate'));
-    await frame.locator('#condenser-open').waitFor({ state: 'hidden' });
+    await frame.locator('#equipment-exchange-open').waitFor({ state: 'hidden' });
     await vending.waitFor({ state: 'hidden' });
     await frame.locator('#emblem-open').waitFor({ state: 'visible' });
     const table = await frame.locator('canvas').evaluate(() => {

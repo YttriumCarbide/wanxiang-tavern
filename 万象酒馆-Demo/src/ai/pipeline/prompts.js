@@ -75,6 +75,15 @@ export function generationInput(kind, input) {
         existingCharacters: (input.existing || []).slice(0, 12).map((item) => ({
           name: String(item.name || '').slice(0, 30),
         })),
+        ...(input.protagonist
+          ? {
+              protagonist: {
+                id: String(input.protagonist.id || '').slice(0, 80),
+                name: String(input.protagonist.name || '').slice(0, 30),
+                worldbook: String(input.protagonist.worldbook || '').slice(0, 24000),
+              },
+            }
+          : {}),
       },
     };
   }
@@ -222,7 +231,10 @@ export function generationInput(kind, input) {
       greenLight: party,
     },
     history: {
-      keywordArchives: input.archiveContext || { npcs: [], stories: [] },
+      keywordArchives: {
+        npcs: input.archiveContext?.npcs || [],
+        stories: input.archiveContext?.stories || [],
+      },
       tavernPrelude: (Array.isArray(input.tavernPrelude) ? input.tavernPrelude : [])
         .filter(
           (line) => ['user', 'assistant'].includes(line?.role) && typeof line.content === 'string',
@@ -362,7 +374,7 @@ export async function generationRequest(kind, input, source, options = {}) {
   const variables = {
     input: inputText,
     brief: context.request.brief,
-    task: { character: '角色生成', script: '剧本生成', map: '地图构筑', creation: '以太造物' }[
+    task: { character: '角色生成', script: '剧本生成', map: '地图构筑', variable: '变量处理' }[
       kind
     ],
     char:
@@ -482,7 +494,7 @@ export async function generationRequest(kind, input, source, options = {}) {
         (intentText ? '\n把玩家补充的意图用作可以尝试的行动或对话，保留玩家选择和实际结果。' : '');
     messages.splice(boundary < 0 ? messages.length : boundary, 0, {
       role: 'system',
-      content: baseText,
+      content: baseText + '\n正文、尾声及选项说话人仅用本次剧情主角团与本关实际登场的 NPC。主角未入剧组时，禁止用 user 代其发言；data.npcs 只列极简占位。装备、下一章伏笔与总结均不在本轮输出。',
     });
     messages.splice(
       boundary < 0 ? messages.length : boundary + 1,
@@ -490,6 +502,14 @@ export async function generationRequest(kind, input, source, options = {}) {
       ...playerIntentMessages(intentText),
     );
   }
+  if (kind === 'character')
+    messages.push({
+      role: 'system',
+      content: input.protagonist
+        ? '玩家主角设定：' + JSON.stringify(input.protagonist) +
+          '。输出 setting.protagonistBond 为3～5句短互动；self 指本次生成角色，player 指这位主角，不得写成第三人或其他队友。'
+        : '当前没有已设定的玩家主角，setting.protagonistBond 必须为 null。',
+    });
   if (kind === 'character' && input.questCharacter)
     messages.push({
       role: 'system',

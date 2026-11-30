@@ -2,6 +2,7 @@ import { DROP_GROUPS } from './content/enemy-drops.js';
 import { INGREDIENTS } from './content/dining.js';
 import { ITEMS } from './content/items.js';
 import { rollGemDrop } from './content/gems.js';
+import { rollDecorationDrop } from './content/decorations.js';
 import { claimBattleRewards } from './rewards.js';
 import { definition } from './catalog.js';
 import { DEFINITIONS } from './data.js';
@@ -47,15 +48,20 @@ export function claimEnemyDrops(library, expedition, state, result) {
     const drops = [];
     if (roll(`${claim}:primary`) < table.primaryChance) drops.push(table.primary);
     if (roll(`${claim}:extra`) < table.extraChance) drops.push(table.extra);
-    const gem = rollGemDrop(
-      `${claim}:gem`,
-      enemy.boss || bossCards.has(enemy?.portrait) ? 0.14 : 0.04,
-    );
-    if (!drops.length && !gem) continue;
+    const isBoss = enemy.boss || bossCards.has(enemy?.portrait);
+    const tier = isBoss ? "boss" : enemy.elite ? "elite" : "normal";
+    const gem = rollGemDrop(`${claim}:gem`, isBoss ? 0.14 : 0.04);
+    const decoration = rollDecorationDrop(`${claim}:decoration`, tier, {
+      level: enemy.level || expedition.level || 1,
+    });
+    if (!drops.length && !gem && !decoration) continue;
     const items = {};
     for (const id of drops) if (ITEMS[id]) items[id] = (items[id] || 0) + 1;
     const gems = gem ? [{ gemId: gem.id, instanceId: `gem-${claim}` }] : [];
-    if (!claimBattleRewards(library, claim, { summonContracts: 0, items, gems })) continue;
+    const decorations = decoration
+      ? [{ decorationId: decoration.id, instanceId: `decoration-${claim}` }]
+      : [];
+    if (!claimBattleRewards(library, claim, { summonContracts: 0, items, gems, decorations })) continue;
     for (const id of drops) {
       if (INGREDIENTS[id]) {
         const dining = (library.dining ||= {});
@@ -65,6 +71,7 @@ export function claimEnemyDrops(library, expedition, state, result) {
       loot.push((INGREDIENTS[id] || ITEMS[id]).name);
     }
     if (gem) loot.push(`宝石 · ${gem.name}`);
+    if (decoration) loot.push(`宝珠 · ${decoration.name}`);
   }
   return loot;
 }

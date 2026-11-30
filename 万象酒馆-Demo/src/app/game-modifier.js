@@ -56,7 +56,7 @@ export function createGameModifier(context) {
     !session.runtime.disposed &&
     !session.runtime.needsStart &&
     session.runtime.mode === 'inn' &&
-    !session.ai.busy;
+    true;
 
   function renderResources(library) {
     const fields = modifierResourceFields(library.inventory);

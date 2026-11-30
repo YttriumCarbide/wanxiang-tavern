@@ -262,7 +262,6 @@ export const SILVER_CROWN_SYNDICATE_ARCHON = {
   overlordPhases: Object.freeze([0.68, 0.34]),
   breakLayersByPhase: Object.freeze([4, 6, 6]),
   phaseShields: Object.freeze([0, 20, 30]),
-  artifactByPhase: Object.freeze([0, 1, 2]),
   buffs: {},
   tactic: { target: 'fixed' },
   attackStyle: 'shadow-strike',

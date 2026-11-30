@@ -12,7 +12,6 @@ import { createConnectionStore } from '../src/ai/connection-store.js';
 import { createBuiltinPromptSource, BUILTIN_PROMPT_PATH } from '../src/ai/builtin-prompt.js';
 import { createAntiRouteService } from '../src/ai/anti-route-service.js';
 import { normalizeWorldSettings, newWorldEntry } from '../src/ai/worldbook.js';
-import { overlandPlan } from '../src/overland-travel.js';
 import { characterDocument } from './fixtures/ai.js';
 import {
   completionFixture,
@@ -31,22 +30,16 @@ const wrap = (value) =>
   `<wanxiang_output>${typeof value === 'string' ? value : JSON.stringify(value)}</wanxiang_output>`;
 const diskText = (name) => readFile(new URL('../prompts/' + name, import.meta.url), 'utf8');
 const chatInput = { text: 'fixture', place: 'table', selected: [], characters: [], history: [] };
-const summaryInput = {
-  items: [{ id: 'source', kind: 'chat', label: 'fixture', text: 'fixture-source' }],
-};
-const creationInput = {
-  items: [{ id: 'ore', name: 'fixture', description: 'fixture', value: 10, script: 'fixture' }],
-};
-const creationOutput = {
-  schemaVersion: 2,
-  items: [
-    {
-      id: 'ore',
-      name: 'fixture',
-      description: 'fixture',
-      design: { statFocus: ['hp'], rules: [] },
-    },
-  ],
+const variableInput = { mode: 'dungeon', markedVictory: true, npcPlaceholders: [] };
+const variableOutput = {
+  schemaVersion: 1,
+  mode: 'dungeon',
+  summary: '',
+  nextHook: '',
+  npcs: [],
+  equipment: [{ id: 'gear-shell', name: 'fixture', value: 10, flavor: 'fixture' }],
+  topics: { unrelated: '', weak: [], strong: '' },
+  bond: null,
 };
 
 async function runtimeJob(pipeline, kind, input, source = presetFixture()) {
@@ -93,10 +86,8 @@ const builtinConfig = {
   retellingChoices: [],
   perspectiveChoices: [],
 };
-const summaryPreset = presetFixture({ prompts: [{ identifier: 'chatHistory', marker: true }] });
 const textOverrides = new Map([
   [BUILTIN_PROMPT_PATH, JSON.stringify(builtinConfig)],
-  ['framework/summary-default.json', JSON.stringify(summaryPreset)],
 ]);
 const fixtureText = (name) =>
   textOverrides.has(name) ? Promise.resolve(textOverrides.get(name)) : diskText(name);
@@ -237,142 +228,88 @@ test('real Node generation route and static backend agree on preview bytes, fina
   assert.equal(host.database.get('world.states').chat.step, 1);
 });
 
-test('runtime failed parsing and aborted acceptance never advance world state; valid retry commits once', async () => {
+test('variable rejects invalid and aborted results without committing; valid tagged retry commits once', async () => {
   for (const { pipeline, ports } of runtimePair()) {
-    const job = await runtimeJob(pipeline, 'summary', summaryInput);
-    await assert.rejects(pipeline.acceptResult(job, { content: '{', usage: {} }), /完整JSON/u);
+    const job = await runtimeJob(pipeline, 'variable', variableInput);
+    await assert.rejects(pipeline.acceptResult(job, { content: '{', usage: {} }));
     assert.equal(ports.commits.length, 0);
     assert.equal(pipeline.pendingWorldStates.size, 1);
     const controller = new AbortController();
     controller.abort();
     await assert.rejects(
-      pipeline.acceptResult(job, { content: '{"items":[]}', usage: {} }, controller.signal),
+      pipeline.acceptResult(job, { content: wrap(variableOutput), usage: {} }, controller.signal),
       { name: 'AbortError' },
     );
     assert.equal(ports.commits.length, 0);
     const result = await pipeline.acceptResult(job, {
-      content: '{"items":[{"id":"source","summary":"fixture"}]}',
+      content: wrap(variableOutput),
       usage: { input: 3, output: 5 },
     });
-    assert.equal(result.items[0].summary, 'fixture');
-    assert.equal(result.textTokens.source, 'fixture-source'.length);
-    assert.equal(result.textTokens.summary, 'fixture'.length);
+    assert.equal(result.variable.equipment[0].name, 'fixture');
     assert.equal(ports.commits.length, 1);
     assert.equal(pipeline.pendingWorldStates.size, 0);
   }
-});
-
-test('creation accepts plain and tagged JSON while character requires an envelope', async () => {
+});test('variable accepts only the tagged text-only equipment shell contract on both backends', async () => {
   for (const { pipeline, ports } of runtimePair()) {
-    for (const content of [JSON.stringify(creationOutput), wrap(creationOutput)]) {
-      const job = await runtimeJob(pipeline, 'creation', creationInput);
-      const result = await pipeline.acceptResult(job, { content, usage: { input: 0, output: 0 } });
-      assert.equal(result.items[0].price, 10);
-    }
-    assert.equal(ports.commits.length, 2);
-    const input = { brief: 'fixture', complexity: 1, rollId: 'parity' };
-    const job = await runtimeJob(pipeline, 'character', input);
+    const job = await runtimeJob(pipeline, 'variable', variableInput);
     await assert.rejects(
-      pipeline.acceptResult(job, { content: JSON.stringify(characterDocument()) }),
-      /输出标签/u,
+      pipeline.acceptResult(job, { content: JSON.stringify(variableOutput), usage: { input: 0, output: 0 } }),
     );
-    assert.equal(ports.commits.length, 2);
+    const tagged = await runtimeJob(pipeline, 'variable', variableInput);
+    const result = await pipeline.acceptResult(tagged, {
+      content: wrap(variableOutput),
+      usage: { input: 0, output: 0 },
+    });
+    assert.equal(result.variable.equipment[0].value, 10);
+    assert.equal(ports.commits.length, 1);
   }
 });
 
-test('all three successful script modes commit their prepared world state', async () => {
-  const overland = { from: 'outskirts', to: 'road-bridge', lootStages: [] };
-  const route = overlandPlan(overland.from, overland.to);
-  const cases = [
-    {
-      flag: 'invitationTopics',
-      rule: 'script-invitation-topics',
-      input: {
-        invitationTopics: {
-          person: { name: 'fixture' },
-          title: 'fixture',
-          premise: 'fixture',
-          transcript: [],
-        },
-      },
-      output: { unrelated: 'topic-0', weak: ['topic-1', 'topic-2'], strong: 'topic-3' },
-      key: 'topics',
+test('the supported invitation script mode commits its prepared world state', async () => {
+  const scenario = {
+    input: {
+      party: [{ id: 'actor', name: 'fixture' }],
+      invitation: { activity: 'walk', topic: 'fixture', stageCount: 3 },
     },
-    {
-      flag: 'invitation',
-      rule: 'script-invitation',
-      input: {
-        party: [{ id: 'actor', name: 'fixture' }],
-        invitation: { activity: 'walk', topic: 'fixture', stageCount: 3 },
-      },
-      output: {
-        title: 'fixture',
-        premise: 'fixture',
-        stages: Array.from({ length: 3 }, (_, i) => ({
-          title: `fixture-${i}`,
-          scene: 'tavern',
-          intro: 'fixture',
-          tasks: ['fixture'],
-          choices: ['choice-0', 'choice-1'],
-        })),
-        finale: { title: 'fixture', scene: 'tavern', intro: 'fixture' },
-      },
-      key: 'invitation',
+    output: {
+      title: 'fixture',
+      premise: 'fixture',
+      stages: Array.from({ length: 3 }, (_, i) => ({
+        title: `fixture-${i}`, scene: 'tavern', intro: 'fixture', tasks: ['fixture'], choices: ['choice-0', 'choice-1'],
+      })),
+      finale: { title: 'fixture', scene: 'tavern', intro: 'fixture' },
     },
-    {
-      flag: 'overland',
-      rule: 'script-overland',
-      input: { overland, party: [] },
-      output: {
-        acts: route.stages.map((stage) => ({
-          id: stage.id,
-          title: 'fixture',
-          story: 'fixture',
-          ...(stage.type === 'event' ? { choices: ['choice-0', 'choice-1'] } : {}),
-        })),
-      },
-      key: 'acts',
-    },
-  ];
-  for (const scenario of cases) {
-    const entry = {
-      ...newWorldEntry(0),
-      constant: true,
-      content: 'fixture',
-      apiTargets: ['script'],
-      extensions: { wanxiang: { generationRule: scenario.rule } },
-    };
-    for (const { pipeline, ports, name } of runtimePair({ world: worldFixture({ 0: entry }) })) {
-      const job = await runtimeJob(pipeline, 'script', scenario.input);
-      assert.equal(job.prepared.nextWorldState.step, 1, `${name}/${scenario.flag} really scanned`);
-      const result = await pipeline.acceptResult(job, {
-        content: wrap(scenario.output),
-        usage: { input: 3, output: 5 },
-      });
-      assert(result[scenario.key], scenario.flag);
-      assert.equal(ports.commits.length, 1, scenario.flag);
-      assert.deepEqual(ports.commits[0].nextState, job.prepared.nextWorldState);
-      assert.equal(pipeline.pendingWorldStates.size, 0, scenario.flag);
-    }
+  };
+  const entry = {
+    ...newWorldEntry(0),
+    constant: true,
+    content: 'fixture',
+    apiTargets: ['script'],
+    extensions: { wanxiang: { generationRule: 'script-invitation' } },
+  };
+  for (const { pipeline, ports, name } of runtimePair({ world: worldFixture({ 0: entry }) })) {
+    const job = await runtimeJob(pipeline, 'script', scenario.input);
+    assert.equal(job.prepared.nextWorldState.step, 1, `${name} scanned invitation worldbook`);
+    const result = await pipeline.acceptResult(job, {
+      content: wrap(scenario.output),
+      usage: { input: 3, output: 5 },
+    });
+    assert(result.invitation);
+    assert.equal(ports.commits.length, 1);
+    assert.deepEqual(ports.commits[0].nextState, job.prepared.nextWorldState);
+    assert.equal(pipeline.pendingWorldStates.size, 0);
   }
-});
-
-test('an optimistic commit conflict rejects acceptance and drops the stale pending state', async () => {
+});test('an optimistic variable commit conflict rejects acceptance and drops stale pending state', async () => {
   for (const { pipeline, ports } of runtimePair({ commitResult: false })) {
-    const job = await runtimeJob(pipeline, 'summary', summaryInput);
+    const job = await runtimeJob(pipeline, 'variable', variableInput);
     await assert.rejects(
-      pipeline.acceptResult(job, {
-        content: '{"items":[{"id":"source","summary":"fixture"}]}',
-        usage: {},
-      }),
+      pipeline.acceptResult(job, { content: wrap(variableOutput), usage: {} }),
       { code: 'AI_STATE_CONFLICT', status: 409 },
     );
     assert.equal(ports.commits.length, 1);
     assert.equal(pipeline.pendingWorldStates.size, 0);
   }
-});
-
-test('mutually exclusive script modes fail before preparing a request', async () => {
+});test('mutually exclusive script modes fail before preparing a request', async () => {
   const input = {
     party: [{ id: 'actor', name: 'fixture' }],
     invitation: { activity: 'walk', topic: 'fixture', stageCount: 3 },
@@ -388,31 +325,16 @@ test('mutually exclusive script modes fail before preparing a request', async ()
   }
 });
 
-test('summary planning includes the preset tool tokens used by generation', async () => {
-  const preset = presetFixture({
-    extensions: {
-      tavern_helper: {
-        scripts: [
-          {
-            id: '2c7d747c-22d4-4e8b-95f8-5620b552fe6e',
-            enabled: true,
-            content: 'fixture',
-          },
-        ],
-      },
-    },
-  });
+test('variable request incorporates the selected preset without committing world state', async () => {
+  const preset = presetFixture({ prompts: [{ role: 'system', content: 'VARIABLE_PRESET_SENTINEL' }] });
   for (const { pipeline, ports } of runtimePair({ preset })) {
-    const prepared = await pipeline.buildRequest('summary', summaryInput, preset);
-    const plan = await pipeline.planSummary(summaryInput);
-    assert(prepared.tokens.toolTokens > 0);
-    assert.equal(plan.inputEstimate, prepared.tokens.inputEstimate);
+    const prepared = await pipeline.buildRequest('variable', variableInput, preset);
+    assert(prepared.messages.some((row) => row.content.includes('VARIABLE_PRESET_SENTINEL')));
+    assert(prepared.tokens.inputEstimate > 0);
     assert.equal(ports.commits.length, 0);
     assert.equal(pipeline.pendingWorldStates.size, 0);
   }
-});
-
-test('social quest usage appears both on the result and inside request', async () => {
+});test('social quest usage appears both on the result and inside request', async () => {
   const input = { brief: 'fixture', socialQuest: { scenes: { tavern: 'fixture' }, archives: [] } };
   const output = {
     acts: Array.from({ length: 5 }, () => ({
@@ -435,32 +357,25 @@ test('social quest usage appears both on the result and inside request', async (
   }
 });
 
-test('runtime keeps pending state on storage failure and enforces matching request kind on local commit', async () => {
+test('variable runtime keeps pending state on storage failure and enforces request kind on commit', async () => {
   for (const { pipeline, ports } of runtimePair()) {
-    const job = await runtimeJob(pipeline, 'summary', summaryInput);
+    const job = await runtimeJob(pipeline, 'variable', variableInput);
     const commit = ports.worlds.commit;
-    ports.worlds.commit = async () => {
-      throw Error('fixture-storage-failure');
-    };
+    ports.worlds.commit = async () => { throw Error('fixture-storage-failure'); };
     await assert.rejects(
-      pipeline.acceptResult(job, {
-        content: '{"items":[{"id":"source","summary":"fixture"}]}',
-        usage: {},
-      }),
+      pipeline.acceptResult(job, { content: wrap(variableOutput), usage: {} }),
       /fixture-storage-failure/u,
     );
     assert.equal(pipeline.pendingWorldStates.size, 1);
     ports.worlds.commit = commit;
-    await pipeline.commitWorldState(job.requestId, 'character');
+    await pipeline.commitWorldState(job.requestId, 'script');
     assert.equal(ports.commits.length, 0);
-    await pipeline.commitWorldState(job.requestId, 'summary');
-    await pipeline.commitWorldState(job.requestId, 'summary');
+    await pipeline.commitWorldState(job.requestId, 'variable');
+    await pipeline.commitWorldState(job.requestId, 'variable');
     assert.equal(ports.commits.length, 1);
     assert.equal(pipeline.pendingWorldStates.size, 0);
   }
-});
-
-test('static generation preserves the local cause of validation failures', async (t) => {
+});test('static generation preserves the local cause of validation failures', async (t) => {
   const host = await hosts(t);
   const input = { ...chatInput, characters: [null] };
   const node = await host.node('generate/chat', input);
@@ -524,9 +439,9 @@ test('Node and static normalize nullish bodies and reject invalid request contai
     (await node('transport/cancel', { ticket: jsonPayload(prepare).ticket })).status,
     200,
   );
-  const nodePlan = await node('summary/plan', summaryInput);
-  assert.equal(nodePlan.status, 200);
-  assert.deepEqual(jsonPayload(nodePlan).batches[0].ids, ['source']);
+  const retiredSummary = await node('generate/summary', { items: [] });
+  assert.equal(retiredSummary.status, 404);
+  await assert.rejects(host.backend.request('generate/summary', {}), /操作不存在/u);
   assert.equal(host.upstreamCalls.length, 0);
 });
 
@@ -619,12 +534,12 @@ test('Node direct tickets contain no secret, are single-use, and run the real sh
   assert.equal(host.upstreamCalls.length, 0);
 });
 
-test('static summary planning selects the party-bound worldbook used by the real request', async (t) => {
+test('static variable preview selects only the party-bound variable worldbook', async (t) => {
   const entry = {
     ...newWorldEntry(0),
-    apiTargets: ['summary'],
+    apiTargets: ['variable'],
     constant: true,
-    content: 'BOUND_SUMMARY_'.repeat(100),
+    content: 'BOUND_VARIABLE_'.repeat(100),
   };
   const host = await hosts(t, {
     extraRecords: [
@@ -632,19 +547,14 @@ test('static summary planning selects the party-bound worldbook used by the real
       ['world.book.bound', { name: 'bound', entries: { 0: entry } }],
     ],
   });
-  const input = { ...summaryInput, party: [{ id: 'actor' }] };
-  const staticPlan = await host.backend.request('summary/plan', input);
-  const preview = await host.backend.request('prompts/preview', { kind: 'summary', input });
-  const unbound = await host.backend.request('summary/plan', summaryInput);
-  assert.equal(staticPlan.batches.length, 1);
-  assert(preview.messages.some((row) => row.content.includes('BOUND_SUMMARY_')));
-  assert.equal(staticPlan.inputEstimate, preview.tokens.inputEstimate);
-  assert(staticPlan.inputEstimate > unbound.inputEstimate);
+  const input = { ...variableInput, party: [{ id: 'actor' }] };
+  const staticPreview = await host.backend.request('prompts/preview', { kind: 'variable', input });
+  const unbound = await host.backend.request('prompts/preview', { kind: 'variable', input: variableInput });
+  assert(staticPreview.messages.some((row) => row.content.includes('BOUND_VARIABLE_')));
+  assert(staticPreview.tokens.inputEstimate > unbound.tokens.inputEstimate);
   assert.equal(host.upstreamCalls.length, 0);
   assert.equal(host.database.get('world.states'), undefined);
-});
-
-test('both preview entries honor a temporary preset without mutating or persisting it', async (t) => {
+});test('both preview entries honor a temporary preset without mutating or persisting it', async (t) => {
   const host = await hosts(t);
   const node = await nodeApi(t, { fetchImpl: host.fetchImpl });
   const custom = presetFixture({

@@ -1722,3 +1722,251 @@
   border-color: rgba(186, 178, 168, 0.55);
   color: #cfc8be;
 }
+
+/* Emblem combine full-screen cut-in; art direction keyed by each Emblem bearer's palette. */
+.emblem-combine-cutin {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 16;
+}
+
+.emblem-combine-cutin__beam {
+  position: absolute;
+  inset: -10%;
+  background:
+    linear-gradient(
+      105deg,
+      transparent 0%,
+      transparent 36%,
+      color-mix(in srgb, var(--emblem-primary, #f2c15a) 26%, transparent) 44%,
+      color-mix(in srgb, var(--emblem-glow, #ffe082) 46%, transparent) 49%,
+      color-mix(in srgb, var(--emblem-secondary, #4de1c4) 26%, transparent) 54%,
+      transparent 62%,
+      transparent 100%
+    ),
+    radial-gradient(
+      circle at 50% 54%,
+      color-mix(in srgb, var(--emblem-glow, #ffe082) 30%, transparent) 0%,
+      color-mix(in srgb, var(--emblem-deep, #5c3c08) 44%, transparent) 26%,
+      #05080acc 64%,
+      #020406f2 100%
+    );
+  transform-origin: 50% 54%;
+  animation: emblem-combine-beam 920ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+}
+
+.emblem-combine-cutin__runes {
+  position: absolute;
+  inset: 8% 5%;
+  background:
+    repeating-linear-gradient(
+      92deg,
+      transparent 0 9px,
+      color-mix(in srgb, var(--emblem-core, #fff7d6) 16%, transparent) 9px 10px,
+      transparent 10px 22px
+    ),
+    repeating-linear-gradient(
+      2deg,
+      transparent 0 17px,
+      color-mix(in srgb, var(--emblem-secondary, #4de1c4) 10%, transparent) 17px 18px,
+      transparent 18px 36px
+    );
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  animation: emblem-combine-runes 920ms ease-out 60ms both;
+}
+
+.emblem-combine-cutin__seal {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  width: min(38vmin, 280px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 3px double color-mix(in srgb, var(--emblem-core, #fff7d6) 80%, transparent);
+  border-radius: 50%;
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--emblem-glow, #ffe082) 68%, transparent),
+    inset 0 0 22px color-mix(in srgb, var(--emblem-primary, #f2c15a) 40%, transparent);
+  animation: emblem-combine-seal 920ms cubic-bezier(0.2, 0.9, 0.2, 1) 60ms both;
+}
+
+.emblem-combine-cutin__seal::before,
+.emblem-combine-cutin__seal::after {
+  content: '';
+  position: absolute;
+  inset: 16%;
+  border: 2px solid color-mix(in srgb, var(--emblem-secondary, #4de1c4) 66%, transparent);
+  border-radius: 50%;
+}
+
+.emblem-combine-cutin__seal::after {
+  inset: 30%;
+  border-color: color-mix(in srgb, var(--emblem-primary, #f2c15a) 76%, transparent);
+  border-style: dashed;
+}
+
+.emblem-combine-cutin__mark {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  translate: -50% -50%;
+  font:
+    700 min(13vmin, 96px) Georgia,
+    serif;
+  color: var(--emblem-core, #fff7d6);
+  text-shadow:
+    0 0 12px color-mix(in srgb, var(--emblem-glow, #ffe082) 90%, transparent),
+    0 0 36px color-mix(in srgb, var(--emblem-accent, #ffb300) 70%, transparent);
+  animation: emblem-combine-mark 920ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+}
+
+.emblem-combine-cutin__band {
+  position: absolute;
+  left: -20%;
+  top: 58%;
+  width: 140%;
+  height: min(5vh, 34px);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--emblem-accent, #ffb300) 78%, transparent) 22%,
+    color-mix(in srgb, var(--emblem-core, #fff7d6) 92%, transparent) 50%,
+    color-mix(in srgb, var(--emblem-secondary, #4de1c4) 78%, transparent) 78%,
+    transparent
+  );
+  transform-origin: 50% 50%;
+  animation: emblem-combine-band 920ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+}
+
+@keyframes emblem-combine-beam {
+  0% {
+    opacity: 0;
+    transform: scale(1.18) translateX(6%);
+  }
+
+  12% {
+    opacity: 1;
+    transform: scale(1) translateX(0);
+  }
+
+  76% {
+    opacity: 1;
+    transform: scale(1) translateX(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.04) translateX(-2%);
+  }
+}
+
+@keyframes emblem-combine-runes {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scaleY(0.8);
+  }
+
+  16% {
+    opacity: 0.55;
+    transform: translateY(0) scaleY(1);
+  }
+
+  76% {
+    opacity: 0.55;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes emblem-combine-seal {
+  0% {
+    opacity: 0;
+    transform: rotate(-32deg) scale(0.5);
+  }
+
+  18% {
+    opacity: 1;
+    transform: rotate(-6deg) scale(1);
+  }
+
+  76% {
+    opacity: 1;
+    transform: rotate(6deg) scale(1.02);
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(10deg) scale(1.08);
+  }
+}
+
+@keyframes emblem-combine-mark {
+  0% {
+    opacity: 0;
+    scale: 0.2 0.2;
+    filter: blur(8px);
+  }
+
+  18% {
+    opacity: 1;
+    scale: 1.08 1.08;
+    filter: blur(0);
+  }
+
+  34% {
+    scale: 1 1;
+  }
+
+  76% {
+    opacity: 1;
+    scale: 1 1;
+  }
+
+  100% {
+    opacity: 0;
+    scale: 1.16 1.16;
+    filter: blur(5px);
+  }
+}
+
+@keyframes emblem-combine-band {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.05) skewX(-18deg);
+  }
+
+  18% {
+    opacity: 0.92;
+    transform: scaleX(1) skewX(-8deg);
+  }
+
+  76% {
+    opacity: 0.92;
+    transform: scaleX(1) skewX(8deg);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scaleX(1.05) skewX(14deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emblem-combine-cutin__beam,
+  .emblem-combine-cutin__runes,
+  .emblem-combine-cutin__seal,
+  .emblem-combine-cutin__mark,
+  .emblem-combine-cutin__band {
+    animation-duration: 920ms;
+    animation-timing-function: ease-out;
+    transform: none;
+    scale: 1 1;
+    filter: none;
+  }
+}

@@ -2,6 +2,8 @@ import { BUFFS } from './buffs.js';
 import { gemBonusText } from './content/gems.js';
 import { resourceText } from './resource-text.js';
 import { TRIGGER_EVENTS, TRIGGER_TARGETS } from './triggers.js';
+import { findEquipmentSkill, normalizeSkillGrants } from './content/equipment-skills.js';
+import { socketSlotGlyph } from './content/decorations.js';
 
 const NEGATIVE_BUFF_KEYS = new Set([
   'blind',
@@ -53,6 +55,7 @@ const EQUIPMENT_STAT_FORMATTERS = Object.freeze({
   mp: (value) => `法力上限 +${value}`,
   attack: (value) => `普攻伤害 +${value}`,
   skillDamage: (value) => `技能伤害 +${value}`,
+  startingShield: (value) => `开场护盾 +${value}`, 
   limit: (value) => `每回合行动次数 +${value}`,
   manaCost: (value) => `技能法力消耗 -${value}`,
 });
@@ -121,7 +124,7 @@ function effectTarget(effect, fallback, targets = TRIGGER_TARGETS) {
 
 /** Format equipment static stat bonuses in clear Chinese gameplay vocabulary. */
 export function formatEquipmentStats(stats = {}) {
-  const order = ['hp', 'mp', 'attack', 'skillDamage', 'limit', 'manaCost'];
+  const order = ['hp', 'mp', 'attack', 'skillDamage', 'startingShield', 'limit', 'manaCost'];
   return resourceText(
     order
       .filter((key) => stats[key])
@@ -181,7 +184,21 @@ export function equipmentDescription(equipment = {}) {
   const dcText = equipment.dcBonus ? gemBonusText(equipment.dcBonus) : '';
   const statText = formatEquipmentStats(equipment.stats || {});
   const ruleText = equipment.rules?.length ? finalPassiveText({ rules: equipment.rules }) : '';
-  return [dcText, statText, ruleText].filter(Boolean).join('；');
+  const skills = normalizeSkillGrants(equipment.skillGrants || [])
+    .map((grant) => `${findEquipmentSkill(grant.skillId)?.name || grant.skillId} Lv.${grant.points}`)
+    .join('、');
+  const skillText = skills ? `固有技能：${skills}` : '';
+  const sockets = Array.isArray(equipment.sockets) ? equipment.sockets : [];
+  const installed = equipment.socketedDecorations || [];
+  const socketText = sockets.length
+    ? `宝珠孔位：${sockets
+        .map((size, index) => {
+          const decoration = installed[index];
+          const skill = decoration ? findEquipmentSkill(decoration.skillId) : null;
+          return `${socketSlotGlyph(size)}${skill ? ` ${skill.name}` : ' 空'}`;
+        })
+        .join(' · ')}`
+    : '';  return [dcText, statText, skillText, socketText, ruleText].filter(Boolean).join('；');
 }
 
 /** Display the actual compiled effects, including growth, without explanatory growth suffixes. */

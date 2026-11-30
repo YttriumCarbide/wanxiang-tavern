@@ -125,6 +125,7 @@ export function createBackpack(context) {
     if (!panel.classList.contains('expanded')) return;
     const counts = session.battle.forecast.final.items || {};
     const usable = Object.values(ITEMS)
+      .filter((item) => (counts[item.id] || 0) > 0)
       .map(
         (item) =>
           html`<button
@@ -132,7 +133,6 @@ export function createBackpack(context) {
             data-item="${item.id}"
             data-tooltip="${escapeText(item.name + '\n' + item.text + '\n1 AP · ' + (item.target === 'enemy' ? '敌方单体' : '我方单体'))}"
             aria-label="${item.name}，持有${counts[item.id] || 0}"
-            ${!counts[item.id] ? 'disabled' : ''}
           >
             <img width="64" height="64" src="${item.icon}" alt="" /
             ><span>${item.name}</span><b class="bag-count">${counts[item.id] || 0}</b>

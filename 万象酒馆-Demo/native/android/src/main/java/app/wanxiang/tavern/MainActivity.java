@@ -7,6 +7,7 @@ import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -78,7 +79,11 @@ public final class MainActivity extends Activity {
             return;
         }
 
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WebView.setWebContentsDebuggingEnabled(true);
+        }
         webView = new WebView(this);
+        webView.setDefaultFocusHighlightEnabled(false);
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
         webView.getSettings().setAllowFileAccess(false);
@@ -137,7 +142,6 @@ public final class MainActivity extends Activity {
                 fullscreenCallback = callback;
                 content.addView(view, new FrameLayout.LayoutParams(-1, -1));
                 webView.setVisibility(View.INVISIBLE);
-                setFullscreen(true);
             }
 
             @Override
@@ -147,7 +151,6 @@ public final class MainActivity extends Activity {
                 fullscreenCallback = null;
                 content.removeViewAt(1);
                 webView.setVisibility(View.VISIBLE);
-                setFullscreen(false);
                 callback.onCustomViewHidden();
             }
 
@@ -226,6 +229,7 @@ public final class MainActivity extends Activity {
             });
         }
         setContentView(content);
+        hideSystemBars();
         webView.loadUrl(ORIGIN + "/");
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -233,20 +237,22 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void setFullscreen(boolean fullscreen) {
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && content != null) hideSystemBars();
+    }
+
+    private void hideSystemBars() {
         if (Build.VERSION.SDK_INT >= 30) {
             var controller = getWindow().getInsetsController();
             if (controller == null) return;
-            if (fullscreen) {
-                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                controller.hide(WindowInsets.Type.systemBars());
-            } else {
-                controller.show(WindowInsets.Type.systemBars());
-            }
+            controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            controller.hide(WindowInsets.Type.systemBars());
         } else {
             int flags = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                     | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
-            getWindow().getDecorView().setSystemUiVisibility(fullscreen ? flags : 0);
+            getWindow().getDecorView().setSystemUiVisibility(flags);
         }
     }
 
@@ -415,7 +421,6 @@ public final class MainActivity extends Activity {
         backPending = false;
         pendingFileSelection = null;
         fullscreenCallback = null;
-        setFullscreen(false);
         if (exports != null) {
             exports.close();
             exports = null;

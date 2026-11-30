@@ -113,6 +113,17 @@ export function createDaily(context) {
       <button type="button" data-daily="outing">外出</button>
     </nav>`;
   document.body.append(root);
+  const nextJourney = document.createElement('dialog');
+  nextJourney.id = 'journey-reservation-dialog';
+  nextJourney.setAttribute('aria-labelledby', 'journey-reservation-title');
+  nextJourney.innerHTML = '<header><small>旅途已告一段落</small><h2 id="journey-reservation-title">预约下一段旅程</h2></header>' +
+    '<p>现在可以安排下一场副本或约见，也可以先回酒馆自由行动。</p>' +
+    '<div class="journey-reservation-actions">' +
+      '<button type="button" data-journey-reserve="dungeon">预约下一场副本</button>' +
+      '<button type="button" data-journey-reserve="invitation">预约一次约见</button>' +
+      '<button type="button" data-journey-reserve="later">暂不决定，回酒馆</button>' +
+    '</div>';
+  document.body.append(nextJourney);
   const setup = document.createElement('dialog');
   setup.id = 'daily-setup';
   setup.setAttribute('aria-labelledby', 'daily-setup-title');
@@ -712,6 +723,19 @@ export function createDaily(context) {
     render();
   }
 
+  function shouldOfferNextJourney() {
+    return !session.runtime.needsStart &&
+      (!library().campaign || library().campaign.tutorial === 'complete');
+  }
+
+  function offerNextJourney() {
+    if (!shouldOfferNextJourney() || active() || nextJourney.open) return;
+    queueMicrotask(() => {
+      if (shouldOfferNextJourney() && !active() && !session.runtime.disposed && !nextJourney.open)
+        nextJourney.showModal();
+    });
+  }
+
   function complete(kind, report, details) {
     const entry = active();
     if (!finishDaily(state(), kind, report, details)) return;
@@ -727,6 +751,7 @@ export function createDaily(context) {
     }
     save();
     render();
+    if (kind === 'dungeon' || kind === 'invitation') offerNextJourney();
   }
 
   function members() {
@@ -1208,14 +1233,10 @@ export function createDaily(context) {
         .trim()
         .slice(0, 2000);
       state().memory.invitation = { member, activity, city, startScene };
-      const task = invitation.start(
-        { member, activity, topic, playerIntent, city, startScene },
-        () => setup.close(),
-      );
-      showSetup();
-      await task;
-      if (entry.run?.plan) setup.close();
-      else if (setup.open) showSetup();
+      const reserved = invitation.start({ member, activity, topic, playerIntent, city, startScene });
+      if (!reserved) return;
+      setup.close();
+      render();
     }
   }
 
@@ -1318,6 +1339,7 @@ export function createDaily(context) {
     }
     if (id === 'dungeon') return context.destinations.open();
     if (id === 'outing') return openExitPicker();
+    if (id === 'invitation' && invitation.reservation()) return invitation.resumeReservation();
     if (id === 'service' || id === 'invitation') {
       if (startTavernActivity(state(), id)) return openSetup();
     }
@@ -1347,6 +1369,16 @@ export function createDaily(context) {
     if (!mealButton.disabled) action('meal');
   });
   events.on(record, 'click', (event) => event.stopPropagation());
+  events.on(nextJourney, 'click', (event) => {
+    const choice = event.target.closest('[data-journey-reserve]')?.dataset.journeyReserve;
+    if (!choice) return;
+    nextJourney.close();
+    if (choice === 'dungeon') {
+      context.destinations.open();
+    } else if (choice === 'invitation' && !active()) {
+      if (startTavernActivity(state(), 'invitation')) openSetup();
+    }
+  });
   events.on(setup, 'close', () => {
     const entry = active();
     if (entry?.direct && entry.stage === 'ready' && !invitation.busy()) {
@@ -1632,6 +1664,10 @@ export function createDaily(context) {
 
   return {
     allowDungeon,
+    invitationReservation: invitation.reservation,
+    cancelInvitationReservation: invitation.cancelReservation,
+    offerNextJourney,
+    resumeInvitationReservation: () => invitation.resumeReservation(),
     onInvitation: () => active()?.kind === 'invitation' && active().stage === 'running',
     invitedMember: invitation.member,
     refresh: render,
@@ -1846,6 +1882,7 @@ export function createDaily(context) {
       invitation.dispose();
       record.remove();
       setup.remove();
+      nextJourney.remove();
       root.remove();
     },
   };

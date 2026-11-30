@@ -23,7 +23,6 @@
 @import url('./summoning.css');
 @import url('./ring-feedback.css');
 @import url('./chat.css');
-@import url('./memory.css');
 
 @import url('./backpack.css');
 
@@ -33,6 +32,7 @@
 
 @import url('./equipment.css');
 @import url('./equipment-picker.css');
+@import url('./skill-picker.css');
 
 @import url('./display.css');
 @import url('./settlement.css');
@@ -48,3 +48,5 @@
 @import url('./chapter-theater.css');
 @import url('./ledger-sidebar.css');
 @import url('./dialog-motion.css');
+@import url('./mobile-game.css');
+@import url('./mobile-simulator.css');

@@ -185,7 +185,7 @@ export const TAVERN_MANUAL_SECTIONS = Object.freeze([
     subtitle: 'EXPEDITION / 2D6 / TAVERN DAILY',
     badge: '探索与经营',
     summary:
-      '旅途不止于战斗：每趟副本由五段连续节点交织而成，既有战阵搏杀，也有依托六维属性与 2D6 骰点的命运抉择；而酒馆大堂则承担补给、锻造、经营与记忆总结。',
+      '旅途不止于战斗：每趟副本由五段连续节点交织而成，既有战阵搏杀，也有依托六维属性与 2D6 骰点的命运抉择；酒馆大堂承担补给、锻造、经营与自由交流，旅途回忆由后台变量处理自动归档。',
     chips: [
       { label: '单趟副本', value: '5 个节点' },
       { label: '命运检定', value: '2D6 + 属性修正 vs DC' },
@@ -199,9 +199,9 @@ export const TAVERN_MANUAL_SECTIONS = Object.freeze([
           '出发前选定区域与路线（如翡翠林地、碎柱回廊、寒霜矿道、黑市暗桩等）。旅途中穿插普通遭遇、事件（Event）与任务（Quest）节点：角色依「力量 / 敏捷 / 体质 / 智力 / 感知 / 魅力」六维属性进行 2D6 掷骰检定对抗目标难度 DC——掷出双六触发大成功丰厚赏赐，掷出双一则可能触发伏兵或代价（Fail Forward）。战间休息会恢复已损生命的 60%。',
       },
       {
-        title: '以太凝聚器、装备兑换券与星隙工坊',
+        title: '装备兑换券与星隙工坊',
         detail:
-          '大地图野外游荡遭遇战胜后会固定掉落 1～3 张「装备兑换券」，可在战阵整备打开「以太凝聚器」直接消耗兑换券调用造物 API 凝聚全新命名装备（等级以主角等级为中心正态分布，品质与兵器/护甲/挂坠种类由系统随机定稿，绝不出宝石）。旅途中拾得的归档物品也可折算或凝聚打造；可在药剂售货机用金币补充战斗药剂，城市市场只交易食材；「星隙工坊」可建造自动机芯产线。',
+          '大地图野外游荡遭遇战胜后会固定掉落 1～3 张「装备兑换券」，可在装备兑换台按当前已解锁等级随机兑换一件成品武器、护甲或挂坠（不含宝石）。旅途中拾得的旧物可自动转为可兑换装备；可在药剂售货机用金币补充战斗药剂，城市市场只交易食材；「星隙工坊」可建造自动机芯产线。',
       },
       {
         title: '酒馆日常时段、进阶与约见同行',
@@ -211,7 +211,7 @@ export const TAVERN_MANUAL_SECTIONS = Object.freeze([
       {
         title: '典藏卷宗四合一：图鉴、记录、总结与手册',
         detail:
-          '点击酒馆书架或右侧掌柜账簿中的「图鉴」，即可在同一卷宗内自由切换：\n· NPC / 道具：查阅并与解锁 AI 生成设定；\n· 敌人图鉴：随着遭遇解锁小怪、精英、首领与灾厄霸主，支持霸主 3D 同台旋转与全部战斗动作回放；\n· 旅途记录：翻阅每趟冒险已落笔的正文与摘要对照；\n· 记忆总结：将整趟副本或整轮对话交由总结 API 提炼高密度摘要以优化长程记忆（原始正文完整保留）；\n· 酒馆手册：即本卷宗，随时为你核对机制细节。',
+          '点击酒馆书架或右侧掌柜账簿中的「图鉴」，即可在同一卷宗内自由切换：\n· NPC / 道具：查阅并与解锁 AI 生成设定；\n· 敌人图鉴：随着遭遇解锁小怪、精英、首领与灾厄霸主，支持霸主 3D 同台旋转与全部战斗动作回放；\n· 旅途记录：翻阅每趟冒险已落笔的正文与摘要对照；\n· 回忆与话题：副本或约见结束后由变量 API 在后台归档，不会阻塞结算，也不会改写原始正文；\n· 酒馆手册：即本卷宗，随时为你核对机制细节。',
       },
     ],
   },
@@ -223,7 +223,6 @@ export function createBookshelf(context) {
       {
         archives: 'npcs',
         records: 'records',
-        memory: 'memory',
         manual: 'manual',
       }[action] || 'manual'
     );
@@ -231,10 +230,6 @@ export function createBookshelf(context) {
   return {
     open(action) {
       if (context.session.runtime.mode !== 'inn') return;
-      if (action === 'memory' && context.memory?.open) {
-        void context.memory.open();
-        return;
-      }
       context.records?.openTab?.(targetTab(action));
     },
     dispose() {},

@@ -22,8 +22,6 @@ import {
   adventureTurnTask,
   adventureBoundaryIds,
 } from '../adventure-prompt.js';
-import { FOOD_WORLDBOOK_CONTENT } from '../../content/dining.js';
-import { newWorldEntry } from '../worldbook.js';
 import { invitationChatInstruction, invitationTurnContext } from './invitation-request.js';
 import { INVITATION_CONTEXT_LIMIT, journeyContinuityMessage } from '../../memory.js';
 import { buildTriggerIds } from '../worldbook-triggers.js';
@@ -77,34 +75,10 @@ export async function chatRequest(
   const cityPlace = kind === 'chat' ? cityChatPlace(input.place) : null;
   // Legacy world entries enabled for script are also useful to chat, except generation contracts.
   const books = structuredClone(worldInfo.books);
-  const hasDiningEntry = books.some((book) =>
-    Object.values(book.entries).some((entry) => entry.extensions?.wanxiang?.dining),
-  );
-  if (kind === 'chat' && input.dining && !hasDiningEntry) {
-    books.push({
-      id: 'meal-context',
-      name: '酒馆食材与菜肴',
-      entries: {
-        0: {
-          ...newWorldEntry(0),
-          comment: '酒馆食材与菜肴 · 仅用餐',
-          key: ['chat:dining'],
-          constant: false,
-          ignoreBudget: true,
-          position: 4,
-          depth: 0,
-          order: 9000,
-          apiTargets: ['chat'],
-          content: FOOD_WORLDBOOK_CONTENT,
-          extensions: { wanxiang: { dining: true } },
-        },
-      },
-    });
-  }
   const CHAT_RULE_BLOCKLIST = new Set(['generation-boundary-output', 'adventure-nodes']);
   for (const book of books)
     for (const entry of Object.values(book.entries)) {
-      if (entry.extensions?.wanxiang?.dining && (kind !== 'chat' || !input.dining)) {
+      if (entry.extensions?.wanxiang?.dining) {
         entry.disable = true;
       }
       const rule = entry.extensions?.wanxiang?.generationRule;
@@ -113,7 +87,7 @@ export async function chatRequest(
         (['chat-writing', 'chat-boundary'].includes(rule) ||
           (entry.apiTargets?.includes('chat') &&
             !CHAT_RULE_BLOCKLIST.has(rule) &&
-            !/^(character|script|map|creation|summary)-/.test(rule)));
+            !/^(character|script|map|variable|summary)-/.test(rule)));
       if (
         (rule && !chatAllowedRule) ||
         entry.extensions?.wanxiang?.generationExample ||
@@ -265,11 +239,6 @@ export async function chatRequest(
     base.push({
       role: 'system',
       content: `【当前外出行程及已演出内容】\n${JSON.stringify(input.dialogueContext)}`,
-    });
-  if (kind === 'chat' && input.dining)
-    base.push({
-      role: 'system',
-      content: `【本次餐桌数据】${JSON.stringify(input.dining)}`,
     });
   if ((kind === 'chat' || input.dialogueContext) && input.protagonistId)
     base.push({

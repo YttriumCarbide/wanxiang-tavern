@@ -626,3 +626,42 @@ test('cang-ming breaker emblem doubles shield damage, strips 1 extra break pip, 
     null,
   );
 });
+
+test('overlord phase transition halts remaining regular actions of that overlord in the same round while other enemies act normally', () => {
+  const baseState = newBattle(['alchemicalPuppet']);
+  const heroId = baseState.formation.find(Boolean);
+  assert(heroId);
+  const baseHero = DEFINITIONS[heroId];
+  const customDefs = {
+    [heroId]: {
+      ...baseHero,
+      attack: 20,
+    },
+  };
+  const state = newBattle(['alchemicalPuppet', 'mossSlime'], customDefs);
+  state.phase = 'plan';
+  state.round = 1;
+  state.units.alchemicalPuppet.hp = Math.floor(state.units.alchemicalPuppet.maxHp * 0.67) + 1;
+  const slots = enemyTimeline(state);
+  const firstFree = slots.findIndex((s) => !s);
+  const action = makeAction(state, heroId, 'attack', 'alchemicalPuppet', firstFree);
+  const res = preview(state, [action]);
+  const phaseEv = res.events.find((e) => e.type === 'bossPhase' && e.actor === 'alchemicalPuppet');
+  assert(phaseEv, 'bossPhase should trigger');
+  const puppetActionsAfter = res.events.filter(
+    (e) => e.actor === 'alchemicalPuppet' && e.type === 'enemy' && e.at > firstFree,
+  );
+  assert.equal(
+    puppetActionsAfter.length,
+    0,
+    'overlord should not execute remaining regular actions after phase transition',
+  );
+  const puppetSkipAfter = res.events.find(
+    (e) => e.actor === 'alchemicalPuppet' && e.type === 'skip' && e.at > firstFree,
+  );
+  assert(puppetSkipAfter, 'overlord should emit a skip event for remaining regular actions');
+  const mossSlimeActionAfter = res.events.find(
+    (e) => e.actor === 'mossSlime' && e.type === 'enemy',
+  );
+  assert(mossSlimeActionAfter, 'other enemies should still act normally');
+});

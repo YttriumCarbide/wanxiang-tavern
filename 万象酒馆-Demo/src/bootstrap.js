@@ -41,6 +41,11 @@ async function enablePortraitWorker() {
 
 export async function startGame() {
   configureGameLayout();
+  if (new URLSearchParams(location.search).get('mobile_sim') === '1') {
+    const { mountMobileSimulator } = await import('./app/mobile-simulator.js');
+    mountMobileSimulator();
+    return;
+  }
   if (mountLandscapeHost()) {
     mountOuterGestures();
     return;

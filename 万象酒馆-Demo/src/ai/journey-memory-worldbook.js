@@ -37,7 +37,7 @@ export function journeyMemoryBook(input) {
       excludeRecursion: true,
       preventRecursion: true,
       matchScenario: true,
-      apiTargets: ['character', 'script', 'chat', 'creation', 'map'],
+      apiTargets: ['character', 'script', 'chat', 'variable', 'map'],
       extensions: { wanxiang: { journeyMemoryId: record.id } },
     };
   }

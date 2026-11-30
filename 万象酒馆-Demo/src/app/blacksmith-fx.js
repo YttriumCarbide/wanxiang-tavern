@@ -15,30 +15,6 @@ const SERVICE_PALETTES = Object.freeze({
     steam: '255, 168, 108',
     ring: '255, 146, 62',
   }),
-  ascend: Object.freeze({
-    core: '#fff9ff',
-    mid: '#ffe18c',
-    outer: '#c87eff',
-    ember: '#6e2fd6',
-    steam: '218, 184, 255',
-    ring: '226, 174, 255',
-  }),
-  affix: Object.freeze({
-    core: '#effffc',
-    mid: '#7cf5e2',
-    outer: '#f5be58',
-    ember: '#2e88c2',
-    steam: '132, 240, 224',
-    ring: '116, 238, 222',
-  }),
-  reroll: Object.freeze({
-    core: '#effffc',
-    mid: '#7cf5e2',
-    outer: '#f5be58',
-    ember: '#2e88c2',
-    steam: '132, 240, 224',
-    ring: '116, 238, 222',
-  }),
 });
 
 function sparkColor(palette, ratio) {
@@ -205,65 +181,7 @@ export function createBlacksmithFx(stage) {
     }
   }
 
-  function drawRuneRing(progress, palette) {
-    const { cx, cy } = anchorMetrics();
-    const fade = progress < 0.2 ? progress / 0.2 : progress > 0.78 ? (1 - progress) / 0.22 : 1;
-    if (fade <= 0) return;
-    const radius = Math.min(width, height) * 0.33 * (0.84 + 0.24 * Math.sin(progress * Math.PI));
-    const spin = progress * Math.PI * 1.4;
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.translate(cx, cy);
-    ctx.rotate(spin);
-    ctx.strokeStyle = `rgba(${palette.ring}, ${0.82 * fade})`;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, 0, Math.PI * 2);
-    ctx.stroke();
 
-    ctx.beginPath();
-    ctx.setLineDash([6, 5]);
-    ctx.arc(0, 0, radius * 0.74, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Rotating inscribed hexagon/star sigil
-    for (let pass = 0; pass < 2; pass += 1) {
-      ctx.save();
-      ctx.rotate((pass * Math.PI) / 3);
-      ctx.strokeStyle = `rgba(255, 224, 148, ${0.64 * fade})`;
-      ctx.lineWidth = 1.15;
-      ctx.beginPath();
-      for (let i = 0; i <= 3; i += 1) {
-        const a = (i * Math.PI * 2) / 3;
-        const px = Math.cos(a) * radius * 0.88;
-        const py = Math.sin(a) * radius * 0.88;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-
-  function drawAscendPillar(progress) {
-    const { cx } = anchorMetrics();
-    const fade = progress < 0.18 ? progress / 0.18 : Math.max(0, 1 - (progress - 0.18) / 0.82);
-    if (fade <= 0) return;
-    const beamHalfW = 24 + 18 * Math.sin(progress * Math.PI);
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const grad = ctx.createLinearGradient(cx - beamHalfW, 0, cx + beamHalfW, 0);
-    grad.addColorStop(0, 'rgba(182, 120, 255, 0)');
-    grad.addColorStop(0.32, `rgba(214, 152, 255, ${0.28 * fade})`);
-    grad.addColorStop(0.5, `rgba(255, 240, 186, ${0.62 * fade})`);
-    grad.addColorStop(0.68, `rgba(214, 152, 255, ${0.28 * fade})`);
-    grad.addColorStop(1, 'rgba(182, 120, 255, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(cx - beamHalfW, 0, beamHalfW * 2, height * 0.92);
-    ctx.restore();
-  }
 
   function advanceSequence(dt) {
     if (!sequence) return;
@@ -349,17 +267,6 @@ export function createBlacksmithFx(stage) {
       ctx.beginPath();
       ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
       ctx.fill();
-    }
-
-    // Sequence overlays (ascension beam or arcane runes)
-    if (sequence) {
-      const palette = SERVICE_PALETTES[sequence.serviceId] || SERVICE_PALETTES.temper;
-      const progress = Math.min(1, sequence.elapsed / sequence.duration);
-      if (sequence.serviceId === 'ascend' && sequence.elapsed >= 0.42) {
-        drawAscendPillar((sequence.elapsed - 0.42) / (sequence.duration - 0.42));
-      } else if (sequence.serviceId === 'affix' || sequence.serviceId === 'reroll') {
-        drawRuneRing(progress, palette);
-      }
     }
 
     // Inward melt/rune convergence motes
@@ -495,7 +402,7 @@ export function createBlacksmithFx(stage) {
       hit1: false,
       hit2: false,
     };
-    if (serviceId === 'reforge' || serviceId === 'affix' || serviceId === 'reroll') {
+    if (serviceId === 'reforge') {
       spawnConverge(serviceId, 28);
     } else {
       spawnSparkBurst(serviceId, 16, 0.58);

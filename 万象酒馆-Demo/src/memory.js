@@ -186,31 +186,9 @@ function isConversation(player, reply) {
   );
 }
 
-function memorySources(library, quick = []) {
+function journeySources(library) {
   const sources = [];
-  for (const [kind, messages] of [
-    ['chat', library.tavernChat || []],
-    ['quick', quick],
-  ]) {
-    let round = 0;
-    messages.forEach((message, index) => {
-      const player = messages[index - 1];
-      if (!isConversation(player, message)) return;
-      round++;
-      sources.push({
-        id: `${kind}:turn:${message.id || index}`,
-        kind,
-        label: `${kind === 'chat' ? '酒馆交流' : '本趟闲聊'} · 第${round}轮对话`,
-        text: conversationText(player, message),
-        ...(message.gameTime || player.gameTime
-          ? { gameTime: message.gameTime || player.gameTime }
-          : {}),
-        target: message,
-        summaryKey: 'turnSummary',
-      });
-    });
-  }
-  for (const [recordIndex, record] of (library.history || []).entries()) {
+  for (const [recordIndex, record] of (library?.history || []).entries()) {
     if (isTestScriptRecord(record) || record.failed === true) continue;
     sources.push({
       id: `${['overland', 'quest'].includes(record.kind) ? record.kind : 'dungeon'}:${record.runId || recordIndex}`,
@@ -221,56 +199,24 @@ function memorySources(library, quick = []) {
       ...(record.gameTime ? { gameTime: record.gameTime } : {}),
       text: dungeonMemoryText(record),
       target: record,
-      summaryKey: 'summary',
     });
   }
-  for (const record of library.invitationHistory || []) {
+  for (const [index, record] of (library?.invitationHistory || []).entries()) {
     sources.push({
-      id: `invitation:${record.id}`,
+      id: `invitation:${record.id || index}`,
       kind: 'invitation',
-      label: record.title,
-      ...(record.place ? { place: record.place } : {}),
-      ...(record.person ? { people: [record.person] } : {}),
+      label: record.title || '一次约见',
       ...(record.gameTime ? { gameTime: record.gameTime } : {}),
       text: record.text,
       target: record,
-      summaryKey: 'summary',
     });
   }
   return sources.filter((item) => typeof item.text === 'string' && item.text.trim());
 }
 
-export function pendingMemories(library, quick = []) {
-  return memorySources(library, quick)
-    .filter(
-      (item) =>
-        item.kind !== 'invitation' &&
-        !['overland', 'quest'].includes(item.kind) &&
-        (item.kind !== 'dungeon' ||
-          (item.target.adventureVersion !== 1 && item.target.complete === true)),
-    )
-    .filter((item) => !restoredSummary(item.target[item.summaryKey], item.text))
-    .map(({ target: _target, summaryKey: _key, ...item }) => item);
-}
-
-export function pendingAdventureMemories(library) {
-  return memorySources(library)
-    .filter(
-      (item) =>
-        (item.kind === 'invitation' ||
-          ['overland', 'quest'].includes(item.kind) ||
-          (item.kind === 'dungeon' &&
-            item.target.adventureVersion === 1 &&
-            item.target.complete === true)) &&
-        !restoredSummary(item.target.summary, item.text),
-    )
-    .sort((a, b) => (a.target.finishedAt || 0) - (b.target.finishedAt || 0))
-    .map(({ target: _target, summaryKey: _key, ...item }) => item);
-}
-
 export function journeyMemories(library) {
   if (!library) return [];
-  const sources = memorySources(library).filter(
+  const sources = journeySources(library).filter(
     (item) =>
       item.kind === 'invitation' ||
       ['overland', 'quest'].includes(item.kind) ||
@@ -330,45 +276,6 @@ export function journeyContinuityMessage(input) {
         JSON.stringify(input.journeyContinuity.slice(-40)),
     },
   ];
-}
-
-/** Validate every snapshot before applying anything, including edits or a changed save. */
-export function applyMemorySummaries(library, quick, snapshot, results) {
-  const current = new Map(memorySources(library, quick).map((item) => [item.id, item]));
-  const expected = new Map(snapshot.map((item) => [item.id, item]));
-  if (
-    results.length !== expected.size ||
-    new Set(results.map((item) => item.id)).size !== results.length
-  )
-    throw Error('摘要数量或条目ID不匹配，尚未保存');
-  const changes = results.map((result) => {
-    const source = current.get(result.id);
-    const original = expected.get(result.id);
-    if (!source || !original || source.text !== original.text || source.label !== original.label)
-      throw Error('记录已变化，请重新生成摘要，尚未保存');
-    if (
-      typeof result.summary !== 'string' ||
-      !result.summary.trim() ||
-      result.summary.length > 12000
-    )
-      throw Error('摘要需要1～12000字，尚未保存');
-    return {
-      target: source.target,
-      key: source.summaryKey,
-      text: result.summary.trim(),
-      keywords: Array.isArray(result.keywords) ? memoryKeywords(result.keywords) : undefined,
-      sourceHash: memoryHash(source.text),
-    };
-  });
-  const previous = changes.map(({ target, key }) => ({ target, key, summary: target[key] }));
-  for (const { target, key, text, sourceHash, keywords } of changes)
-    target[key] = { text, sourceHash, ...(keywords ? { keywords } : {}) };
-  return () => {
-    for (const { target, key, summary } of previous) {
-      if (summary === undefined) delete target[key];
-      else target[key] = summary;
-    }
-  };
 }
 
 export function memoryChat(messages) {

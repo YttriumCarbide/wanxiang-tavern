@@ -274,7 +274,11 @@ export function createOnboarding(context) {
     $('#creation-start').disabled = !reviewed || remaining !== 0 || pending;
   }
   renderDcAllocator();
-  const state = () => session.ai.library.campaign;
+  const state = () => {
+    const campaign = session.ai.library.campaign;
+    if (campaign?.tutorial === 'condenser') campaign.tutorial = 'equipment-exchange';
+    return campaign;
+  };
   function highlight(selector) {
     focus?.classList.remove('tutorial-focus');
     focus = selector ? document.querySelector(selector) : null;
@@ -334,7 +338,7 @@ export function createOnboarding(context) {
         'table',
         'invite',
         'shop',
-        'condenser',
+        'equipment-exchange',
         'depart-again',
       ].includes(campaign.tutorial)
         ? 'outing-door'
@@ -376,12 +380,8 @@ export function createOnboarding(context) {
             action: '打开药剂售货机',
             focus: '#tutorial-action',
           }
-        : step === 'condenser'
-          ? {
-              ...EDITH_LESSONS.condenser,
-              title: '以太凝聚器',
-              lines: EDITH_LESSONS.condenser.lines.slice(1),
-            }
+        : step === 'equipment-exchange'
+          ? EDITH_LESSONS.equipmentExchange
           : EDITH_LESSONS[step];
     if (!content) return;
     guide.dataset.step = step;
@@ -393,7 +393,7 @@ export function createOnboarding(context) {
           crossfire: '精英战 · 一起查看意图',
         }[step] || content.title
       : content.title;
-    $('#tutorial-text').textContent = ['shop', 'condenser'].includes(step)
+    $('#tutorial-text').textContent = ['shop', 'equipment-exchange'].includes(step)
       ? content.lines.join('\n')
       : '';
     $('#tutorial-action').textContent = content.action || '再听一遍';
@@ -444,7 +444,7 @@ export function createOnboarding(context) {
     dialogue.show(lines, readyForAction);
   }
   function open() {
-    if (session.battle.playing || session.ai.busy) return;
+    if (session.battle.playing) return;
     if (session.runtime.needsStart && !context.firstRun?.completed) return context.firstRun.open();
     if (session.runtime.mode === 'battle') context.journey.returnInn();
     $('#creation-close').hidden = !!session.runtime.needsStart;
@@ -643,9 +643,9 @@ export function createOnboarding(context) {
       context.shop.open({ vendingMachine: true });
       return;
     }
-    if (guide.dataset.step === 'condenser') {
+    if (guide.dataset.step === 'equipment-exchange') {
       $('#inn-frame iframe')?.contentWindow?.assetPreview?.moveTo('supplies');
-      context.shell.toast('点击补给角的以太凝聚器，打开凝聚与兑换。');
+      context.shell.toast('点击补给角的装备兑换台，直接查看装备兑换清单。');
       return;
     }
     if (['table', 'invite'].includes(guide.dataset.step)) {
@@ -747,8 +747,8 @@ export function createOnboarding(context) {
         context.shell.toast(
           ['table', 'invite'].includes(state().tutorial)
             ? '先到圆桌与长景月汐交流，完成至少一次交流，再一起出发。'
-            : state().tutorial === 'condenser'
-              ? '先点开补给角的以太凝聚器，了解以太和装备的用途。'
+            : state().tutorial === 'equipment-exchange'
+              ? '先点开补给角的装备兑换台，了解装备兑换方式。'
               : state().tutorial === 'shop'
                 ? '先在药剂售货机购买一瓶药水。'
                 : '先完成以太结算和首次召唤教学。',
@@ -956,15 +956,15 @@ export function createOnboarding(context) {
     },
     purchased() {
       if (state()?.tutorial === 'shop') {
-        state().tutorial = 'condenser';
+        state().tutorial = 'equipment-exchange';
         context.generation.save();
       }
     },
-    condenserOpened() {
-      return state()?.tutorial === 'condenser';
+    equipmentExchangeOpened() {
+      return state()?.tutorial === 'equipment-exchange';
     },
-    condenserLearned() {
-      if (state()?.tutorial !== 'condenser') return;
+    equipmentExchangeLearned() {
+      if (state()?.tutorial !== 'equipment-exchange') return;
       state().tutorial = 'depart-again';
       context.generation.save();
       refresh();
@@ -978,7 +978,8 @@ export function createOnboarding(context) {
       dialogue.show([
         '趁还没动身，先顺手看一眼装备栏吧。平时整备或编排队伍时，只要点一下已经上阵的角色卡就能打开装备页。',
         `每人有${slots.length}个装备槽，分别是${slots.join('、')}。选择对应类别的装备并确认，选择空位可以卸下。同一件装备只能交给一人带着，属性加成和特殊效果都会带进副本。`,
-        '刚才确认过的同伴和站位都已经写进开场剧本了，整备时只换装备、也能看看背包，进副本之后就不能再临时调换。现在包里还空着也没关系，知道入口在哪就行。',
+        '武器、护甲和挂坠有自带技能与宝珠孔位。装上宝珠可叠加技能等级，摘下或转移都不会损失宝珠。最后一槽的宝石只影响探索检定。',
+        '进副本前可以换装，出发后就不能临时调换。要升级或重铸装备，去城市里的铁匠铺。',
       ]);
     },
     tripStarted() {

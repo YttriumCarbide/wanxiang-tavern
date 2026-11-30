@@ -24,6 +24,7 @@ import {
   quickTestOverlordsEnabled,
 } from '../generation-options.js';
 import { defaultProtagonist } from '../content/qingyuan.js';
+import { storeBondStory } from '../bond-stories.js';
 
 import { newBattle, preview } from '../engine.js';
 import { compileRoster, purgeLegacyRuinsProgress, restoreLibrary } from '../ai/library.js';
@@ -72,8 +73,8 @@ import { GROWTH_REVISION, restoreGrowth } from '../growth.js';
 export function createGeneration(context) {
   const storage = context.storage || localStorage;
   const { session, events, departure } = context;
-  let request = null,
-    equipmentPreparation = null,
+  const requests = new Map();
+  let equipmentPreparation = null,
     profiles = null,
     pendingPortal = null,
     pendingSummon = null,
@@ -173,7 +174,8 @@ export function createGeneration(context) {
     session.battle.forecast = preview(session.battle.state, []);
   }
   installRoster();
-  const api = (path, data, signal) => context.apiClient.request(path, data, { signal });
+  const api = (path, data, signal, options = {}) =>
+    context.apiClient.request(path, data, { ...options, signal });
   let worldbookQueue = Promise.resolve();
   function queueWorldbookTask(task, owner = library()) {
     const isCurrent = () => !session.runtime.disposed && library() === owner;
@@ -383,8 +385,6 @@ export function createGeneration(context) {
     $('#ai-clear-key').checked = false;
     $('#ai-strictJson').checked = profile.strictJson === true;
     $('#ai-strictJson').disabled = false;
-    $('#ai-summary-context').hidden = !$('#ai-kind').value === 'summary';
-    $('#ai-contextSize').value = String(profile.contextSize || 131072);
     presetEditor.syncProfile();
   }
   async function open(notice = '', kind) {
@@ -432,7 +432,6 @@ export function createGeneration(context) {
       data[key] = $(`#ai-${key}`).value;
     data.maxTokens = Number($('#ai-maxTokens').value);
     data.temperature = profiles?.[data.kind]?.temperature ?? null;
-    if (data.kind === 'summary') data.contextSize = Number($('#ai-contextSize').value);
     for (const key of ['jsonMode', 'rememberKey', 'strictJson'])
       data[key] = $(`#ai-${key}`).checked;
     if (data.vertexAuth === 'service-account' && !$('#ai-service-account-fields').hidden) {
@@ -474,8 +473,8 @@ export function createGeneration(context) {
         : profile.hasApiKey)
     );
   }
-  function scriptInput() {
-    const node = session.journey.selectedNode;
+  function scriptInput({ node: selectedNode = session.journey.selectedNode, partyIds = null } = {}) {
+    const node = selectedNode;
     const route = node ? library().exploration[routeKey(node)] : null;
     return {
       tavernPrelude: tavernPrelude(library()),
@@ -529,7 +528,11 @@ export function createGeneration(context) {
       chapter: route ? route.completed + 1 : library().chapter,
       adventureVersion: 1,
       ownedEmblems: [...(library().emblems || [])],
-      party: party().map(settingOnly),
+      party: (partyIds || session.ai.storyCastIds || party().map(({ id }) => id))
+        .map((id) => library().characters.find((member) => member.id === id))
+        .filter(Boolean)
+        .slice(0, 6)
+        .map(settingOnly),
       protagonistId: library().campaign?.protagonistId || null,
       ...(node ? { exploration: structuredClone(node) } : {}),
       history: memoryHistory(
@@ -544,33 +547,7 @@ export function createGeneration(context) {
   }
   function inputFor(kind) {
     if (['chat', 'quick-chat'].includes(kind)) return context.chat.input(kind, '你好。');
-    if (kind === 'summary')
-      return {
-        items: [
-          {
-            id: 'preview:0',
-            kind: 'chat',
-            label: '示例记忆片段',
-            place: '酒馆大厅',
-            people: ['伊蒂丝', '潘多拉'],
-            text: '玩家坐在吧台旁向潘多拉和伊蒂丝打听下一次外出探测的时间。伊蒂丝约定次日清晨在侧门汇合。',
-          },
-        ],
-      };
     if (kind === 'map') return { brief: '预览一座漂浮在云海裂隙间的旧时钟塔世界。' };
-    if (kind === 'creation')
-      return {
-        items: [
-          {
-            id: 'preview-relic',
-            name: '碎钟齿轮',
-            description: '一枚仍带余温的旧黄铜齿轮',
-            value: 30,
-            map: 'ruins',
-            script: '旅人从破碎钟楼石台下拾起这枚微热的齿轮。',
-          },
-        ],
-      };
     return kind === 'character'
       ? {
           brief:
@@ -580,6 +557,12 @@ export function createGeneration(context) {
           existing: library().characters.map((entry) => ({
             name: entry.setting.name,
           })),
+          protagonist: (() => {
+            const protagonist = library().characters.find(
+              (entry) => entry.id === library().campaign?.protagonistId,
+            );
+            return protagonist ? settingOnly(protagonist) : null;
+          })(),
         }
       : scriptInput();
   }
@@ -622,7 +605,7 @@ export function createGeneration(context) {
       }
     },
   });
-  async function accept(kind, generated, input, arrivalDialogue) {
+  async function accept(kind, generated, input, arrivalDialogue, background = false) {
     const entry =
       kind === 'character'
         ? normalizeCharacter(
@@ -644,6 +627,7 @@ export function createGeneration(context) {
             ),
             generationInput: structuredClone(input),
             party: input.party,
+            ...(generated.reservationSteps ? { reservationSteps: generated.reservationSteps } : {}),
             boss: input.boss,
             chapter: input.chapter,
             ...(input.exploration ? { exploration: structuredClone(input.exploration) } : {}),
@@ -668,15 +652,24 @@ export function createGeneration(context) {
       await recruit(entry, arrivalDialogue, npc?.id);
       session.ai.characterRollId = null;
     } else {
+      const priorLength = library().scripts.length;
+      const priorPrepared = library().prepared;
       library().scripts.push(entry);
       library().prepared = entry.id;
-      save();
+      if (!save()) {
+        library().scripts.length = priorLength;
+        library().prepared = priorPrepared;
+        throw Error('主剧本未保存，请整理浏览器存储空间后重试。');
+      }
+      if (background) {
+        context.shell.toast('主剧本已就绪 · 可随时出发。');
+        return entry;
+      }
       const equipment = equipmentPreparation || departure.equip();
       equipmentPreparation = null;
       equipment.ready();
-      if (!(await equipment.completion)) return;
-      if (session.runtime.disposed) return;
-      await context.journey.startBattle();
+      if (await equipment.completion && !session.runtime.disposed)
+        await context.journey.startBattle();
     }
   }
   async function recruit(entry, arrivalDialogue, npcId) {
@@ -692,9 +685,18 @@ export function createGeneration(context) {
       contracts: library().inventory.summonContracts,
       npcs: library().archives.npcs,
       refined: [...library().refinedNpcs],
+      bondStories: structuredClone(library().bondStories || []),
     };
     library().inventory.summonContracts--;
     library().characters.push(entry);
+    const protagonistId = library().campaign?.protagonistId;
+    const authoredBond = entry.setting.protagonistBond;
+    if (protagonistId && authoredBond) {
+      storeBondStory(library(), {
+        pair: [protagonistId, entry.id], tier: 'C', title: authoredBond.title,
+        lines: authoredBond.lines.map(({ speaker, text }) => `【对白：${speaker === 'player' ? 'user' : entry.id}】${text}`),
+      });
+    }
     if (npcId) library().archives.npcs = library().archives.npcs.filter((npc) => npc.id !== npcId);
     if (npcId) library().refinedNpcs.push(entry.setting.name);
     if (!save()) {
@@ -702,6 +704,7 @@ export function createGeneration(context) {
       library().characters.pop();
       library().archives.npcs = prior.npcs;
       library().refinedNpcs = prior.refined;
+      library().bondStories = prior.bondStories;
       throw Error('角色未保存，已保留契约与NPC归档。请先整理浏览器存储空间。');
     }
     summoned = entry;
@@ -712,31 +715,30 @@ export function createGeneration(context) {
     $('#summoned-dialog').addEventListener('close', greet, { once: true });
     await syncWorldbookCharacters();
   }
-  async function job(kind, override) {
-    if (session.ai.busy) throw Error('已有生成任务在进行');
-    session.ai.busy = true;
+  async function job(kind, override, { signal } = {}) {
+    const background = Boolean(signal);
+    const requestKey = background ? 'background-script' : kind;
+    if (requests.has(requestKey)) throw Error('同类生成任务正在进行');
+    if (!background) session.ai.busy = true;
     context.ledger?.sync();
-    request = new AbortController();
-    $('#generation-title').textContent =
-      kind === 'character' ? '正在召唤异界来客' : '正在编织本章故事';
-    $('#generation-description').textContent =
-      kind === 'character'
-        ? '青色门扉泛起涟漪，一段新的来历正在浮现…'
-        : '同行者跨越界门前，旅程的第一章正在展开…';
-    setGenerationLoadingVisible(
-      $('#generation-progress'),
-      kind !== 'script',
-      $('#generation-title').textContent,
-    );
-    if (kind === 'script') {
-      session.ai.departureParty = library().party.filter(Boolean);
-      context.shell.renderParty();
-      equipmentPreparation = departure.equip({ pending: true, onCancel: () => request?.abort() });
+    const controller = new AbortController();
+    requests.set(requestKey, controller);
+    const abort = () => controller.abort(signal.reason);
+    signal?.addEventListener('abort', abort, { once: true });
+    if (signal?.aborted) abort();
+    if (!background) {
+      $('#generation-title').textContent =
+        kind === 'character' ? '正在召唤异界来客' : '正在编织本章故事';
+      $('#generation-description').textContent =
+        kind === 'character'
+          ? '青色门扉泛起涟漪，一段新的来历正在浮现…'
+          : '同行者跨越界门前，旅程的第一章正在展开…';
+      setGenerationLoadingVisible($('#generation-progress'), false);
+      render();
     }
-    render();
     const input = override || inputFor(kind);
     try {
-      const result = await api(`generate/${kind}`, input, request.signal);
+      const result = await api(`generate/${kind}`, input, controller.signal, { background });
       if (session.runtime.disposed) throw Error('页面已关闭');
       if (kind === 'script' && result.diagnostic) {
         result.diagnostic.warnings = [
@@ -747,18 +749,15 @@ export function createGeneration(context) {
       if (result.diagnostic) diagnostics.record(result.diagnostic, input, true);
       return { entry: result.entry, input, arrivalDialogue: result.arrivalDialogue };
     } catch (failure) {
-      if (kind === 'script') {
-        equipmentPreparation?.cancel();
-        equipmentPreparation = null;
-      }
       if (!session.runtime.disposed && failure.diagnostic)
         diagnostics.record(failure.diagnostic, input);
       throw failure;
     } finally {
-      session.ai.busy = false;
-      session.ai.departureParty = null;
-      request = null;
-      if (!session.runtime.disposed) {
+      if (!background) session.ai.busy = false;
+      if (!background) session.ai.departureParty = null;
+      signal?.removeEventListener('abort', abort);
+      if (requests.get(requestKey) === controller) requests.delete(requestKey);
+      if (!background && !session.runtime.disposed) {
         setGenerationLoadingVisible($('#generation-progress'), false);
         render();
         context.ledger?.sync();
@@ -781,20 +780,19 @@ export function createGeneration(context) {
     render();
   }
   async function portal(kind, summonInput = null) {
-    if (session.runtime.mode !== 'inn' || session.ai.busy || session.runtime.disposed) return;
+    if (session.runtime.mode !== 'inn' || session.runtime.disposed) return;
     if (session.runtime.needsStart) return context.onboarding.open();
+    if (kind === 'script') {
+      const selected = session.journey.selectedNode;
+      if (preparedFor(selected)) return departPrepared();
+      if (noticePendingReservation(selected)) return;
+    }
     if (context.onboarding && !context.onboarding.allowPortal(kind, { entering: true })) return;
     const quickBattle =
       kind === 'script' &&
       session.journey.selectedNode?.quickTestBoss &&
       quickTestOverlordsEnabled(session.ai.generationOptions);
-    if (
-      kind === 'script' &&
-      !quickBattle &&
-      generationEnabled(session.ai.generationOptions) &&
-      needsContinuationWorld(library(), session.journey.selectedNode)
-    )
-      return context.destinations.prepareContinuation();
+
     try {
       if (kind === 'character' && summonInput?.npc) {
         const npc = library().archives.npcs.find((entry) => entry.id === summonInput.npc.id);
@@ -831,7 +829,7 @@ export function createGeneration(context) {
         return;
       }
       profiles = await api('config');
-      if (session.runtime.mode !== 'inn' || session.ai.busy || session.runtime.disposed) return;
+      if (session.runtime.mode !== 'inn' || session.runtime.disposed) return;
       if (!ready(profiles[kind], kind)) {
         pendingPortal = kind;
         await open(
@@ -844,17 +842,14 @@ export function createGeneration(context) {
         throw Error('角色池已满（100名）');
       pendingPortal = null;
       $('#ai-dialog').close();
-      session.runtime.mode = 'loading';
       diagnostics.refreshButtons();
-      const generationInput =
-        kind === 'character'
-          ? { ...inputFor(kind), ...(summonInput?.brief ? { brief: summonInput.brief } : {}) }
-          : undefined;
+      const generationInput = kind === 'character'
+        ? { ...inputFor(kind), ...(summonInput?.brief ? { brief: summonInput.brief } : {}) }
+        : undefined;
       pendingSummon = null;
       if (summonInput?.npc)
         Object.assign(generationInput, { purpose: 'npc', npc: summonInput.npc });
       const { entry, input, arrivalDialogue } = await job(kind, generationInput);
-      session.runtime.mode = 'inn';
       diagnostics.refreshButtons();
       await accept(kind, entry, input, arrivalDialogue);
       if (kind === 'script') context.audio.play('shield');
@@ -891,10 +886,9 @@ export function createGeneration(context) {
     }
   }
   async function retryGeneration(kind, savedInput) {
-    if (session.runtime.mode !== 'inn' || session.ai.busy || session.runtime.disposed) return;
+    if (session.runtime.mode !== 'inn' || session.runtime.disposed) return;
     if (!['script', 'character'].includes(kind)) return;
     try {
-      session.runtime.mode = 'loading';
       diagnostics.refreshButtons();
       const { entry, input, arrivalDialogue } = await job(kind, savedInput);
       session.runtime.mode = 'inn';
@@ -982,9 +976,140 @@ export function createGeneration(context) {
     }),
   );
   const modelPicker = createModelPicker({ events, api, saveProfile, status });
-  events.on($('#ai-cancel'), 'click', () => request?.abort());
-  events.on($('#generation-progress-cancel'), 'click', () => request?.abort());
-  events.on($('#prepare-cancel-generation'), 'click', () => request?.abort());
+  const reservationId = 'script-reservation';
+  const setReservationStatus = (status) => context.apiClient.setBackgroundStatus(reservationId, status);
+  const preparedBook = () => library().scripts.find(({ id }) => id === library().prepared);
+  const preparedFor = (node) => {
+    const book = preparedBook();
+    return book && (node
+      ? book.exploration?.id === node.id
+      : !book.exploration && book.boss === session.journey.bossChoice);
+  };
+
+  function departPrepared() {
+    const book = preparedBook();
+    if (!book || session.runtime.mode !== 'inn' || session.runtime.disposed) return false;
+    if (context.daily && !context.daily.allowDungeon()) {
+      context.shell.toast('先结束当前行动，再从界门出发。');
+      return false;
+    }
+    if (context.onboarding && !context.onboarding.allowPortal('script', { entering: true })) return false;
+    session.journey.selectedNode = book.exploration ? structuredClone(book.exploration) : null;
+    session.journey.bossChoice = book.boss;
+    void context.journey.startBattle();
+    return true;
+  }
+
+  function showPreparedReservation(book, steps = book.reservationSteps || 1) {
+    setReservationStatus({
+      text: '下章筹备 ' + steps + '/' + steps + '（已就绪）',
+      action: '进入副本',
+      onAction: departPrepared,
+      cancelLabel: '取消预约',
+      onCancel: () => cancelReservation({ clearPrepared: true }),
+    });
+  }
+
+  function noticePendingReservation(node) {
+    const reservation = session.ai.backgroundScriptReservation;
+    if (reservation?.status !== 'pending' || reservation.node.id !== node?.id) return false;
+    context.shell.toast(reservation.progress || '下章筹备中，请留意角落进度。');
+    return true;
+  }
+
+  async function reserveScript(node, partyIds) {
+    const owner = library();
+    const controller = new AbortController();
+    const reservation = {
+      node: structuredClone(node),
+      partyIds: [...partyIds],
+      controller,
+      status: 'pending',
+    };
+    session.ai.backgroundScriptReservation = reservation;
+    const current = () => !controller.signal.aborted && !session.runtime.disposed &&
+      owner === library() && session.ai.backgroundScriptReservation === reservation;
+    const cancel = () => cancelReservation();
+    const progress = (text) => {
+      reservation.progress = text;
+      setReservationStatus({ text, cancelLabel: '取消预约', onCancel: cancel });
+    };
+    let input;
+    try {
+      progress('下章筹备中 · 等待战后见闻收录');
+      await context.journeyVariables?.pendingSettlement();
+      if (!current()) return;
+      const chosen = reservation.node;
+      const frontier = owner.exploration[routeKey(chosen)]?.frontier.find(({ id }) => id === chosen.id);
+      if (frontier?.continuation) chosen.continuation = frontier.continuation;
+      const useModel = generationEnabled(session.ai.generationOptions, 'scriptApi');
+      const needsMap = useModel && needsContinuationWorld(owner, chosen);
+      const steps = needsMap ? 2 : 1;
+      progress(needsMap ? '下章筹备中 0/2（正在开拓新地域）' : '下章筹备中 0/1（正在撰写剧本）');
+      if (useModel) {
+        const config = await api('config');
+        if (!current()) return;
+        if (!ready(config.script, 'script')) throw Error('请先在设置中配置剧本 API。');
+      }
+      if (needsMap) {
+        await context.destinations.expandContinuationBackground(chosen, controller.signal);
+        if (!current()) return;
+        progress('下章筹备中 1/2（地域就绪，正在撰写剧本）');
+      }
+      input = scriptInput({ node: chosen, partyIds: reservation.partyIds });
+      if (!input.party.length) throw Error('剧情主角团中已没有可用角色。');
+      const generated = useModel
+        ? (await job('script', input, { signal: controller.signal })).entry
+        : { ...adventureTestScript(chosen.map), testScript: true, id: 'script-' + crypto.randomUUID() };
+      if (!current()) return;
+      const book = await accept('script', { ...generated, reservationSteps: steps }, input, null, true);
+      if (!current()) return;
+      session.ai.backgroundScriptReservation = null;
+      session.ai.storyCastIds = reservation.partyIds;
+      showPreparedReservation(book);
+      context.audio.play('shield');
+    } catch (failure) {
+      if (!current()) return;
+      reservation.status = 'failed';
+      if (!failure.diagnostic) diagnostics.record({
+        kind: 'script', stage: 'transport', issues: [{ path: 'script', message: failure.message }],
+        repairs: [], rawText: '', candidateText: '',
+      }, input, false);
+      setReservationStatus({
+        text: '筹备失败 · ' + failure.message,
+        action: '调整剧组并重试',
+        onAction: () => context.destinations.open({ retry: reservation }),
+        cancelLabel: '取消预约',
+        onCancel: cancel,
+      });
+    } finally {
+      context.destinations?.refreshReservation?.();
+    }
+  }
+
+  const abortRequests = () => {
+    for (const [key, controller] of requests) if (key !== 'background-script') controller.abort();
+  };
+  function cancelReservation({ clearPrepared = false } = {}) {
+    const priorPrepared = library().prepared;
+    if (clearPrepared) library().prepared = null;
+    if (clearPrepared && priorPrepared && !save()) {
+      library().prepared = priorPrepared;
+      context.shell.toast('取消未能保存，原预约仍保留。');
+      return false;
+    }
+    session.ai.backgroundScriptReservation?.controller.abort();
+    session.ai.backgroundScriptReservation = null;
+    requests.delete('background-script');
+    setReservationStatus(null);
+    context.destinations?.refreshReservation?.();
+    return true;
+  }
+  const restoredReservation = preparedBook();
+  if (restoredReservation?.reservationSteps) showPreparedReservation(restoredReservation);
+  events.on($('#ai-cancel'), 'click', abortRequests);
+  events.on($('#generation-progress-cancel'), 'click', abortRequests);
+  events.on($('#prepare-cancel-generation'), 'click', abortRequests);
   events.on($('#prepare-open-workshop'), 'click', () => void context.workshop?.open?.());
   events.on($('#summoned-close'), 'click', () => $('#summoned-dialog').close());
   events.on($('#summoned-join'), 'click', () => {
@@ -1095,7 +1220,6 @@ export function createGeneration(context) {
         clearKey: false,
         apiKey: String(draft.apiKey || '').trim(),
         temperature: existing.temperature ?? null,
-        ...(kind === 'summary' ? { contextSize: existing.contextSize || 131072 } : {}),
       };
       profiles = await api('config', payload);
     }
@@ -1115,6 +1239,11 @@ export function createGeneration(context) {
   }
   return {
     open,
+    cancelReservation,
+    reserveScript,
+    preparedFor,
+    departPrepared,
+    noticePendingReservation,
     saveConnection: saveProfile,
     applyQuickConnection,
     fetchModelsForDraft,
@@ -1133,7 +1262,7 @@ export function createGeneration(context) {
     syncCharacters: syncWorldbookCharacters,
     refreshStory: story.render,
     scriptInput,
-    cancel: () => request?.abort(),
+    cancel: abortRequests,
     async ensureReady(kind) {
       profiles = await api('config');
       if (session.runtime.disposed) return false;
@@ -1177,8 +1306,11 @@ export function createGeneration(context) {
       return entry;
     },
     replaceLibrary(value) {
-      context.memory?.reset();
+      if (session.ai.backgroundScriptReservation || preparedBook()?.reservationSteps)
+        cancelReservation();
       session.ai.library = value;
+      const restored = preparedBook();
+      if (restored?.reservationSteps) showPreparedReservation(restored);
       context.chat?.leave();
       context.chat?.resetSelection();
       session.ai.activeScript = null;
@@ -1261,6 +1393,7 @@ export function createGeneration(context) {
         : null;
       if (book) {
         library().prepared = null;
+        if (book.reservationSteps) setReservationStatus(null);
         if (isTestScriptRecord(book)) {
           library().scripts = library().scripts.filter((entry) => entry.id !== book.id);
         } else {
@@ -1296,7 +1429,8 @@ export function createGeneration(context) {
     },
     dispose() {
       worldEditor.dispose();
-      request?.abort();
+      abortRequests();
+      session.ai.backgroundScriptReservation?.controller.abort();
       story.dispose();
     },
   };

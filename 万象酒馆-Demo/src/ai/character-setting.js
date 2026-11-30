@@ -45,9 +45,12 @@ export function normalizeCharacterSetting(value, { skillCount = 2 } = {}) {
       'attack',
       'skills',
       'entrySkill',
+      'nearDeathLines',
+      'mvpLines',
+      'protagonistBond',
     ],
     'setting',
-    ['age', 'entrySkill', 'profession'],
+    ['age', 'entrySkill', 'profession', 'nearDeathLines', 'mvpLines', 'protagonistBond'],
   );
   const history = text(value.history, 'setting.history', 2000);
   if (!Array.isArray(value.skills) || value.skills.length !== skillCount)
@@ -66,6 +69,13 @@ export function normalizeCharacterSetting(value, { skillCount = 2 } = {}) {
     history,
     attack: action(value.attack, 'setting.attack'),
     skills: value.skills.map((skill, index) => action(skill, `setting.skills[${index}]`)),
+    ...(Object.hasOwn(value, 'nearDeathLines')
+      ? { nearDeathLines: structuredClone(value.nearDeathLines) }
+      : {}),
+    ...(Object.hasOwn(value, 'mvpLines') ? { mvpLines: structuredClone(value.mvpLines) } : {}),
+    ...(Object.hasOwn(value, 'protagonistBond')
+      ? { protagonistBond: structuredClone(value.protagonistBond) }
+      : {}),
   };
   if (value.entrySkill) {
     normalized.entrySkill = action(value.entrySkill, 'setting.entrySkill');

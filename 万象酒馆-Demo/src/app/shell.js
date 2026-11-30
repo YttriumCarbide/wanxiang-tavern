@@ -286,6 +286,9 @@ export function createShell(context) {
     if (etherEl) etherEl.textContent = `以太 ${library.inventory?.ether || 0}`;
     const goldEl = $('#prepare-gold-amt');
     if (goldEl) goldEl.textContent = `金币 ${library.inventory?.gold || 0}`;
+    const mobileResources = $('#prepare-mobile-resources');
+    if (mobileResources)
+      mobileResources.textContent = `出战 ${deployedMembers.length}/${maxSlots} · 金币 ${library.inventory?.gold || 0} · 以太 ${library.inventory?.ether || 0}`;
 
     $('#prepare-slots').innerHTML = library.party
       .slice(0, maxSlots)

@@ -98,7 +98,7 @@ export function createSummoning(context) {
     });
   }
   function open() {
-    if (session.runtime.mode !== 'inn' || session.ai.busy) return;
+    if (session.runtime.mode !== 'inn') return;
     $('#summon-choice-status').textContent = '';
     mode = null;
     stage = 'choose';
@@ -143,7 +143,7 @@ export function createSummoning(context) {
     showNotice();
   });
   events.on($('#summon-confirm'), 'click', async () => {
-    if (busy || session.ai.busy || dialog.hidden || session.runtime.mode !== 'inn') return;
+    if (busy || dialog.hidden || session.runtime.mode !== 'inn') return;
     if (!(library().inventory?.summonContracts > 0)) return;
     if (!mode) return;
     if (stage !== 'wish' && ['infinite', 'chaos'].includes(mode)) {

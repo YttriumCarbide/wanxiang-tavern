@@ -7,10 +7,31 @@ import { resolveItemReferences } from '../../archives.js';
 import { stripRetiredFields } from '../retired-abilities.js';
 import { normalizeCharacter, normalizeScript, parseCharacterOutput } from '../contracts.js';
 import { characterOutputSchema, characterInputSchema } from '../character-schema.js';
-import { scriptInputSchema } from '../script-schema.js';
+import { parseGalText } from '../../gal.js';
+import { officialDungeonFor } from '../../content/official-dungeons.js';
+import { scriptInputSchema, scriptOutputSchema } from '../script-schema.js';
 import { scriptProseReport } from '../script-prose.js';
 import { outputSchemaIssues } from '../schema-check.js';
 import { normalizeCharacterPersonality } from '../character-setting.js';
+
+function validateScriptCast(entry, input, ids) {
+  const allowed = new Set(ids);
+  const placeholders = entry.npcs.map(({ name }) => name.normalize('NFKC').trim());
+  if (new Set(placeholders).size !== placeholders.length) throw Error('剧本包含重名 NPC');
+  for (const npc of officialDungeonFor(input.exploration)?.npcs || []) {
+    if (typeof npc === 'string') allowed.add(npc);
+    else if (npc.id) allowed.add(npc.id);
+  }
+  if (ids.includes(input.protagonistId)) allowed.add('user');
+  for (const scene of [...entry.story, entry.epilogueGal]) {
+    for (const { speaker } of parseGalText(scene)) {
+      if (!speaker || allowed.has(speaker) || /^npc[:：]/u.test(speaker)) continue;
+      throw Error(`剧本发言人不在本次剧组：${speaker}`);
+    }
+  }
+  if (entry.adventure.event.choices.some((choice) => choice.actors?.some((id) => !ids.includes(id))))
+    throw Error('旅途选项指定了本次剧组以外的角色');
+}
 
 function location(text, offset) {
   const lines = text.slice(0, offset).split('\n');
@@ -119,14 +140,16 @@ export function readGenerationResult(kind, rawText, input, readCharacter = parse
     const ids = (input.party || []).map((item) => item.id);
     diagnostic.issues = outputSchemaIssues(
       kind === 'character' ? stripRetiredFields(raw) : raw,
-      kind === 'character' ? characterInputSchema(raw.schemaVersion) : scriptInputSchema(ids),
+      kind === 'character'
+        ? characterInputSchema(raw.schemaVersion)
+        : input.adventureVersion === 1
+          ? scriptOutputSchema()
+          : scriptInputSchema(ids),
       kind,
     );
     if (diagnostic.issues.length)
       throw Error(`生成格式不符：${diagnostic.issues[0].path} ${diagnostic.issues[0].message}`);
     diagnostic.stage = 'rules';
-    if (kind === 'script' && input.adventureVersion === 1 && raw.schemaVersion !== 5)
-      throw Error('本次需要schemaVersion 5的五节点剧本，请按当前输出格式重试');
     if (kind === 'character' && typeof raw.setting.personality !== 'string') {
       const before = JSON.stringify(raw.setting.personality);
       raw.setting.personality = normalizeCharacterPersonality(raw.setting.personality);
@@ -163,10 +186,10 @@ export function readGenerationResult(kind, rawText, input, readCharacter = parse
     if (kind === 'script') {
       if (isEndless(input.exploration))
         entry.encounters = validateEncounters(entry.encounters, input.exploration);
-      const phase = arcFor(input).phase;
-      entry.nextHook.phase = phase;
+      if (entry.nextHook) entry.nextHook.phase = arcFor(input).phase;
+      if (entry.schemaVersion === 6) validateScriptCast(entry, input, ids);
     }
-    if (kind === 'script')
+    if (kind === 'script' && entry.schemaVersion < 6)
       entry.items = resolveItemReferences(entry.items || [], input.archiveContext?.items || []);
     if (kind === 'script') diagnostic.prose = scriptProseReport(entry);
     if (

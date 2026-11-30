@@ -3,7 +3,6 @@ import { arcFor } from '../story-arc.js';
 import { officialDungeonFor } from '../content/official-dungeons.js';
 import { requireNpcInteraction } from '../npc-interaction.js';
 import { storyRingReward } from '../emblem-progression.js';
-import { overlandPlan } from '../overland-travel.js';
 import { ENCOUNTER_COUNT } from '../content/journey-rules.js';
 import { currentEncounterSpec } from '../expedition.js';
 import { DEFINITIONS, encounterSpec } from '../data.js';
@@ -38,7 +37,7 @@ function collectCharacterIds(ids, kind, input) {
   addId(ids, input.npc?.id);
   addId(ids, input.knownNpc?.id);
   addId(ids, input.invitation?.protagonistId);
-  addId(ids, input.invitationTopics?.person?.id);
+  for (const item of input.people || []) addId(ids, item?.id);
 }
 
 function collectMemoryIds(ids, input) {
@@ -79,19 +78,13 @@ export function buildTriggerIds(kind, input = {}) {
     for (const id of input.triggerIds) addId(ids, id);
   }
 
-  if (kind !== 'summary') {
-    collectCharacterIds(ids, kind, input);
-    collectMemoryIds(ids, input);
-  }
+  collectCharacterIds(ids, kind, input);
+  collectMemoryIds(ids, input);
 
   if (kind === 'script') {
     if (input.socialQuest) {
       ids.add('script:gal');
       ids.add('script:social-quest');
-      return [...ids];
-    }
-    if (input.invitationTopics) {
-      ids.add('script:invitation-topics');
       return [...ids];
     }
     if (input.invitation) {
@@ -105,23 +98,6 @@ export function buildTriggerIds(kind, input = {}) {
       );
       return [...ids];
     }
-    if (input.overland) {
-      ids.add('script:gal');
-      ids.add('script:overland');
-      const plan = input.overland.stages
-        ? input.overland
-        : overlandPlan(input.overland.from, input.overland.to, input.overland.discovery);
-      for (const stage of plan?.stages || []) {
-        if (stage.type === 'battle') ids.add('script:act-battle');
-        if (stage.type === 'event') ids.add('script:act-choice');
-        for (const enemyId of stage.enemyIds || []) addId(ids, enemyId);
-      }
-      if (Array.isArray(input.lootStages) && input.lootStages.length) {
-        ids.add('script:overland-loot');
-      }
-      return [...ids];
-    }
-
     ids.add('script:gal');
     ids.add('script:dungeon');
     ids.add('script:act-battle');
@@ -167,7 +143,6 @@ export function buildTriggerIds(kind, input = {}) {
     } else {
       ids.add('chat:quick');
     }
-    if (input.dining) ids.add('chat:dining');
     if (Array.isArray(input.dialogueScenes) && input.dialogueScenes.length) {
       ids.add('chat:dialogue-patch');
     }
@@ -197,19 +172,8 @@ export function buildTriggerIds(kind, input = {}) {
     return [...ids];
   }
 
-  if (kind === 'creation') {
-    ids.add('creation:standard');
-    return [...ids];
-  }
-
-  if (kind === 'summary') {
-    if (input.items?.some((item) => item.gameTime)) {
-      ids.add('summary:time');
-      ids.add('时间');
-    }
-    for (const item of input.items || []) {
-      if (item?.kind) ids.add(`summary:${item.kind}`);
-    }
+  if (kind === 'variable') {
+    ids.add('variable:output');
     return [...ids];
   }
 

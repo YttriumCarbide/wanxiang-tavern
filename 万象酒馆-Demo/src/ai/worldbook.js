@@ -53,9 +53,8 @@ export const WORLD_SETTINGS_DEFAULTS = Object.freeze({
   script: [],
   chat: [],
   'quick-chat': [],
-  summary: [],
   map: [],
-  creation: [],
+  variable: [],
   bindings: {},
   depth: 2,
   minActivations: 0,
@@ -228,17 +227,19 @@ export function normalizeWorldbook(raw, fallbackName = '未命名世界书') {
     const rawTargets = item.apiTargets ??
       item.extensions?.wanxiang?.apiTargets ?? ['character', 'script'];
     entry.apiTargets = Array.isArray(rawTargets)
-      ? [...new Set(rawTargets.map((kind) => (kind === 'quick-chat' ? 'chat' : kind)))]
+      ? [...new Set(rawTargets.map((kind) =>
+          kind === 'quick-chat' ? 'chat' : kind,
+        ).filter((kind) => !['creation', 'summary'].includes(kind)))]
       : rawTargets;
     if (
       !Array.isArray(entry.apiTargets) ||
       new Set(entry.apiTargets).size !== entry.apiTargets.length ||
       entry.apiTargets.some(
-        (kind) => !['character', 'script', 'chat', 'summary', 'creation', 'map'].includes(kind),
+        (kind) => !['character', 'script', 'chat', 'variable', 'map'].includes(kind),
       )
     )
       throw Error(
-        `条目${uid}.apiTargets只能包含character/script/chat/summary/creation/map，空数组表示都不发`,
+        `条目${uid}.apiTargets只能包含character/script/chat/variable/map，空数组表示都不发`,
       );
     entry.extensions = {
       ...entry.extensions,
@@ -322,15 +323,16 @@ export function normalizeWorldbook(raw, fallbackName = '未命名世界书') {
 
 export function normalizeWorldSettings(raw = {}) {
   const settings = { ...structuredClone(WORLD_SETTINGS_DEFAULTS), ...structuredClone(raw) };
+  delete settings.summary;
+  delete settings.creation;
   for (const field of [
     'globalSelect',
     'character',
     'script',
     'chat',
     'quick-chat',
-    'summary',
     'map',
-    'creation',
+    'variable',
   ])
     strings(settings[field], field);
   if (
@@ -488,14 +490,22 @@ export function syncBuiltinWorldbook(existing, builtin) {
     return fresh;
   }
   const book = normalizeWorldbook(existing, normalizedBuiltin.name).book;
+  const protocolRevision = normalizedBuiltin.extensions?.wanxiang?.protocolFormatRevision;
+  const updateProtocol = protocolRevision > (book.extensions?.wanxiang?.protocolFormatRevision || 0);
+  if (updateProtocol) {
+    book.extensions ||= {};
+    book.extensions.wanxiang = { ...book.extensions.wanxiang, protocolFormatRevision: protocolRevision };
+  }
   let nextUid = Math.max(-1, ...Object.keys(book.entries).map(Number)) + 1;
   const seenKeys = new Set();
   for (const [uid, entry] of Object.entries(book.entries)) {
     const w = entry.extensions?.wanxiang;
     const key = builtinEntryKey(entry);
+    if (updateProtocol && w?.dining) entry.key = entry.key.filter((id) => id !== 'chat:dining');
     if (
       w?.generationExample === 'character' ||
-      (w?.generationRule && !builtinKeys.has(`generationRule:${w.generationRule}`)) ||
+      (w?.generationRule && !builtinKeys.has(`generationRule:${w.generationRule}`) &&
+        (w.builtinHash || /^(creation-output|summary-(output|chat|invitation|dungeon|overland)|script-(overland|overland-loot|invitation-topics))$/.test(w.generationRule))) ||
       (w?.currencyRule && !builtinKeys.has(`currencyRule:${w.currencyRule}`)) ||
       (w?.mainWorld && !builtinKeys.has(`mainWorld:${w.mainWorld}`)) ||
       (w?.cityFactionLore && !builtinKeys.has(`cityFactionLore:${w.cityFactionLore}`)) ||
@@ -558,7 +568,7 @@ export function syncBuiltinWorldbook(existing, builtin) {
             match.content.startsWith(`名称：${legacyName}\n`));
         const renameOnly =
           (preRenameHash && (!prevHash || prevHash === preRenameHash)) || legacyDisplayName;
-        if (!isOfficialChar || prevHash || isLegacyChar) {
+        if (!wxMatch.userEdited && (!isOfficialChar || isLegacyChar)) {
           const textSource = renameOnly ? applyBuiltinMonsterDisplayName(match) : template;
           match.comment = textSource.comment;
           match.content = textSource.content;

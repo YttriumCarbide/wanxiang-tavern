@@ -1,22 +1,18 @@
 import {
-  EQUIPMENT_AFFIX_REGISTRY,
   EQUIPMENT_QUALITIES,
-  ascendCost,
-  ascendEquipment,
   blacksmithSaleFits,
   blacksmithSaleGold,
-  equipmentAffixCost,
-  equipmentInstanceView,
+  confirmReforgeEquipment,
   maxUnlockedEquipmentLevel,
+  prepareReforgeEquipment,
   reforgeCost,
-  reforgeEquipment,
   resolveEquipmentQuality,
   resolveEquipmentTemplate,
   sellEquipmentToBlacksmith,
-  smithEquipmentAffix,
   temperCost,
   temperEquipment,
 } from '../equipment.js';
+import { DECORATION_POOL } from '../content/decorations.js';
 import { html } from '../shared/html.js';
 import { equipmentDescription } from '../skill-text.js';
 import { escapeText } from '../ui.js';
@@ -27,68 +23,100 @@ import { createBlacksmithFx } from './blacksmith-fx.js';
 
 const SERVICES = Object.freeze([
   {
-    id: 'reforge',
-    label: '重铸',
-    description: '重新随机此件装备的基础属性，结果可能提高或降低。',
-    cost: reforgeCost,
-    apply: reforgeEquipment,
-  },
-  {
     id: 'temper',
-    label: '淬炼',
-    description: '提高此件装备的等级。',
-    cost: temperCost,
+    label: '升级',
+    description: '稳定提高装备等级与基础属性，不改变固有技能、孔位或镶嵌宝珠。',
+    cost: (template, instance, library) =>
+      temperCost(template, instance, Math.min(maxUnlockedEquipmentLevel(library), instance.level + 1)),
     apply: temperEquipment,
   },
   {
-    id: 'ascend',
-    label: '升阶',
-    description: '提升此件装备的品质并重新计算基础属性。',
-    cost: ascendCost,
-    apply: ascendEquipment,
-  },
-  {
-    id: 'affix',
-    label: '赋词',
-    description: '随机添加首条词条，同款装备共同生效。',
-    cost: (template) => equipmentAffixCost(template),
-    apply: smithEquipmentAffix,
-  },
-  {
-    id: 'reroll',
-    label: '洗词',
-    description: '随机替换当前词条，同款装备共同生效。',
-    cost: (template) => equipmentAffixCost(template),
-    apply: (library, instanceId) => smithEquipmentAffix(library, instanceId, { refresh: true }),
+    id: 'reforge',
+    label: '重铸',
+    description: '生成一次怪异炼化候选，同时重洗基础属性、固有技能与孔位。生成候选时扣费；确认替换后镶嵌宝珠无损退回，保留原版不退重铸费用。',
+    cost: reforgeCost,
   },
   {
     id: 'sell',
     label: '出售',
-    description: '交出此件装备并收到金币。',
+    description: '交出卸下的装备并获得金币；镶嵌宝珠会自动退回宝珠背包。',
     cost: blacksmithSaleGold,
     apply: sellEquipmentToBlacksmith,
   },
 ]);
 
-function smithQuote(service, { instance, template, view, wearer }, library) {
-  const price = service.cost(template, instance);
+function gearWithDecorations(instance, library) {
+  const decorationById = new Map(
+    (library.equipment.decorations || []).map((entry) => [entry.id, entry]),
+  );
+  return {
+    ...instance,
+    socketedDecorations: (instance.socketedDecorationIds || []).map((id) => {
+      const decoration = decorationById.get(id);
+      const definition = DECORATION_POOL.find((entry) => entry.id === decoration?.decorationId);
+      return definition ? { skillId: definition.skillId, points: definition.points } : null;
+    }),
+  };
+}
+
+function smithQuote(service, { instance, template, wearer }, library) {
+  const price = service.cost(template, instance, library);
   let unavailable = '';
-  if (service.id === 'sell') {
+  if (template.category === 'gem')
+    unavailable = '第四槽宝石只强化探索 DC，不可升级、重铸或出售';
+  else if (service.id === 'sell') {
     if (wearer) unavailable = '请先卸下装备';
     else if (!blacksmithSaleFits(library, template)) unavailable = '金币将超过持有上限';
-  } else if (service.id === 'affix' || service.id === 'reroll') {
-    const hasAffix = Boolean(view.affixes?.length);
-    if (service.id === 'affix' && hasAffix) unavailable = '该装备已有词条';
-    else if (service.id === 'reroll' && !hasAffix) unavailable = '该装备尚无词条';
-  } else if (template.category === 'gem') unavailable = '宝石不可强化';
-  else if (service.id === 'temper') {
+  } else if (service.id === 'temper') {
     const limit = maxUnlockedEquipmentLevel(library);
-    if (instance.level >= limit) unavailable = `已达淬炼上限 Lv.${limit}`;
+    if (instance.level >= limit) unavailable = `已达升级上限 Lv.${limit}`;
   }
-  if (service.id === 'ascend' && !unavailable && !price) unavailable = '已达最高品质';
   if (service.id !== 'sell' && !unavailable && (library.inventory.gold || 0) < price)
     unavailable = '金币不足';
   return { price, unavailable };
+}
+
+function comparisonDetails(item, library) {
+  const view = gearWithDecorations(item, library);
+  const skills = (view.skillGrants || [])
+    .map((grant) => `${DECORATION_POOL.find((entry) => entry.skillId === grant.skillId)?.skillName || grant.skillId} Lv.${grant.points}`)
+    .join('、');
+  const sockets = (view.sockets || [])
+    .map((size, index) => {
+      const installed = view.socketedDecorations[index];
+      const name = DECORATION_POOL.find((entry) => entry.skillId === installed?.skillId)?.name;
+      return `Lv.${size}孔 · ${name || '空'}`;
+    })
+    .join('；');
+  return {
+    stats: equipmentDescription({ stats: view.stats || {} }) || '无基础属性',
+    skills: skills || '无固有技能',
+    sockets: sockets || '无宝珠孔位',
+  };
+}
+
+function renderComparison(pending, row, library) {
+  if (!pending || pending.instanceId !== row.instance.id) return '';
+  const before = comparisonDetails(pending.before, library);
+  const after = comparisonDetails(pending.after, library);
+  const card = (title, values, item) => html`<article class="blacksmith-reforge-card">
+    <header><small>${title}</small><strong data-overbudget="${item.rollPercent > 100}">${item.rollPercent > 100 ? `超模 +${item.rollPercent - 100}%` : `炼化倍率 ${escapeText(item.rollPercent ?? 100)}%`}</strong></header>
+    <p><b>基础属性</b>${escapeText(values.stats)}</p>
+    <p><b>固有技能</b>${escapeText(values.skills)}</p>
+    <p><b>孔位与宝珠</b>${escapeText(values.sockets)}</p>
+  </article>`;
+  return html`<section class="blacksmith-reforge-preview" aria-label="重铸前后对比">
+    <header><strong>怪异炼化 · 候选对比</strong><small>费用已扣，确认后才替换原装备</small></header>
+    <div class="blacksmith-reforge-columns">
+      ${card('原装备', before, pending.before)}
+      ${card('新候选', after, pending.after)}
+    </div>
+    <p class="blacksmith-reforge-warning">确认替换会自动无损退回原孔位中的宝珠；保留原版只会舍弃候选，不返还本次重铸费用。</p>
+    <div class="blacksmith-reforge-actions">
+      <button type="button" data-reforge-choice="replace">确认替换</button>
+      <button type="button" data-reforge-choice="keep">保留原版</button>
+    </div>
+  </section>`;
 }
 
 export function createBlacksmith(context, commitEquipment, refreshEquipment) {
@@ -142,6 +170,7 @@ export function createBlacksmith(context, commitEquipment, refreshEquipment) {
   let busy = false;
   let visit = 0;
   let fxTimer = null;
+  let pendingReforge = null;
 
   function clearForgeVfx() {
     clearTimeout(fxTimer);
@@ -153,11 +182,8 @@ export function createBlacksmith(context, commitEquipment, refreshEquipment) {
   function playForgeVfx(serviceId, level) {
     clearForgeVfx();
     const badges = {
-      temper: `淬炼完成 · Lv.${level || 1}`,
-      reforge: '重铸完成',
-      ascend: '品质升阶',
-      affix: '铭刻词条',
-      reroll: '词条重塑',
+      temper: `升级完成 · Lv.${level || 1}`,
+      reforge: '怪异炼化完成',
     };
     if (vfxBadge) vfxBadge.textContent = badges[serviceId] || '锻造完成';
     void stage.offsetWidth;
@@ -182,7 +208,15 @@ export function createBlacksmith(context, commitEquipment, refreshEquipment) {
     return library.equipment.owned.flatMap((instance) => {
       const template = resolveEquipmentTemplate(library, instance.templateId);
       if (!template) return [];
-      const view = equipmentInstanceView(template, instance, library.equipment.affixesByTemplate);
+      const view = {
+        ...template,
+        ...gearWithDecorations(instance, library),
+        id: instance.id,
+        templateId: template.id,
+        category: template.category,
+        level: instance.level || template.level || 1,
+        quality: instance.quality || template.quality,
+      };
       return [{ instance, template, view, wearer: wearers.get(instance.id) || '' }];
     });
   }
@@ -192,6 +226,8 @@ export function createBlacksmith(context, commitEquipment, refreshEquipment) {
     const rows = inventoryRows();
     const row = rows.find(({ instance }) => instance.id === selected) || rows[0];
     selected = row?.instance.id || '';
+    if (pendingReforge && !rows.some(({ instance }) => instance.id === pendingReforge.instanceId))
+      pendingReforge = null;
     dialog.querySelector('[data-smith-wallet]').textContent = `金币 ${library.inventory.gold || 0}`;
     rack.innerHTML = rows
       .map(({ instance, template, view, wearer }) => {
@@ -201,15 +237,10 @@ export function createBlacksmith(context, commitEquipment, refreshEquipment) {
           data-smith-pick="${escapeText(instance.id)}"
           data-smith-category="${escapeText(template.category)}"
           aria-pressed="${instance.id === selected}"
+          ${pendingReforge && pendingReforge.instanceId !== instance.id ? 'disabled' : ''}
         >
           ${equipmentArt(view, quality)}
-          <span
-            ><strong>${escapeText(template.name)}</strong
-            ><small
-              >Lv.${instance.level} ·
-              ${escapeText(wearer || EQUIPMENT_QUALITIES[quality].name)}</small
-            ></span
-          >
+          <span><strong>${escapeText(template.name)}</strong><small>Lv.${instance.level} · ${escapeText(wearer || EQUIPMENT_QUALITIES[quality].name)}</small></span>
         </button>`;
       })
       .join('');
@@ -219,40 +250,77 @@ export function createBlacksmith(context, commitEquipment, refreshEquipment) {
       return;
     }
     const quality = resolveEquipmentQuality(row.view.quality, row.template.price);
-    const affix = row.view.affixes?.[0];
     workpiece.innerHTML = equipmentArt(row.view, quality);
+    if (row.template.category === 'gem') {
+      anvil.innerHTML = html`<div class="blacksmith-item"><div><h3>${escapeText(row.template.name)}</h3><span>第四槽探索宝石 · DC 加成</span></div></div>
+        <p>${escapeText(equipmentDescription(row.view))}</p>
+        <p>探索宝石与主装备三维分开管理，不可升级、重铸或出售。</p>`;
+      return;
+    }
+    const comparison = renderComparison(pendingReforge, row, library);
     anvil.innerHTML = html`<div class="blacksmith-item">
         <div>
           <h3>${escapeText(row.template.name)}</h3>
-          <span
-            >Lv.${row.instance.level} · ${EQUIPMENT_QUALITIES[quality].name} · 极品度
-            ${row.instance.rollPercent ?? 100}%${affix ? ` · ${escapeText(EQUIPMENT_AFFIX_REGISTRY[affix.id].label)}` : ''}</span
-          >
+          <span>Lv.${row.instance.level} · ${EQUIPMENT_QUALITIES[quality].name} · 极品度 ${row.instance.rollPercent ?? 100}%</span>
         </div>
       </div>
-      <p>${escapeText(equipmentDescription(row.view))}</p>
-      ${row.wearer ? html`<p>${escapeText(row.wearer)}穿戴中</p>` : ''}
-      <div class="blacksmith-tools">
-        ${SERVICES.filter((service) => service.id !== (affix ? 'affix' : 'reroll'))
-          .map((service) => {
+      ${comparison || html`<p>${escapeText(equipmentDescription(row.view))}</p>
+        ${row.wearer ? html`<p>${escapeText(row.wearer)}穿戴中</p>` : ''}
+        <div class="blacksmith-tools">
+          ${SERVICES.map((service) => {
             const { price, unavailable } = smithQuote(service, row, library);
             const amount = `${service.id === 'sell' ? '+' : ''}${price} 金币`;
-            return html`<button
-              type="button"
-              data-smith-service="${service.id}"
-              ${busy || unavailable ? 'disabled' : ''}
-            >
+            return html`<button type="button" data-smith-service="${service.id}" ${busy || unavailable ? 'disabled' : ''}>
               ${service.label} <small>${escapeText(unavailable || amount)}</small>
             </button>`;
-          })
-          .join('')}
-      </div>`;
+          }).join('')}
+        </div>`}`;
   }
 
   events.on(dialog, 'click', async (event) => {
+    const choice = event.target.closest('[data-reforge-choice]');
+    if (choice) {
+      if (busy || !pendingReforge || session.runtime.mode !== 'inn') return;
+      if (choice.dataset.reforgeChoice === 'keep') {
+        pendingReforge = null;
+        setStatus('', '已舍弃重铸候选，原装备和镶嵌宝珠保持不变；重铸费用已使用。');
+        render();
+        return;
+      }
+      busy = true;
+      const currentLibrary = getLibrary();
+      const candidate = pendingReforge;
+      try {
+        await commitEquipment((draft) => confirmReforgeEquipment(draft, candidate));
+        if (!session.runtime.disposed && currentLibrary === getLibrary()) {
+          pendingReforge = null;
+          setStatus('forged', '已确认替换；原镶嵌宝珠已无损退回背包。');
+        }
+      } catch (failure) {
+        if (!session.runtime.disposed) setStatus('error', failure.message);
+      } finally {
+        busy = false;
+        if (dialog.open && !session.runtime.disposed) {
+          render();
+          if (!pendingReforge) {
+            const updated = inventoryRows().find(({ instance }) => instance.id === selected);
+            playForgeVfx('reforge', updated?.instance.level);
+            feedback.play('reforge', '', workpiece.querySelector('.equipment-art'));
+            context.audio.play('exchange');
+          }
+        }
+        if (!session.runtime.disposed && currentLibrary === getLibrary() && !pendingReforge) {
+          context.shell.renderParty?.();
+          refreshEquipment();
+        }
+      }
+      return;
+    }
+
     if (busy) return;
     const pick = event.target.closest('[data-smith-pick]');
     if (pick) {
+      if (pendingReforge) return;
       selected = pick.dataset.smithPick;
       setStatus();
       render();
@@ -290,11 +358,24 @@ export function createBlacksmith(context, commitEquipment, refreshEquipment) {
       const quote = smithQuote(service, freshRow, library);
       if (quote.unavailable) throw Error(quote.unavailable);
       if (quote.price !== price) throw Error('报价已更新，请重新确认');
-      setStatus('pending', '正在保存交易…');
-      const updated = await commitEquipment((draft) => service.apply(draft, row.instance.id));
-      if (session.runtime.disposed || library !== getLibrary()) return;
-      receipt =
-        id === 'sell' ? `已出售 · 金币 +${updated}` : `${service.label}完成 · 金币 −${price}`;
+      if (id === 'reforge') {
+        const candidate = prepareReforgeEquipment(library, row.instance.id);
+        if (candidate.cost !== price) throw Error('重铸报价已更新，请重新确认');
+        await commitEquipment((draft) => {
+          if ((draft.inventory.gold || 0) < candidate.cost) throw Error('金币不足以重铸');
+          draft.inventory.gold -= candidate.cost;
+        });
+        if (!canShowResult()) return;
+        pendingReforge = candidate;
+        receipt = '重铸候选已生成，请对比基础属性、固有技能与孔位后选择。';
+      } else {
+        setStatus('pending', '正在保存交易…');
+        const updated = await commitEquipment((draft) => service.apply(draft, row.instance.id));
+        if (!canShowResult()) return;
+        receipt = id === 'sell'
+          ? `已出售 · 金币 +${updated} · 镶嵌宝珠已退回背包`
+          : `升级完成 · 金币 −${price}`;
+      }
     } catch (failure) {
       if (canShowResult()) setStatus('error', failure.message);
     } finally {
@@ -303,17 +384,13 @@ export function createBlacksmith(context, commitEquipment, refreshEquipment) {
         const hadActionFocus = document.activeElement === action;
         render();
         if (hadActionFocus) {
-          const nextService = receipt && id === 'affix' ? 'reroll' : id;
-          const nextAction = dialog.querySelector(`[data-smith-service="${nextService}"]:enabled`);
-          (
-            nextAction ||
-            rack.querySelector('[aria-pressed="true"]') ||
-            dialog.querySelector('button')
-          )?.focus({ preventScroll: true });
+          const nextAction = dialog.querySelector(`[data-smith-service="${pendingReforge ? '' : id}"]:enabled`);
+          (nextAction || rack.querySelector('[aria-pressed="true"]') || dialog.querySelector('button'))
+            ?.focus({ preventScroll: true });
         }
         if (receipt && canShowResult()) {
-          setStatus(id === 'sell' ? 'sold' : 'forged', receipt);
-          if (id !== 'sell') {
+          setStatus(pendingReforge ? 'preview' : id === 'sell' ? 'sold' : 'forged', receipt);
+          if (!pendingReforge && id === 'temper') {
             const updatedRow = inventoryRows().find(({ instance }) => instance.id === selected);
             playForgeVfx(id, updatedRow?.instance.level);
             feedback.play(id, '', workpiece.querySelector('.equipment-art'));
@@ -321,10 +398,10 @@ export function createBlacksmith(context, commitEquipment, refreshEquipment) {
           context.audio.play('exchange');
         }
       }
-    }
-    if (receipt) {
-      context.shell.renderParty?.();
-      refreshEquipment();
+      if (receipt && !pendingReforge && canShowResult()) {
+        context.shell.renderParty?.();
+        refreshEquipment();
+      }
     }
   });
 

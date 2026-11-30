@@ -32,19 +32,9 @@ export async function diningChecks({ browser, baseURL, output }) {
       };
       let calls = 0;
       context.apiClient = {
-        async request(_path, input, options) {
+        async request() {
           calls++;
-          if (calls === 1 || calls === 3) {
-            options.onDelta('broken meal response');
-            throw Object.assign(Error('餐桌返回格式不完整'), {
-              diagnostic: { rawText: 'broken meal response' },
-            });
-          }
-          window.mealPayload = input;
-          return {
-            content: '【对白:长景月汐】这份奶酪正合适。【旁白】大家把拼盘传到桌子中间。',
-            actions: { affection: [{ id: library.party[0], delta: 5 }] },
-          };
+          throw Error('用餐不应发起 AI 请求');
         },
       };
       context.gal = createGalPlayer(context);
@@ -95,29 +85,18 @@ export async function diningChecks({ browser, baseURL, output }) {
     for (let n = 0; n < 6; n++) await page.locator('[data-cook-tap]').click();
     await page.screenshot({ path: path.join(output, 'dining-cooking.png') });
     for (let n = 0; n < 3; n++) await page.locator('[data-cook-tap]').click();
-    await page.locator('[data-meal-retry]').waitFor({ state: 'visible' });
-    assert.equal(await page.evaluate(() => window.diningFixture.library.dining.inventory.bread), 4);
-    await page.locator('[data-meal-raw]').click();
-    assert.equal(
-      await page.locator('#meal-raw-response textarea').inputValue(),
-      'broken meal response',
-    );
-    await page.locator('#meal-raw-response button').click();
-    await page.locator('[data-meal-retry]').click();
-    await page.locator('#gal-stage').waitFor({ state: 'visible' });
+    await page.locator('[data-meal-leave]').waitFor({ state: 'visible' });
     assert.equal(await page.evaluate(() => window.diningFixture.library.dining.inventory.bread), 3);
-    assert.equal(await page.evaluate(() => window.diningFixture.calls()), 2);
-    assert.equal(await page.evaluate(() => window.mealPayload.selected.length), 3);
+    assert.equal(await page.evaluate(() => window.diningFixture.calls()), 0);
     assert.equal(
-      await page.evaluate(() => window.mealPayload.dining.preferences[0].preference),
-      '一般',
+      await page.locator('[data-meal-retry], [data-meal-raw], [data-meal-skip]').count(),
+      0,
     );
-    assert.equal(
-      await page.evaluate(() => 'tastes' in window.mealPayload.dining.preferences[0]),
-      false,
+    assert(
+      await page.evaluate(() =>
+        Boolean(window.diningFixture.library.dining.pending['official-aegis']),
+      ),
     );
-    await page.locator('[data-gal="close"]').click();
-    await page.locator('#gal-stage').waitFor({ state: 'hidden' });
     // Wait for the dialog's queued close event before reopening it; its handler invalidates pending meal work.
     await page.evaluate(() => {
       const dialog = document.querySelector('#dining-dialog');
@@ -160,10 +139,9 @@ export async function diningChecks({ browser, baseURL, output }) {
         bounds.y + bounds.height <= 391,
     );
     await page.locator('[data-meal-start]').click();
-    await page.locator('[data-meal-skip]').waitFor({ state: 'visible' });
-    assert.equal(await page.evaluate(() => window.diningFixture.library.dining.inventory.milk), 4);
-    await page.locator('[data-meal-skip]').click();
+    await page.locator('[data-meal-leave]').waitFor({ state: 'visible' });
     assert.equal(await page.evaluate(() => window.diningFixture.library.dining.inventory.milk), 3);
+    assert.equal(await page.evaluate(() => window.diningFixture.calls()), 0);
     await page.locator('[data-meal-leave]').click();
     await page.evaluate(() => {
       const { context } = window.diningFixture;
@@ -176,8 +154,7 @@ export async function diningChecks({ browser, baseURL, output }) {
     assert.deepEqual(errors, []);
     return {
       cooking: true,
-      retryWithoutDoubleCharge: true,
-      rawReturn: true,
+      noAiRequest: true,
       threeDiners: true,
       mobile: true,
     };

@@ -72,7 +72,7 @@ function checkAdventureSnapshot(snapshot) {
   if (
     snapshot?.version !== 2 ||
     !adventureResumeStage(trip, snapshot?.state) ||
-    book?.schemaVersion !== 5 ||
+    ![5, 6].includes(book?.schemaVersion) ||
     !book.adventure ||
     !Array.isArray(book.adventure?.quest?.goals) ||
     !Array.isArray(book.adventure?.event?.choices) ||

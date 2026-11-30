@@ -181,8 +181,7 @@ export async function battleControlChecks({ browser, baseURL, output }) {
         'script',
         'chat',
         'quick-chat',
-        'summary',
-        'creation',
+        'variable',
         'map',
       ]) {
         for (const operation of ['generate', 'models']) {

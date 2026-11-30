@@ -504,8 +504,8 @@ export async function galWorkspaceChecks({ browser, baseURL, output }) {
     );
     await page.locator('#shop-close').click();
     await page.locator('[data-prepare-exchange]').click();
-    assert(await page.locator('#forge-refine').isDisabled());
-    assert(await page.locator('#forge-config').isDisabled());
+    assert.equal(await page.locator('#forge-refine, #forge-config').count(), 0);
+    assert(await page.locator('#forge-redeem').isEnabled());
     await page.locator('#forge-redeem').click();
     assert.equal(await page.evaluate(() => demo.getLibrary().equipment.owned.length), 2);
     await page.locator('[data-forge-close]').click();

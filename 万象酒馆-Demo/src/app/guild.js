@@ -330,7 +330,7 @@ export function createGuild(context) {
   }
 
   function open(tab = 'bounties', { cityId } = {}) {
-    if (session.runtime.mode !== 'inn' || session.ai.busy) return;
+    if (session.runtime.mode !== 'inn') return;
     city = cityServiceArt(cityId, context.daily?.scene?.());
     dialog.style.setProperty('--guild-scene', `url("${new URL(city.guild, document.baseURI)}")`);
     activeTab = TABS.some((t) => t.id === tab) ? tab : 'bounties';

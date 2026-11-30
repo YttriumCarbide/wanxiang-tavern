@@ -110,6 +110,40 @@ export function createEffects(layer, center, getSpeed, options = {}) {
     'emblem-deceit-sacrifice',
     'emblem-moon-eye',
   ]);
+
+  function emblemCombineCutIn(visual) {
+    const cutIn = document.createElement('div');
+    cutIn.className = 'emblem-combine-cutin';
+    cutIn.dataset.emblem = visual.id;
+    cutIn.setAttribute('aria-hidden', 'true');
+    cutIn.style.setProperty('--emblem-primary', visual.primary);
+    cutIn.style.setProperty('--emblem-secondary', visual.secondary);
+    cutIn.style.setProperty('--emblem-glow', visual.glow);
+    cutIn.style.setProperty('--emblem-accent', visual.accent);
+    cutIn.style.setProperty('--emblem-core', visual.core);
+    cutIn.style.setProperty('--emblem-deep', visual.deep);
+    cutIn.innerHTML =
+      '<span class="emblem-combine-cutin__beam"></span>' +
+      '<span class="emblem-combine-cutin__runes"></span>' +
+      '<span class="emblem-combine-cutin__seal"></span>' +
+      '<span class="emblem-combine-cutin__mark">✧</span>' +
+      '<span class="emblem-combine-cutin__band"></span>';
+    const frames = reduced
+      ? [
+          { opacity: 0 },
+          { opacity: 0.9, offset: 0.15 },
+          { opacity: 0.9, offset: 0.75 },
+          { opacity: 0 },
+        ]
+      : [
+          { opacity: 0 },
+          { opacity: 1, offset: 0.12 },
+          { opacity: 1, offset: 0.76 },
+          { opacity: 0 },
+        ];
+    animate(cutIn, frames, 920, 60);
+    return 980;
+  }
   const DRAGON_PALETTE = ['#0a3d33', '#1c806a', '#38e89e', '#9dffda', '#ffffff'];
   const ALCHEMICAL_PALETTE = [
     '#12081f',
@@ -295,19 +329,22 @@ export function createEffects(layer, center, getSpeed, options = {}) {
       }
       spawned = true;
     } else if (e.type === 'engage') {
-      const point = source || targetPoints[0]?.p;
       const visual = emblemVisualFor(d?.emblemId);
+      let cutInMs = 0;
+      if (visual.id && d?.emblemId) cutInMs = emblemCombineCutIn(visual);
+      const point = source || targetPoints[0]?.p;
       if (point) {
-        ring(point, visual.primary, 'impact-ring');
-        sparks(point, visual.glow, reduced ? 4 : 12);
+        ring(point, visual.primary, 'impact-ring', cutInMs * 0.32);
+        sparks(point, visual.glow, reduced ? 4 : 12, cutInMs * 0.38);
         pixelFx.spawn(visual.engageFx, {
           x: point.x,
           y: point.y,
           palette: visual.pixelfxPalette,
           scale: 1.9,
+          delay: cutInMs * 0.42,
           maxDuration: 1200,
         });
-        options.onImpact?.({ heavy: true, delay: 90 });
+        options.onImpact?.({ heavy: true, delay: cutInMs + 90 });
         spawned = true;
       }
     } else if (e.skill && COMBINE_SKILLS.has(e.skill)) {

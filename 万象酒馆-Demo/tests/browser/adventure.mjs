@@ -10,7 +10,7 @@ import { buildPlan } from '../planner.js';
 import { tavernPresetFixture } from '../fixtures/ai.js';
 import { swipeScroll } from './mobile.mjs';
 
-/** One real three-battle tutorial, two RP nodes, multi-turn patches, slot restore and three summaries. */
+/** One real three-battle tutorial, two RP nodes, multi-turn patches, slot restore and deferred variable results. */
 export async function adventureChecks({ browser, baseURL, output }) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 836 }, hasTouch: true });
   await legacySession(page);
@@ -39,12 +39,14 @@ export async function adventureChecks({ browser, baseURL, output }) {
   }, library);
   const errors = [],
     requests = [],
-    summaries = [];
+    variables = [];
+  let releaseVariables;
+  const variableResponse = new Promise((resolve) => { releaseVariables = resolve; });
   page.on('pageerror', (error) => errors.push(error.stack || error.message));
   await page.route('**/api/ai/config', async (route) => {
     const response = await route.fetch();
     const profiles = await response.json();
-    for (const kind of ['script', 'chat', 'quick-chat', 'summary'])
+    for (const kind of ['script', 'chat', 'quick-chat', 'variable'])
       profiles[kind] = {
         ...profiles[kind],
         baseUrl: 'http://127.0.0.1:9999/v1',
@@ -58,9 +60,11 @@ export async function adventureChecks({ browser, baseURL, output }) {
   );
   await page.route('**/api/ai/generate/script', (route) => {
     requests.push({ kind: 'script', input: route.request().postDataJSON() });
-    return route.fulfill({
-      json: { entry: normalizeScript(adventureTestScript(), 'adventure-fixture') },
-    });
+    const script = adventureTestScript();
+    delete script.testScript;
+    delete script.data.testScript;
+    script.data.title = '遗迹冒险';
+    return route.fulfill({ json: { entry: normalizeScript(script, 'adventure-fixture') } });
   });
   let eventCalls = 0,
     questCalls = 0;
@@ -115,27 +119,23 @@ export async function adventureChecks({ browser, baseURL, output }) {
       },
     });
   });
-  await page.route('**/api/ai/summary/plan', (route) => {
+  await page.route('**/api/ai/generate/variable', async (route) => {
     const input = route.request().postDataJSON();
+    variables.push(input);
+    await variableResponse;
+    const bond = input.bondCandidate;
     return route.fulfill({
-      json: {
-        batches: [{ ids: input.items.map((item) => item.id) }],
-        inputEstimate: 100,
-        tokenizer: 'fixture',
-      },
-    });
-  });
-  await page.route('**/api/ai/generate/summary', (route) => {
-    const input = route.request().postDataJSON();
-    summaries.push(input);
-    if (summaries.length === 1)
-      return route.fulfill({ status: 429, json: { error: '测试总结暂时不可用' } });
-    return route.fulfill({
-      json: {
-        items: input.items.map((item) => ({ id: item.id, summary: `独立总结：${item.label}` })),
-        usage: { input: 100, output: 30 },
-      },
-    });
+      json: { variable: {
+        schemaVersion: 1,
+        mode: 'dungeon',
+        summary: '伊蒂丝一行查明了沿途线索，击败了遗迹深处的守卫。',
+        nextHook: '回廊尽头留有新的线索。',
+        npcs: [],
+        equipment: [{ id: 'ruin-keepsake', name: '回廊留石', value: 25, flavor: '刻有细纹的石片。' }],
+        topics: { unrelated: '', weak: [], strong: '' },
+        bond: bond ? { ...bond, title: '同行', lines: ['【旁白】结伴返程。', '【旁白】收好行囊。', '【旁白】回到酒馆。'] } : null,
+      } },
+    }).catch(() => {});
   });
   async function read() {
     for (let index = 0; index < 800; index++) {
@@ -374,7 +374,7 @@ export async function adventureChecks({ browser, baseURL, output }) {
   try {
     await page.goto(baseURL + '/?display=landscape');
     await page.waitForFunction(() => !!window.demo);
-    assert.equal(summaries.length, 0, 'two archived episodes do not trigger a summary');
+    assert.equal(variables.length, 0, 'legacy records do not trigger a variable request');
     await read();
     const inn = page.frameLocator('#inn-frame iframe');
     await inn.locator('#status').waitFor({ state: 'detached', timeout: 60000 });
@@ -552,19 +552,13 @@ export async function adventureChecks({ browser, baseURL, output }) {
     await page.locator('#result-back').click();
     await page.waitForFunction(() => demo.getStatus().mode === 'inn');
     await read();
-    await page.locator('[data-summary-retry]').waitFor({ state: 'visible' });
-    assert.equal(
-      (await page.evaluate(() => demo.getLibrary())).history.filter((record) => record.summary)
-        .length,
-      0,
-    );
-    await page.locator('[data-summary-retry]').click();
-    await page.waitForFunction(
-      () => demo.getLibrary().history.filter((record) => record.summary).length === 3,
-    );
-    assert.equal(summaries.length, 2, 'one failed request and one player-requested retry');
-    assert.equal(summaries[0].items.length, 3);
-    assert.equal(new Set(summaries[0].items.map((item) => item.id)).size, 3);
+    assert(variables.some((input) => input.mode === 'dungeon' && input.phase === 'forecast'));
+    assert.equal(await page.evaluate(() => demo.getLibrary().history.at(-1).summary), undefined,
+      'returning to the tavern does not await variables');
+    releaseVariables();
+    await page.waitForFunction(() => demo.getLibrary().history.at(-1)?.summary?.text);
+    assert.equal(await page.evaluate(() => demo.getLibrary().history.filter((entry) => entry.summary).length), 1);
+    assert.equal(await page.evaluate(() => demo.getLibrary().equipment.catalog.filter(({ name }) => name === '回廊留石').length), 1);
     const current = (await page.evaluate(() => demo.getLibrary())).history.at(-1);
     assert(current.lines.some((line) => line.stage === 'event-choice'));
     assert(current.lines.some((line) => line.stage === 'quest-state'));
@@ -605,13 +599,14 @@ export async function adventureChecks({ browser, baseURL, output }) {
       multiRoundPatches: true,
       explicitBossConsent: true,
       restoredSlot: true,
-      separateAutomaticSummaries: 3,
+      nonBlockingVariableSettlement: true,
       desktopAndMobile: true,
     };
   } catch (failure) {
     await page.screenshot({ path: path.join(output, 'adventure-failure.png') }).catch(() => {});
     throw failure;
   } finally {
+    releaseVariables();
     await page.close();
   }
 }

@@ -167,12 +167,24 @@ function scriptV5Schema({ requireTheater = true, allowTags = false } = {}) {
 }
 
 export function scriptOutputSchema() {
-  const schema = scriptV5Schema({ requireTheater: true, allowTags: false });
-  for (const variant of schema.properties.data.properties.items.items.anyOf) {
-    if (variant.properties?.description) {
-      variant.properties.description.maxLength = 20;
-    }
-  }
+  const schema = scriptV5Schema();
+  schema.properties.schemaVersion.const = 6;
+  schema.properties.story.items.maxLength = 6000;
+  const data = schema.properties.data;
+  data.required = data.required.filter((key) => !['items', 'nextHook'].includes(key));
+  delete data.properties.items;
+  delete data.properties.nextHook;
+  data.properties.npcs = array(
+    object({
+      name: string(30),
+      roleHint: string(100),
+      encounter: { type: 'integer', minimum: 0, maximum: FINAL_ENCOUNTER },
+    }),
+    0,
+    12,
+  );
+  data.properties.epilogueGal = string(1000);
+  data.properties.epilogueProse = string(500);
   return schema;
 }
 
@@ -180,6 +192,7 @@ export function scriptOutputSchema() {
 export function scriptInputSchema(partyIds = []) {
   return {
     anyOf: [
+      scriptOutputSchema(),
       scriptV5Schema({ requireTheater: true, allowTags: true }),
       scriptV5Schema({ requireTheater: false, allowTags: true }),
       novelV4Schema(),

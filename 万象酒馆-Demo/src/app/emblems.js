@@ -388,7 +388,7 @@ export function createEmblems(context) {
   }
   function openGallery() {
     const frameWindow = document.querySelector('#inn-frame iframe')?.contentWindow;
-    if (session.runtime.mode !== 'inn' || session.ai.busy || !frameWindow?.assetPreview)
+    if (session.runtime.mode !== 'inn' || !frameWindow?.assetPreview)
       return false;
     syncRingCollection(frameWindow);
     frameWindow.postMessage({ type: 'tavern-open-ring-gallery' }, location.origin);
@@ -411,8 +411,7 @@ export function createEmblems(context) {
 
     if (
       !['tavern-emblem', 'tavern-emblem-equip'].includes(event.data?.type) ||
-      session.runtime.mode !== 'inn' ||
-      session.ai.busy
+      session.runtime.mode !== 'inn'
     )
       return;
     if (event.data.type === 'tavern-emblem') {

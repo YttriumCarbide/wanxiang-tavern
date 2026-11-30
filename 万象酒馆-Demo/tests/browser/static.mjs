@@ -41,7 +41,11 @@ export async function staticChecks({ browser, output }) {
     ),
   );
   assert(
-    canonEntries.some((entry) => entry.extensions?.wanxiang?.generationRule === 'summary-output'),
+    !canonEntries.some((entry) =>
+      /^(?:summary-(?:output|chat|invitation|dungeon|overland)|script-(?:overland|overland-loot|invitation-topics))$/u.test(
+        entry.extensions?.wanxiang?.generationRule || '',
+      ),
+    ),
   );
   const prefix = '/wanxiang-demo/';
   const types = {
@@ -183,7 +187,7 @@ export async function staticChecks({ browser, output }) {
     await page.locator('#ai-status').filter({ hasText: '连接预设已保存' }).waitFor();
     await page.locator('#setup-next').click();
     await page.locator('#setup-status').filter({ hasText: '还需配置' }).waitFor();
-    for (const kind of ['script', 'chat', 'summary', 'creation', 'map'])
+    for (const kind of ['script', 'chat', 'variable', 'map'])
       await page.locator(`[data-apply-kind][value="${kind}"]`).check();
     await page.locator('#api-preset-apply-many').click();
     await page.locator('#ai-status').filter({ hasText: '应用到 5 个 API' }).waitFor();
@@ -229,7 +233,7 @@ export async function staticChecks({ browser, output }) {
       })),
       { history: [], archives: { npcs: [], items: [] }, chat: [] },
     );
-    for (const kind of ['character', 'script', 'chat', 'quick-chat', 'summary', 'creation', 'map'])
+    for (const kind of ['character', 'script', 'chat', 'quick-chat', 'variable', 'map'])
       await request('config', {
         kind,
         baseUrl: 'https://upstream.invalid/v1',
@@ -320,38 +324,20 @@ export async function staticChecks({ browser, output }) {
       ).entry.story.length,
       5,
     );
-    reply = JSON.stringify({ items: [{ id: 'memory1', summary: '约好明日出发。' }] });
-    assert.equal(
-      (
-        await request('generate/summary', {
-          items: [{ id: 'memory1', kind: 'chat', label: '对话', text: '约好了明天出发。' }],
-        })
-      ).items[0].summary,
-      '约好明日出发。',
-    );
-    reply = JSON.stringify({
-      schemaVersion: 2,
-      items: [
-        { id: 'ore', name: '晶片', description: '星辉', design: { statFocus: ['hp'], rules: [] } },
-      ],
-    });
-    assert.equal(
-      (
-        await request('generate/creation', {
-          items: [
-            {
-              id: 'ore',
-              name: '晶片',
-              description: '微光晶片',
-              value: 10,
-              map: 'ruins',
-              script: '从回廊拾得晶片。',
-            },
-          ],
-        })
-      ).items[0].price,
-      10,
-    );
+    reply = '<wanxiang_json>' + JSON.stringify({
+        schemaVersion: 1,
+        mode: 'dungeon',
+        summary: '',
+        nextHook: '',
+        npcs: [],
+        equipment: [{ id: 'shell', name: '港口石片', value: 10, flavor: '潮湿石片' }],
+        topics: { unrelated: '', weak: [], strong: '' },
+        bond: null,
+      }) + '</wanxiang_json>';
+    const variableResult = await request('generate/variable', { mode: 'dungeon', markedVictory: true, npcPlaceholders: [] });
+    assert.deepEqual(variableResult.variable.equipment, [
+      { id: 'shell', name: '港口石片', value: 10, flavor: '潮湿石片' },
+    ]);
     reply = JSON.stringify(worldFixture());
     const generatedWorld = await request('generate/map', { brief: '前往潮灯港' });
     assert.equal(generatedWorld.world.id, 'world-lantern');

@@ -31,9 +31,9 @@ export const WANXIANG_LOADING_LORE = Object.freeze([
   },
   {
     category: '工坊锻造 · CODEX IV',
-    title: '以太凝聚 · 四槽圣物',
+    title: '装备兑换 · 三维构筑',
     latin: 'AETHER ET QUATTUOR RELIQUIAE',
-    body: '旅途中寻得的珍稀信物与以太，可在以太凝聚器中锻造为武器、护甲、挂坠与宝石四类装备。每位同行者各司其槽，合理搭配方能稳步应对更高阶路线。',
+    body: '以太与装备兑换券可在装备兑换台兑换成品主装备；技能与宝珠孔位独立构筑，第四槽宝石仍用于探索 DC 检定。',
   },
   {
     category: '命运裁定 · CODEX V',

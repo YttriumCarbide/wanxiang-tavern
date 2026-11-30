@@ -1,13 +1,9 @@
-import { EQUIPMENT_STATS } from '../../equipment.js';
-import { TRIGGER_EVENTS, TRIGGER_TARGETS, POSITIVE_BUFFS } from '../../triggers.js';
-import { ENEMY_ATTACKS } from '../../combat-art.js';
 import { mapInput, mapResponse } from './map-request.js';
+import { buildVariableRequest, readVariableResponse, VARIABLE_OUTPUT_SCHEMA } from './variable-request.js';
 import { normalizeQuestCharacter, normalizeSocialQuest } from '../../tavern-quests.js';
 import { generationRequest } from './prompts.js';
 import { chatInput, chatRequest } from './chat-request.js';
 import { chatResponse } from './chat-response.js';
-import { summaryPlan, summaryRequest, summaryResponse, summaryItems } from './summary-request.js';
-import { creationInput, creationResponse, creationItems } from './creation-request.js';
 import { presetProcessing, processGeneratedProse } from './preset-processing.js';
 import { MEOWSSIAH_COMPATIBILITY, meowssiahGamePreset } from '../miaosaiya-processing.js';
 import { adviceSettings } from '../advice.js';
@@ -25,21 +21,7 @@ import { characterOutputSchema } from '../character-schema.js';
 import { scriptOutputSchema } from '../script-schema.js';
 import { parseCharacterOutput } from '../contracts.js';
 import { characterGenerationPlan } from '../../character-generation.js';
-import {
-  buildInvitationRequest,
-  buildInvitationTopicsRequest,
-  invitationRequest,
-  invitationResponse,
-  invitationTopicsRequest,
-  invitationTopicsResponse,
-} from './invitation-request.js';
-import {
-  buildOverlandRequest,
-  overlandRequest,
-  overlandResponse,
-  overlandItemsResponse,
-  overlandTheaterResponse,
-} from './overland-request.js';
+import { buildInvitationRequest, invitationRequest, invitationResponse } from './invitation-request.js';
 import { requestMemoryBooks, scanScenarioWorldbooks } from '../journey-memory-worldbook.js';
 import { buildSubScriptRequest } from './script-preset.js';
 import {
@@ -51,9 +33,10 @@ import { journeyContinuityMessage } from '../../memory.js';
 
 function selectScriptMode(kind, input) {
   if (kind !== 'script') return null;
-  const modes = ['socialQuest', 'invitationTopics', 'invitation', 'overland'].filter(
-    (mode) => input?.[mode],
-  );
+  if (input?.overland || input?.invitationTopics) {
+    throw Object.assign(Error('此剧本子模式已停止使用'), { status: 400 });
+  }
+  const modes = ['socialQuest', 'invitation'].filter((mode) => input?.[mode]);
   if (modes.length > 1) {
     throw Object.assign(Error('剧本请求只能指定一种子模式'), {
       code: 'AI_SCRIPT_MODE_CONFLICT',
@@ -70,7 +53,6 @@ export function createAiPipeline({
   helperStorage,
   countTokens,
   readText,
-  promptSource,
   readCharacter = parseCharacterOutput,
 }) {
   const pendingWorldStates = new Map();
@@ -93,21 +75,6 @@ export function createAiPipeline({
     const preset =
       processing.compatibility === MEOWSSIAH_COMPATIBILITY ? meowssiahGamePreset(source) : source;
     return { preset, storage, processing };
-  }
-  function summaryOptions(profile, processing, override) {
-    return {
-      profile,
-      readText,
-      countTokens,
-      presetProcessing: processing,
-      resolveWorldInfo: (input) => worlds.resolve('summary', input, override),
-    };
-  }
-  async function planSummary(input = {}) {
-    if (!promptSource) throw Error('总结规划缺少提示词来源');
-    const profile = requestProfile('summary');
-    const { preset, processing } = requestPreset(await promptSource.get('summary'));
-    return summaryPlan(input, preset, summaryOptions(profile, processing));
   }
   async function buildRequest(kind, input, source, override) {
     const scriptMode = selectScriptMode(kind, input);
@@ -155,53 +122,32 @@ export function createAiPipeline({
         worldInfo,
         presetProcessing: processing,
       };
-      if (scriptMode === 'invitationTopics') {
-        return (
-          (await buildInvitationTopicsRequest(input, preset, profile, countTokens, subOptions)) ||
-          invitationTopicsRequest(input, profile, countTokens)
-        );
-      }
-      if (scriptMode === 'invitation') {
-        return (
-          (await buildInvitationRequest(input, preset, profile, countTokens, subOptions)) ||
-          invitationRequest(input, source, profile, countTokens, worldInfo)
-        );
-      }
       return (
-        (await buildOverlandRequest(input, preset, profile, countTokens, subOptions)) ||
-        overlandRequest(input, profile, countTokens, worldInfo)
+        (await buildInvitationRequest(input, preset, profile, countTokens, subOptions)) ||
+        invitationRequest(input, source, profile, countTokens, worldInfo)
       );
-    }
-    if (kind === 'summary') {
-      return summaryRequest(input, preset, summaryOptions(profile, processing, override));
     }
     const chatting = ['chat', 'quick-chat'].includes(kind);
     const normalized = chatting ? chatInput(kind, input) : input;
-    const asset = ['map', 'creation'].includes(kind);
-    const assetData = asset ? (kind === 'map' ? mapInput(input) : creationInput(input)) : null;
+    const asset = kind === 'map';
+    const assetData = asset ? mapInput(input) : null;
     const worldInfo = await resolveWorldbooks(
       kind,
       chatting ? { ...input, party: normalized.characters } : input,
       override,
     );
+    if (kind === 'variable')
+      return buildVariableRequest(input, profile, countTokens, worldInfo, preset, processing);
     const options = {
       ...(asset
         ? {
             assetContext: {
               task: kind,
               request: {
-                brief: input.brief || (kind === 'map' ? '构筑多元世界' : '构筑归档装备'),
+                brief: input.brief || '构筑多元世界',
               },
               data: assetData,
-              mechanics:
-                kind === 'map'
-                  ? { enemyAttacks: ENEMY_ATTACKS }
-                  : {
-                      stats: EQUIPMENT_STATS,
-                      events: TRIGGER_EVENTS,
-                      targets: TRIGGER_TARGETS,
-                      positiveBuffs: POSITIVE_BUFFS,
-                    },
+              mechanics: {},
             },
           }
         : {}),
@@ -256,8 +202,6 @@ export function createAiPipeline({
     result = { ...result, usage: normalizeUsage(result.usage) };
     const { input, kind, models, profile, prepared, messages, requestId, requestReport } = job;
     const chatting = ['chat', 'quick-chat'].includes(kind);
-    const summarizing = kind === 'summary';
-    const creating = kind === 'creation';
     if (requestReport) requestReport.usage = result.usage;
     if (models) return result;
     const scriptMode = selectScriptMode(kind, input);
@@ -268,22 +212,6 @@ export function createAiPipeline({
       const quest = normalizeSocialQuest(raw, input.socialQuest.scenes, input.socialQuest.archives);
       await commit();
       return { quest, request: requestReport, usage: result.usage };
-    }
-    if (scriptMode === 'invitationTopics') {
-      const topics = invitationTopicsResponse(result.content);
-      await commit();
-      return { topics, request: requestReport, usage: result.usage };
-    }
-    if (scriptMode === 'overland') {
-      const reply = {
-        acts: overlandResponse(result.content, input),
-        items: overlandItemsResponse(result.content, input),
-        ...overlandTheaterResponse(result.content),
-        request: requestReport,
-        usage: result.usage,
-      };
-      await commit();
-      return reply;
     }
     if (scriptMode === 'invitation') {
       const raw = result.rawContent || result.content;
@@ -313,17 +241,24 @@ export function createAiPipeline({
       await commit();
       return reply;
     }
-    if (kind === 'map' || creating) {
+    if (kind === 'variable') {
+      try {
+        const variable = readVariableResponse(result.content, input);
+        await commit();
+        return { variable, request: requestReport, usage: result.usage };
+      } catch (failure) {
+        failure.diagnostic = generationDiagnostic(kind, result.content, failure.message, 'variable-response');
+        failure.diagnostic.request = requestReport;
+        throw failure;
+      }
+    }
+    if (kind === 'map') {
       let value;
       try {
-        // Map and creation deliberately accept legacy bare JSON as well as tagged JSON.
         const candidate = /<(?:wanxiang_output|wanxiang_json)\b/i.test(result.content)
           ? extractGenerationEnvelope(kind, result.content).candidateText
           : result.content;
-        value =
-          kind === 'map'
-            ? { world: mapResponse(candidate, input) }
-            : { items: creationResponse(candidate, creationItems(input)) };
+        value = { world: mapResponse(candidate, input) };
       } catch (failure) {
         failure.diagnostic = generationDiagnostic(
           kind,
@@ -336,20 +271,6 @@ export function createAiPipeline({
       }
       const reply = {
         ...value,
-        request: { ...requestReport, tokens: prepared.tokens },
-        usage: result.usage,
-      };
-      await commit();
-      return reply;
-    } else if (summarizing) {
-      const items = summaryItems(input);
-      const summaries = summaryResponse(result.content, items);
-      const reply = {
-        items: summaries,
-        textTokens: {
-          source: items.reduce((sum, item) => sum + countTokens(item.text), 0),
-          summary: summaries.reduce((sum, item) => sum + countTokens(item.summary), 0),
-        },
         request: { ...requestReport, tokens: prepared.tokens },
         usage: result.usage,
       };
@@ -441,16 +362,17 @@ export function createAiPipeline({
         models ||
         selectScriptMode(kind, input) ||
         input?.questCharacter ||
-        ['chat', 'quick-chat', 'summary', 'creation', 'map'].includes(kind)
+        ['chat', 'quick-chat', 'map'].includes(kind)
           ? null
           : kind === 'character'
             ? characterOutputSchema({ plan: characterGenerationPlan(input) })
-            : scriptOutputSchema(input.party.map((item) => item.id)),
+            : kind === 'variable'
+              ? VARIABLE_OUTPUT_SCHEMA
+              : scriptOutputSchema(input.party.map((item) => item.id)),
     };
   }
   return {
     buildRequest,
-    planSummary,
     commitWorldState,
     acceptResult,
     completionOptions,

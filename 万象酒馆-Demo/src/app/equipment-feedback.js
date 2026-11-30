@@ -2,10 +2,6 @@ const KIND_TO_ANIMATION = Object.freeze({
   forge: 'eq-anim-forge-burst',
   temper: 'eq-anim-temper-shake',
   reforge: 'eq-anim-reforge-scramble',
-  ascend: 'eq-anim-ascend-rise',
-  affix: 'eq-anim-affix-reveal',
-  reveal: 'eq-anim-affix-reveal',
-  reroll: 'eq-anim-affix-reroll',
 });
 
 const KEYFRAMES = Object.freeze({
@@ -28,21 +24,6 @@ const KEYFRAMES = Object.freeze({
     { transform: 'scale(1.04) rotate(2deg)', opacity: 0.9, offset: 0.7 },
     { transform: 'scale(1) rotate(0deg)', opacity: 1 },
   ],
-  'eq-anim-ascend-rise': [
-    { transform: 'translateY(0) scale(1)', opacity: 1 },
-    { transform: 'translateY(-6px) scale(1.06)', opacity: 1, offset: 0.5 },
-    { transform: 'translateY(0) scale(1)', opacity: 1 },
-  ],
-  'eq-anim-affix-reveal': [
-    { transform: 'scale(0.92)', opacity: 0.4 },
-    { transform: 'scale(1.04)', opacity: 1, offset: 0.6 },
-    { transform: 'scale(1)', opacity: 1 },
-  ],
-  'eq-anim-affix-reroll': [
-    { transform: 'scale(1) rotate(0deg)', opacity: 1 },
-    { transform: 'scale(0.94) rotate(3deg)', opacity: 0.6, offset: 0.5 },
-    { transform: 'scale(1) rotate(0deg)', opacity: 1 },
-  ],
 });
 
 function animationDuration(animId) {
@@ -53,12 +34,6 @@ function animationDuration(animId) {
       return 500;
     case 'eq-anim-reforge-scramble':
       return 650;
-    case 'eq-anim-ascend-rise':
-      return 800;
-    case 'eq-anim-affix-reveal':
-      return 600;
-    case 'eq-anim-affix-reroll':
-      return 550;
     default:
       return 600;
   }

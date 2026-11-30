@@ -138,7 +138,7 @@ export function createOverlordBattle(context) {
 
   const plagueEdge = document.createElement('div');
   plagueEdge.id = 'apep-plague-edge';
-  plagueEdge.className = 'apep-plague-edge';
+  plagueEdge.className = "apep-plague-edge hidden";
   plagueEdge.hidden = true;
   plagueEdge.setAttribute('aria-hidden', 'true');
   plagueEdge.innerHTML = html`
@@ -744,7 +744,7 @@ export function createOverlordBattle(context) {
         tone: event.phaseStage >= 3 ? 'critical' : 'phase',
         roarLines: [roarText],
       });
-    } else if (apepAttack(event)?.type === 'plague') {
+    } else if (apepAttack(event)?.type === 'plague') { context.renderer.engage.trigger('plagueEffect', performance.now());
       const first = apepPlague(event.after)?.ages.every((age) => age === 0);
       if (first)
         void showLine(actorName, pack.plague, { tone: 'enraged', holdMs: 2700, interrupt: true });

@@ -743,6 +743,16 @@
   border-top: 1px solid var(--astral-line);
   flex-shrink: 0;
 }
+@media (max-height: 480px), (max-width: 600px) {
+  .memory-pane-footer {
+    padding-top: 8px;
+    gap: 8px;
+  }
+  .memory-pane-footer button {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+}
 .manual-folio-summary {
   margin-bottom: 14px !important;
 }

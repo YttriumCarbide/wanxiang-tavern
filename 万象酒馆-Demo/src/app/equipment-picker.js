@@ -20,7 +20,7 @@ function buildEntry(option, library, ring, selectedValue, description) {
     !ring && instance ? resolveEquipmentTemplate(library, instance.templateId) : null;
   const item = ring
     ? EMBLEMS[option.value]?.emblem
-    : equipmentInstanceView(template, instance, library.equipment?.affixesByTemplate);
+    : equipmentInstanceView(template, instance);
   const emblemEntry = ring && option.value ? EMBLEMS[option.value] || null : null;
   const qualityKey = !ring && item ? resolveEquipmentQuality(item.quality, item.price) : '';
   const qualityName = qualityKey ? EQUIPMENT_QUALITIES[qualityKey]?.name || '' : '';

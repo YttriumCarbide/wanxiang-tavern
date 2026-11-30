@@ -5,7 +5,6 @@ import { createWorldbookCounter } from './tokenizer.js';
 import { createAiPipeline } from './pipeline/runtime.js';
 import { createAntiRouteService } from './anti-route-service.js';
 import { createOpencodeBrowserFetch } from './opencode-browser.js';
-import { creationPlan } from './pipeline/creation-request.js';
 import { readGenerationResult, redactDiagnostic } from './pipeline/generation-result.js';
 import { createBuiltinPromptSource } from './builtin-prompt.js';
 import { API_KINDS } from './connection-store.js';
@@ -126,7 +125,7 @@ export async function createStaticBackend(
     if (disposed) throw Error('接口已关闭');
     options.signal?.throwIfAborted();
     const match =
-      /^(generate|models)\/(character|script|chat|quick-chat|summary|creation|map)$/.exec(path);
+      /^(generate|models)\/(character|script|chat|quick-chat|variable|map)$/.exec(path);
     if (match) return generate(match, data, options);
     const hasData = data != null;
     data = normalizeRequestObject(data);
@@ -146,8 +145,6 @@ export async function createStaticBackend(
         throw Error('Token统计需要文字列表');
       return { counts: data.texts.map(countTokens), tokenizer: 'o200k_base' };
     }
-    if (path === 'summary/plan') return pipeline.planSummary(data);
-    if (path === 'creation/plan') return creationPlan(data, settings.get('creation'), countTokens);
     if (path === 'portrait') return portraits.import(data.url, options.signal);
     if (path === 'portrait/save') return portraits.save(data.dataUrl);
     if (path === 'worldbooks') return worlds.visible();

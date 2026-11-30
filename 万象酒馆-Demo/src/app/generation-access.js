@@ -3,11 +3,8 @@ import { skippingAi } from '../generation-options.js';
 /** Disabled fieldsets preserve each controller's independent busy/validation state. */
 export function createGenerationAccess(context) {
   const selector = [
-    '#creation-generate',
     '#chat-send',
     '#quick-chat-send',
-    '#memory-generate',
-    '#forge-refine',
     '[data-world-submit]',
     '[data-chat-retry]',
     '[data-requires-ai="true"]',

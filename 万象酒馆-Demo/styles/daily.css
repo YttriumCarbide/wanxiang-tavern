@@ -3797,3 +3797,47 @@ body.in-adventure #daily-hud {
     height: 48px;
   }
 }
+
+#journey-reservation-dialog {
+  width: min(92vw, 32rem);
+  border: 1px solid rgb(201 170 112 / 55%);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  color: var(--ink, #f4ead4);
+  background: linear-gradient(145deg, #20242c, #11141a);
+  box-shadow: 0 1.5rem 5rem rgb(0 0 0 / 55%);
+}
+
+#journey-reservation-dialog::backdrop {
+  background: rgb(8 10 14 / 72%);
+  backdrop-filter: blur(5px);
+}
+
+#journey-reservation-dialog h2 {
+  margin: 0.35rem 0;
+}
+
+#journey-reservation-dialog > p {
+  color: var(--muted, #c2b9aa);
+  line-height: 1.6;
+}
+
+#journey-reservation-dialog .journey-reservation-actions {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 1.2rem;
+}
+
+#journey-reservation-dialog button {
+  min-height: 2.8rem;
+  border: 1px solid rgb(201 170 112 / 42%);
+  border-radius: 0.65rem;
+  color: inherit;
+  background: rgb(255 255 255 / 6%);
+  cursor: pointer;
+}
+
+#journey-reservation-dialog button:focus-visible {
+  outline: 2px solid #e2c88f;
+  outline-offset: 2px;
+}

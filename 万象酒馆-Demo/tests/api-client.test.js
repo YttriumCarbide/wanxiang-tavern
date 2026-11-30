@@ -9,7 +9,7 @@ import { cleanCharacterEntries, cleanLibraryCharacters } from '../src/ai/charact
 import { characterDocument, scriptFixture } from './fixtures/ai.js';
 
 test('all six AI purposes share direct transport, exact options, model lists and no key in local requests', async () => {
-  const kinds = ['character', 'script', 'chat', 'quick-chat', 'summary', 'creation'];
+  const kinds = ['character', 'script', 'chat', 'quick-chat', 'variable', 'map'];
   const profile = {
     requestMode: 'browser',
     baseUrl: 'https://fixture.invalid/v1',

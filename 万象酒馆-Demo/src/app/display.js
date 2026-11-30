@@ -82,8 +82,49 @@ export function mountLandscapeHost() {
 export function mountDisplay(context) {
   guardMouseGestures(context.events);
   mountRotatedScrolling(context.events);
+  const syncMobileKeyboard = () => {
+    const root = document.documentElement;
+    const active = document.activeElement;
+    const textEntry = active?.matches?.(
+      'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="file"]),textarea,[contenteditable="true"]',
+    );
+    const viewport = window.visualViewport;
+    const keyboardOpen =
+      root.dataset.gameLayout === 'mobile' &&
+      textEntry &&
+      (innerHeight <= 260 || (viewport && viewport.height < innerHeight * 0.78));
+    if (!keyboardOpen) {
+      delete root.dataset.mobileKeyboard;
+      return;
+    }
+    root.dataset.mobileKeyboard = 'open';
+    const bounds = active.getBoundingClientRect();
+    const visibleHeight = viewport?.height || innerHeight;
+    if (bounds.top < 8 || bounds.bottom > visibleHeight - 8)
+      active.scrollIntoView({ block: 'center', inline: 'nearest' });
+  };
+  context.events.on(window, 'resize', syncMobileKeyboard);
+  context.events.on(document, 'focusin', syncMobileKeyboard);
+  context.events.on(document, 'focusout', () => queueMicrotask(syncMobileKeyboard));
+  if (window.visualViewport) context.events.on(window.visualViewport, 'resize', syncMobileKeyboard);
   if (globalThis.wanxiangNativeUpdate) {
-    context.events.on(window, 'resize', configureGameLayout);
+    const revealInput = () => {
+      const input = document.activeElement;
+      if (
+        innerHeight > 240 ||
+        !input?.matches(':is(#setup-wizard, #ai-dialog, #new-game) :is(input, textarea)')
+      ) {
+        return;
+      }
+      const { top, bottom } = input.getBoundingClientRect();
+      if (top < 0 || bottom > innerHeight) input.scrollIntoView({ block: 'center' });
+    };
+    context.events.on(window, 'resize', () => {
+      configureGameLayout();
+      syncMobileKeyboard();
+      revealInput();
+    });
+    context.events.on(document, 'focusin', revealInput);
   }
   const button = document.querySelector('#fullscreen-toggle');
   const host = window.top.document;

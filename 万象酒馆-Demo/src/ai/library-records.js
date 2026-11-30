@@ -1,9 +1,11 @@
 import { restoreArchives } from '../archives.js';
+import { restoreBondStories } from '../bond-stories.js';
 import { restoredSummary, conversationText, restoreInvitationHistory } from '../memory.js';
 
 export function restoreLibraryRecords(library, value) {
   library.archives = restoreArchives(value.archives);
   library.relationships = structuredClone(value.relationships || {});
+  library.bondStories = restoreBondStories(value.bondStories);
   if (value.summaryWorldbook?.entries)
     library.summaryWorldbook = structuredClone(value.summaryWorldbook);
   library.invitationHistory = restoreInvitationHistory(value.invitationHistory);

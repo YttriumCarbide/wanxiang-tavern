@@ -159,12 +159,13 @@ export function mountInput(context) {
   function closePreparation() {
     const panel = $('#party-panel');
     if (!panel.open) return;
+    panel.dataset.mobileView = 'overview';
     panel.close();
     restorePreparationOpenerFocus();
   }
 
   context.events.on($('#party-toggle'), 'click', () => {
-    if (session.runtime.mode !== 'inn' || (session.ai.busy && !session.ai.departureParty)) {
+    if (session.runtime.mode !== 'inn' || Boolean(session.ai.departureParty)) {
       context.shell.toast(
         session.runtime.mode !== 'inn'
           ? '战斗中暂不可调整战阵。'
@@ -172,12 +173,58 @@ export function mountInput(context) {
       );
       return;
     }
+    const panel = $('#party-panel');
+    if (panel.open) {
+      context.shell.renderParty();
+      closePreparation();
+      return;
+    }
+    panel.dataset.mobileView = 'overview';
     context.shell.renderParty();
-    if ($('#party-panel').open) closePreparation();
-    else $('#party-panel').showModal();
+    panel.showModal();
   });
 
   context.events.on($('#party-panel'), 'click', (e) => {
+    const panel = $('#party-panel');
+    const mobileBack = e.target.closest('[data-mobile-back]');
+    if (mobileBack) {
+      if (panel.dataset.mobileView === 'inspect') {
+        panel.dataset.mobileView = 'overview';
+        context.shell.renderParty();
+      } else {
+        closePreparation();
+      }
+      return;
+    }
+    const mobileInspect = e.target.closest('[data-mobile-inspect]');
+    if (mobileInspect && document.documentElement.dataset.gameLayout === 'mobile') {
+      session.ai.preparationTab = mobileInspect.dataset.mobileInspect;
+      panel.dataset.mobileView = 'inspect';
+      context.shell.renderParty();
+      panel.querySelector('.prepare-tabpanels')?.scrollTo({ top: 0, left: 0 });
+      return;
+    }
+    const mobileHero = e.target.closest('[data-mobile-hero-switch]');
+    if (mobileHero && document.documentElement.dataset.gameLayout === 'mobile') {
+      const heroId = mobileHero.dataset.mobileHeroSwitch;
+      session.ai.preparationCharacter = heroId;
+      const slot = session.ai.library.party.indexOf(heroId);
+      if (slot >= 0) session.ai.preparationSlot = slot;
+      context.shell.renderParty();
+      return;
+    }
+    const bondButton = e.target.closest('[data-bond-story]');
+    if (bondButton) {
+      const story = session.ai.library.bondStories?.find((entry) => entry.id === bondButton.dataset.bondStory);
+      if (!story) return;
+      const members = new Map(session.ai.library.characters.map((member) => [member.id, member]));
+      story.read = true;
+      context.generation.save();
+      void context.gal.play(story.lines.map((text, index) => ({
+        speaker: members.get(story.pair[index % 2])?.setting.name || '旁白', text,
+      })), { owner: 'bond-preparation', title: story.title });
+      return;
+    }
     const tabBtn = e.target.closest('[data-prepare-tab]');
     if (tabBtn) {
       session.ai.preparationTab = tabBtn.dataset.prepareTab;
@@ -231,7 +278,16 @@ export function mountInput(context) {
     context.events.on($('#' + id), 'click', closePreparation);
   context.events.on($('#party-panel'), 'cancel', (event) => {
     event.preventDefault();
-    if (event.currentTarget.dataset.pendingGeneration === 'true') return;
+    const panel = event.currentTarget;
+    if (
+      document.documentElement.dataset.gameLayout === 'mobile' &&
+      panel.dataset.mobileView === 'inspect'
+    ) {
+      panel.dataset.mobileView = 'overview';
+      context.shell.renderParty();
+      return;
+    }
+    if (panel.dataset.pendingGeneration === 'true') return;
     closePreparation();
   });
   context.events.on($('#party-panel'), 'keydown', (e) => {

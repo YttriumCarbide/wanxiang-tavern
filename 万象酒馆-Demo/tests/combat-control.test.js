@@ -264,7 +264,7 @@ test('combat worldbook sync replaces obsolete EX patch rules with shared encyclo
   const entry = Object.values(book.entries).find(
     (item) => item.extensions?.wanxiang?.generationRule === 'combat-encyclopedia',
   );
-  assert.deepEqual(entry.apiTargets, ['character', 'map', 'creation']);
+  assert.deepEqual(entry.apiTargets, ['character', 'map']);
   assert(entry.content.includes('对敌我双方皆有效'));
   assert(entry.content.includes('严禁任何生成角色、以太装备或敌人选用'));
   const corridor = Object.values(book.entries).find(

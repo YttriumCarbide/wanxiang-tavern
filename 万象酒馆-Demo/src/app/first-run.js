@@ -111,7 +111,7 @@ export function createFirstRun(context) {
           <strong>推荐为不同功能配置两个模型</strong>
           <p>
             建议让推理与文笔更强的模型专职负责「剧本
-            API」，将其余用途（角色、聊天、记忆总结、地图、以太造物）交给性价比更高或响应更快的模型；也可全部共用当前模型。
+            API」，将其余用途（角色、聊天、变量、地图）交给性价比更高或响应更快的模型；也可全部共用当前模型。
           </p>
           <small id="wizard-primary-summary"></small>
         </div>
@@ -128,7 +128,7 @@ export function createFirstRun(context) {
         <p class="wizard-lead">
           剧本 API 将使用
           <strong id="wizard-script-model-badge"></strong
-          >；此处配置将应用于角色、聊天、记忆总结、地图与以太造物 API。
+          >；此处配置将应用于角色、聊天、变量与地图 API。
         </p>
         <div class="wizard-sec-tools">
           <small>已默认沿用刚才填写的地址与密钥，可直接换模型，也可清空重填另一家服务。</small>

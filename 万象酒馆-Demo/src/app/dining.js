@@ -1,16 +1,12 @@
 import { INGREDIENTS, MEAL_FOODS, foodBonusText } from '../content/dining.js';
 import { diningState, mealPreference, mealCost, prepareMeal, finishMeal } from '../dining.js';
-import { settingOnly } from '../ai/contracts.js';
-import { gameTime, memoryChat } from '../memory.js';
-import { skippingAi } from '../generation-options.js';
-import { createRawResponse } from './raw-response.js';
 import { foodArt } from './food-art.js';
 import { escapeText } from '../ui.js';
 import { html } from '../shared/html.js';
 import { portraitUrl } from '../portraits.js';
 import { diningReaction } from '../content/dining-reactions.js';
 
-/** One dining transaction survives API failure; presentation never grants rewards. */
+/** Pure local dining transaction; presentation never grants rewards directly. */
 export function createDining(context) {
   const { session, events } = context;
   const panel = document.createElement('dialog');
@@ -56,24 +52,17 @@ export function createDining(context) {
       <p data-meal-request-status role="status"></p>
       <div class="meal-result-foods"></div>
       <div class="meal-request-actions">
-        <button data-meal-raw hidden>查看原始返回</button
-        ><button data-meal-retry hidden>重试对话</button
-        ><button data-meal-skip hidden>跳过对话 · 直接用餐</button
-        ><button data-meal-leave hidden>回到酒馆</button>
+        <button data-meal-leave hidden>回到酒馆</button>
       </div>
     </section>`;
   document.body.append(panel);
-  const raw = createRawResponse(events, 'meal-raw-response', '用餐对话 · 原始返回');
   const part = (selector) => panel.querySelector(selector);
   const library = () => session.ai.library;
   let members = [],
     foods = [],
     place = 'bar',
     cooking = null,
-    frame = null,
-    request = null,
-    failure = null;
-  let epoch = 0;
+    frame = null;
   function persist() {
     context.generation.save();
   }
@@ -190,105 +179,29 @@ export function createDining(context) {
     if (!result) return;
     context.daily?.mealFinished();
     persist();
-    part('[data-meal-request-status]').textContent =
-      `${foodBonusText(result.bonus)}。${result.gains.map(({ id, delta }) => `${library().characters.find((member) => member.id === id)?.setting.name} 好感＋${delta}`).join(' · ')}`;
-    for (const name of ['raw', 'retry', 'skip']) part(`[data-meal-${name}]`).hidden = true;
+    const gainsText = result.gains
+      .map(
+        ({ id, delta }) =>
+          `${library().characters.find((member) => member.id === id)?.setting.name} 好感＋${delta}`,
+      )
+      .join(' · ');
+    part('[data-meal-request-status]').textContent = [foodBonusText(result.bonus), gainsText]
+      .filter(Boolean)
+      .join('。');
     part('[data-meal-leave]').hidden = false;
     context.shell.renderParty();
   }
-  async function converse() {
-    if (request) return;
-    const meal = diningState(library()).draft;
-    if (!meal) return;
-    part('.meal-result').hidden = false;
-    part('.meal-kitchen').hidden = true;
-    part('.dining-body').hidden = true;
-    part('.meal-result-foods').innerHTML = meal.foods.map((id) => foodArt(MEAL_FOODS[id])).join('');
-    for (const name of ['raw', 'retry', 'skip', 'leave']) part(`[data-meal-${name}]`).hidden = true;
-    part('[data-meal-request-status]').textContent = '饭香渐起，正在准备餐桌对话……';
-    if (skippingAi(session.ai.generationOptions)) {
-      commit();
-      return;
-    }
-    const owner = library(),
-      turn = epoch;
-    request = new AbortController();
-    let original = '';
-    try {
-      const dining = {
-        foods: meal.foods.map((id) => ({
-          name: MEAL_FOODS[id].name,
-          tags: MEAL_FOODS[id].tags,
-          ingredients: Object.keys(MEAL_FOODS[id].recipe).map((key) => INGREDIENTS[key].name),
-        })),
-        quality: meal.quality,
-        preferences: meal.members.map((id) => {
-          const member = owner.characters.find((entry) => entry.id === id);
-          return {
-            id,
-            name: member.setting.name,
-            ...mealPreference(owner, member, meal.foods),
-          };
-        }),
-      };
-      const input = {
-        text: '大家在酒馆坐下，共享这一桌饭菜。请从上菜开始写一段有来有往的用餐对话，重在人物性格与彼此关系，不报游戏奖励。每位角色的preference是整桌菜的整体评价，以此为准，不重新给每道菜分别判定喜好。',
-        place: meal.place,
-        selected: meal.members,
-        characters: owner.characters
-          .filter((member) => meal.members.includes(member.id))
-          .map(settingOnly),
-        protagonistId: owner.campaign?.protagonistId || null,
-        history: memoryChat(owner.tavernChat || []),
-        dining,
-      };
-      const result = await context.apiClient.request('generate/chat', input, {
-        signal: request.signal,
-        onDelta(delta) {
-          original += delta;
-        },
-      });
-      if (turn !== epoch || owner !== library() || session.runtime.disposed) return;
-      const sentAt = gameTime(owner.daily);
-      commit();
-      owner.tavernChat ||= [];
-      const messageId = crypto.randomUUID();
-      owner.tavernChat.push(
-        {
-          id: messageId,
-          role: 'user',
-          gameTime: sentAt,
-          content: '在酒馆共餐：' + dining.foods.map((food) => food.name).join('、'),
-        },
-        {
-          id: crypto.randomUUID(),
-          role: 'assistant',
-          gameTime: sentAt,
-          content: result.content,
-          display: result.display,
-          speakerIds: meal.members,
-        },
-      );
-      context.quests?.collect(result.quest, messageId, context.daily?.scene());
-      persist();
-      await context.gal.play(result.content, { owner: 'dining', title: '酒馆 · 围炉共餐' });
-    } catch (error) {
-      if (turn !== epoch || session.runtime.disposed) return;
-      failure = error;
-      if (!failure.diagnostic?.rawText && original) failure.diagnostic = { rawText: original };
-      part('[data-meal-request-status]').textContent =
-        `对话未完成：${error.message}。可查看原始返回、重试，或直接用餐。`;
-      for (const name of ['raw', 'retry', 'skip']) part(`[data-meal-${name}]`).hidden = false;
-    } finally {
-      request = null;
-    }
-  }
-  async function ready(quality = 'ordinary') {
+  function ready(quality = 'ordinary') {
     stopCooking();
     try {
-      prepareMeal(library(), members, foods, quality, place);
-      persist();
-      await converse();
+      const meal = prepareMeal(library(), members, foods, quality, place);
+      part('.meal-result').hidden = false;
+      part('.meal-kitchen').hidden = true;
+      part('.dining-body').hidden = true;
+      part('.meal-result-foods').innerHTML = meal.foods
+        .map((id) => foodArt(MEAL_FOODS[id]))
+        .join('');
+      commit();
     } catch (error) {
       context.shell.toast(error.message);
     }
@@ -310,12 +223,14 @@ export function createDining(context) {
       part('.meal-result-foods').innerHTML = state.draft.foods
         .map((id) => foodArt(MEAL_FOODS[id]))
         .join('');
-      part('[data-meal-request-status]').textContent =
-        '这桌饭菜已经做好，还未用餐。可以重试对话，或跳过直接吃饭。';
-      part('[data-meal-raw]').hidden = !failure;
-      part('[data-meal-retry]').hidden = false;
-      part('[data-meal-skip]').hidden = false;
-      part('[data-meal-leave]').hidden = true;
+      try {
+        commit();
+      } catch (error) {
+        state.draft = null;
+        persist();
+        part('[data-meal-request-status]').textContent = error.message;
+        part('[data-meal-leave]').hidden = false;
+      }
     }
   }
   events.on(panel, 'click', (event) => {
@@ -336,14 +251,9 @@ export function createDining(context) {
     if (event.target.closest('[data-meal-close],[data-meal-leave]')) panel.close();
     if (event.target.closest('[data-meal-shop]')) context.shop.open({ ingredients: true });
     if (event.target.closest('[data-meal-start]') && !part('[data-meal-start]').disabled) {
-      if (foods.every((id) => !MEAL_FOODS[id].game)) void ready();
+      if (foods.every((id) => !MEAL_FOODS[id].game)) ready();
       else kitchen();
     }
-    if (event.target.closest('[data-meal-raw]')) {
-      if (!raw.show(failure)) context.shell.toast('接口没有返回正文；错误信息已显示在餐桌上。');
-    }
-    if (event.target.closest('[data-meal-retry]')) void converse();
-    if (event.target.closest('[data-meal-skip]') && !request) commit();
     if (event.target.closest('[data-cook-tap]') && cooking) {
       part('.meal-pan').animate(
         [
@@ -370,13 +280,11 @@ export function createDining(context) {
         if (cooking.position >= 0.35 && cooking.position <= 0.65) cooking.hits++;
         part('[data-cook-progress]').textContent =
           `${cooking.attempts} / 3 · 恰好 ${cooking.hits} 次`;
-        if (cooking.attempts === 3) void ready(cooking.hits >= 2 ? 'excellent' : 'ordinary');
+        if (cooking.attempts === 3) ready(cooking.hits >= 2 ? 'excellent' : 'ordinary');
       }
     }
   });
   events.on(panel, 'close', () => {
-    epoch++;
-    request?.abort();
     stopCooking();
   });
   events.on(document, 'visibilitychange', () => {
@@ -396,7 +304,7 @@ export function createDining(context) {
       panel.close();
     },
     refresh() {
-      if (panel.open && !cooking && !request && part('.meal-result').hidden) render();
+      if (panel.open && !cooking && part('.meal-result').hidden) render();
     },
     tutorial() {
       const state = diningState(library());
@@ -427,10 +335,7 @@ export function createDining(context) {
         });
     },
     dispose() {
-      epoch++;
-      request?.abort();
       stopCooking();
-      raw.dispose();
       panel.remove();
     },
   };

@@ -137,6 +137,41 @@ export function createDestinations(context) {
   more.hidden = true;
   more.setAttribute('aria-haspopup', 'dialog');
   more.setAttribute('aria-controls', lore.id);
+  const castPicker = document.createElement('fieldset');
+  castPicker.id = 'destination-story-cast';
+  castPicker.className = 'destination-story-cast';
+  castPicker.hidden = true;
+  $('#destination-sites').after(castPicker);
+  let castDraft = null;
+  const usesReservation = (node) => Boolean(node && !node.replay && !node.quickTestBoss &&
+    (!session.ai.library.campaign || session.ai.library.campaign.tutorial === 'complete'));
+  function renderStoryCast() {
+    const node = session.journey.selectedNode;
+    const { characters, party, scripts } = session.ai.library;
+    const reservation = session.ai.backgroundScriptReservation;
+    const pending = reservation?.status === 'pending' && reservation.node.id === node?.id;
+    const prepared = context.generation.preparedFor(node);
+    if (!usesReservation(node) || !characters.length) {
+      castPicker.hidden = true;
+      return;
+    }
+    const last = scripts.findLast((entry) => entry.party?.length)?.party.map(({ id }) => id);
+    const selected = (pending ? reservation.partyIds : prepared?.party?.map(({ id }) => id) ||
+      castDraft || session.ai.storyCastIds || last || party)
+      .filter((id) => characters.some((entry) => entry.id === id)).slice(0, 6);
+    castPicker.hidden = false;
+    castPicker.disabled = Boolean(pending || prepared);
+    castPicker.innerHTML = '<legend>' + (castPicker.disabled ? '剧情主角团 · 已锁定' : '剧情主角团 · 选择 1～6 人') +
+      '</legend><div>' + characters.map((member) => '<label><input type="checkbox" data-story-cast="' +
+      escapeText(member.id) + '"' + (selected.includes(member.id) ? ' checked' : '') +
+      (!selected.includes(member.id) && selected.length >= 6 ? ' disabled' : '') + '><span>' +
+      escapeText(member.setting.name) + '</span></label>').join('') + '</div><small>' + selected.length + '/6</small>';
+  }
+  events.on(castPicker, 'change', (event) => {
+    if (!event.target.matches('[data-story-cast]')) return;
+    castDraft = [...castPicker.querySelectorAll('[data-story-cast]:checked')].map((input) => input.dataset.storyCast);
+    renderStoryCast();
+  });
   const actions = document.createElement('div');
   actions.className = 'destination-footer-actions';
   actions.append(more, $('#destination-region-confirm'), $('#destination-start'));
@@ -205,7 +240,7 @@ export function createDestinations(context) {
     void context.generation.open('', 'map');
   });
   events.on(form.querySelector('[data-world-submit]'), 'click', async () => {
-    if (request || session.ai.busy) return;
+    if (request) return;
     request = new AbortController();
     const original = session.ai.library;
     const button = form.querySelector('[data-world-submit]');
@@ -264,6 +299,59 @@ export function createDestinations(context) {
       form.dataset.busy = 'false';
     }
   });
+  async function expandContinuationBackground(node, signal) {
+    const original = session.ai.library;
+    if (!needsContinuationWorld(original, node)) return false;
+    const region = regionFor(node.map);
+    const existing = original.worlds?.find((world) => world.id === node.map) || {
+      id: node.map,
+      map: node.map,
+      name: region.name,
+      background: region.description + '\n' + region.atmosphere,
+      landmarks: [...region.sites],
+      enemyIds: [...region.enemies, region.boss],
+      enemyDefinitions: {},
+    };
+    const result = await context.apiClient.request(
+      'generate/map',
+      {
+        brief: '承接前六关实际发生的故事，为后续旅途开拓至少三个可行动的新目标，并新增敌人和一位全新Boss。',
+        existing,
+        knownEnemies: Object.assign({}, ...(original.worlds || []).map((world) => world.enemyDefinitions)),
+        continuation: continuationInput(original, node.map),
+      },
+      { signal, background: true },
+    );
+    if (signal.aborted || session.runtime.disposed || original !== session.ai.library)
+      throw Error('预约已取消，未应用地域结果');
+    const world = result.world;
+    if (world.id !== node.map) throw Error('继续探索地域标识与当前路线不一致');
+    const others = (original.worlds || []).filter((entry) => entry.id !== existing.id);
+    const hasConflictingEnemy = others.some(
+      (entry) =>
+        entry.id === world.id ||
+        Object.keys(world.enemyDefinitions).some(
+          (id) =>
+            entry.enemyDefinitions[id] &&
+            JSON.stringify(entry.enemyDefinitions[id]) !== JSON.stringify(world.enemyDefinitions[id]),
+        ),
+    );
+    if (hasConflictingEnemy) throw Error('世界或敌人ID与已有世界冲突，未覆盖资料');
+    const priorWorlds = original.worlds;
+    const priorExploration = structuredClone(original.exploration);
+    const priorNodeWorld = node.world === undefined ? undefined : structuredClone(node.world);
+    original.worlds = [...others, world];
+    addWorldRoute(original.exploration, world);
+    node.world = structuredClone(world);
+    if (!context.generation.save()) {
+      original.worlds = priorWorlds;
+      original.exploration = priorExploration;
+      if (priorNodeWorld === undefined) delete node.world;
+      else node.world = priorNodeWorld;
+      throw Error('地域未能保存，请整理存档空间后重试。');
+    }
+    return true;
+  }
   function recommended(map) {
     const nodes = nodesFor(map);
     return (
@@ -358,6 +446,15 @@ export function createDestinations(context) {
           : node.branch
             ? `启程 · 支线 ${label} →`
             : `启程 · 第 ${label} 处 →`;
+    renderStoryCast();
+    if (!node.replay && context.generation.preparedFor(node)) {
+      $('#destination-start').disabled = false;
+      $('#destination-start').textContent = '进入已就绪的副本 →';
+    } else if (usesReservation(node)) {
+      const reservation = session.ai.backgroundScriptReservation;
+      const pending = reservation?.status === 'pending' && reservation.node.id === node.id;
+      $('#destination-start').textContent = pending ? '查看筹备进度 →' : '预约这趟旅程 →';
+    }
     $('#destination-map')
       .querySelectorAll('[data-map-node]')
       .forEach((button) => {
@@ -630,8 +727,8 @@ export function createDestinations(context) {
       direction,
     );
   }
-  function open() {
-    if (session.runtime.mode !== 'inn' || session.ai.busy || dialog.open) return;
+  function open({ retry } = {}) {
+    if (session.runtime.mode !== 'inn' || dialog.open) return;
     if (session.runtime.needsStart) return context.onboarding.open();
     if (context.daily && !context.daily.allowDungeon()) return;
     if (context.onboarding && !context.onboarding.allowPortal('script')) return;
@@ -655,8 +752,13 @@ export function createDestinations(context) {
       !session.journey.selectedNode.quickTestBoss
     )
       session.journey.selectedNode.tutorial = true;
+    castDraft = retry ? [...retry.partyIds] : null;
+    if (retry) {
+      session.journey.regionMap = retry.node.map;
+      session.journey.selectedNode = structuredClone(retry.node);
+    }
     dialog.showModal();
-    setStage('region');
+    setStage(retry ? 'route' : 'region');
   }
   function openDiscovery(id) {
     const library = session.ai.library;
@@ -665,7 +767,8 @@ export function createDestinations(context) {
       library.unlockedDungeons?.includes(id) ||
       (isAnyQuickTest() &&
         (UNLOCKABLE_DUNGEONS.includes(id) || quickTestOverlordMaps().includes(id)));
-    if (dialog.open || session.runtime.mode !== 'inn' || session.ai.busy || !canOpen) return;
+    if (dialog.open || session.runtime.mode !== 'inn' || !canOpen) return;
+    castDraft = null;
     session.journey.regionMap = id;
     session.journey.selectedNode = structuredClone(recommended(id) || null);
     if (
@@ -736,10 +839,14 @@ export function createDestinations(context) {
       session.journey.selectedNode.tutorial = true;
     renderSite();
     center();
-    if (!reduced.matches)
+    if (
+      !reduced.matches &&
+      !document.documentElement.matches('[data-game-layout="mobile"], [data-android-web-view]')
+    ) {
       button.animate([{ filter: 'brightness(1.5)' }, { filter: 'brightness(1)' }], {
         duration: 350,
       });
+    }
   });
   events.on($('#destination-map'), 'pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -756,18 +863,21 @@ export function createDestinations(context) {
     if (!drag || drag.id !== event.pointerId) return;
     const dx = event.clientX - drag.x;
     const dy = event.clientY - drag.y;
-    if (Math.hypot(dx, dy) > 6) {
+    if (!suppressClick) {
+      if (Math.hypot(dx, dy) <= 6) return;
       suppressClick = true;
       event.currentTarget.setPointerCapture(event.pointerId);
       event.currentTarget.classList.add('dragging');
     }
-    event.currentTarget.scrollLeft = drag.left - dx;
-    event.currentTarget.scrollTop = drag.top - dy;
+    event.currentTarget.scrollTo({ left: drag.left - dx, top: drag.top - dy, behavior: 'instant' });
   });
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    events.on($('#destination-map'), name, () => {
+    events.on($('#destination-map'), name, (event) => {
+      if (event.pointerId !== drag?.id) return;
+      // A touch starts on a child of the map. Ignore its capture release when the map takes over.
+      if (name === 'lostpointercapture' && event.target !== event.currentTarget) return;
       drag = null;
-      $('#destination-map').classList.remove('dragging');
+      event.currentTarget.classList.remove('dragging');
     });
   }
   events.on(dialog, 'keydown', (event) => {
@@ -848,19 +958,48 @@ export function createDestinations(context) {
   });
   events.on($('#destination-close'), 'click', requestClose);
   events.on($('#destination-start'), 'click', () => {
-    if (stage !== 'route' || !session.journey.selectedNode || session.ai.busy) return;
+    if (stage !== 'route' || !session.journey.selectedNode) return;
     if (session.journey.selectedNode.replay) {
       void context.journey.startBattle();
       return;
     }
     if (
-      !session.journey.selectedNode.quickTestBoss &&
+      castPicker.hidden && !session.journey.selectedNode.quickTestBoss &&
       generationEnabled(session.ai.generationOptions) &&
       needsContinuationWorld(session.ai.library, session.journey.selectedNode)
     ) {
       if (context.onboarding && !context.onboarding.allowPortal('script', { entering: true }))
         return;
       openWorld(true, true);
+      return;
+    }
+    const node = session.journey.selectedNode;
+    if (context.generation.preparedFor(node)) {
+      context.generation.departPrepared();
+      return;
+    }
+    if (context.generation.noticePendingReservation(node)) {
+      dialog.close();
+      return;
+    }
+    if (!castPicker.hidden) {
+      const chosen = [...castPicker.querySelectorAll('[data-story-cast]:checked')]
+        .map((input) => input.dataset.storyCast);
+      if (!chosen.length || chosen.length > 6) {
+        context.shell.toast('剧情主角团需要选择 1～6 位角色。');
+        return;
+      }
+      const { backgroundScriptReservation, library } = session.ai;
+      const otherInvitation = context.daily?.invitationReservation?.();
+      const replacing = library.prepared || (backgroundScriptReservation &&
+        (backgroundScriptReservation.status !== 'failed' || backgroundScriptReservation.node.id !== node.id));
+      if ((replacing || otherInvitation) &&
+          !globalThis.confirm('已有副本或约见预约。确定取消并改为这次副本吗？')) return;
+      if (otherInvitation && !context.daily.cancelInvitationReservation()) return;
+      if ((library.prepared || backgroundScriptReservation) &&
+          !context.generation.cancelReservation({ clearPrepared: true })) return;
+      dialog.close();
+      void context.generation.reserveScript(node, chosen);
       return;
     }
     void context.generation.portal('script');
@@ -888,6 +1027,10 @@ export function createDestinations(context) {
     },
     render: () => {
       if (dialog.open) render();
+    },
+    expandContinuationBackground,
+    refreshReservation() {
+      if (dialog.open && stage === 'route') renderSite();
     },
     prepareContinuation() {
       if (!dialog.open) dialog.showModal();

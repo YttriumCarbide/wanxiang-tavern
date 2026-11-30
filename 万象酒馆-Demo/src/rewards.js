@@ -1,6 +1,8 @@
 import { ITEMS, restoreBag } from './content/items.js';
 import { grantGem } from './equipment.js';
 import { findGemById } from './content/gems.js';
+import { findDecorationById } from './content/decorations.js';
+import { grantDecoration } from './equipment.js';
 export function restoreInventory(value) {
   const count = value?.summonContracts;
   const vouchers = value?.equipmentVouchers;
@@ -60,6 +62,26 @@ export function claimBattleRewards(library, claimId, rewards) {
     )
   )
     throw Error('宝石奖励无效');
+  const decorations = Array.isArray(rewards.decorations) ? rewards.decorations : [];
+  if (
+    decorations.some(
+      (entry) =>
+        !entry ||
+        typeof entry.decorationId !== "string" ||
+        !findDecorationById(entry.decorationId) ||
+        typeof entry.instanceId !== "string" ||
+        !entry.instanceId,
+    )
+  )
+    throw Error("宝珠奖励无效");
+  const decorationIds = new Set(decorations.map((entry) => entry.instanceId));
+  if (decorationIds.size !== decorations.length) throw Error("宝珠奖励标识重复");
+  const currentDecorations = library.equipment?.decorations || [];
+  if (
+    decorations.some((entry) => currentDecorations.some((owned) => owned.id === entry.instanceId)) ||
+    currentDecorations.length + decorations.length > 2000
+  )
+    throw Error("宝珠背包已满或奖励标识重复");
   library.inventory.summonContracts = Math.min(999999, library.inventory.summonContracts + count);
   library.inventory.gold = Math.min(999999999, (library.inventory.gold || 0) + gold);
   library.inventory.ether = Math.min(999999999, (library.inventory.ether || 0) + ether);
@@ -78,6 +100,7 @@ export function claimBattleRewards(library, claimId, rewards) {
       grantGem(library, entry.gemId, entry.instanceId);
     }
   }
+  for (const entry of decorations) grantDecoration(library, entry.decorationId, entry.instanceId);
   library.rewardClaims.push(claimId);
   library.rewardClaims = library.rewardClaims.slice(-2000);
   return true;

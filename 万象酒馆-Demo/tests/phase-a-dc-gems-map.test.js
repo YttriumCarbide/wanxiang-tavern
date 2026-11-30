@@ -22,7 +22,6 @@ import {
 import { GEM_POOL, rollGemDrop } from '../src/content/gems.js';
 import {
   EQUIPMENT_SLOT_ORDER,
-  ascendEquipment,
   dismantleEquipment,
   equip,
   grantGem,
@@ -169,7 +168,6 @@ test('equipment enforces 4 typed slots, gem DC bonus pool, and legacy category m
 
   assert.throws(() => reforgeEquipment(lib, 'own-gem-1'), /宝石/);
   assert.throws(() => temperEquipment(lib, 'own-gem-1'), /宝石/);
-  assert.throws(() => ascendEquipment(lib, 'own-gem-1'), /宝石/);
 
   equip(lib, charId, 3, '');
   const etherBefore = lib.inventory.ether;

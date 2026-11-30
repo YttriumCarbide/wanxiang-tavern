@@ -3,7 +3,7 @@ import path from 'node:path';
 import { openCityFacility } from './city-facility.mjs';
 import { newCampaign } from '../../src/campaign.js';
 import { defaultProtagonist } from '../../src/content/qingyuan.js';
-import { grantGem, normalizeEquipment } from '../../src/equipment.js';
+import { grantGem, instantiateEquipmentFromDescriptor } from '../../src/equipment.js';
 import { ITEMS } from '../../src/content/items.js';
 import { INGREDIENTS } from '../../src/content/dining.js';
 import { legacySession } from './legacy-session.mjs';
@@ -22,12 +22,8 @@ function artworkFixture() {
     ['test-armor', '轻型护甲', 'armor', 'uncommon'],
     ['test-pendant', '护身挂坠', 'pendant', 'epic'],
   ].map(([id, name, category, quality]) =>
-    normalizeEquipment(
-      { name, description: '', category, quality, stats: { hp: 3 }, rules: [] },
-      { id, name, category, quality, value: 20 },
-    ),
+    instantiateEquipmentFromDescriptor({ id, name, category, quality, value: 20, flavor: '' }).template,
   );
-  library.equipment.affixesByTemplate['test-rare-sword'] = { id: 'affix-offense', quality: 'rare' };
   grantGem(library, 'gem-valor-shard', 'test-gem-1');
   grantGem(library, 'gem-wind-agate', 'test-gem-2');
   library.dining.stock = [{ id: 'bread', left: 2 }];
@@ -202,7 +198,7 @@ export async function shopWorkspaceChecks({ browser, baseURL, output }) {
     assert.equal(await page.locator('#ledger-shop-open').textContent(), '药剂售货机');
     const tavernFrame = page.frameLocator('#inn-frame iframe');
     await tavernFrame.locator('canvas').evaluate(() => window.assetPreview.placeNow('supplies'));
-    await tavernFrame.locator('#condenser-open').waitFor({ state: 'visible' });
+    await tavernFrame.locator('#equipment-exchange-open').waitFor({ state: 'visible' });
     await tavernFrame.locator('#vending-open').click();
     await shop.and(page.locator('[open][data-shop-mode="vending"]')).waitFor();
     await shop.locator('#shop-close').click();
@@ -300,19 +296,11 @@ export async function shopWorkspaceChecks({ browser, baseURL, output }) {
     await shop.locator('#shop-close').click();
     await shop.waitFor({ state: 'hidden' });
     await page.setViewportSize({ width: 1280, height: 800 });
-    await openLedger(page, '#ledger-condenser-open');
-    await page.locator('[data-forge-page="exchange"]').click();
+    await openLedger(page, '#ledger-equipment-exchange-open');
     await page.locator('[data-forge-select="test-rare-sword"]').click();
     await assertPaneOrder(page, '#forge-list', '#forge-catalog');
-    const settings = page.getByRole('button', { name: '造物 API 设置' });
-    assert.equal(await settings.locator('svg').count(), 1);
-    assert(await page.locator('.forge-toolbar').isHidden());
-    await settings.click();
-    await page.locator('#ai-dialog[open]').waitFor();
-    await page.keyboard.press('Escape');
-    await openLedger(page, '#ledger-condenser-open');
-    await page.locator('[data-forge-page="exchange"]').click();
-    await page.locator('[data-forge-select="test-rare-sword"]').click();
+    assert.equal(await page.locator('#forge-config').count(), 0);
+    assert(await page.locator('#forge-voucher-btn').isVisible());
     const artwork = await page
       .locator('#forge-list .equipment-art')
       .evaluateAll((icons) => icons.map((icon) => icon.innerHTML));
@@ -323,12 +311,8 @@ export async function shopWorkspaceChecks({ browser, baseURL, output }) {
     await page.waitForFunction(() =>
       demo.getLibrary().equipment.owned.some((entry) => entry.templateId === 'test-rare-sword'),
     );
-    const affix = page.locator('.forge-affix-card');
-    const affixName = await affix.locator('summary strong').textContent();
-    assert(
-      (await page.locator('.forge-item-title h3').textContent()).includes(`精铸长剑·${affixName}`),
-    );
-    assert(await affix.locator('.forge-affix-details').isHidden());
+    assert.match(await page.locator('.forge-item-title h3').textContent(), /精铸长剑/);
+    assert.match(await page.locator('.forge-effects').innerText(), /固有技能/);
     const dismantle = forge.locator('.forge-source-line [data-dismantle-instance]');
     assert(await dismantle.isVisible());
     assert.equal(await forge.locator('#forge-catalog [data-reforge-instance]').count(), 0);
@@ -343,9 +327,6 @@ export async function shopWorkspaceChecks({ browser, baseURL, output }) {
     );
     assert.equal(await favorite.getAttribute('aria-pressed'), 'true');
     await forge.screenshot({ path: path.join(output, 'equipment-desktop.png') });
-    await affix.locator('summary').press('Enter');
-    assert(await affix.locator('.forge-affix-details p').first().isVisible());
-    assert.equal(await affix.locator('details').count(), 0);
     await favorite.click();
     await page.waitForFunction(
       () =>
@@ -357,14 +338,21 @@ export async function shopWorkspaceChecks({ browser, baseURL, output }) {
     await forge.screenshot({ path: path.join(output, 'equipment-expanded.png') });
 
     await page.setViewportSize({ width: 844, height: 390 });
-    await assertPaneOrder(page, '#forge-list', '#forge-catalog');
+    await page.locator('[data-forge-drawer="list"]').click();
     await page.locator('[data-forge-select="test-armor"]').click();
+    assert.equal(await forge.locator('#forge-list').isHidden(), true);
+    await page.locator('[data-forge-drawer="details"]').click();
+    assert.match(await forge.locator('.forge-item-title h3').innerText(), /轻型护甲/);
+    await page.locator('[data-forge-drawer="details"]').click();
+    await page.locator('[data-forge-drawer="list"]').click();
     await page.locator('[data-forge-select="test-rare-sword"]').click();
-    assert(await affix.locator('.forge-affix-details').isHidden());
+    await page.locator('[data-forge-drawer="details"]').click();
+    assert.match(await forge.locator('.forge-item-title h3').innerText(), /精铸长剑/);
     await forge.screenshot({ path: path.join(output, 'equipment-mobile.png') });
+    await page.locator('[data-forge-drawer="details"]').click();
+    await page.locator('[data-forge-drawer="list"]').click();
     await page.locator('[data-forge-select="gem-wind-agate"]').click();
     assert(await forge.locator('#forge-redeem').isHidden());
-    assert(await dismantle.isVisible());
     assert.deepEqual(errors, []);
     return {
       scrollingCategories: true,

@@ -366,7 +366,7 @@ export async function workshopChecks({ browser, baseURL, output }) {
         },
       };
     });
-    const kinds = ['character', 'script', 'chat', 'quick-chat', 'summary', 'creation', 'map'];
+    const kinds = ['character', 'script', 'chat', 'quick-chat', 'variable', 'map'];
     for (const operation of ['generate', 'models'])
       for (const kind of kinds) {
         const request = operation + '/' + kind;

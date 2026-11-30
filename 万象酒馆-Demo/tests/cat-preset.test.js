@@ -156,18 +156,7 @@ test(
       character: { brief: '设计旅人', rollId: 'meowssiah-test' },
       script: { brief: '探索遗迹', party, boss: 'bossGate' },
       map: { brief: '潮灯之国' },
-      creation: {
-        items: [
-          {
-            id: 'ore',
-            name: '晶石',
-            description: '旧物',
-            value: 50,
-            map: 'forest',
-            script: '在回廊找到的晶体。',
-          },
-        ],
-      },
+      variable: { mode: 'dungeon', markedVictory: true, brief: '完成通关整理', npcPlaceholders: [] },
       chat: { text: '倒一杯茶', place: 'bar', characters: party, selected: [], history: [] },
       'quick-chat': { text: '接下来呢', characters: party, history: [] },
     };
@@ -299,18 +288,7 @@ test(
       character: { brief: '设计一位巡灯旅人', rollId: 'cat-test' },
       script: { brief: '探索遗迹', party, boss: 'bossGate' },
       map: { brief: '潮灯之国' },
-      creation: {
-        items: [
-          {
-            id: 'ore',
-            name: '凝蜜晶',
-            description: '旧物',
-            value: 50,
-            map: 'forest',
-            script: '在回廊找到的晶体。',
-          },
-        ],
-      },
+      variable: { mode: 'dungeon', markedVictory: true, brief: '完成通关整理', npcPlaceholders: [] },
       chat: {
         text: '倒一杯茶',
         place: 'bar',
@@ -325,16 +303,15 @@ test(
       character: json(compactCharacterDocument()),
       script: json(scriptFixture(party.map((entry) => entry.id))),
       map: json(worldFixture()),
-      creation: json({
-        schemaVersion: 2,
-        items: [
-          {
-            id: 'ore',
-            name: '凝蜜晶',
-            description: '余辉',
-            design: { statFocus: ['hp'], rules: [] },
-          },
-        ],
+      variable: json({
+        schemaVersion: 1,
+        mode: 'dungeon',
+        summary: '',
+        nextHook: '',
+        npcs: [],
+        equipment: [{ id: 'ore', name: '凝蜜晶', value: 50, flavor: '余辉' }],
+        topics: { unrelated: '', weak: [], strong: '' },
+        bond: null,
       }),
       chat: '<wanxiang_chat>茶已经准备好了🌙。</wanxiang_chat><wanxiang_actions>{"affection":[],"agreeToAdventure":[]}</wanxiang_actions>',
       'quick-chat': '<wanxiang_chat>继续前进🌙。</wanxiang_chat>',
@@ -415,7 +392,7 @@ test(
             if (kind === 'character' || kind === 'script')
               assert.equal(accepted.diagnostic.stage, 'complete');
             else if (kind === 'map') assert.equal(accepted.world.name, '潮灯之国');
-            else if (kind === 'creation') assert.equal(accepted.items.length, 1);
+            else if (kind === 'variable') assert.equal(accepted.variable.equipment.length, 1);
             else assert(accepted.content.includes('🌙'));
           }
         });
@@ -605,18 +582,7 @@ test('Meowssiah 2.1.7+ and future versions auto-disable options/comment/summary,
     character: { brief: '设计旅人', rollId: 'meowssiah-217-test' },
     script: { brief: '探索遗迹', party, boss: 'bossGate' },
     map: { brief: '潮灯之国' },
-    creation: {
-      items: [
-        {
-          id: 'ore',
-          name: '晶石',
-          description: '旧物',
-          value: 50,
-          map: 'forest',
-          script: '在回廊找到的晶体。',
-        },
-      ],
-    },
+    variable: { mode: 'dungeon', markedVictory: true, npcPlaceholders: [] },
     chat: { text: '倒一杯茶', place: 'bar', characters: party, selected: [], history: [] },
     'quick-chat': { text: '接下来呢', characters: party, history: [] },
   };

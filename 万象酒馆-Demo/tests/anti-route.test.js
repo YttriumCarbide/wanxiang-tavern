@@ -11,7 +11,6 @@ import { compatibleRequest } from '../src/ai/compatible.js';
 import { createConnectionStore } from '../src/ai/connection-store.js';
 import { createAntiRouteService } from '../src/ai/anti-route-service.js';
 import { finalizeRequest } from '../src/ai/pipeline/prompt-processing.js';
-import { summaryPlan } from '../src/ai/pipeline/summary-request.js';
 
 const profile = Object.freeze({
   baseUrl: 'https://openrouter.ai/api/v1',
@@ -104,7 +103,7 @@ test('8.31 uses stable window refraction on prose and preserves schema, history 
   assert.match(first.messages[0].content, /AR-NAR 8.31[\s\S]+<!-- ar:/);
   assert.deepEqual(first.messages.slice(1), messages.slice(1));
   assert(!messages[0].content.includes('<!--'));
-  assert(!prepare(0, {}, 'creation').messages[0].content.includes('AR-NAR'));
+  assert(!prepare(0, {}, 'variable').messages[0].content.includes('AR-NAR'));
   assert.deepEqual(prepare(0, { safe: true }), { messages, entropy: false });
   assert.equal(prepareRouteMessages(messages.slice(1), config).entropy, false);
   const merged = finalizeRequest(
@@ -387,57 +386,6 @@ test('global settings persist independently from connection presets and roll bac
   });
   await assert.rejects(broken.saveRouteSettings({ enabled: false }), /disk full/);
   assert.equal(broken.routeSettings().enabled, true);
-});
-
-test('summary batching includes entropy overhead and unconfigured probes send no requests', async () => {
-  const input = { items: [{ id: 'one', kind: 'chat', label: 'hello', text: 'hello' }] };
-  const boundedProfile = { ...profile, maxTokens: 256, contextSize: 1200 };
-  const plain = await summaryPlan(
-    input,
-    boundedProfile,
-    (text) => text.length,
-    async () => 'summarize',
-  );
-  assert.equal(plain.batches.length, 1);
-  await assert.rejects(
-    summaryPlan(
-      input,
-      {
-        ...boundedProfile,
-        antiRoute: routeSettings({
-          entropy: true,
-          entropyMode: 'comment',
-          entropyStrength: 'heavy',
-        }),
-      },
-      (text) => text.length,
-      async () => 'summarize',
-    ),
-    (error) => {
-      assert.equal(error.code, 'AI_SUMMARY_ITEM_TOO_LARGE');
-      assert.equal(error.status, 400);
-      assert.match(error.message, /第 1 条总结记录/);
-      assert(error.cause instanceof Error);
-      assert.match(error.cause.message, /超过上下文/);
-      return true;
-    },
-  );
-  const settings = createConnectionStore();
-  let calls = 0;
-  const service = createAntiRouteService({
-    settings,
-    fetchImpl: async () => {
-      calls++;
-      return reply();
-    },
-  });
-  await assert.rejects(
-    service.handle({ action: 'probe', type: 'native', kind: 'chat' }),
-    /模型名称/,
-  );
-  await assert.rejects(service.probe({ ...profile, apiKey: '' }, { type: 'native' }), /密钥/);
-  assert.equal(calls, 0);
-  service.dispose();
 });
 
 test('dual model probe distinguishes ignored names, explicit name errors and unrelated failures', async () => {

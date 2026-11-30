@@ -107,17 +107,17 @@ test('ST books and embedded character books round-trip every field and unknown e
   assert.throws(() => normalizeWorldbook({ entries: { 1: { uid: 1, position: 99 } } }), /位置/);
 });
 
-test('worldbook targets use the six current APIs and map legacy quick-chat to chat', () => {
+test('worldbook targets use the current APIs and map legacy quick-chat to chat', () => {
   const normalized = normalizeWorldbook({
     entries: {
-      0: { uid: 0, apiTargets: ['script', 'quick-chat', 'chat', 'summary'], content: '怪物设定' },
+      0: { uid: 0, apiTargets: ['script', 'quick-chat', 'chat', 'summary', 'creation', 'variable'], content: '怪物设定' },
     },
   }).book;
-  assert.deepEqual(normalized.entries[0].apiTargets, ['script', 'chat', 'summary']);
+  assert.deepEqual(normalized.entries[0].apiTargets, ['script', 'chat', 'variable']);
   assert.deepEqual(normalized.entries[0].extensions.wanxiang.apiTargets, [
     'script',
     'chat',
-    'summary',
+    'variable',
   ]);
   assert.throws(() =>
     normalizeWorldbook({ entries: { 0: { uid: 0, apiTargets: ['quick-chat-old'] } } }),
@@ -518,18 +518,7 @@ test('all builtin character and official NPC entries include IDs in keys and tri
     ),
     new Set(['official-edith', 'script:gal', 'script:invitation', 'script:invitation-acts-3']),
   );
-  assert(
-    buildTriggerIds('summary', {
-      items: [
-        { id: 's1', kind: 'chat' },
-        { id: 's2', kind: 'invitation' },
-        { id: 's3', kind: 'dungeon' },
-        { id: 's4', kind: 'overland' },
-      ],
-    }).every((id) =>
-      ['summary:chat', 'summary:invitation', 'summary:dungeon', 'summary:overland'].includes(id),
-    ),
-  );
+  assert.deepEqual(buildTriggerIds('variable', { mode: 'dungeon' }), ['variable:output']);
   const library = newLibrary();
   library.archives.npcs = [
     { id: 'npc-gray', name: '灰伯', content: '港口老钟表匠。', recent: true },
@@ -571,7 +560,6 @@ test('shared combat encyclopedia targets only design APIs, prunes obsolete EX en
   const { characterOutputSchema } = await import('../src/ai/character-schema.js');
   const { compileCharacterDesign, characterGenerationPlan } =
     await import('../src/character-generation.js');
-  const { compileEquipmentDesign } = await import('../src/equipment-generation.js');
   const { normalizeEnemy } = await import('../src/worlds.js');
   const { worldFixture } = await import('./fixtures/multiverse.js');
   const builtin = JSON.parse(
@@ -609,7 +597,7 @@ test('shared combat encyclopedia targets only design APIs, prunes obsolete EX en
   );
   assert(encyclopedia);
   assert.equal(encyclopedia.constant, true);
-  assert.deepEqual(encyclopedia.apiTargets, ['character', 'map', 'creation']);
+  assert.deepEqual(encyclopedia.apiTargets, ['character', 'map']);
 
   const hasEncyclopedia = (kind) =>
     scanWorldbooks({
@@ -621,8 +609,8 @@ test('shared combat encyclopedia targets only design APIs, prunes obsolete EX en
       (entry) => entry.extensions?.wanxiang?.generationRule === 'combat-encyclopedia',
     );
 
-  for (const kind of ['character', 'map', 'creation']) assert.equal(hasEncyclopedia(kind), true);
-  for (const kind of ['script', 'chat', 'summary']) assert.equal(hasEncyclopedia(kind), false);
+  for (const kind of ['character', 'map']) assert.equal(hasEncyclopedia(kind), true);
+  for (const kind of ['script', 'chat', 'variable', 'summary']) assert.equal(hasEncyclopedia(kind), false);
 
   const refIds = characterGameReference().statuses.map((item) => item.id);
   for (const exclusive of ['meteor', 'balance', 'sacrifice']) assert(!refIds.includes(exclusive));
@@ -673,25 +661,7 @@ test('shared combat encyclopedia targets only design APIs, prunes obsolete EX en
         },
       }),
     );
-    assert.throws(() =>
-      compileEquipmentDesign(
-        {
-          design: {
-            statFocus: ['hp'],
-            rules: [
-              {
-                mode: 'event',
-                event: 'battleStart',
-                target: 'self',
-                conditions: [],
-                effects: [{ type: 'buff', buff: exclusive, power: 'low' }],
-              },
-            ],
-          },
-        },
-        { id: 'eq', name: '测试器', description: '测试', value: 120 },
-      ),
-    );
+
     const enemy = {
       ...structuredClone(worldFixture().enemies[0]),
       id: `enemy-ex-${exclusive}`,

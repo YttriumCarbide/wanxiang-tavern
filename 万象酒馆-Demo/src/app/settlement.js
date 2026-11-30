@@ -229,6 +229,7 @@ export function createSettlement(context) {
     ether,
     loot,
     awards,
+    mvp,
     onward,
     onwardLabel = '',
     back,
@@ -250,6 +251,7 @@ export function createSettlement(context) {
     panel.innerHTML = html`<h2>
         ${session.journey.expedition.overlandBattle ? `${escapeText(currentEncounterSpec(session.journey.expedition).name)} · ${won ? '交锋胜利' : '行动失败'}` : won ? `${session.journey.expedition.adventure ? ADVENTURE_NODE_LABELS[encounter] : `第 ${encounter + 1} 场`}通过${complete ? ' · 副本完成' : ''}` : '本次旅途结束'}
       </h2>
+      ${mvp ? html`<article class="result-mvp"><img src="${portraitUrl(mvp.member.combat)}" alt="${escapeText(mvp.member.setting.name)}"/><div><strong>本场 MVP · ${escapeText(mvp.member.setting.name)}</strong><p>${escapeText(mvp.line)}</p></div></article>` : ''}
       <div class="battle-rewards">
         ${reward('gold', rewards?.gold || 0, '金币')}${reward('summon-contract', rewards?.summonContracts || 0, '召唤契约')}${reward('ether', ether, '以太', 'ether-reward')}${reward('equipment-voucher', rewards?.equipmentVouchers || 0, '装备兑换券', 'voucher-reward')}
         ${Object.entries(rewards?.items || {})
@@ -327,6 +329,7 @@ export function createSettlement(context) {
       await experience(grouped);
       if (disposed || !panel.open || session.runtime.mode !== 'battle') return;
       await levelDialogues(grouped);
+      if (mvp && panel.open) await context.gal.play([{ speaker: mvp.member.setting.name, text: mvp.line }], { owner: 'settlement-mvp' });
     } finally {
       presenting = false;
       if (!disposed)

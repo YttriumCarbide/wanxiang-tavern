@@ -5,6 +5,7 @@ import {
   resolveEquipmentQuality,
   clampEquipmentLevel,
   hashSeed,
+  migrateLegacyEquipmentArchives,
 } from './equipment.js';
 import { memoryText, dungeonMemoryText, restoredSummary } from './memory.js';
 
@@ -58,6 +59,7 @@ export function archiveMilestone(library, book, record, encounter) {
   };
   for (const [index, npc] of (book.npcs || []).entries()) {
     if (
+      npc.roleHint || // Lightweight scripts leave full NPC records to the variable API.
       (npc.encounter ?? 0) !== encounter ||
       partyNames.has(normalizedName(npc.name)) ||
       library.refinedNpcs?.some((name) => normalizedName(name) === normalizedName(npc.name))
@@ -126,6 +128,7 @@ export function archiveMilestone(library, book, record, encounter) {
     });
     record.archiveClaims.push(claim);
   }
+  migrateLegacyEquipmentArchives(library);
 }
 
 export function archiveOverlandLoot(library, { runId, title, leg, items = [] }) {
@@ -171,6 +174,7 @@ export function archiveOverlandLoot(library, { runId, title, leg, items = [] }) 
     library.archives.items.push(archived);
     added.push(archived);
   }
+  migrateLegacyEquipmentArchives(library);
   return added;
 }
 

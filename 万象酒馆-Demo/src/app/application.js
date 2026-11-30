@@ -1,3 +1,4 @@
+import { EngageSystem } from '../render/engage-system.js';
 import { createRequestControls } from './request-controls.js';
 import { createGenerationAccess } from './generation-access.js';
 import { createBookshelf } from './bookshelf.js';
@@ -15,6 +16,7 @@ import { createSession } from './session.js';
 import { createViewport } from './viewport.js';
 import { createShell } from './shell.js';
 import { createJourney } from './journey.js';
+import { createJourneyVariables } from './journey-variables.js';
 import { createSelection } from './selection.js';
 import { createPlanning } from './planning.js';
 import { createDetails } from './details.js';
@@ -103,11 +105,13 @@ export function createApplication({
   context.shell = createShell(context);
   context.saves = createSaveManager(context);
   context.journey = createJourney(context);
+  context.journeyVariables = createJourneyVariables(context);
   context.selection = createSelection(context);
   context.planning = createPlanning(context);
   context.details = createDetails(context);
   context.timeline = createTimeline(context);
   context.renderer = createRenderer(context);
+  context.engage = new EngageSystem(document.querySelector('canvas'));
   context.playback = createPlayback(context);
   context.drag = createDrag(context);
   context.backpack = createBackpack(context);
@@ -169,6 +173,7 @@ export function createApplication({
     context.guild.dispose();
     context.daily.dispose();
     context.journey.dispose();
+    context.journeyVariables.dispose();
     context.departure.dispose();
     context.portraitEditor.dispose();
     context.shell.dispose();

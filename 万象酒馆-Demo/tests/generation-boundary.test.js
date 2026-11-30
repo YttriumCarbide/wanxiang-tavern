@@ -54,7 +54,7 @@ test('boundary sync appends one scoped editable rule and preserves all existing 
   const guard = Object.values(book.entries).find(
     (entry) => entry.extensions?.wanxiang?.generationRule === 'generation-boundary-output',
   );
-  assert.deepEqual(guard.apiTargets, ['character', 'script', 'map', 'creation']);
+  assert.deepEqual(guard.apiTargets, ['character', 'script', 'map', 'variable']);
   assert.equal(guard.order, 10000);
   assert.equal(guard.depth, 0);
   assert.equal(guard.role, 0);
@@ -93,18 +93,7 @@ test('server and browser stores inject final boundary after imported prose/forma
       party: [{ id: 'a', name: '旅人', worldbook: '谨慎的旅人' }],
     },
     map: { brief: '潮灯之国' },
-    creation: {
-      items: [
-        {
-          id: 'ore',
-          name: '凝蜜晶',
-          description: '旧物',
-          value: 50,
-          map: 'forest',
-          script: '战斗正要开始。',
-        },
-      ],
-    },
+    variable: { mode: 'dungeon', markedVictory: true, brief: '整理回廊通关记录', npcPlaceholders: [] },
   };
   for (const worlds of [server, browser.worlds]) {
     const pipeline = createAiPipeline({
@@ -136,27 +125,26 @@ test('server and browser stores inject final boundary after imported prose/forma
         assert(all.includes('错误示例：ruins_saltScavenger'));
         assert(all.includes('corridorGuard是合法的已有ID'));
       }
-      if (kind === 'creation' || kind === 'map') {
+      if (kind === 'variable' || kind === 'map') {
         const value =
           kind === 'map'
             ? worldFixture()
             : {
-                schemaVersion: 2,
-                items: [
-                  {
-                    id: 'ore',
-                    name: '凝蜜晶',
-                    description: '余辉',
-                    design: { statFocus: ['hp'], rules: [] },
-                  },
-                ],
+                schemaVersion: 1,
+                mode: 'dungeon',
+                summary: '',
+                nextHook: '',
+                npcs: [],
+                equipment: [{ id: 'shell', name: '凝蜜晶', value: 20, flavor: '余辉' }],
+                topics: { unrelated: '', weak: [], strong: '' },
+                bond: null,
               };
-        const content = '<wanxiang_json>' + JSON.stringify(value) + '</wanxiang_json>';
+        const content = '<wanxiang_output>' + JSON.stringify(value) + '</wanxiang_output>';
         const result = await pipeline.acceptResult(
           { input, kind, source, profile, prepared: request, requestId: 'boundary-' + kind },
           { content, rawContent: content, usage: {} },
         );
-        assert(kind === 'map' ? result.world : result.items.length === 1);
+        assert(kind === 'map' ? result.world : result.variable.equipment.length === 1);
       }
     }
     const chatInput = { text: '你好', place: 'bar', selected: [], characters: [], history: [] };
@@ -170,7 +158,7 @@ test('a prose reply with a fake emit_answer is still rejected instead of silentl
   const raw =
     'Master，开始规划！\n<konatan_planning~>计划</konatan_planning~>\n<emit_answer>content:\n小说正文\n```json\n{"schemaVersion":2,"items":[]}\n```</emit_answer>';
   assert.throws(
-    () => extractGenerationEnvelope('creation', raw),
+    () => extractGenerationEnvelope('variable', raw),
     (failure) => {
       assert.equal(failure.diagnostic.rawText, raw);
       assert.equal(failure.diagnostic.stage, 'envelope');

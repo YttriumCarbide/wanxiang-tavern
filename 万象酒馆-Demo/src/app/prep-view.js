@@ -5,8 +5,9 @@ import { compileCharacterCombat } from '../growth.js';
 import { ability } from '../data.js';
 import { battleResourceLimits } from '../engine.js';
 import { equippedDefinitions } from '../equipment.js';
-import { affectionLabel, affectionRank, relationship } from '../relationships.js';
-import { preparationEquipment } from './equipment.js';
+import { affectionLabel, affectionRank, affectionThreshold, bondTier, relationship, relationshipBetween } from '../relationships.js';
+import { unlockedBondStories } from '../bond-stories.js';
+import { preparationEquipment, preparationLoadoutSummary } from './equipment.js';
 import { finalPassiveText, finalSkillText } from '../skill-text.js';
 import { EMBLEMS } from '../emblems.js';
 import {
@@ -37,6 +38,7 @@ const TABS = Object.freeze([
   ['skill', '技能'],
   ['job', '营业'],
   ['lore', '背景故事'],
+  ['bond', '羁绊'],
 ]);
 
 function positionLabel(party, id) {
@@ -112,47 +114,56 @@ function skillsMarkup(stats, member, library) {
   const learnedIds = restoreLearnedSkills(library?.learnedSkills);
   const learnedSet = new Set(learnedIds);
   const equippedSlots = restoreEquippedSkills(member.equippedSkills, learnedSet);
-  const cards = [];
   const markName = stats.mechanicMark?.name || '标记';
   const combatId = stats.id || member.id;
   const attack = ability(combatId, 'attack', { [combatId]: stats });
-  cards.push({
+  const level = stats.level || 1;
+  const emblem = member.emblemId ? EMBLEMS[member.emblemId] : null;
+
+  const baseCards = [];
+  baseCards.push({
     kind: '普攻',
     name: member.setting?.attack?.name || '基础攻击',
-    cost: '1 行动',
+    cost: '1 AP',
     damageType: resolveBasicAttackType(stats),
     text: finalSkillText(attack, markName),
   });
   if (stats.entrySkill) {
-    cards.push({
+    baseCards.push({
       kind: '入场',
       name: stats.entrySkill.name || member.setting?.entrySkill?.name || '入场技',
-      cost: '换入前场触发',
+      cost: '换入前场',
       damageType: inferDamageType(stats.entrySkill, stats) || SUPPORT_TYPE,
       text: stats.entrySkill.text || finalSkillText(stats.entrySkill, markName),
     });
   }
+
+  const nativeCards = [];
   (stats.skills || []).forEach((skill, idx) => {
+    if (isUniversalSkill(skill)) return;
     const isPassive = Boolean(skill.passive);
-    cards.push({
-      kind: isUniversalSkill(skill)
-        ? '特技'
-        : isPassive
-          ? `被动 · 技能${idx + 1}`
-          : `主动 · 技能${idx + 1}`,
+    nativeCards.push({
+      kind: isPassive ? `被动 · 固有${idx + 1}` : `主动 · 固有${idx + 1}`,
       name: skill.name || member.setting?.skills?.[idx]?.name || `技能 ${idx + 1}`,
       cost: isPassive
-        ? '被动'
-        : `${skill.ap || 1} 行动${skill.mp ? ` · ${skill.mp} SP` : ''}${skill.hp ? ` · ${skill.hp} HP` : ''}`,
+        ? '常驻/触发'
+        : `${skill.ap || 1} AP${skill.mp ? ` · ${skill.mp} SP` : ''}${skill.hp ? ` · ${skill.hp} HP` : ''}`,
       damageType: isPassive ? SUPPORT_TYPE : inferDamageType(skill, stats) || SUPPORT_TYPE,
       text: isPassive
         ? skill.text || finalPassiveText(skill)
         : skill.text || finalSkillText(skill, markName),
     });
   });
-  const emblem = member.emblemId ? EMBLEMS[member.emblemId] : null;
+
+  // Future progression slots preview (UI-first placeholders matching FE-style kit layout)
+  const unlockPreviews = [
+    { reqLv: 20, label: 'Lv.20 精锐觉醒', hint: '升阶解锁 · 固有技强化 / 额外技能位（敬请期待）' },
+    { reqLv: 40, label: 'Lv.40 超凡奥义', hint: '升阶解锁 · 角色本体进阶技（敬请期待）' },
+  ];
+
+  const emblemCards = [];
   if (emblem?.emblem) {
-    cards.push({
+    emblemCards.push({
       kind: '纹章被动',
       name: `${emblem.emblem.title} · ${emblem.emblem.name}`,
       cost: '纹章戒指',
@@ -161,73 +172,148 @@ function skillsMarkup(stats, member, library) {
     });
   }
   if (emblem?.skill) {
-    cards.push({
+    emblemCards.push({
       kind: '纹章主动',
       name: emblem.skill.name || '纹章奥义',
-      cost: `${emblem.skill.ap || 1} 行动${emblem.skill.mp ? ` · ${emblem.skill.mp} SP` : ''}`,
+      cost: `${emblem.skill.ap || 1} AP${emblem.skill.mp ? ` · ${emblem.skill.mp} SP` : ''}`,
       damageType: inferDamageType(emblem.skill, stats) || SUPPORT_TYPE,
       text: emblem.skill.text || finalSkillText(emblem.skill, markName),
     });
   }
-  const slotBar = html`<div class="prepare-universal-bar">
-    <div class="prepare-universal-head">
-      <strong>特技配装 · 每人至多 2 槽</strong>
-      <small
-        >公会「战技研习台」可解锁更多特技（已掌握
-        ${learnedIds.length}/${LEARNABLE_SKILLS.length}）</small
+
+  const renderCard = (card, i) => {
+    const [k1] = skillColor(card.kind);
+    const typeMeta = damageTypeMeta(card.damageType);
+    return `<article class="fe-skill-card" style="--k1:${k1};--i:${i}">
+      <div
+        class="pp-skill-ico is-dmg-emblem"
+        style="--dmg-color:${typeMeta.color};--dmg-glow:${typeMeta.glow}"
+        title="${escapeText(typeMeta.name)}"
       >
-    </div>
-    <div class="prepare-universal-slots">
-      ${[0, 1]
-        .map((slot) => {
-          const currentId = equippedSlots[slot] || '';
-          return `<label class="prepare-universal-slot">
-            <span>特技槽 ${slot + 1}</span>
-            <select
-              data-universal-skill-character="${escapeText(member.id)}"
-              data-universal-skill-slot="${slot}"
-              aria-label="特技槽 ${slot + 1}"
-            >
-              <option value="">— 未配装特技 —</option>
-              ${learnedIds
-                .map((id) => {
-                  const blueprint = LEARNABLE_SKILL_MAP[id];
-                  if (!blueprint) return '';
-                  const typeTag = DAMAGE_TYPES[blueprint.damageType]?.short || '技';
-                  return `<option value="${escapeText(id)}" ${id === currentId ? 'selected' : ''}>[${escapeText(typeTag)}] ${escapeText(blueprint.name)}（${blueprint.mp ? `${blueprint.mp}SP` : `${blueprint.hp || 0}HP`}）</option>`;
-                })
-                .join('')}
-            </select>
-          </label>`;
-        })
-        .join('')}
-    </div>
-  </div>`;
-  return (
-    slotBar +
-    html`<div class="prepare-skills-grid">
-      ${cards
-        .map((card, i) => {
-          const [k1, k2] = skillColor(card.kind);
-          const typeMeta = damageTypeMeta(card.damageType);
-          return `<article class="prepare-ability-item" style="--k1:${k1};--k2:${k2};--i:${i}">
+        ${damageTypeIcon(card.damageType, { size: 22 })}
+      </div>
+      <div class="fe-skill-body">
+        <div class="pp-skill-top"><u>${escapeText(card.kind)}</u><small>${escapeText(card.cost)}</small></div>
+        <strong>${escapeText(card.name)}</strong>
+        <p>${escapeText(card.text)}</p>
+      </div>
+    </article>`;
+  };
+
+  // Universal slots: 2 active + 2 future locked expansion slots
+  const universalSlotsHtml = [0, 1, 2, 3]
+    .map((slot) => {
+      if (slot >= 2) {
+        const req = slot === 2 ? 'Lv.20 突破' : 'Lv.40 突破';
+        return `<div class="fe-equip-slot is-locked" title="后续版本随阶位突破开放更多特技槽">
+          <div class="fe-slot-head">
+            <span class="fe-slot-index">特技槽 ${slot + 1}</span>
+            <span class="fe-slot-lock">${req}开放</span>
+          </div>
+          <div class="fe-slot-empty">未解锁扩展槽位</div>
+        </div>`;
+      }
+      const currentId = equippedSlots[slot] || '';
+      const blueprint = currentId ? LEARNABLE_SKILL_MAP[currentId] : null;
+      const dmgType = blueprint?.damageType || SUPPORT_TYPE;
+      const typeMeta = damageTypeMeta(dmgType);
+      const summaryText = blueprint
+        ? `${blueprint.ap || 1} AP${blueprint.mp ? ` · ${blueprint.mp} SP` : ''}${blueprint.hp ? ` · ${blueprint.hp} HP` : ''} · ${blueprint.summary || ''}`
+        : '点击从已研习特技库中装配（公会「战技研习台」可解锁更多）';
+      return `<label class="fe-equip-slot ${blueprint ? 'is-equipped' : 'is-empty'}" role="button" tabindex="0">
+        <div class="fe-slot-top">
           <div
-            class="pp-skill-ico is-dmg-emblem"
+            class="pp-skill-ico is-dmg-emblem fe-slot-ico"
             style="--dmg-color:${typeMeta.color};--dmg-glow:${typeMeta.glow}"
-            title="${escapeText(typeMeta.name)}"
           >
-            ${damageTypeIcon(card.damageType, { size: 22 })}
+            ${damageTypeIcon(dmgType, { size: 20 })}
           </div>
-          <div>
-            <div class="pp-skill-top"><u>${escapeText(card.kind)}</u><small>${escapeText(card.cost)}</small></div>
-            <strong>${escapeText(card.name)}</strong>
-            <p>${escapeText(card.text)}</p>
+          <div class="fe-slot-meta">
+            <div class="fe-slot-head">
+              <span class="fe-slot-index">特技槽 ${slot + 1}</span>
+              <span class="fe-slot-action">更换 ▾</span>
+            </div>
+            <strong class="fe-slot-name">${escapeText(blueprint ? blueprint.name : '未配装特技')}</strong>
           </div>
-        </article>`;
-        })
-        .join('')}
-    </div>`
-  );
+        </div>
+        <p class="fe-slot-desc">${escapeText(summaryText)}</p>
+        <select
+          data-universal-skill-character="${escapeText(member.id)}"
+          data-universal-skill-slot="${slot}"
+          tabindex="-1"
+          aria-hidden="true"
+          aria-label="特技槽 ${slot + 1}"
+        >
+          <option value="">— 卸下当前特技 —</option>
+          ${learnedIds
+            .map((id) => {
+              const bp = LEARNABLE_SKILL_MAP[id];
+              if (!bp) return '';
+              const typeTag = DAMAGE_TYPES[bp.damageType]?.short || '技';
+              return `<option value="${escapeText(id)}" ${id === currentId ? 'selected' : ''}>[${escapeText(typeTag)}] ${escapeText(bp.name)}（${bp.mp ? `${bp.mp}SP` : `${bp.hp || 0}HP`}）</option>`;
+            })
+            .join('')}
+        </select>
+      </label>`;
+    })
+    .join('');
+
+  return html`<div class="fe-skill-board">
+    <section class="fe-class-banner">
+      <div class="fe-class-badge" aria-hidden="true">♛</div>
+      <div class="fe-class-info">
+        <div class="fe-class-kicker">CLASS &amp; PROMOTION · 职业与转职</div>
+        <div class="fe-class-title">
+          <strong>${escapeText(member.setting?.profession?.name || '本源旅者')}</strong>
+          <span>Lv.${level} · 基础阶位</span>
+        </div>
+        <small>转职系统筹备中 · 未来可在此切换职业、继承跨职特技与六维专精</small>
+      </div>
+      <button type="button" class="fe-class-btn" disabled title="转职系统机制设计中">
+        转职 · 筹备中
+      </button>
+    </section>
+
+    <section class="fe-skill-section">
+      <header class="fe-section-head">
+        <strong>通用特技装配</strong>
+        <small>已研习 ${learnedIds.length}/${LEARNABLE_SKILLS.length} · 点击槽位直接切换</small>
+      </header>
+      <div class="fe-slots-grid">${universalSlotsHtml}</div>
+    </section>
+
+    <section class="fe-skill-section">
+      <header class="fe-section-head">
+        <strong>角色固有技 · 升级解锁</strong>
+        <small>含角色本源招式与高阶觉醒技能位</small>
+      </header>
+      <div class="fe-cards-grid">
+        ${nativeCards.map((c, i) => renderCard(c, i)).join('')}
+        ${unlockPreviews
+          .map(
+            (slot) => `<article class="fe-skill-card is-locked-preview">
+              <div class="fe-lock-ico" aria-hidden="true">🔒</div>
+              <div class="fe-skill-body">
+                <div class="pp-skill-top"><u>待解锁</u><small>${escapeText(slot.reqLv <= level ? '筹备中' : `Lv.${slot.reqLv}`)}</small></div>
+                <strong>${escapeText(slot.label)}</strong>
+                <p>${escapeText(slot.hint)}</p>
+              </div>
+            </article>`,
+          )
+          .join('')}
+      </div>
+    </section>
+
+    <section class="fe-skill-section">
+      <header class="fe-section-head">
+        <strong>基础战斗动作${emblemCards.length ? ' &amp; 纹章结合' : ''}</strong>
+        <small>普攻、换入技${emblemCards.length ? '与当前佩戴纹章奥义' : ''}</small>
+      </header>
+      <div class="fe-cards-grid">
+        ${[...baseCards, ...emblemCards].map((c, i) => renderCard(c, i)).join('')}
+      </div>
+    </section>
+  </div>`;
 }
 
 function loreMarkup(member) {
@@ -270,6 +356,7 @@ export function resetLeftExpand(
 ) {
   if (!panel) return;
   panel.classList.remove('left-expanded');
+  panel.dataset.mobileView = 'overview';
   const col = panel.querySelector('.prepare-formation-col');
   if (col) col.scrollTop = 0;
   syncLeftExpandControl(panel);
@@ -306,7 +393,42 @@ export function ensureLeftExpandControl() {
   syncLeftExpandControl(panel);
 }
 
-/** Render center showcase & right 4-tab inspector inside `#prepare-detail`. */
+function bondPanelMarkup(library, inspected) {
+  const stories = unlockedBondStories(library, inspected.id);
+  const rows = library.characters
+    .filter((member) => member.id !== inspected.id)
+    .map((member) => {
+      const relation = relationshipBetween(library, inspected.id, member.id);
+      const points = Number.isSafeInteger(relation.affection) ? relation.affection : 0;
+      if (points <= 0) return '';
+      const rank = affectionRank(points);
+      const tier = bondTier(rank.level);
+      const next = rank.level < 1 ? { name: 'C', level: 1 }
+        : rank.level < 3 ? { name: 'B', level: 3 }
+          : rank.level < 5 ? { name: 'A', level: 5 } : null;
+      const nextThreshold = next
+        ? Array.from({ length: next.level }, (_, index) => affectionThreshold(index)).reduce((sum, value) => sum + value, 0)
+        : null;
+      const progress = next ? Math.min(100, Math.round(points / nextThreshold * 100)) : 100;
+      const meter = '<div class="prepare-bond-track" role="progressbar" aria-label="与' + escapeText(member.setting.name) + '的好感进度" aria-valuenow="' + points + '" aria-valuemin="0" aria-valuemax="' + (nextThreshold ?? points) + '"><i style="width:' + progress + '%"></i></div>';
+      const pairStories = stories.filter((entry) => entry.pair.includes(member.id));
+      const readyStories = pairStories.filter(
+        (entry) => rank.level >= ({ C: 1, B: 3, A: 5 })[entry.tier],
+      );
+      const button = readyStories.length
+        ? readyStories.map((entry) =>
+            '<button type="button" data-bond-story="' + escapeText(entry.id) + '">' +
+            (entry.read ? '回顾' : '观看') + ' · ' + escapeText(entry.tier) + ' · ' + escapeText(entry.title) + '</button>',
+          ).join('')
+        : pairStories.length ? '<small>羁绊已收录，尚未解锁</small>' : '';
+      return '<article class="prepare-bond-row"><div class="prepare-bond-person"><strong>♥ ' + escapeText(member.setting.name) + '</strong><span>' + points + ' · ' + (tier || '未解锁') + (next ? ' · 下一级 ' + next.name : ' · 已达最高级') + '</span></div>' + meter + '<small>' + (next ? points + ' / ' + nextThreshold : '羁绊已完整') + '</small>' + button + '</article>';
+    })
+    .filter(Boolean);
+  return rows.length ? '<div class="prepare-bond-list">' + rows.join('') + '</div>'
+    : '<p class="prepare-bond-empty">同行者之间的羁绊会在共同旅途后逐渐显现。</p>';
+}
+
+/** Render center showcase & right-side character inspector inside `#prepare-detail`. */
 export function prepDetailMarkup(library, inspected, activeTab = 'status') {
   ensureLeftExpandControl();
   const tab = TABS.some(([key]) => key === activeTab) ? activeTab : 'status';
@@ -329,8 +451,18 @@ export function prepDetailMarkup(library, inspected, activeTab = 'status') {
       return `<tr><th>${escapeText(name)}</th><td><span class="prepare-prof-num">${level}</span><div class="prepare-prof-bar"><i style="width:${Math.min(100, level)}%"></i></div><u class="prepare-prof-grade">${serviceRank(level)}</u></td><td>+${serviceWaitBonus(level)} 秒</td><td>${serviceAutoChance(level)}%</td></tr>`;
     })
     .join('');
+  const loadout = preparationLoadoutSummary(library, inspected);
 
-  return html`<section class="prepare-stage-col" style="--c:${escapeText(tone)}">
+  return html`<section class="prepare-mobile-subbar">
+      <nav class="prepare-mobile-roster" aria-label="切换角色">
+        ${library.characters
+          .map(
+            (member) => `<button type="button" data-mobile-hero-switch="${escapeText(member.id)}" aria-pressed="${member.id === inspected.id}">${escapeText(member.setting.name)}</button>`,
+          )
+          .join('')}
+      </nav>
+    </section>
+    <section class="prepare-stage-col" style="--c:${escapeText(tone)}">
       <div class="pp-show-bg" aria-hidden="true"></div>
       <svg
         class="prepare-sigil"
@@ -393,6 +525,26 @@ export function prepDetailMarkup(library, inspected, activeTab = 'status') {
           )
           .join('')}
       </dl>
+      <div class="prepare-mobile-overview">
+        <div class="prepare-mobile-loadout">
+          <button type="button" class="prepare-mobile-emblem" data-mobile-inspect="status">
+            <span>纹章</span><strong>${escapeText(loadout.emblemName)}</strong>
+          </button>
+          ${loadout.slots
+            .map(
+              (item) => `<button type="button" class="prepare-mobile-gear" data-quality="${item.qualityKey}" data-mobile-inspect="status"><span>${escapeText(item.icon)} ${escapeText(item.label)}</span><strong>${escapeText(item.name)}</strong></button>`,
+            )
+            .join('')}
+        </div>
+        ${loadout.mealBonus ? `<p class="prepare-mobile-meal">参战补给 · ${escapeText(loadout.mealBonus)}</p>` : ''}
+        <div class="prepare-mobile-actions" aria-label="角色详情">
+          <button type="button" data-mobile-inspect="status">属性 / 配装</button>
+          <button type="button" data-mobile-inspect="skill">技能</button>
+          <button type="button" data-mobile-inspect="job">营业</button>
+          <button type="button" data-mobile-inspect="lore">背景</button>
+          <button type="button" data-mobile-inspect="bond">羁绊</button>
+        </div>
+      </div>
       <nav class="prepare-tabs" role="tablist" aria-label="角色详情分页">
         ${TABS.map(
           ([key, label]) =>
@@ -400,6 +552,9 @@ export function prepDetailMarkup(library, inspected, activeTab = 'status') {
         ).join('')}
       </nav>
       <div class="prepare-tabpanels">
+        <div class="prepare-tabpanel" role="tabpanel" data-prepare-panel="bond" ${tab !== 'bond' ? 'hidden' : ''}>
+          ${bondPanelMarkup(library, inspected)}
+        </div>
         <div
           class="prepare-tabpanel"
           role="tabpanel"

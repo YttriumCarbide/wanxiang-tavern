@@ -148,15 +148,7 @@ export function createGenerationDiagnostics({ session, events, api, accept, toas
   });
   events.on($('#diagnostic-validate'), 'click', async () => {
     const record = current();
-    if (!record || record.accepted || session.ai.busy || session.runtime.mode !== 'inn') return;
-    if (
-      record.kind === 'script' &&
-      JSON.stringify(record.input.party.map((item) => item.id)) !==
-        JSON.stringify(session.ai.library.party.filter(Boolean))
-    ) {
-      $('#diagnostic-note').textContent = '同行队伍已改变，请恢复生成时的队伍后再接收这份剧本。';
-      return;
-    }
+    if (!record || record.accepted || session.runtime.mode !== 'inn') return;
     if (
       record.kind === 'script' &&
       (record.input.exploration
@@ -219,7 +211,7 @@ export function createGenerationDiagnostics({ session, events, api, accept, toas
   if (retryBtn) {
     events.on(retryBtn, 'click', () => {
       const record = current();
-      if (!record || record.accepted || session.ai.busy || !onRetry) return;
+      if (!record || record.accepted || !onRetry) return;
       if ($('#generation-diagnostics').open) $('#generation-diagnostics').close();
       void onRetry(record.kind, record.input);
     });

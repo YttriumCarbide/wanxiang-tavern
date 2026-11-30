@@ -26,8 +26,7 @@ export async function createBrowserStores(database, readText, builtinBook) {
     'chat-default',
     'quick-chat-default',
     'map-default',
-    'creation-default',
-    'summary-default',
+    'variable-default',
   ];
   const prompts = {
     async get(id = 'character-default') {
@@ -106,9 +105,8 @@ export async function createBrowserStores(database, readText, builtinBook) {
         ...next.script,
         ...next.chat,
         ...next['quick-chat'],
-        ...next.summary,
         ...next.map,
-        ...next.creation,
+        ...next.variable,
         ...Object.values(next.bindings).flat(),
       ]))
         await getWorld(id);
@@ -125,9 +123,8 @@ export async function createBrowserStores(database, readText, builtinBook) {
         'script',
         'chat',
         'quick-chat',
-        'summary',
         'map',
-        'creation',
+        'variable',
       ])
         next[field] = next[field].filter((item) => item !== id);
       for (const key of Object.keys(next.bindings))

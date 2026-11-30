@@ -22,6 +22,7 @@ export function createDeveloperTools(context) {
       ? new BroadcastChannel(DEVELOPER_CHANNEL)
       : null;
   const entry = document.querySelector('#developer-tools-open');
+  const simulatorEntry = document.querySelector('#mobile-simulator-open');
   const quick = document.createElement('button');
   quick.type = 'button';
   quick.className = 'developer-quick';
@@ -66,6 +67,7 @@ export function createDeveloperTools(context) {
   }
   function sync() {
     if (entry) entry.hidden = !enabled() || !channel;
+    if (simulatorEntry) simulatorEntry.hidden = !enabled() || !local;
     quick.hidden = !enabled() || !channel || session.runtime.mode !== 'battle';
     failureBadge.hidden = !enabled() || !channel || !errors.length;
     failureBadge.textContent = `开发报错 ${errors.length}`;
@@ -126,7 +128,6 @@ export function createDeveloperTools(context) {
       skip,
       speed: session.battle.speed,
       bomb: !!state.activeAlchemicalBomb,
-      skipOverlandApi: session.ai.generationOptions.skipOverlandApi,
       nextFailure,
       errors,
     };
@@ -174,10 +175,6 @@ export function createDeveloperTools(context) {
       return null;
     }
     if (!sandbox) throw Error('先复制当前档，再调整战斗、资源或进度。');
-    if (action === 'offline') {
-      context.generation.setOption('skipOverlandApi', !!data.enabled);
-      return null;
-    }
     if (action === 'skip-scenes') {
       skip = !skip;
       if (skip) {
@@ -258,6 +255,10 @@ export function createDeveloperTools(context) {
       }
     });
   if (entry) events.on(entry, 'click', openEditor);
+  if (simulatorEntry)
+    events.on(simulatorEntry, 'click', () => {
+      window.open(new URL('../../?mobile_sim=1', import.meta.url).href, '_blank', 'noopener');
+    });
   events.on(quick, 'click', showQuickPanel);
   events.on(quickPanel, 'click', async (event) => {
     if (event.target.closest('[data-dev-editor]')) {

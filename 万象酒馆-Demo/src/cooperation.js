@@ -1,4 +1,5 @@
 import { HEROES } from './data.js';
+import { addPairAffection } from './relationships.js';
 
 /** Called only for direct attack damage; poison, bleed and generated procs never enter here. */
 export function recordCooperationHit(state, actor, enemy, damage) {
@@ -20,30 +21,31 @@ export function recordCooperationHit(state, actor, enemy, damage) {
 
 /** Award only accepted combat results, once per encounter, independently of tavern chat limits. */
 export function claimCooperationAffection(library, expedition, result) {
-  const protagonist = library.campaign?.protagonistId;
-  if (!protagonist) return null;
-  const claim = `${expedition.id}:cooperation:${result.final.encounter || 0}`;
-  if (library.rewardClaims?.includes(claim)) return null;
+  const encounter = result.final.encounter || 0;
+  const claims = (library.rewardClaims ||= []);
   const ids = expedition.partyIds || library.party;
-  const protagonistSlot = HEROES[ids.indexOf(protagonist)]?.id;
-  const cooperation = result.final.cooperations?.find((item) =>
-    item.actors.includes(protagonistSlot),
-  );
-  if (!cooperation) return null;
-  const partnerSlot = cooperation.actors.find((id) => id !== protagonistSlot);
-  const partner = library.characters.find(
-    (member) => member.id === ids[HEROES.findIndex((hero) => hero.id === partnerSlot)],
-  );
-  if (!partner) return null;
-  library.rewardClaims ||= [];
-  library.rewardClaims.push(claim);
-  library.relationships ||= {};
-  const relation = (library.relationships[partner.id] ||= {
-    affection: 0,
-    gains: 0,
-    agreed: false,
-  });
-  const delta = Math.min(1, 100 - relation.affection);
-  relation.affection += delta;
-  return { id: partner.id, name: partner.setting.name, delta };
+  const awarded = [];
+  const seen = new Set();
+  for (const cooperation of result.final.cooperations || []) {
+    const actors = [...new Set(cooperation.actors || [])];
+    if (actors.length !== 2 || seen.has([...actors].sort().join('::'))) continue;
+    seen.add([...actors].sort().join('::'));
+    const members = actors.map((slot) => {
+      const index = HEROES.findIndex((hero) => hero.id === slot);
+      return index >= 0 ? library.characters.find((entry) => entry.id === ids[index]) : null;
+    });
+    if (members.some((member) => !member)) continue;
+    const key = [...members.map((member) => member.id)].sort().join('::');
+    const claim = [expedition.id, 'cooperation', encounter, key].join(':');
+    if (claims.includes(claim)) continue;
+    const change = addPairAffection(library, members[0].id, members[1].id, 2);
+    if (!change?.delta) continue;
+    claims.push(claim);
+    awarded.push({
+      ids: members.map((member) => member.id),
+      names: members.map((member) => member.setting.name),
+      delta: change.delta,
+    });
+  }
+  return awarded;
 }

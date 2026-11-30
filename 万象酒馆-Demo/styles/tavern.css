@@ -2,6 +2,14 @@
 * {
   box-sizing: border-box;
 }
+@media (pointer: coarse) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+}
 body {
   margin: 0;
   background: #251d1a;
@@ -206,7 +214,7 @@ body.leaving #scene-fade {
   cursor: pointer;
   font: 14px system-ui;
 }
-#condenser-open {
+#equipment-exchange-open {
   border-color: #82c7ceaa;
   background: #16363bf0;
 }

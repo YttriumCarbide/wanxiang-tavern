@@ -51,40 +51,6 @@
   letter-spacing: 3px;
   color: var(--astral-gold-hi);
 }
-#ether-forge header nav {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  border-bottom: 1px solid var(--astral-line);
-}
-#ether-forge header nav button {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  padding: 8px 20px;
-  font-size: 13px;
-  letter-spacing: 2px;
-  color: var(--astral-sub);
-  transition:
-    color 160ms,
-    background 160ms,
-    box-shadow 160ms;
-}
-#ether-forge header nav button:hover {
-  background: rgba(226, 192, 120, 0.1);
-  color: #fff;
-  box-shadow: none;
-  transform: none;
-}
-#ether-forge header nav [aria-pressed='true'] {
-  background: linear-gradient(180deg, transparent, rgba(226, 192, 120, 0.16));
-  color: var(--astral-gold-hi);
-  box-shadow: inset 0 -2px 0 var(--astral-gold-hi);
-}
 .forge-wallet {
   margin-left: auto;
   display: flex;
@@ -203,19 +169,10 @@
 .forge-layout {
   position: relative;
   display: grid;
-  grid-template-columns: 220px minmax(250px, 1fr) minmax(300px, 1.1fr);
+  grid-template-columns: clamp(220px, 24%, 280px) minmax(0, 1fr);
   gap: 0;
   flex: 1;
   min-height: 0;
-}
-#ether-forge[data-page='exchange'] .forge-layout {
-  grid-template-columns: clamp(120px, 24%, 280px) minmax(0, 1fr);
-}
-#ether-forge[data-page='exchange'] [data-forge-drawer] {
-  display: none;
-}
-#ether-forge #forge-workspace[hidden] {
-  display: none;
 }
 .equipment-art {
   display: inline-block;
@@ -280,127 +237,11 @@
     transparent
   );
 }
-#forge-workspace {
-  min-height: 0;
-  min-width: 0;
-  overflow: auto;
-  padding-left: 22px;
-}
-#ether-forge[data-page='construct'] #forge-workspace {
-  grid-column: span 2;
-}
 #forge-catalog {
   overflow: auto;
   min-width: 0;
   padding-left: 18px;
   border-left: 1px solid var(--astral-line);
-}
-.condenser-stage {
-  position: relative;
-  height: 100%;
-  min-height: 260px;
-  display: grid;
-  grid-template-rows: minmax(130px, 1fr) auto;
-  gap: 14px;
-  place-items: center;
-  padding-bottom: 44px;
-  overflow: hidden;
-  perspective: 600px;
-  background: radial-gradient(circle at 50% 45%, rgba(132, 198, 224, 0.11), transparent 64%);
-}
-.condenser-visual {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  min-height: 130px;
-}
-.condenser-ring {
-  position: absolute;
-  width: 220px;
-  height: 220px;
-  border: 1px solid rgba(154, 206, 222, 0.52);
-  border-radius: 50%;
-  box-shadow:
-    0 0 14px rgba(132, 198, 224, 0.14),
-    inset 0 0 12px rgba(218, 180, 112, 0.1);
-  transform: rotateX(64deg) rotateZ(20deg);
-  pointer-events: none;
-}
-.condenser-ring::before,
-.condenser-ring::after {
-  content: '';
-  position: absolute;
-  width: 7px;
-  height: 7px;
-  background: #ead59c;
-  box-shadow: 0 0 16px #ead59c;
-  border-radius: 50%;
-  top: 32px;
-  left: 26px;
-}
-.condenser-ring::after {
-  top: auto;
-  left: auto;
-  bottom: 32px;
-  right: 26px;
-}
-.ring-two {
-  transform: rotateX(64deg) rotateZ(80deg) rotateY(64deg);
-  border-color: rgba(218, 180, 112, 0.56);
-}
-.ring-three {
-  width: 175px;
-  height: 175px;
-  transform: rotateY(65deg) rotateZ(20deg);
-}
-.condenser-core {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  line-height: 1;
-  font-size: 70px;
-  color: #bce4f0;
-  pointer-events: none;
-  z-index: 1;
-  text-shadow:
-    0 0 24px rgba(145, 200, 223, 0.48),
-    0 0 46px rgba(218, 180, 112, 0.2);
-}
-.condenser-stage > small {
-  position: absolute;
-  bottom: 16px;
-  color: #b79f72;
-  letter-spacing: 3px;
-  font-size: 11px;
-}
-.condenser-beam {
-  position: absolute;
-  width: 3px;
-  top: 12%;
-  bottom: 12%;
-  background: linear-gradient(transparent, rgba(191, 231, 226, 0.38), transparent);
-  opacity: 0;
-}
-#ether-forge[data-busy='true'] .condenser-ring {
-  animation: condenser-spin 2.4s linear infinite;
-  border-color: #d7ebf0;
-}
-#ether-forge[data-busy='true'] .ring-two {
-  animation-direction: reverse;
-  animation-duration: 1.7s;
-}
-#ether-forge[data-busy='true'] .ring-three {
-  animation-duration: 3s;
-}
-#ether-forge[data-busy='true'] .condenser-core {
-  animation: condenser-pulse 900ms ease-in-out infinite alternate;
-}
-#ether-forge[data-busy='true'] .condenser-beam {
-  opacity: 1;
-  box-shadow: 0 0 32px #bfe7e2;
 }
 .forge-item button {
   display: inline-flex;
@@ -431,30 +272,7 @@
   text-align: center;
   padding: 25px 4px;
 }
-@keyframes condenser-spin {
-  from {
-    transform: rotateX(64deg) rotateZ(0);
-  }
-  to {
-    transform: rotateX(64deg) rotateZ(360deg);
-  }
-}
-@keyframes condenser-pulse {
-  from {
-    scale: 0.85;
-    opacity: 0.6;
-  }
-  to {
-    scale: 1.1;
-    opacity: 1;
-    text-shadow: 0 0 45px #bce7ed;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  #ether-forge[data-busy='true'] .condenser-ring,
-  #ether-forge[data-busy='true'] .condenser-core {
-    animation: none;
-  }
 }
 .equipment-slots {
   padding: 16px 0;
@@ -980,10 +798,6 @@
     font-size: 17px;
     margin-top: 2px;
   }
-  #ether-forge header nav button {
-    padding: 6px 14px;
-    min-height: 30px;
-  }
   .forge-toolbar {
     padding: 5px 0;
     gap: 7px;
@@ -1001,29 +815,8 @@
     padding: 7px 6px;
     font-size: 11px;
   }
-  #forge-workspace {
-    min-width: 0;
-    padding-left: 14px;
-  }
-  #ether-forge[data-page='construct'] #forge-workspace {
-    grid-column: auto;
-  }
   #forge-catalog {
     padding-left: 12px;
-  }
-  .condenser-stage {
-    min-height: 130px;
-    height: 100%;
-  }
-  .condenser-ring {
-    width: 140px;
-    height: 140px;
-  }
-  .condenser-core {
-    font-size: 46px;
-  }
-  .condenser-stage > small {
-    bottom: 4px;
   }
   [data-forge-close] {
     min-width: 36px;
@@ -1208,79 +1001,11 @@
 .forge-icon-button[aria-pressed='true'] svg {
   fill: currentColor;
 }
-#ether-forge .forge-icon-button:focus-visible,
-.forge-affix-card > summary:focus-visible {
+#ether-forge .forge-icon-button:focus-visible {
   outline: 2px solid #8fd2ca;
   outline-offset: -2px;
 }
-
-#forge-results {
-  width: min(1000px, calc(100vw - 28px));
-  max-height: calc(100dvh - 28px);
-  padding: 22px 26px;
-  overflow: auto;
-  color: #f2ead8;
-  background:
-    radial-gradient(ellipse at 65% 15%, rgba(122, 146, 206, 0.14), transparent 60%),
-    linear-gradient(172deg, rgba(21, 22, 30, 0.98), rgba(12, 12, 17, 0.99));
-  border: 1px solid rgba(218, 180, 112, 0.44);
-  border-radius: 4px;
-  box-shadow:
-    0 28px 92px rgba(0, 0, 0, 0.9),
-    inset 0 0 0 1px rgba(218, 180, 112, 0.14);
-}
-#forge-results::backdrop {
-  background: rgba(7, 8, 12, 0.8);
-  backdrop-filter: blur(7px);
-}
-#forge-results header,
-#forge-results footer,
-.forge-result-grid nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-#forge-results h2 {
-  margin: 4px 0;
-  font-weight: 400;
-  letter-spacing: 2px;
-}
-.forge-result-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
-  gap: 16px;
-  margin: 18px 0;
-}
-.forge-result-grid article {
-  padding: 16px 18px;
-  background: linear-gradient(90deg, rgba(26, 26, 36, 0.9), rgba(14, 15, 22, 0.86));
-  border: none;
-  border-left: 3px solid var(--q-color, #e7c278);
-  border-block: 1px solid rgba(218, 180, 112, 0.22);
-  border-radius: 2px;
-}
-.forge-result-grid p {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.8;
-  color: #dfd5c2;
-}
-.forge-result-grid nav {
-  flex-wrap: wrap;
-  justify-content: flex-start;
-}
-.forge-result-grid button {
-  padding: 6px 12px;
-  border-radius: 2px;
-}
 @media (max-height: 450px) {
-  #forge-results {
-    padding: 12px 16px;
-  }
-  .forge-result-grid {
-    margin: 10px 0;
-  }
 }
 
 [data-quality='common'] {
@@ -1360,38 +1085,6 @@
 }
 #forge-list button[data-quality] span {
   color: var(--q-color, #d8c083);
-}
-
-#forge-pending-preview {
-  position: relative;
-  z-index: 2;
-  width: min(440px, calc(100% - 28px));
-  margin-top: 0;
-}
-.forge-pending-card {
-  display: grid;
-  gap: 7px;
-  padding: 13px 16px;
-  border-radius: 2px;
-  border-block: 1px solid rgba(218, 180, 112, 0.22);
-  border-left: 3px solid var(--q-color, #e7c278);
-  background: linear-gradient(90deg, rgba(26, 26, 36, 0.94), rgba(14, 15, 22, 0.9));
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
-  text-align: left;
-}
-.forge-pending-card strong {
-  font-size: 15px;
-  font-weight: 400;
-  color: #f6eedb;
-}
-.forge-pending-desc {
-  color: #cfc6b6;
-  font-size: 13px;
-  line-height: 1.65;
-}
-.forge-pending-card small {
-  color: var(--q-color, #b79f72);
-  font-size: 11px;
 }
 
 .equipment-emblem {
@@ -1509,24 +1202,6 @@
   line-height: 1.5;
 }
 
-#forge-results article[data-quality] {
-  border-left-color: var(--q-color, #d4be87);
-  background:
-    radial-gradient(circle at top right, var(--q-bg, transparent), transparent 60%),
-    linear-gradient(90deg, rgba(26, 26, 36, 0.9), rgba(14, 15, 22, 0.86));
-}
-#forge-results article .forge-badges {
-  margin: 6px 0;
-}
-.forge-result-flavor {
-  display: block;
-  margin-bottom: 6px;
-  color: #b7ad9c;
-  font-style: italic;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
 .prepare-gear-row[data-quality]:not([data-quality='empty']) {
   border-left: 3px solid var(--q-border, transparent);
 }
@@ -1543,76 +1218,25 @@
 #prepare-bag p[data-quality] {
   color: var(--q-color, #d8e1d7);
 }
-
-.forge-affix-card {
-  border-left: 2px solid var(--q-color, #e7c278);
-  border-block: 1px solid rgba(218, 180, 112, 0.16);
-  background: linear-gradient(90deg, rgba(26, 26, 36, 0.9), rgba(14, 15, 22, 0.86));
-}
-.forge-affix-card-head {
+.prepare-equipment-skill-progress {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 38px;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 8px 0;
+}
+.prepare-equipment-skill-progress p {
+  margin: 0;
   padding: 4px 8px;
-  cursor: pointer;
-  list-style: none;
+  border: 1px solid rgba(157, 243, 225, 0.24);
+  border-radius: 3px;
+  background: rgba(21, 54, 55, 0.58);
+  color: #b8e6d7;
+  font-size: 11px;
+  line-height: 1.5;
 }
-.forge-affix-card-head::-webkit-details-marker {
-  display: none;
-}
-.forge-affix-card-head::after {
-  content: '';
-  width: 6px;
-  height: 6px;
-  flex: none;
-  margin-inline-start: auto;
-  margin-inline-end: 3px;
-  border-inline-end: 1px solid #d5b87e;
-  border-block-end: 1px solid #d5b87e;
-  transform: rotate(45deg);
-}
-.forge-affix-card[open] > summary::after {
-  transform: rotate(225deg);
-}
-.forge-affix-card-head strong {
-  color: var(--q-color, #f0e5cd);
-  font-size: 13px;
-  font-weight: 500;
-}
-.forge-affix-effect {
-  overflow: hidden;
-  min-width: 0;
-  color: #e6dfd0;
-  font-size: 12px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.forge-affix-card[open] .forge-affix-effect {
-  white-space: normal;
-}
-.forge-affix-details {
-  padding: 0 10px 8px;
-  color: #c9bda6;
-  font-size: 12px;
-  line-height: 1.65;
-}
-.forge-affix-details p {
-  margin: 4px 0 0;
-}
-.forge-affix-details p strong {
-  display: block;
-  color: #ead9b4;
-  font-weight: 400;
-}
-.prepare-affix-progress details summary {
-  cursor: pointer;
-  color: #d3c399;
-  font-size: 12px;
-  padding: 4px 0;
-}
-.prepare-affix-progress details[data-unlocked='true'] summary {
-  color: #9df3e1;
+.prepare-equipment-skill-progress p[data-overflow='true'] {
+  border-color: rgba(226, 192, 120, 0.36);
+  color: #d4bc86;
 }
 
 .forge-source-line > span {
@@ -1791,13 +1415,10 @@
     visibility: visible;
     pointer-events: auto;
   }
-  #forge-workspace {
-    padding-left: 0;
-  }
   .forge-toolbar [data-forge-drawer] {
     display: inline-flex;
   }
-  #ether-forge[data-page='exchange'] :is(#forge-list, #forge-catalog) {
+  #forge-catalog) {
     position: static;
     visibility: visible;
     pointer-events: auto;
@@ -1811,12 +1432,6 @@
     border-radius: 0;
     background: transparent;
     padding: 6px;
-  }
-  #ether-forge[data-page='exchange'] #forge-list {
-    border-inline-end: 1px solid rgba(218, 180, 112, 0.16);
-  }
-  #ether-forge[data-page='construct'] .forge-toolbar [data-forge-drawer='details'] {
-    display: none;
   }
 }
 
@@ -1856,11 +1471,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #ether-forge[data-busy='true'] .condenser-ring,
-  #ether-forge[data-busy='true'] .condenser-core,
-  #ether-forge[data-busy='true'] .condenser-beam {
-    animation: none;
-  }
   #forge-list,
   #forge-catalog,
   .forge-toolbar button,
@@ -1884,10 +1494,6 @@
 }
 
 @media (max-height: 600px) and (orientation: landscape) {
-  .forge-pending-card {
-    padding: 8px 12px;
-    gap: 4px;
-  }
   .forge-item {
     grid-template-columns: minmax(0, 1fr);
     padding: 4px 4px 8px 0;

@@ -4,7 +4,6 @@ import { createPortraitStore } from './portrait-store.mjs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createAntiRouteService } from '../src/ai/anti-route-service.js';
-import { creationPlan } from './creation-request.mjs';
 import { createHelperStorage } from './helper-storage.mjs';
 import { createCharacterReader, createWorldbookCounter } from './character-reader.mjs';
 import { createWorldbookStore } from './worldbook-store.mjs';
@@ -146,14 +145,6 @@ export async function createAiApi({
         send(res, 200, settings.visible());
         return true;
       }
-      if (url === '/api/ai/summary/plan' && req.method === 'POST') {
-        send(res, 200, await pipeline.planSummary(await body(req)));
-        return true;
-      }
-      if (url === '/api/ai/creation/plan' && req.method === 'POST') {
-        send(res, 200, creationPlan(await body(req), settings.get('creation'), countTokens));
-        return true;
-      }
       const helperRoute = url.match(/^\/api\/ai\/helper-storage\/([a-z0-9-]+)$/);
       if (helperRoute && prompts) {
         if (req.method === 'GET') send(res, 200, { storage: helperStorage.get(helperRoute[1]) });
@@ -203,7 +194,7 @@ export async function createAiApi({
       if (prompts && url === '/api/ai/prompts' && req.method === 'GET') {
         const formats = Object.fromEntries(
           await Promise.all(
-            ['character', 'script', 'map', 'creation', 'summary'].map(async (kind) => [
+            ['character', 'script', 'map', 'variable'].map(async (kind) => [
               kind,
               await readFile(new URL(`../prompts/${kind}.system.md`, import.meta.url), 'utf8'),
             ]),

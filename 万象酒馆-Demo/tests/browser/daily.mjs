@@ -137,7 +137,7 @@ export async function dailyChecks({ browser, baseURL, output }) {
     return plan;
   }
   const calls = [];
-  const summaries = [];
+  const variables = [];
   let firstRevision;
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -157,27 +157,32 @@ export async function dailyChecks({ browser, baseURL, output }) {
       },
     });
   });
-  await page.route('**/api/ai/summary/plan', (route) => {
-    const { items } = route.request().postDataJSON();
-    return route.fulfill({ json: { batches: [{ ids: items.map((item) => item.id) }] } });
-  });
-  await page.route('**/api/ai/generate/summary', (route) => {
-    const { items } = route.request().postDataJSON();
-    summaries.push(items);
-    return route.fulfill({
-      json: { items: items.map((item) => ({ id: item.id, summary: `回忆：${item.label}。` })) },
-    });
+  await page.route('**/api/ai/generate/variable', (route) => {
+    const input = route.request().postDataJSON();
+    variables.push(input);
+    assert.equal(input.mode, 'invitation');
+    assert.equal(input.title, fullInvitation.title);
+    assert.match(input.transcript, /把最后一小节留在琴谱上/);
+    return route.fulfill({ json: { variable: {
+      schemaVersion: 1,
+      mode: 'invitation',
+      summary: '莉贝特和同行者在广场完成了试琴。',
+      nextHook: '',
+      npcs: [],
+      equipment: [],
+      topics: { unrelated: nextTopics[0], weak: nextTopics.slice(1, 3), strong: nextTopics[3] },
+      bond: input.bondCandidate ? {
+        ...input.bondCandidate,
+        title: '试琴之后',
+        lines: ['【旁白】曲谱叠好。', '【旁白】琴盒扣上。', '【旁白】两人走出广场。'],
+      } : null,
+    } } });
   });
   const longIntent = '我们可以沿着城市街道慢慢走，聊聊接下来想去的地点与沿途见闻。'
     .repeat(120)
     .slice(0, 1900);
   await page.route('**/api/ai/generate/script', async (route) => {
-    const { invitation, invitationTopics, party, playerIntent } = route.request().postDataJSON();
-    if (invitationTopics) {
-      assert.equal(invitationTopics.title, fullInvitation.title);
-      assert.match(invitationTopics.transcript, /把最后一小节留在琴谱上/);
-      return route.fulfill({ json: { topics: nextTopics } });
-    }
+    const { invitation, party, playerIntent } = route.request().postDataJSON();
     calls.push('script');
     assert.equal(playerIntent, longIntent);
     assert.equal(invitation.member, 'official-libet');
@@ -720,7 +725,7 @@ export async function dailyChecks({ browser, baseURL, output }) {
     await page.locator('[data-daily="invitation"]').click();
     await page.locator('[data-daily-person="official-libet"]').click();
     await page.locator('[data-daily-activity="walk"]').click();
-    assert.equal(summaries.length, 0, 'two completed dungeons alone do not start a batch');
+    assert.equal(variables.length, 0, 'older dungeon memories do not trigger variable work by themselves');
     const invitationSetup = page.locator('#daily-setup[data-kind="invitation"]');
     await expect(invitationSetup.locator('.daily-invite-destination img')).toBeVisible();
     await expect(invitationSetup.locator('[data-daily-person="official-libet"] img')).toBeVisible();
@@ -789,6 +794,7 @@ export async function dailyChecks({ browser, baseURL, output }) {
     await expect(invitationStart).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: path.join(output, 'invitation-setup-phone.png') });
     await invitationStart.press('Enter');
+    await page.locator('.api-background-status').getByRole('button', { name: '开始约见', exact: true }).click();
     const compose = page.locator('#daily-invitation textarea');
     const ready = () =>
       compose.evaluate((field) => {
@@ -1055,12 +1061,9 @@ export async function dailyChecks({ browser, baseURL, output }) {
         demo.getLibrary().invitationHistory.at(-1)?.id !== 'previous-invitation' &&
         demo.getLibrary().invitationHistory.at(-1)?.summary?.text,
     );
-    assert.equal(summaries.length, 1);
-    assert.deepEqual(
-      summaries[0].map((item) => item.kind),
-      ['dungeon', 'dungeon', 'invitation'],
-    );
-    const archived = summaries[0][2].text;
+    assert.equal(variables.length, 1);
+    assert.equal(await page.evaluate(() => demo.getLibrary().history.filter(({ summary }) => summary).length), 0);
+    const archived = variables[0].transcript;
     assert.match(
       archived,
       /展开琴谱.*玩家：我们一起走到广场吧。.*一起走吧。.*玩家：刚才第七小节有个停顿。.*收好琴盒/s,

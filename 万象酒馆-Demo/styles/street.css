@@ -7,6 +7,14 @@ body {
   height: 100%;
   overflow: hidden;
 }
+@media (pointer: coarse) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+}
 body {
   margin: 0;
   color: #f5edda;
@@ -871,6 +879,16 @@ html[data-embedded] #street-submap-open[hidden] {
 }
 .street-map-sheet[data-detail='world'] .street-map-paper-base {
   filter: drop-shadow(0 14px 25px #1b130db8);
+}
+@media (pointer: coarse) {
+  .street-map-sheet[data-detail='world'] .street-map-paper-base {
+    filter: none;
+  }
+  #street-map,
+  #street-map *,
+  #street-map::backdrop {
+    backdrop-filter: none;
+  }
 }
 .street-map-sheet {
   cursor: grab;

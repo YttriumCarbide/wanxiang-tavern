@@ -31,6 +31,7 @@ export function createWorldMap({ dialog, events, scene, onTravel }) {
   let viewHeight = 0;
   let drag = null;
   let pinch = null;
+  let renderFrame = 0;
 
   function clampCamera() {
     const mapWidth = ATLAS_WIDTH * camera.scale;
@@ -56,6 +57,14 @@ export function createWorldMap({ dialog, events, scene, onTravel }) {
     for (const marker of screenMarkers) marker.setAttribute('transform', `scale(${1 / scale})`);
     sheet.setAttribute('viewBox', `${-x / scale} ${-y / scale} ${width} ${viewHeight / scale}`);
     travel.layout({ x, y, scale, width: viewWidth, height: viewHeight, detail });
+  }
+
+  function scheduleRender() {
+    if (renderFrame) return;
+    renderFrame = requestAnimationFrame(() => {
+      renderFrame = 0;
+      if (dialog.open) render();
+    });
   }
 
   function resize(reset = false) {
@@ -99,7 +108,7 @@ export function createWorldMap({ dialog, events, scene, onTravel }) {
     camera.x = clientX - mapX * nextScale;
     camera.y = clientY - mapY * nextScale;
     clampCamera();
-    render();
+    scheduleRender();
   }
 
   function beginPinch() {
@@ -150,7 +159,7 @@ export function createWorldMap({ dialog, events, scene, onTravel }) {
       camera.x = drag.cameraX + event.clientX - drag.x;
       camera.y = drag.cameraY + event.clientY - drag.y;
       clampCamera();
-      render();
+      scheduleRender();
       return;
     }
     if (pointers.size !== 2 || !pinch) return;
@@ -167,7 +176,7 @@ export function createWorldMap({ dialog, events, scene, onTravel }) {
     camera.x = centerX - pinch.mapX * nextScale;
     camera.y = centerY - pinch.mapY * nextScale;
     clampCamera();
-    render();
+    scheduleRender();
   }
 
   function handleClick(target) {
@@ -196,6 +205,7 @@ export function createWorldMap({ dialog, events, scene, onTravel }) {
 
   function pointerUp(event) {
     if (!pointers.has(event.pointerId)) return;
+    if (event.type === 'lostpointercapture' && event.target !== sheet) return;
     const isClick =
       event.type === 'pointerup' &&
       pointerDownOrigin &&
@@ -232,6 +242,8 @@ export function createWorldMap({ dialog, events, scene, onTravel }) {
   }
 
   function resetInput() {
+    cancelAnimationFrame(renderFrame);
+    renderFrame = 0;
     const captured = [...pointers.keys()];
     pointers.clear();
     for (const id of captured) {

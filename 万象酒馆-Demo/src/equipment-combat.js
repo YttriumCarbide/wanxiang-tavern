@@ -23,6 +23,7 @@ export function applyEquipment(combat, equipment = []) {
   const valid = equipment.filter((item) => item && item.stats);
   for (const item of valid) {
     result.hp += item.stats.hp || 0;
+    result.startingShield = (result.startingShield || 0) + (item.stats.startingShield || 0);
     result.mp += item.stats.mp || 0;
     result.attack += item.stats.attack || 0;
     result.skillDamageBonus = (result.skillDamageBonus || 0) + (item.stats.skillDamage || 0);

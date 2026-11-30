@@ -12,8 +12,7 @@ export const API_KINDS = [
   'script',
   'chat',
   'quick-chat',
-  'summary',
-  'creation',
+  'variable',
   'map',
 ];
 const kinds = API_KINDS;
@@ -118,7 +117,6 @@ export function createConnectionStore({ snapshot = {}, initial = {}, save = asyn
       {
         ...defaults,
         sessionId: randomUUID(),
-        ...(kind === 'summary' ? { maxTokens: 8192, temperature: 0.2 } : {}),
         promptPresetId: `${kind}-default`,
         apiPresetId: null,
       },
@@ -128,7 +126,17 @@ export function createConnectionStore({ snapshot = {}, initial = {}, save = asyn
   let writes = Promise.resolve();
   let antiRoute = routeSettings(snapshot.antiRoute);
   let promptOptions = normalizePromptOptions(snapshot.promptOptions);
-  for (const kind of kinds) {
+  const legacyVariable = snapshot.profiles?.creation || snapshot.creation;
+  const configuredVariable = snapshot.profiles?.variable || snapshot.variable;
+  if (legacyVariable && !configuredVariable) {
+    profiles.variable = {
+      ...profiles.variable,
+      ...legacyVariable,
+      promptPresetId: String(legacyVariable.promptPresetId || '').startsWith('creation-')
+        ? 'variable-default'
+        : legacyVariable.promptPresetId || 'variable-default',
+    };
+  }  for (const kind of kinds) {
     const value = snapshot.profiles?.[kind] || snapshot[kind];
     if (value)
       profiles[kind] = {
@@ -149,13 +157,13 @@ export function createConnectionStore({ snapshot = {}, initial = {}, save = asyn
     ...profiles[connectionKind(kind)],
     promptPresetId: profiles[kind].promptPresetId,
   });
-  for (const kind of ['map', 'creation'])
+  for (const kind of ['map', 'variable'])
     if (!profiles[kind].promptPresetId)
       profiles[kind].promptPresetId = profiles.chat.promptPresetId || `${kind}-default`;
   function persist() {
     const stored = (profile) => ({ ...profile, apiKey: profile.rememberKey ? profile.apiKey : '' });
     const value = {
-      version: 5,
+      version: 6,
       antiRoute,
       promptOptions,
       profiles: Object.fromEntries(

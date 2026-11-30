@@ -15,7 +15,7 @@ import {
   EQUIPMENT_CRAFT_CATEGORIES,
   EQUIPMENT_QUALITIES,
 } from '../src/equipment.js';
-import { compileEquipmentDesign } from '../src/equipment-generation.js';
+import { instantiateEquipmentFromDescriptor } from '../src/equipment-v2.js';
 import {
   OVERLORD_TUTORIALS,
   detectOverlordTutorialTrigger,
@@ -97,45 +97,19 @@ test('protagonistLevel and rollVoucherEquipmentSpec produce bounded Gaussian lev
   assert.ok(withinTwo >= 30, `expected gaussian peak around hero level, got ${withinTwo}`);
 });
 
-test('compileEquipmentDesign rejects placeholder names for voucher-forged designs', () => {
+test('voucher exchange yields a locally named ready-to-use equipment instance', () => {
   const library = newLibrary();
-  const baseSpec = rollVoucherEquipmentSpec(library, { seed: 'ph-test' });
-
-  for (const name of ['', '   ', '未命名长枪', '待命名胚胎']) {
-    assert.throws(
-      () =>
-        compileEquipmentDesign(
-          {
-            id: baseSpec.id,
-            name,
-            description: '锻造胚胎',
-            design: { statFocus: ['attack'], rules: [] },
-          },
-          baseSpec,
-        ),
-      /正式名称/,
-    );
-  }
-});
-
-test('compileEquipmentDesign accepts formal name and keeps source category', () => {
-  const library = newLibrary();
-  const baseSpec = rollVoucherEquipmentSpec(library, { seed: 'formal-test' });
-
-  const compiled = compileEquipmentDesign(
-    {
-      id: baseSpec.id,
-      name: '星铁长枪',
-      category: 'gem',
-      description: '锻于星海炉心的凛冽长兵。',
-      design: { statFocus: ['hp'], rules: [] },
-    },
-    baseSpec,
-  );
-  assert.equal(compiled.name, '星铁长枪');
-  assert.equal(compiled.category, baseSpec.category);
-  assert.notEqual(compiled.category, 'gem');
-  assert.equal(compiled.sourceName, '装备兑换券凝聚');
+  const descriptor = rollVoucherEquipmentSpec(library, { seed: 'voucher-local-test', quality: 'rare' });
+  const compiled = instantiateEquipmentFromDescriptor({
+    ...descriptor,
+    flavor: '由兑换券在本地生成的装备。',
+  }, { instanceId: 'voucher-owned-test' });
+  assert.equal(compiled.template.category, descriptor.category);
+  assert.equal(compiled.template.quality, descriptor.quality);
+  assert.equal(compiled.instance.id, 'voucher-owned-test');
+  assert(compiled.template.name.trim().length > 0);
+  assert(compiled.instance.skillGrants.length > 0);
+  assert(compiled.instance.sockets.length >= 1);
 });
 
 test('all 7 overlord tutorials provide the fields rendered by the battle dialog', async () => {

@@ -2,7 +2,6 @@ import { API_LABELS } from './first-run-rules.js';
 import { skippingAi } from '../generation-options.js';
 import { galRequestInput } from '../gal.js';
 import { journeyContinuity, withInvitationMemories } from '../memory.js';
-import { syncSummaryWorldbook } from '../ai/journey-memory-worldbook.js';
 import { prepareFreeDcContext } from '../dc-rp.js';
 /** Every paid/model request has a real AbortSignal and a visible control in its current panel. */
 export function createRequestControls(
@@ -22,6 +21,7 @@ export function createRequestControls(
   let stage = null;
   let backgroundHost = null;
   let stateChange = null;
+  const backgroundStatuses = new Map();
   function notify() {
     stateChange?.();
   }
@@ -33,7 +33,7 @@ export function createRequestControls(
   }
   const stageObserver = new MutationObserver(placeBackgroundDock);
   function generationInput(kind, data, preview = false) {
-    if (kind === 'summary') return data;
+    if (kind === 'variable') return data;
     const save = library();
     const archiveContext = data?.archiveContext;
     const fixedCheck =
@@ -58,7 +58,6 @@ export function createRequestControls(
     return galRequestInput(kind, {
       ...(['chat', 'quick-chat'].includes(kind) ? withInvitationMemories(kind, data, save) : data),
       ...(dcContext ? { dcContext } : {}),
-      summaryWorldbook: data?.summaryWorldbook || syncSummaryWorldbook(save),
       ...(['script', 'chat', 'quick-chat'].includes(kind)
         ? { journeyContinuity: journeyContinuity(save) }
         : {}),
@@ -81,8 +80,7 @@ export function createRequestControls(
     if (models) return visible('ai-dialog') || document.body;
     const candidates = {
       map: ['world-construction'],
-      creation: ['ether-forge'],
-      summary: ['archive-dialog', 'memory-dialog'],
+      variable: [],
       chat: ['gal-stage'],
       'quick-chat': ['gal-stage', 'rp-scene'],
       character: ['ai-dialog', 'new-game'],
@@ -94,7 +92,7 @@ export function createRequestControls(
     ...client,
     async request(path, data, options = {}) {
       const match =
-        /^(generate|models)\/(character|script|chat|quick-chat|summary|creation|map)$/.exec(path);
+        /^(generate|models)\/(character|script|chat|quick-chat|variable|map)$/.exec(path);
       if (!match) {
         const preview =
           path === 'prompts/preview' && data?.kind
@@ -209,6 +207,43 @@ export function createRequestControls(
       stateChange = onStateChange;
       placeBackgroundDock();
     },
+    setBackgroundStatus(id, status) {
+      const previous = backgroundStatuses.get(id);
+      if (!status) {
+        previous?.remove();
+        backgroundStatuses.delete(id);
+        if (!backgroundDock.childElementCount) backgroundDock.remove();
+        notify();
+        return;
+      }
+      const control = previous || document.createElement('div');
+      control.className = 'api-background-status';
+      control.replaceChildren();
+      const label = document.createElement('span');
+      label.textContent = status.text || '后台任务';
+      if (status.text) label.title = status.text;
+      control.append(label);
+      if (status.action && status.onAction) {
+        const action = document.createElement('button');
+        action.type = 'button';
+        action.textContent = status.action;
+        action.addEventListener('click', status.onAction);
+        control.append(action);
+      }
+      if (status.onCancel) {
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.textContent = status.cancelLabel || '忽略';
+        cancel.addEventListener('click', status.onCancel);
+        control.append(cancel);
+      }
+      if (!previous) {
+        backgroundStatuses.set(id, control);
+        backgroundDock.prepend(control);
+      }
+      placeBackgroundDock();
+      notify();
+    },
     activeCount: () => active.size,
     foregroundCount() {
       let count = 0;
@@ -224,6 +259,7 @@ export function createRequestControls(
       active.clear();
       dock.remove();
       backgroundDock.remove();
+      backgroundStatuses.clear();
       stageObserver.disconnect();
       client.dispose();
     },

@@ -112,7 +112,7 @@ export async function credentialPersistenceChecks({ browser, baseURL, output }) 
     await page.locator('#ai-remember-and-save').click();
     await page.locator('#ai-status').filter({ hasText: '已保存到此设备' }).waitFor();
     assert(await page.locator('#ai-rememberKey').isChecked());
-    for (const kind of ['character', 'chat', 'summary', 'creation', 'map'])
+    for (const kind of ['character', 'chat', 'variable', 'map'])
       await page.locator(`[data-apply-kind][value="${kind}"]`).check();
     await page.locator('#api-preset-apply-many').click();
     await page.locator('#ai-status').filter({ hasText: '应用到 5 个 API' }).waitFor();

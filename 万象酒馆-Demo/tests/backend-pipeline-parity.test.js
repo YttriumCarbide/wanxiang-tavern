@@ -18,7 +18,6 @@ import {
 const names = [
   'chat-request',
   'chat-response',
-  'creation-request',
   'encounter-reference',
   'game-reference',
   'generation-result',
@@ -29,7 +28,6 @@ const names = [
   'prompt-processing',
   'prompts',
   'request-tokens',
-  'summary-request',
 ];
 const mirrors = Object.fromEntries(
   await Promise.all(
@@ -53,14 +51,7 @@ const chatInput = {
   characters: [{ id: 'actor', name: 'fixture-actor', worldbook: 'fixture-setting' }],
   history: [],
 };
-const summaryInput = {
-  items: [{ id: 'record', kind: 'chat', label: 'fixture', text: 'fixture-source' }],
-};
-const creationInput = {
-  items: [
-    { id: 'ore', name: 'fixture', description: 'fixture', value: 10, script: 'fixture-source' },
-  ],
-};
+const variableInput = { mode: 'dungeon', markedVictory: true, npcPlaceholders: [], brief: 'fixture' };
 
 function stable(value) {
   return JSON.parse(
@@ -92,12 +83,11 @@ async function compare(name, action) {
   return node;
 }
 
-test('all 14 mirrors expose the same actual function objects except documented adapters', () => {
+test('all 12 mirrors expose the same actual function objects except documented adapters', () => {
   const adapters = {
     'chat-request': ['chatRequest'],
     'chat-response': ['chatResponse'],
     prompts: ['generationRequest'],
-    'summary-request': ['summaryRequest', 'summaryPlan'],
   };
   for (const name of names) {
     const { node, shared } = mirrors[name];
@@ -190,46 +180,6 @@ test('chat-response supports both signatures, old/current body tags and rejects 
   assert.equal(optional.value.dialogue, undefined);
 });
 
-test('creation-request deduplicates scripts, enforces source identity and compiles fixed price', async () => {
-  const input = structuredClone(creationInput);
-  input.items.push({ ...input.items[0], id: 'ore-2' });
-  const built = await compare('creation-request', (module) => module.creationInput(input));
-  assert.deepEqual(built.value.scripts, ['fixture-source']);
-  assert.deepEqual(
-    built.value.items.map((item) => item.scriptIndex),
-    [0, 0],
-  );
-  const planned = await compare('creation-request', (module) =>
-    module.creationPlan(input, profileFixture(), countTokens),
-  );
-  assert.deepEqual(planned.value.batches, [['ore'], ['ore-2']]);
-  const output = JSON.stringify({
-    schemaVersion: 2,
-    items: [
-      {
-        id: 'ore',
-        name: 'fixture',
-        description: 'fixture',
-        design: { statFocus: ['hp'], rules: [] },
-      },
-    ],
-  });
-  const result = await compare('creation-request', (module) =>
-    module.creationResponse(output, creationInput.items),
-  );
-  assert.equal(result.ok, true);
-  assert.equal(result.value[0].price, 10);
-  for (const invalid of ['{}', '{', output.replace('ore', 'unknown')]) {
-    assert.equal(
-      (
-        await compare('creation-request', (module) =>
-          module.creationResponse(invalid, creationInput.items),
-        )
-      ).ok,
-      false,
-    );
-  }
-});
 
 test('encounter-reference derives enemies, slots and custom opening actions from the actual spec', async () => {
   const normal = await compare('encounter-reference', (module) =>
@@ -516,105 +466,6 @@ test('request-tokens includes content, schema, tool and output budgets without m
   );
 });
 
-test('summary-request old/new signatures, actual batching and ID/JSON validation remain equivalent', async () => {
-  for (const options of [false, true]) {
-    const result = await compare('summary-request', (module) =>
-      options
-        ? module.summaryRequest(summaryInput, presetFixture(), {
-            profile: profileFixture(),
-            countTokens,
-            readText,
-            worldInfo: worldFixture(),
-          })
-        : module.summaryRequest(summaryInput, profileFixture(), countTokens, readText),
-    );
-    assert.equal(result.ok, true);
-    assert.equal(result.value.sampling.stream, false);
-    assert.equal(result.value.transport.format, 'summary-json');
-  }
-  const items = [
-    ...summaryInput.items,
-    { ...summaryInput.items[0], id: 'record-2' },
-    { ...summaryInput.items[0], id: 'record-3' },
-  ];
-  const plan = await compare('summary-request', (module) =>
-    module.summaryPlan({ items }, profileFixture({ maxTokens: 1000 }), countTokens, readText),
-  );
-  assert.deepEqual(
-    plan.value.batches.map((batch) => batch.ids),
-    [['record', 'record-2'], ['record-3']],
-  );
-  for (const content of [
-    JSON.stringify({ items: [{ id: 'record', summary: 'fixture' }] }),
-    '{',
-    wrap('{}'),
-    '{"items":[]}',
-  ]) {
-    const result = await compare('summary-request', (module) =>
-      module.summaryResponse(content, summaryInput.items),
-    );
-    assert.equal(result.ok, content.startsWith('{"items":[{'));
-  }
-});
-
-test('Node summary adapters prioritize the option reader, positional reader, then disk', async () => {
-  const { summaryRequest, summaryPlan } = mirrors['summary-request'].node;
-  const profile = profileFixture();
-  const worldInfo = worldFixture();
-  const calls = [];
-  function reader(origin) {
-    return async (name) => {
-      calls.push([origin, name]);
-      return name.endsWith('.json') ? JSON.stringify(presetFixture()) : origin;
-    };
-  }
-  const positional = reader('positional');
-  const explicit = reader('explicit');
-  const legacy = await summaryRequest(summaryInput, profile, countTokens, positional);
-  assert(legacy.messages.some((row) => row.content === 'positional'));
-  calls.length = 0;
-  assert.deepEqual(
-    await summaryRequest(summaryInput, profile, countTokens),
-    await summaryRequest(summaryInput, profile, countTokens, readText),
-  );
-  const frameworkFile = 'framework/summary-default.json';
-  for (const [invoke, filename] of [
-    [
-      (fallback, options) =>
-        summaryRequest(
-          summaryInput,
-          null,
-          {
-            profile,
-            countTokens,
-            worldInfo,
-            ...options,
-          },
-          fallback,
-        ),
-      frameworkFile,
-    ],
-    [
-      (fallback, options) => summaryPlan(summaryInput, profile, countTokens, fallback, options),
-      'summary.system.md',
-    ],
-    [
-      (fallback, options) =>
-        summaryPlan(summaryInput, profile, countTokens, fallback, {
-          worldInfo,
-          ...options,
-        }),
-      frameworkFile,
-    ],
-  ]) {
-    await invoke(positional, { readText: explicit });
-    assert.deepEqual(calls.splice(0), [['explicit', filename]]);
-    await invoke(positional, {});
-    assert.deepEqual(calls.splice(0), [['positional', filename]]);
-    assert.deepEqual(await invoke(undefined, {}), await invoke(readText, {}));
-  }
-});
-
 test('runtime default reader actually compiles the same accepted output as Node reader injection', async () => {
   assert.strictEqual(createCharacterReader(), parseCharacterOutput);
   assert.strictEqual(createWorldbookCounter, browserCounter);
@@ -663,8 +514,7 @@ test('runtime completion options and final TK use every real kind without alloca
     script: { brief: 'fixture', party: [{ id: 'actor', name: 'fixture' }], boss: 'bossGate' },
     chat: chatInput,
     'quick-chat': chatInput,
-    summary: summaryInput,
-    creation: creationInput,
+    variable: variableInput,
     map: { brief: 'fixture' },
   };
   for (const [kind, input] of Object.entries(inputs)) {
@@ -676,7 +526,7 @@ test('runtime completion options and final TK use every real kind without alloca
     );
     const options = pipeline.completionOptions({ kind, input, prepared, models: false });
     assert.equal(options.outputEnvelope, true);
-    assert.equal(Boolean(options.responseSchema), ['character', 'script'].includes(kind));
+    assert.equal(Boolean(options.responseSchema), ['character', 'script', 'variable'].includes(kind));
     assert.equal(options.outputProcessing !== null, ['chat', 'quick-chat'].includes(kind));
   }
   assert.equal(ports.commits.length, 0, 'build/preview must not commit');

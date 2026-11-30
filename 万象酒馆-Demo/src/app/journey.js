@@ -24,7 +24,8 @@ import { query as $ } from './dom.js';
 import { encounterMusic, locationMusic } from '../audio/config.js';
 import { claimBattleRewards } from '../rewards.js';
 import { dungeonLoot, settleEther } from '../archives.js';
-import { resetRelationshipGains } from '../relationships.js';
+import { awardPartyPairAffection, resetRelationshipGains } from '../relationships.js';
+import { HEROES } from '../data.js';
 import { recordSettlement } from '../companion-events.js';
 import { developerOption } from '../generation-options.js';
 import {
@@ -196,6 +197,8 @@ export function createJourney(context) {
     const corridorRingGranted = prepareCorridorRing(session.ai.library, trip);
     const bossEmblemGranted = prepareBossEmblem(session.ai.library, trip);
     session.battle.state = beginEncounter(trip);
+    if (!continuing && !trip.developerEncounter)
+      context.journeyVariables?.startDungeon(session.ai.activeScript, trip);
     if (corridorRingGranted) {
       context.emblems?.queueRingAward(EMBLEM_ID, trip.corridorRing.actor);
     }
@@ -582,7 +585,6 @@ export function createJourney(context) {
     context.workshop?.unlockTutorial();
     if (!session.journey.expedition?.exploration?.quickTestBoss)
       void context.mapExpansion?.extend(session.journey.expedition?.exploration);
-    void context.memory?.autoSummarize();
     return true;
   }
   async function showResult() {
@@ -599,6 +601,24 @@ export function createJourney(context) {
     } finally {
       if (settlingBattle === battle) settlingBattle = null;
     }
+  }
+
+  function battleMvp(battle, trip) {
+    const members = new Map(session.ai.library.characters.map((member) => [member.id, member]));
+    const candidates = HEROES.map((slot, index) => {
+      const id = trip.partyIds?.[index];
+      const member = members.get(id);
+      const unit = battle.units?.[slot.id];
+      const contribution = battle.contribution?.[slot.id] || {};
+      const score = (contribution.damage || 0) + (contribution.healing || 0) * 1.5 +
+        (contribution.shield || 0) + (contribution.kills || 0) * 15;
+      return member && unit?.side === 'hero' && unit.hp > 0 ? { member, score } : null;
+    }).filter(Boolean);
+    candidates.sort((left, right) => right.score - left.score);
+    const winner = candidates[0]?.member;
+    if (!winner) return null;
+    const lines = winner.setting.mvpLines || ['这次就由我来收尾吧。'];
+    return { member: winner, line: lines[Math.floor(Math.random() * lines.length)] };
   }
 
   async function settleEncounter(battle, trip) {
@@ -635,6 +655,12 @@ export function createJourney(context) {
     }
     const next = won ? completeEncounter(trip, battle) : null;
     const complete = next?.complete;
+    if (complete && !replay && !explored?.quickTestBoss && !trip.developerEncounter && !testRun && !trip.pairAffectionAwarded) {
+      awardPartyPairAffection(session.ai.library, trip.partyIds || session.ai.library.party, 5);
+      trip.pairAffectionAwarded = true;
+    }
+    if ((complete || !won) && !trip.developerEncounter)
+      context.journeyVariables?.finishDungeon(session.ai.activeScript, trip, complete);
     if (won) {
       const unlockedEmblem = grantVictoryOverlordEmblem(
         session.ai.library,
@@ -703,7 +729,9 @@ export function createJourney(context) {
       }
       recordSettlement(session.ai.library, runId || session.journey.expedition.id);
     }
+    const mvp = won ? battleMvp(battle, trip) : null;
     const result = {
+      ...(mvp ? { mvp } : {}),
       won,
       complete,
       encounter: session.battle.state.encounter,

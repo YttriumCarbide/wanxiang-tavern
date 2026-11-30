@@ -260,11 +260,6 @@
   border-color: #cbb68088;
   box-shadow: none;
 }
-.gal-side #chat-memory-open {
-  flex-shrink: 0;
-  padding: 6px;
-  font-size: 11px;
-}
 .gal-composer {
   inset: auto 0 0;
   padding: 14px max(14vw, env(safe-area-inset-left)) max(36px, env(safe-area-inset-bottom));
