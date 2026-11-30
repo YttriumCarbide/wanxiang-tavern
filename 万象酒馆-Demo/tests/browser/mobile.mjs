@@ -857,6 +857,25 @@ export async function mobileChecks({ browser, baseURL, output }) {
   } finally {
     await simulator.close();
   }
+  const standaloneTavern = await browser.newPage({
+    viewport: { width: 844, height: 390 },
+    hasTouch: true,
+  });
+  try {
+    standaloneTavern.on('pageerror', (error) => errors.push(error.stack || error.message));
+    await standaloneTavern.goto(baseURL + '/tavern.html');
+    await standaloneTavern.waitForFunction(
+      () => document.documentElement.dataset.gameLayout === 'mobile',
+    );
+    const touchTarget = await standaloneTavern.locator('#enter').evaluate((button) => ({
+      minHeight: Number.parseFloat(getComputedStyle(button).minHeight),
+      whiteSpace: getComputedStyle(button).whiteSpace,
+    }));
+    assert(touchTarget.minHeight >= 44);
+    assert.equal(touchTarget.whiteSpace, 'normal');
+  } finally {
+    await standaloneTavern.close();
+  }
   assert.deepEqual(errors, []);
   assert.deepEqual(problems, [], 'All mobile panel failures are collected together');
   return {

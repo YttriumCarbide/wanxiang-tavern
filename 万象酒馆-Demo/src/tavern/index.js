@@ -9,8 +9,10 @@ import { createSceneVisitors } from './visitor-scene.js';
 import { expandedHallPosition, TAVERN_HALL, TAVERN_STAIRS } from '../content/tavern-layout.js';
 import { attachTavernSupplies, TAVERN_MODEL_FILES } from './hall-model.js';
 import { explorationHref } from '../exploration/scenes.js';
+import { configureGameLayout } from '../app/display.js';
 
 export async function createTavernView() {
+  configureGameLayout();
   if (parent !== window) {
     document.documentElement.dataset.embedded = 'true';
     document.body.classList.add('daily-parent-dock');

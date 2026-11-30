@@ -245,7 +245,6 @@ export function createDestinations(context) {
     const original = session.ai.library;
     const button = form.querySelector('[data-world-submit]');
     const status = form.querySelector('#world-status');
-    session.ai.busy = true;
     button.disabled = true;
     form.dataset.busy = 'true';
     status.textContent = '正在构筑世界…';
@@ -294,7 +293,6 @@ export function createDestinations(context) {
       rawResponse.show(failure);
     } finally {
       request = null;
-      session.ai.busy = false;
       button.disabled = false;
       form.dataset.busy = 'false';
     }

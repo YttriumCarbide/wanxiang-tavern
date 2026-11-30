@@ -232,3 +232,36 @@ body.leaving #scene-fade {
 body.daily-parent-dock :is(#talk-open, .dining-open) {
   display: none;
 }
+:root[data-game-layout='mobile'] body {
+  width: 100%;
+  height: 100dvh;
+  min-height: 100svh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+:root[data-game-layout='mobile'] :is(.spot, .talk-open, .supply-open, #emblem-open) {
+  min-height: 44px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+:root[data-game-layout='mobile'] .spot {
+  max-width: min(42vw, 280px);
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+:root[data-game-layout='mobile'] :is(.talk-open, .supply-open, #emblem-open) {
+  max-width: min(40vw, 220px);
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.25;
+  white-space: normal;
+  text-wrap: balance;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
