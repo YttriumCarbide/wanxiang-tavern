@@ -1,5 +1,9 @@
 export function relationship(library, id) {
-  return library.relationships?.[id] || { affection: 0, gains: 0, agreed: false };
+  const stored = library.relationships?.[id] || { affection: 0, gains: 0, agreed: false };
+  const protagonist = library.campaign?.protagonistId;
+  const key = relationshipPairKey(protagonist, id);
+  const pair = key && library.relationships?.pairs?.[key];
+  return pair ? { ...stored, affection: pair.affection } : stored;
 }
 
 export function affectionThreshold(level = 0) {
@@ -26,7 +30,7 @@ export function bondTier(level) {
 }
 
 export function bondTierLevel(tier) {
-  return ({ C: 1, B: 3, A: 5 })[tier] || 0;
+  return { C: 1, B: 3, A: 5 }[tier] || 0;
 }
 
 export function relationshipPairKey(left, right) {
@@ -37,13 +41,14 @@ export function relationshipPairKey(left, right) {
 export function relationshipBetween(library, left, right) {
   const key = relationshipPairKey(left, right);
   const stored = key && library.relationships?.pairs?.[key];
+  if (stored) return stored;
   const protagonist = library.campaign?.protagonistId;
   if (left === protagonist || right === protagonist) {
     const other = left === protagonist ? right : left;
     const legacy = library.relationships?.[other];
     if (legacy) return legacy;
   }
-  return stored || { affection: 0, gains: 0 };
+  return { affection: 0, gains: 0 };
 }
 
 export function addPairAffection(library, left, right, amount) {
@@ -52,8 +57,14 @@ export function addPairAffection(library, left, right, amount) {
   library.relationships ||= {};
   library.relationships.pairs ||= {};
   const current = relationshipBetween(library, left, right);
-  const relation = (library.relationships.pairs[key] ||= { affection: current.affection || 0, gains: 0 });
-  const delta = Math.max(0, Math.min(Math.trunc(Number(amount) || 0), Number.MAX_SAFE_INTEGER - relation.affection));
+  const relation = (library.relationships.pairs[key] ||= {
+    affection: current.affection || 0,
+    gains: 0,
+  });
+  const delta = Math.max(
+    0,
+    Math.min(Math.trunc(Number(amount) || 0), Number.MAX_SAFE_INTEGER - relation.affection),
+  );
   relation.affection += delta;
   const protagonist = library.campaign?.protagonistId;
   if (left === protagonist || right === protagonist) {
@@ -94,17 +105,25 @@ export function applyRelationshipActions(library, actions = {}, residents = []) 
   for (const item of actions.affection || []) {
     if ((!companions.has(item.id) && !residents.includes(item.id)) || seen.has(item.id)) continue;
     seen.add(item.id);
-    const state = (library.relationships[item.id] ||= { ...relationship(library, item.id) });
-    if (!Number.isInteger(item.delta) || item.delta === 0 || item.delta < -5 || item.delta > 5) continue;
+    if (!Number.isInteger(item.delta) || item.delta === 0 || item.delta < -5 || item.delta > 5)
+      continue;
+    const protagonistId = library.campaign?.protagonistId;
+    const pairKey = relationshipPairKey(protagonistId, item.id);
+    const current = relationship(library, item.id);
+    const pair = pairKey
+      ? ((library.relationships.pairs ||= {})[pairKey] ||= {
+          affection: current.affection || 0,
+          gains: 0,
+        })
+      : null;
+    const state = (library.relationships[item.id] ||= { ...current });
+    if (pair) state.affection = pair.affection;
     if (item.delta < 0) {
       const next = Math.max(-100, state.affection + item.delta);
       const loss = next - state.affection;
       if (loss !== 0) {
         state.affection = next;
-        const protagonistId = library.campaign?.protagonistId;
-        const pairKey = relationshipPairKey(protagonistId, item.id);
-        if (pairKey && library.relationships.pairs?.[pairKey])
-          library.relationships.pairs[pairKey].affection = state.affection;
+        if (pair) pair.affection = state.affection;
         changed.push({ id: item.id, delta: loss });
       }
       continue;
@@ -114,14 +133,12 @@ export function applyRelationshipActions(library, actions = {}, residents = []) 
     if (gain <= 0) continue;
     state.affection += gain;
     state.gains++;
-    const protagonistId = library.campaign?.protagonistId;
-    const pairKey = relationshipPairKey(protagonistId, item.id);
-    if (pairKey && library.relationships.pairs?.[pairKey])
-      library.relationships.pairs[pairKey].affection = state.affection;
+    if (pair) pair.affection = state.affection;
     changed.push({ id: item.id, delta: gain });
   }
   for (const id of actions.agreeToAdventure || []) {
-    if (companions.has(id)) (library.relationships[id] ||= { ...relationship(library, id) }).agreed = true;
+    if (companions.has(id))
+      (library.relationships[id] ||= { ...relationship(library, id) }).agreed = true;
   }
   return changed;
 }

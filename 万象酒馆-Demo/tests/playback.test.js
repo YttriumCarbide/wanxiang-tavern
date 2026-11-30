@@ -1,8 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPlayback } from '../src/app/playback.js';
+import { createPlayback, nearDeathClaimKey } from '../src/app/playback.js';
 import { newBattle, preview, advance, makeAction } from '../src/engine.js';
 import { playbackBeats, PLAYBACK_BEAT_MS } from '../src/playback-timing.js';
+
+test('near-death claims distinguish overland leg and wave while remaining stable within a battle', () => {
+  const expedition = {
+    id: 'journey',
+    index: 3,
+    overlandBattle: { overland: { run: 'route', leg: 'north' } },
+  };
+  const key = nearDeathClaimKey(expedition, 0, 'aegis');
+  assert.equal(nearDeathClaimKey(expedition, 0, 'aegis'), key);
+  assert.notEqual(nearDeathClaimKey({ ...expedition, index: 4 }, 0, 'aegis'), key);
+  assert.notEqual(
+    nearDeathClaimKey(
+      { ...expedition, overlandBattle: { overland: { run: 'route', leg: 'south' } } },
+      0,
+      'aegis',
+    ),
+    key,
+  );
+  assert.notEqual(nearDeathClaimKey(expedition, 0, 'lyria'), key);
+});
 
 test('2 AP occupied slots retain their beat and end-of-round effects share one beat', () => {
   const result = {

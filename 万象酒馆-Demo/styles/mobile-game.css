@@ -46,6 +46,8 @@
 :root[data-game-layout='mobile'] #ai-dialog {
   overflow-x: hidden !important;
   overflow-y: auto !important;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
   padding-left: max(12px, var(--safe-left));
   padding-right: max(12px, var(--safe-right));
   padding-bottom: max(12px, var(--safe-bottom));
@@ -648,6 +650,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
 }
 
 :root[data-game-layout='mobile']
@@ -763,6 +767,8 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
 }
 
 :root[data-game-layout='mobile'] #party-panel[data-mobile-view='inspect'] .prepare-tabpanel {

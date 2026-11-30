@@ -8,6 +8,18 @@ import { playbackBeats, PLAYBACK_BEAT_MS } from '../playback-timing.js';
 import { APEP_ID, apepAttack } from '../apep-presentation.js';
 import { query as $, sleep } from './dom.js';
 
+export function nearDeathClaimKey(expedition, encounter, actorId) {
+  const overland = expedition?.overlandBattle?.overland;
+  return [
+    expedition?.id || 'run',
+    overland?.run || '',
+    overland?.leg || '',
+    expedition?.index ?? '',
+    encounter ?? 0,
+    actorId,
+  ].join(':');
+}
+
 /** @param {import('./context.js').AppContext} context */
 export function createPlayback(context) {
   const { session } = context;
@@ -152,10 +164,16 @@ export function createPlayback(context) {
       context.generation.recordRound(result, session.battle.state);
       const wasOpening = session.battle.state.phase === 'opening';
       for (const death of result.deaths || []) {
-        const actorIndex = Object.keys(session.journey.expedition.heroDefinitions || {}).indexOf(death.id);
+        const actorIndex = Object.keys(session.journey.expedition.heroDefinitions || {}).indexOf(
+          death.id,
+        );
         const memberId = session.journey.expedition.partyIds?.[actorIndex];
         const member = session.ai.library.characters.find((entry) => entry.id === memberId);
-        const key = [session.journey.expedition.id, session.battle.state.encounter, death.id].join(':');
+        const key = nearDeathClaimKey(
+          session.journey.expedition,
+          session.battle.state.encounter,
+          death.id,
+        );
         const claims = (session.journey.expedition.nearDeathClaims ||= []);
         if (member && !claims.includes(key)) {
           claims.push(key);

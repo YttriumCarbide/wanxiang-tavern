@@ -19,7 +19,8 @@ export function createBattleBarks(context) {
     const expedition = session.journey.expedition;
     const state = session.battle.state;
     if (!expedition || !state) return '';
-    return `${expedition.id || 'run'}:${state.encounter ?? 0}:${expedition.overlandBattle?.overland?.leg || ''}`;
+    const overland = expedition.overlandBattle?.overland;
+    return `${expedition.id || 'run'}:${overland?.run || ''}:${overland?.leg || ''}:${expedition.index ?? ''}:${state.encounter ?? 0}`;
   }
 
   function clear() {
@@ -244,9 +245,12 @@ export function createBattleBarks(context) {
   }
 
   function nearDeath(member) {
-    const lines = Array.isArray(member.setting?.nearDeathLines) ? member.setting.nearDeathLines : [];
-    const line = lines[Math.floor(Math.random() * lines.length)];
-    if (line) void runSequence([{ speaker: member.setting.name, text: line, tone: 'party' }], 1800);
+    const lines = Array.isArray(member.setting?.nearDeathLines)
+      ? member.setting.nearDeathLines
+      : [];
+    const line = lines[Math.floor(Math.random() * lines.length)] || '我还不能倒下……';
+    const speaker = member.setting?.name || member.combat?.name || member.id;
+    void runSequence([{ speaker, text: line, tone: 'party' }], 1800);
   }
 
   async function battleWon() {

@@ -9,24 +9,34 @@ import { DEFINITIONS } from '../../src/data.js';
 import { normalizeEquipment } from '../../src/equipment.js';
 
 /** Send real touch input so browser panning, pointer cancellation and click suppression all run. */
-export async function swipeScroll(page, panel, { rotated = false } = {}) {
-  const metrics = await panel.evaluate((node) => {
-    node.scrollTop = 0;
-    return { overflow: node.scrollHeight - node.clientHeight };
-  });
+export async function swipeScroll(page, panel, { axis = 'y', rotated = false } = {}) {
+  const metrics = await panel.evaluate((node, selectedAxis) => {
+    const horizontal = selectedAxis === 'x';
+    node[horizontal ? 'scrollLeft' : 'scrollTop'] = 0;
+    return {
+      overflow:
+        node[horizontal ? 'scrollWidth' : 'scrollHeight'] -
+        node[horizontal ? 'clientWidth' : 'clientHeight'],
+    };
+  }, axis);
   assert(metrics.overflow > 20, 'The real panel contains enough content to scroll');
   const box = await panel.boundingBox();
-  // Keep the original 18px margins unless a short scrollport needs more swipe travel.
-  const verticalInset = Math.min(18, Math.max(2, (box.height - 24) / 2));
-  const verticalTravel = box.height - verticalInset * 2;
-  const swipeDistance = rotated ? box.width - 120 : verticalTravel;
-  assert(swipeDistance > 12, 'The panel fits a meaningful in-bounds finger swipe');
+  const insetX = Math.min(18, Math.max(2, (box.width - 24) / 2));
+  const insetY = Math.min(18, Math.max(2, (box.height - 24) / 2));
   const from = rotated
     ? { x: box.x + 60, y: box.y + box.height / 2 }
-    : { x: box.x + box.width / 2, y: box.y + box.height / 2 + verticalTravel / 2 };
+    : axis === 'x'
+      ? { x: box.x + box.width - insetX, y: box.y + box.height / 2 }
+      : { x: box.x + box.width / 2, y: box.y + box.height - insetY };
   const to = rotated
     ? { x: box.x + box.width - 60, y: from.y }
-    : { x: from.x, y: box.y + box.height / 2 - verticalTravel / 2 };
+    : axis === 'x'
+      ? { x: box.x + insetX, y: from.y }
+      : { x: from.x, y: box.y + insetY };
+  assert(
+    Math.hypot(to.x - from.x, to.y - from.y) > 12,
+    'The panel fits a meaningful in-bounds finger swipe',
+  );
   const input = await page.context().newCDPSession(page);
   try {
     await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
@@ -43,7 +53,11 @@ export async function swipeScroll(page, panel, { rotated = false } = {}) {
     await panel.evaluate(
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
     );
-    const scrolled = await panel.evaluate((node) => node.scrollTop, undefined, { timeout: 5000 });
+    const scrolled = await panel.evaluate(
+      (node, selectedAxis) => node[selectedAxis === 'x' ? 'scrollLeft' : 'scrollTop'],
+      axis,
+      { timeout: 5000 },
+    );
     assert(scrolled > 12, 'A finger swipe moves panel content: ' + scrolled);
     return scrolled;
   } catch (failure) {
@@ -299,7 +313,12 @@ export async function mobileChecks({ browser, baseURL, output }) {
       for (const tab of ['settings', 'prompts', 'game']) {
         await page.locator('[data-ai-tab="' + tab + '"]').click();
         await measure('#ai-dialog', 'api-' + tab);
-        if (tab === 'settings') await swipeScroll(page, page.locator('#ai-dialog'));
+        if (tab === 'settings') {
+          await swipeScroll(page, page.locator('#ai-dialog'));
+          const tabs = page.locator('#ai-dialog .ai-tabs');
+          const overflow = await tabs.evaluate((node) => node.scrollWidth - node.clientWidth);
+          if (overflow > 20) await swipeScroll(page, tabs, { axis: 'x' });
+        }
       }
       const paused = await frame
         .locator('canvas')
@@ -414,7 +433,9 @@ export async function mobileChecks({ browser, baseURL, output }) {
           problems.push({ label: 'formation', viewport, slot });
       await page.locator('[data-prepare-slot="0"]').click();
       await page.locator('#prepare-detail .prepare-inspector-col').waitFor({ state: 'visible' });
-      await page.locator('#prepare-detail [data-mobile-inspect="status"]').tap();
+      await page
+        .locator('#prepare-detail .prepare-mobile-actions [data-mobile-inspect="status"]')
+        .tap();
       await page.waitForFunction(
         () => document.querySelector('#party-panel').dataset.mobileView === 'inspect',
       );
@@ -840,7 +861,10 @@ export async function mobileChecks({ browser, baseURL, output }) {
     );
     await simulator.locator('[data-sim-safe]').click();
     await simulator.waitForFunction(
-      () => document.querySelector('#mobile-sim-frame')?.contentDocument?.documentElement?.style.getPropertyValue('--safe-left') === '44px',
+      () =>
+        document
+          .querySelector('#mobile-sim-frame')
+          ?.contentDocument?.documentElement?.style.getPropertyValue('--safe-left') === '44px',
     );
     await simulator.locator('[data-sim-radar]').click();
     await simulator.locator('[data-sim-rotate]').click();

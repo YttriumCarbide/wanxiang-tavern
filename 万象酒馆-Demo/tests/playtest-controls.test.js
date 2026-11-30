@@ -40,19 +40,21 @@ test('cooperation selects only the last two direct hits and current adjacent pos
   assert.deepEqual(repeated.cooperations, []);
 });
 
-test('cooperation affection requires protagonist and is claimed once per encounter', () => {
+test('cooperation affection awards any eligible pair once per encounter', () => {
   const library = newLibrary();
   library.campaign = { protagonistId: library.party[0] };
   const expedition = { id: 'test-cooperation', partyIds: [...library.party] };
   const result = { final: { encounter: 0, cooperations: [{ actors: ['aegis', 'lyria'] }] } };
-  assert.equal(claimCooperationAffection(library, expedition, result).delta, 1);
-  assert.equal(claimCooperationAffection(library, expedition, result), null);
-  assert.equal(library.relationships[library.party[1]].affection, 1);
+  const first = claimCooperationAffection(library, expedition, result);
+  assert.equal(first.length, 1);
+  assert.equal(first[0].delta, 2);
+  assert.deepEqual(first[0].ids, library.party.slice(0, 2));
+  assert.deepEqual(claimCooperationAffection(library, expedition, result), []);
   result.final.encounter = 1;
-  assert.equal(claimCooperationAffection(library, expedition, result).delta, 1);
+  assert.equal(claimCooperationAffection(library, expedition, result)[0].delta, 2);
   result.final.encounter = 2;
   result.final.cooperations[0].actors = ['lyria', 'morrow'];
-  assert.equal(claimCooperationAffection(library, expedition, result), null);
+  assert.equal(claimCooperationAffection(library, expedition, result).length, 1);
 });
 
 test('character growth preserves action limits and prevents discounts below the SP floor', () => {
