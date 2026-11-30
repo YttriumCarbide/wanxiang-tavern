@@ -53,6 +53,22 @@ export function finalizeRequest(prepared, profile, countTokens, names = []) {
         session: [profile.sessionId, profile.model, profile.routeKind].join(':'),
       })
     : { messages: final.messages, entropy: false };
+  const generationBoundary = messages.findLastIndex((message) =>
+    message.content.includes('【数据生成输出边界】'),
+  );
+  const dynamicSchema =
+    generationBoundary < 0
+      ? messages.findLastIndex((message) =>
+          /(?:CHARACTER|SCRIPT|MAP|VARIABLE) v\d+ JSON Schema|本次动态JSON Schema/.test(
+            message.content,
+          ),
+        )
+      : -1;
+  const finalInstruction = generationBoundary >= 0 ? generationBoundary : dynamicSchema;
+  if (finalInstruction >= 0 && finalInstruction !== messages.length - 1) {
+    const [instruction] = messages.splice(finalInstruction, 1);
+    messages.push(instruction);
+  }
   const outputTool = kemini.outputTool || prepared.transport?.outputTool;
   const tokens = requestTokenReport(
     messages,

@@ -22,6 +22,7 @@ export function createRequestControls(
   let backgroundHost = null;
   let stateChange = null;
   const backgroundStatuses = new Map();
+  let requestSequence = 0;
   function notify() {
     stateChange?.();
   }
@@ -116,16 +117,17 @@ export function createRequestControls(
       button.type = 'button';
       button.textContent = '终止';
       button.dataset.requestStop = match[2];
-      const arcade = getArcade();
+      const waitActivity = getArcade();
+      const activityId = `api-request-${++requestSequence}`;
       const game = document.createElement('button');
       game.type = 'button';
-      game.textContent = '俄罗斯方块';
-      game.dataset.requestArcade = match[2];
-      const openArcade = () => arcade.open();
+      game.textContent = '星隙工坊';
+      game.dataset.workshopWait = match[2];
+      const openArcade = () => waitActivity?.open?.();
       const requestLabel = label.textContent.slice(0, -1);
-      if (arcade) game.addEventListener('click', openArcade);
+      if (waitActivity) game.addEventListener('click', openArcade);
       control.append(label);
-      if (arcade) control.append(game);
+      if (waitActivity) control.append(game);
       control.append(button);
       const host = options.background ? document.body : hostFor(match[2], match[1] === 'models');
       const galRequest = host.id === 'gal-stage' && !options.background;
@@ -154,6 +156,7 @@ export function createRequestControls(
       else host.append(control);
       const record = { controller, control, background: Boolean(options.background) };
       active.add(record);
+      waitActivity?.begin?.(activityId, requestLabel);
       notify();
       let outcome = 'error';
       const stop = () => {
@@ -187,7 +190,8 @@ export function createRequestControls(
         throw failure;
       } finally {
         if (controller.signal.aborted) outcome = 'cancel';
-        arcade?.completed(requestLabel, outcome === 'success');
+        if (waitActivity?.finish) waitActivity.finish(activityId, outcome);
+        else waitActivity?.completed?.(requestLabel, outcome === 'success');
         options.signal?.removeEventListener('abort', cancel);
         button.removeEventListener('click', stop);
         game.removeEventListener('click', openArcade);

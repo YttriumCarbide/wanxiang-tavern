@@ -352,6 +352,7 @@ export function createGeneration(context) {
       'vertexAuth',
       'model',
       'maxTokens',
+      'contextSize',
       'tokenField',
       'promptProcessing',
       'requestMode',
@@ -431,6 +432,7 @@ export function createGeneration(context) {
     ])
       data[key] = $(`#ai-${key}`).value;
     data.maxTokens = Number($('#ai-maxTokens').value);
+    data.contextSize = Number($('#ai-contextSize').value);
     data.temperature = profiles?.[data.kind]?.temperature ?? null;
     for (const key of ['jsonMode', 'rememberKey', 'strictJson'])
       data[key] = $(`#ai-${key}`).checked;

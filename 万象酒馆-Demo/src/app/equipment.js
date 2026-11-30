@@ -565,7 +565,12 @@ export function createEquipment(context) {
     } finally {
       if (!session.runtime.disposed) refresh();
     }
-  });  events.on(panel, 'click', async (event) => {
+  });
+  events.on(panel, 'click', async (event) => {
+    if (event.target.closest('[data-forge-close]')) {
+      if (panel.open) panel.close();
+      return;
+    }
     const drawer = event.target.closest('[data-forge-drawer]');
     if (drawer) {
       const next =
@@ -610,7 +615,7 @@ export function createEquipment(context) {
     const pick = event.target.closest('[data-forge-select]');
     if (pick) {
       selected = pick.dataset.forgeSelect;
-      panel.dataset.drawer = '';
+      panel.dataset.drawer = window.matchMedia('(max-width: 1023px)').matches ? 'details' : '';
       refresh();
       context.audio.play('select');
       return;
@@ -841,6 +846,7 @@ export function createEquipment(context) {
     lessonStage = 0;
     exchangeOnly = false;
     refresh();
+    panel.dataset.drawer = window.matchMedia('(max-width: 1023px)').matches ? 'list' : '';
     if (!panel.open) panel.showModal();
   }
   events.on(window, 'message', (event) => {
@@ -864,6 +870,7 @@ export function createEquipment(context) {
       exchangeCategory = 'all';
       selected = null;
       teaching = false;
+      panel.dataset.drawer = window.matchMedia('(max-width: 1023px)').matches ? 'list' : '';
       refresh();
       if (!panel.open) panel.showModal();
     },

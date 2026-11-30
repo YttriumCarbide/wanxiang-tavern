@@ -85,7 +85,7 @@ export function createApplication({
   context.apiClient = createRequestControls(
     apiClient,
     () => context.session.ai.generationOptions,
-    () => context.arcade,
+    () => context.workshop,
     undefined,
     (kind, result, failure) => context.latestResponse?.record(kind, result, failure),
     () => context.session.ai.library,

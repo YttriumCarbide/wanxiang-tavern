@@ -538,6 +538,22 @@ export async function generationRequest(kind, input, source, options = {}) {
       '最后一条可编辑消息为ASSISTANT；不要放半截JSON或要求续写，实际响应必须在wanxiang_output标签内提供完整JSON。',
     );
   if (kind === 'script') messages.unshift(...journeyContinuityMessage(input));
+  const outputBoundary = messages.findLastIndex((message) =>
+    message.content.includes('【数据生成输出边界】'),
+  );
+  const outputSchema =
+    outputBoundary < 0
+      ? messages.findLastIndex((message) =>
+          /(?:CHARACTER|SCRIPT|MAP|VARIABLE) v\d+ JSON Schema|本次动态JSON Schema/.test(
+            message.content,
+          ),
+        )
+      : -1;
+  const finalOutputInstruction = outputBoundary >= 0 ? outputBoundary : outputSchema;
+  if (finalOutputInstruction >= 0 && finalOutputInstruction !== messages.length - 1) {
+    const [instruction] = messages.splice(finalOutputInstruction, 1);
+    messages.push(instruction);
+  }
   return {
     messages,
     sampling: presetSampling(preset),

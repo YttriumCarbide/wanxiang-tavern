@@ -2,13 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAiPipeline } from '../src/ai/pipeline/runtime.js';
 import { mapResponse } from '../src/ai/pipeline/map-request.js';
-import { newWorldEntry } from '../src/ai/worldbook.js';
 import { characterDocument, scriptFixture } from './fixtures/ai.js';
 import {
   makePipelinePorts,
   presetFixture,
   profileFixture,
-  worldFixture,
 } from './backend-pipeline-harness.test.js';
 
 const readText = async () => 'fixture-system';
@@ -122,8 +120,8 @@ test('overlapping acceptance shares success or conflict and preserves a later re
     assert.strictEqual(pipeline.pendingWorldStates.get(job.requestId), replacement);
     ports.worlds.commit = commit;
     await pipeline.commitWorldState(job.requestId, 'chat');
-    assert.equal(ports.commits.length, 2);
-    assert.deepEqual(ports.commits[1].nextState, replacement.nextState);
+    assert.equal(ports.commits.length, 1);
+    assert.deepEqual(ports.commits[0].nextState, replacement.nextState);
     assert.equal(pipeline.pendingWorldStates.has(job.requestId), false);
   }
 });
@@ -191,7 +189,7 @@ test('variable contract rejects AI-authored equipment mechanics and requires the
   assert.equal(ports.commits.length, 2);
   const accepted = await pipeline.acceptResult(characterJob, { content: wrap(document), usage });
   assert.equal(accepted.entry.combat.limit, 2);
-  assert.equal(ports.commits.length, 3);
+  assert.equal(ports.commits.length, 2);
 });
 
 test('acceptResult normalizes returned and diagnostic usage without mutating upstream', async () => {

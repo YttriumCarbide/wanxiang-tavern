@@ -8,7 +8,6 @@ import {
   INVITATION_PATCH_LIMIT,
   invitationActivityName,
   normalizeInvitationPlan,
-  normalizeInvitationTopics,
 } from '../../invitation.js';
 import { extractGenerationEnvelope } from './output-envelope.js';
 import { finalizeRequest } from './prompt-processing.js';

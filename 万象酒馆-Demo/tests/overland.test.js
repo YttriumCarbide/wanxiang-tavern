@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { overlandOrigin, overlandPlan, overlandRunPlan } from '../src/overland-travel.js';
+import { overlandOrigin, overlandPlan } from '../src/overland-travel.js';
 import { combatRank, combatScale, scaleMoveEffects } from '../src/combat-scale.js';
 import { grownCombat, restoreGrowth } from '../src/growth.js';
 import { EDITH } from '../src/content/edith.js';

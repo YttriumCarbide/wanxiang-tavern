@@ -239,7 +239,7 @@ test('all eight anchors are placed once, outlets expand only where requested, an
     position: 4,
     depth: 0,
     order: 9999,
-    content: 'CHARACTER v3 JSON Schema：{{outputSchema}}',
+    content: 'CHARACTER v4 JSON Schema：{{outputSchema}}',
     extensions: { wanxiang: { generationRule: 'character-output' } },
   };
   const countTokens = createWorldbookCounter();
@@ -256,7 +256,7 @@ test('all eight anchors are placed once, outlets expand only where requested, an
         .split(`ANCHOR_${position}`).length - 1,
       1,
     );
-  assert(request.messages.at(-1).content.includes('CHARACTER v3'));
+  assert(request.messages.at(-1).content.includes('CHARACTER v4'));
   assert.equal(
     request.tokens.contentTokens,
     request.messages.reduce((sum, message) => sum + countTokens(message.content), 0),

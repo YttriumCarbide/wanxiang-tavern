@@ -489,6 +489,11 @@ export function syncBuiltinWorldbook(existing, builtin) {
     }
     return fresh;
   }
+  const retiredBuiltinRules = new Set([
+    'status-emblems',
+    'battle-balance',
+    'town-guest-statuses',
+  ]);
   const book = normalizeWorldbook(existing, normalizedBuiltin.name).book;
   const protocolRevision = normalizedBuiltin.extensions?.wanxiang?.protocolFormatRevision;
   const updateProtocol = protocolRevision > (book.extensions?.wanxiang?.protocolFormatRevision || 0);
@@ -505,7 +510,7 @@ export function syncBuiltinWorldbook(existing, builtin) {
     if (
       w?.generationExample === 'character' ||
       (w?.generationRule && !builtinKeys.has(`generationRule:${w.generationRule}`) &&
-        (w.builtinHash || /^(creation-output|summary-(output|chat|invitation|dungeon|overland)|script-(overland|overland-loot|invitation-topics))$/.test(w.generationRule))) ||
+        (w.builtinHash || retiredBuiltinRules.has(w.generationRule) || /^(creation-output|summary-(output|chat|invitation|dungeon|overland)|script-(overland|overland-loot|invitation-topics))$/.test(w.generationRule))) ||
       (w?.currencyRule && !builtinKeys.has(`currencyRule:${w.currencyRule}`)) ||
       (w?.mainWorld && !builtinKeys.has(`mainWorld:${w.mainWorld}`)) ||
       (w?.cityFactionLore && !builtinKeys.has(`cityFactionLore:${w.cityFactionLore}`)) ||

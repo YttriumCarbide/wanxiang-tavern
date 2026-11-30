@@ -117,7 +117,7 @@ test('server and browser stores inject final boundary after imported prose/forma
       assert(boundary > all.indexOf('Master，开始续写！'));
       assert(all.slice(boundary).includes('不输出konatan_planning、tucao、emit_answer'));
       assert(all.slice(boundary).includes('小说正文只写入story字符串'));
-      assert(all.slice(boundary).includes('不得继续该战斗'));
+      assert(all.slice(boundary).includes('不续写战斗'));
       if (kind === 'map') {
         assert(all.includes('【敌人ID硬性格式】'));
         assert(all.includes('^enemy-[a-z0-9-]{1,70}$'));
