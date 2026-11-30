@@ -76,7 +76,7 @@
   display: none;
 }
 
-:root[data-game-layout='mobile'] #party-panel {
+:root[data-game-layout='mobile'] #party-panel[open] {
   display: flex;
   flex-direction: column;
   padding: 0;
