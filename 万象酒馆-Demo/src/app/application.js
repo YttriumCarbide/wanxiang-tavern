@@ -3,6 +3,7 @@ import { createRequestControls } from './request-controls.js';
 import { createGenerationAccess } from './generation-access.js';
 import { createBookshelf } from './bookshelf.js';
 import { createWorkshop } from './workshop.js';
+import { createArcade } from './arcade.js';
 import { createEmblems } from './emblems.js';
 import { mountDisplay } from './display.js';
 import { createCheckpoint } from '../storage/checkpoint.js';
@@ -80,10 +81,11 @@ export function createApplication({
     assets: createAssetStore(),
   });
   context.session.runtime.developerSandbox = developerSandbox;
+  context.arcade = createArcade(context);
   context.apiClient = createRequestControls(
     apiClient,
     () => context.session.ai.generationOptions,
-    () => context.workshop,
+    () => context.arcade,
     undefined,
     (kind, result, failure) => context.latestResponse?.record(kind, result, failure),
     () => context.session.ai.library,
@@ -168,6 +170,7 @@ export function createApplication({
     runtime.token++;
     clearTimeout(runtime.toastTimer);
     clearTimeout(runtime.resizeTimer);
+    context.arcade.dispose();
     context.workshop.dispose();
     context.ledger.dispose();
     context.guild.dispose();

@@ -8,10 +8,7 @@ export function createArcade(context) {
     <header>
       <div class="arcade-brand">
         <span class="arcade-sigil" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <div>
-          <small>万象酒馆 · 以太游艺</small>
-          <h2>虚空方块</h2>
-        </div>
+        <h2>虚空方块</h2>
       </div>
       <div class="arcade-actions">
         <button data-arcade-pause>暂停</button>
@@ -41,6 +38,7 @@ export function createArcade(context) {
     saveTimer = null,
     announcement = null,
     disposed = false;
+  const completionQueue = [];
   let owner = null,
     state = null,
     fastFall = false,
@@ -106,6 +104,8 @@ export function createArcade(context) {
     clearTimeout(timer);
     clearTimeout(announcement);
     clearTimeout(saveTimer);
+    completionQueue.length = 0;
+    notice.querySelector('p').textContent = '';
     fastFall = false;
     drag = null;
     if (closed || !state) return;
@@ -122,6 +122,27 @@ export function createArcade(context) {
   function close() {
     haltAndRewind();
     if (dialog.open) dialog.close();
+  }
+  function showCompletion() {
+    if (disposed || !dialog.open || !completionQueue.length) return;
+    const finished = completionQueue.splice(0);
+    const allSucceeded = finished.every((item) => item.success);
+    const allFailed = finished.every((item) => !item.success);
+    clearTimeout(timer);
+    fastFall = false;
+    drag = null;
+    notice.querySelector('h2').textContent =
+      allSucceeded ? '生成完成' : allFailed ? '请求未完成' : '请求有更新';
+    const message = finished
+      .map(({ label, success }) =>
+        success
+          ? `${label}已完成。`
+          : `${label}未成功完成，请返回查看错误或取消信息。`,
+      )
+      .join('\n');
+    const paragraph = notice.querySelector('p');
+    paragraph.textContent = paragraph.textContent ? `${paragraph.textContent}\n${message}` : message;
+    if (!notice.open) notice.showModal();
   }
   context.events.on(dialog, 'click', (event) => {
     const action = event.target.closest('[data-tetris]')?.dataset.tetris;
@@ -191,11 +212,19 @@ export function createArcade(context) {
   });
   context.events.on(notice, 'click', (event) => {
     if (event.target.closest('[data-arcade-return]')) {
+      completionQueue.length = 0;
+      notice.querySelector('p').textContent = '';
       notice.close();
       close();
     }
     if (event.target.closest('[data-arcade-continue]')) {
       notice.close();
+      if (completionQueue.length) {
+        clearTimeout(announcement);
+        announcement = setTimeout(showCompletion, 0);
+      } else {
+        notice.querySelector('p').textContent = '';
+      }
       schedule();
     }
   });
@@ -214,17 +243,8 @@ export function createArcade(context) {
       if (!dialog.open || disposed) return;
       clearTimeout(announcement);
       save(true);
-      announcement = setTimeout(() => {
-        if (disposed || !dialog.open) return;
-        clearTimeout(timer);
-        fastFall = false;
-        drag = null;
-        notice.querySelector('h2').textContent = success ? '生成完成' : '请求已结束';
-        notice.querySelector('p').textContent = success
-          ? `${label}已完成，可以返回查看结果。`
-          : `${label}未成功完成，请返回查看错误或取消信息。`;
-        if (!notice.open) notice.showModal();
-      }, 80);
+      completionQueue.push({ label, success });
+      announcement = setTimeout(showCompletion, 80);
     },
     dispose() {
       close();

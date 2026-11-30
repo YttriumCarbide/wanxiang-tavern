@@ -441,11 +441,6 @@
   align-items: center;
   gap: 12px;
 }
-.arcade-brand small {
-  font-size: 10px;
-  letter-spacing: 2px;
-  color: #a6c6b6;
-}
 .arcade-sigil {
   display: grid;
   grid-template-columns: repeat(2, 10px);
@@ -756,10 +751,6 @@
   #arcade-dialog header h2 {
     font-size: 20px;
   }
-  .arcade-brand small {
-    font-size: 9px;
-    letter-spacing: 1px;
-  }
   .arcade-sigil {
     padding: 6px;
   }
@@ -839,7 +830,6 @@
   #arcade-dialog h2 {
     font-size: 17px;
   }
-  .arcade-brand small,
   .arcade-sigil,
   #arcade-status {
     display: none;

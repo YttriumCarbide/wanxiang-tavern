@@ -7,7 +7,7 @@ import { prepareFreeDcContext } from '../dc-rp.js';
 export function createRequestControls(
   client,
   generationOptions = () => null,
-  getWorkshop = () => null,
+  getArcade = () => null,
   prepare = async () => {},
   received = () => {},
   library = () => null,
@@ -116,20 +116,16 @@ export function createRequestControls(
       button.type = 'button';
       button.textContent = '终止';
       button.dataset.requestStop = match[2];
-      const workshop = getWorkshop();
-      const work = document.createElement('button');
-      work.type = 'button';
-      work.textContent = '星隙工坊';
-      work.dataset.workshopWait = match[2];
-      const openWorkshop = () => workshop.open();
+      const arcade = getArcade();
+      const game = document.createElement('button');
+      game.type = 'button';
+      game.textContent = '俄罗斯方块';
+      game.dataset.requestArcade = match[2];
+      const openArcade = () => arcade.open();
       const requestLabel = label.textContent.slice(0, -1);
-      const requestId = Symbol();
-      if (workshop) {
-        workshop.begin(requestId, requestLabel);
-        work.addEventListener('click', openWorkshop);
-      }
+      if (arcade) game.addEventListener('click', openArcade);
       control.append(label);
-      if (workshop) control.append(work);
+      if (arcade) control.append(game);
       control.append(button);
       const host = options.background ? document.body : hostFor(match[2], match[1] === 'models');
       const galRequest = host.id === 'gal-stage' && !options.background;
@@ -139,9 +135,9 @@ export function createRequestControls(
         button.title = button.textContent;
         button.setAttribute('aria-label', button.textContent);
         button.textContent = '■';
-        work.title = work.textContent;
-        work.setAttribute('aria-label', work.textContent);
-        work.textContent = '⚒';
+        game.title = game.textContent;
+        game.setAttribute('aria-label', game.textContent);
+        game.textContent = '▦';
       }
       if (options.background) {
         if (!stage) {
@@ -191,10 +187,10 @@ export function createRequestControls(
         throw failure;
       } finally {
         if (controller.signal.aborted) outcome = 'cancel';
-        workshop?.finish(requestId, outcome);
+        arcade?.completed(requestLabel, outcome === 'success');
         options.signal?.removeEventListener('abort', cancel);
         button.removeEventListener('click', stop);
-        work.removeEventListener('click', openWorkshop);
+        game.removeEventListener('click', openArcade);
         control.remove();
         if (!dock.childElementCount) dock.remove();
         if (!backgroundDock.childElementCount) backgroundDock.remove();

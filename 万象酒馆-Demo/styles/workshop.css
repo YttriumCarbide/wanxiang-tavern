@@ -611,7 +611,7 @@ button.ws-primary {
   background: var(--astral-card-bg);
   border: 1px solid rgba(226, 192, 120, 0.36);
 }
-.api-request-control [data-workshop-wait] {
+.api-request-control [data-request-arcade] {
   border-color: rgba(226, 192, 120, 0.48);
   color: var(--astral-gold-hi);
   background: rgba(20, 26, 62, 0.88);
