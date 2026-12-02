@@ -131,17 +131,20 @@ export function createArcade(context) {
     clearTimeout(timer);
     fastFall = false;
     drag = null;
-    notice.querySelector('h2').textContent =
-      allSucceeded ? '生成完成' : allFailed ? '请求未完成' : '请求有更新';
+    notice.querySelector('h2').textContent = allSucceeded
+      ? '生成完成'
+      : allFailed
+        ? '请求未完成'
+        : '请求有更新';
     const message = finished
       .map(({ label, success }) =>
-        success
-          ? `${label}已完成。`
-          : `${label}未成功完成，请返回查看错误或取消信息。`,
+        success ? `${label}已完成。` : `${label}未成功完成，请返回查看错误或取消信息。`,
       )
       .join('\n');
     const paragraph = notice.querySelector('p');
-    paragraph.textContent = paragraph.textContent ? `${paragraph.textContent}\n${message}` : message;
+    paragraph.textContent = paragraph.textContent
+      ? `${paragraph.textContent}\n${message}`
+      : message;
     if (!notice.open) notice.showModal();
   }
   context.events.on(dialog, 'click', (event) => {

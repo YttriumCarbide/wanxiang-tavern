@@ -10,10 +10,8 @@ import { query as $ } from './dom.js';
 export function createSelection(context) {
   const { session } = context;
   function clearSelection(clearActor = false) {
-    if (clearActor) {
-      session.selection.selected = null;
-      $('#details').classList.remove('mobile-open');
-    }
+    if (clearActor) session.selection.selected = null;
+    if (clearActor || isMobileLayout()) $('#details').classList.remove('mobile-open');
     session.selection.target = null;
     session.selection.selectedCell = -1;
     session.selection.interactionStep = null;
@@ -26,6 +24,7 @@ export function createSelection(context) {
     context.drag.clearDropHighlights();
     session.runtime.view?.clearHints();
   }
+  const isMobileLayout = () => document.documentElement.dataset.gameLayout === 'mobile';
   function chooseCell(start) {
     if (!context.viewport.canPlan()) return;
     const slots = session.battle.forecast.slots;
@@ -43,6 +42,21 @@ export function createSelection(context) {
       $('#drag-menu').hidden = true;
       context.renderer.render();
       context.onboarding?.intentViewed();
+      return;
+    }
+    if (isMobileLayout() && session.selection.pending?.kind === 'skill') {
+      const { actor, skill } = session.selection.pending;
+      const ability = context.roster.ability(actor, skill);
+      if (!context.planning.fitsSkillAt(start, ability.ap, actor))
+        return context.shell.toast(
+          ability.ap === 2 ? '这个技能需要两个连续空格。' : '请选择一个空的我方时间格。',
+        );
+      session.selection.selectedCell = start;
+      if (session.selection.pending.target !== undefined) context.planning.put(start);
+      else {
+        session.selection.interactionStep = 'target';
+        context.renderer.render();
+      }
       return;
     }
     if (!context.planning.fitsAt(start, 1))
@@ -339,7 +353,7 @@ export function createSelection(context) {
       canCombine(session.battle.forecast.final, id)
     ) {
       context.planning.queueEngage(id);
-      context.drag.showDropMenu(id, id, 'Friendly');
+      if (!isMobileLayout()) context.drag.showDropMenu(id, id, 'Friendly');
       return;
     }
     session.selection.selected = id;
@@ -354,6 +368,7 @@ export function createSelection(context) {
     context.viewport.openCharacterHUD();
     context.renderer.render();
     if (
+      !isMobileLayout() &&
       context.viewport.canPlan() &&
       session.battle.forecast.final.formation.slice(0, 3).includes(id)
     )
@@ -410,12 +425,19 @@ export function createSelection(context) {
       );
     session.selection.selectedCell = start;
     session.selection.inspectedEnemy = null;
+    const mobile = isMobileLayout();
+    const targetlessSkill = ['self', 'allAllies', 'allEnemies'].includes(a.target);
     session.selection.pending = {
       kind: 'skill',
       actor: session.selection.selected,
       skill,
-      target: session.selection.selected,
+      target: mobile && !targetlessSkill ? undefined : session.selection.selected,
     };
+    if (mobile) {
+      session.selection.interactionStep = targetlessSkill ? 'schedule' : 'target';
+      context.renderer.render();
+      return;
+    }
     const beforeAction =
       session.battle.forecast.events.filter((event) => event.at < start).at(-1)?.after ||
       session.battle.state;

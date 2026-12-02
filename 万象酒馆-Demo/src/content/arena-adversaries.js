@@ -23,13 +23,7 @@ function buildArenaEnemy(config) {
 
   const compiledIntents = compiled.intents.map((intent, index) => {
     const source = intents[index];
-    if (source && source.damageType) {
-      return {
-        ...intent,
-        damageType: source.damageType,
-      };
-    }
-    return intent;
+    return source?.damageType ? { ...intent, damageType: source.damageType } : intent;
   });
 
   return {
@@ -201,7 +195,7 @@ const arenaEnemies = [
       },
     ],
     elite: true,
-    standOnCard: true,
+    standOnCard: false,
   }),
   buildArenaEnemy({
     id: 'arenaInquisitorCaptain',
@@ -229,7 +223,7 @@ const arenaEnemies = [
       },
     ],
     elite: true,
-    standOnCard: true,
+    standOnCard: false,
   }),
 ];
 

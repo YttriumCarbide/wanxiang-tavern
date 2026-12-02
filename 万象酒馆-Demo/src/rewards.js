@@ -67,21 +67,23 @@ export function claimBattleRewards(library, claimId, rewards) {
     decorations.some(
       (entry) =>
         !entry ||
-        typeof entry.decorationId !== "string" ||
+        typeof entry.decorationId !== 'string' ||
         !findDecorationById(entry.decorationId) ||
-        typeof entry.instanceId !== "string" ||
+        typeof entry.instanceId !== 'string' ||
         !entry.instanceId,
     )
   )
-    throw Error("宝珠奖励无效");
+    throw Error('宝珠奖励无效');
   const decorationIds = new Set(decorations.map((entry) => entry.instanceId));
-  if (decorationIds.size !== decorations.length) throw Error("宝珠奖励标识重复");
+  if (decorationIds.size !== decorations.length) throw Error('宝珠奖励标识重复');
   const currentDecorations = library.equipment?.decorations || [];
   if (
-    decorations.some((entry) => currentDecorations.some((owned) => owned.id === entry.instanceId)) ||
+    decorations.some((entry) =>
+      currentDecorations.some((owned) => owned.id === entry.instanceId),
+    ) ||
     currentDecorations.length + decorations.length > 2000
   )
-    throw Error("宝珠背包已满或奖励标识重复");
+    throw Error('宝珠背包已满或奖励标识重复');
   library.inventory.summonContracts = Math.min(999999, library.inventory.summonContracts + count);
   library.inventory.gold = Math.min(999999999, (library.inventory.gold || 0) + gold);
   library.inventory.ether = Math.min(999999999, (library.inventory.ether || 0) + ether);

@@ -1,23 +1,52 @@
 .blacksmith-reforge-preview {
   display: grid;
-  gap: 9px;
+  gap: 8px;
   min-inline-size: 0;
   padding: 10px;
   border: 1px solid rgba(226, 192, 120, 0.42);
   border-radius: 4px;
   background: linear-gradient(135deg, rgba(35, 39, 74, 0.94), rgba(13, 17, 39, 0.96));
 }
-.blacksmith-reforge-preview > header,
-.blacksmith-reforge-card > header {
+.blacksmith-reforge-preview > header {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 12px;
 }
+.blacksmith-reforge-preview > header strong {
+  color: var(--astral-gold-hi);
+}
 .blacksmith-reforge-preview > header small {
   color: var(--astral-sub);
   font-size: 11px;
+}
+.blacksmith-change-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.blacksmith-change-summary li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border: 1px solid rgba(226, 192, 120, 0.2);
+  border-radius: 10px;
+  background: rgba(8, 11, 29, 0.58);
+  color: #ddd2bf;
+  font-size: 10px;
+}
+.blacksmith-change-summary li[data-diff='up'] {
+  border-color: rgba(117, 213, 172, 0.42);
+  color: #a9e3c7;
+}
+.blacksmith-change-summary li[data-diff='down'] {
+  border-color: rgba(230, 159, 115, 0.42);
+  color: #e6b18f;
 }
 .blacksmith-reforge-columns {
   display: grid;
@@ -27,42 +56,121 @@
 .blacksmith-reforge-card {
   display: grid;
   align-content: start;
-  gap: 6px;
+  gap: 8px;
   min-inline-size: 0;
   padding: 8px;
   border: 1px solid rgba(226, 192, 120, 0.22);
   background: rgba(8, 11, 29, 0.68);
 }
+.blacksmith-reforge-card[data-side='after'] {
+  border-color: rgba(157, 243, 225, 0.36);
+}
 .blacksmith-reforge-card > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
   padding-block-end: 5px;
   border-block-end: 1px solid rgba(226, 192, 120, 0.18);
 }
-.blacksmith-reforge-card > header small {
-  color: var(--astral-gold-hi);
-  font-weight: 700;
-}
 .blacksmith-reforge-card > header strong {
+  color: var(--astral-gold-hi);
+}
+.blacksmith-reforge-card[data-side='after'] > header strong {
+  color: #a9e3c7;
+}
+.blacksmith-reforge-card > header small {
   color: #b6dccb;
-  font-size: 11px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.blacksmith-reforge-card > header strong[data-overbudget='true'] {
-  color: #ffe28f;
-  text-shadow: 0 0 10px rgba(255, 193, 86, 0.36);
-}
-.blacksmith-reforge-card p {
+.blacksmith-reforge-card > section {
   display: grid;
-  grid-template-columns: 5.5em minmax(0, 1fr);
-  gap: 6px;
-  color: #ddd2bf;
-  font-size: 11px;
-  line-height: 1.5;
+  gap: 4px;
+  min-width: 0;
 }
-.blacksmith-reforge-card p b {
+.blacksmith-reforge-card h4 {
+  margin: 0;
   color: #a8bdba;
+  font-size: 10px;
+  font-weight: 600;
+}
+.blacksmith-diff-list,
+.blacksmith-skill-list,
+.blacksmith-socket-list {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.blacksmith-diff-list li,
+.blacksmith-skill-list li,
+.blacksmith-socket-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  color: #ddd2bf;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.blacksmith-diff-list li[data-diff='same'],
+.blacksmith-skill-list li[data-diff='same'],
+.blacksmith-socket-list li[data-diff='same'] {
+  opacity: 0.72;
+}
+.blacksmith-diff-list li[data-diff='up'],
+.blacksmith-skill-list li[data-diff='up'],
+.blacksmith-socket-list li[data-diff='up'] {
+  color: #a9e3c7;
+}
+.blacksmith-diff-list li[data-diff='down'],
+.blacksmith-skill-list li[data-diff='down'],
+.blacksmith-socket-list li[data-diff='down'] {
+  color: #e6b18f;
+}
+.blacksmith-diff-list strong {
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.blacksmith-skill-list li {
+  justify-content: flex-start;
+}
+.blacksmith-reforge-card .blacksmith-skill-diff {
+  grid-template-columns: 18px minmax(0, auto) auto;
+}
+.blacksmith-reforge-card .blacksmith-skill-diff .equipment-skill-icon {
+  width: 18px;
+  height: 18px;
+}
+.blacksmith-socket-list li {
+  justify-content: flex-start;
+}
+.blacksmith-socket-list .equipment-socket-icon {
+  width: 22px;
+  height: 22px;
+}
+.blacksmith-reforge-card li.is-empty {
+  color: var(--astral-sub);
+  opacity: 0.8;
 }
 .blacksmith-reforge-warning {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid rgba(157, 243, 225, 0.32);
+  border-radius: 12px;
+  background: rgba(42, 110, 102, 0.2);
+  color: #a9e3d7;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.blacksmith-reforge-note {
+  margin: 0;
   color: #d9c294;
-  font-size: 11px;
+  font-size: 10px;
   line-height: 1.5;
 }
 .blacksmith-reforge-actions {
@@ -79,8 +187,8 @@
   color: var(--astral-text);
 }
 .blacksmith-reforge-actions button:first-child {
-  border-color: rgba(226, 192, 120, 0.72);
-  color: #f3dda7;
+  border-color: rgba(117, 213, 172, 0.64);
+  color: #b9f0d4;
 }
 .blacksmith-reforge-actions button:hover:not(:disabled) {
   background: rgba(66, 70, 112, 0.94);
@@ -108,7 +216,7 @@
   filter: drop-shadow(0 1px 5px #e9a35a70);
 }
 
-/* The anvil and its animation stay in the reserved stage, above the scrollable service controls. */
+/* A shared anchor box keeps the workpiece and strike aligned as the stage scales. */
 .blacksmith-workbench {
   display: flex;
   flex-direction: column;
@@ -126,13 +234,31 @@
     radial-gradient(ellipse 46% 70% at 50% 63%, rgba(226, 192, 120, 0.2), transparent 78%),
     linear-gradient(180deg, transparent, rgba(11, 13, 31, 0.88));
 }
-.blacksmith-stage::before {
+.blacksmith-anvil-rig {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 0;
+  width: min(58%, 320px);
+  aspect-ratio: 2 / 1;
+  max-height: 100%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  --anvil-contact: 38%;
+}
+.blacksmith-impact-point {
+  position: absolute;
+  left: 50%;
+  bottom: var(--anvil-contact);
+}
+.blacksmith-anvil-rig::before {
   content: '';
   position: absolute;
-  inset: 62% auto auto 50%;
-  width: clamp(98px, 31%, 176px);
-  height: clamp(15px, 27%, 50px);
-  translate: -50% 0;
+  left: 50%;
+  bottom: 10%;
+  width: clamp(98px, 78%, 176px);
+  height: clamp(15px, 28%, 50px);
+  transform: translateX(-50%);
   clip-path: polygon(
     0 16%,
     20% 25%,
@@ -153,17 +279,24 @@
     12% 37%
   );
   background: linear-gradient(180deg, #bda58a 0 12%, #655448 14% 32%, #322921 34% 81%, #5b4635);
-  pointer-events: none;
 }
 .blacksmith-workpiece {
-  z-index: 1;
-  translate: 0 -10%;
+  position: absolute;
+  left: 50%;
+  bottom: var(--anvil-contact);
+  display: grid;
+  place-items: center;
+  transform: translateX(-50%);
 }
 .blacksmith-workpiece .equipment-art {
   display: block;
   width: 66px;
   height: 66px;
   filter: drop-shadow(0 3px 8px #160b06);
+}
+.blacksmith-vfx {
+  position: absolute;
+  inset: 0;
 }
 .blacksmith-workbench .blacksmith-anvil {
   min-block-size: 0;
@@ -179,37 +312,58 @@
   color: #ffb8a6;
 }
 
+.blacksmith-stage .forge-operation-feedback {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .blacksmith-stage .forge-operation-feedback::before {
-  /* Hammer head and handle, with the swing pivot at the grip. */
+  /* Hammer head vertical on left with flat striking face and horizontal grip pivot on right. */
   content: '';
   position: absolute;
-  inset: auto auto 40% calc(50% - 12px);
-  width: clamp(34px, 10dvh, 64px);
+  left: 50%;
+  bottom: var(--anvil-contact);
+  translate: -27% 22%;
+  width: clamp(40px, 12dvh, 72px);
   aspect-ratio: 1;
   opacity: 0;
-  transform-origin: 88% 87%;
+  transform-origin: 90% 32.5%;
   clip-path: polygon(
-    2% 19%,
-    9% 9%,
-    54% 9%,
-    61% 17%,
-    61% 39%,
-    97% 86%,
-    86% 98%,
-    47% 49%,
-    9% 49%,
-    2% 41%
+    15% 6%,
+    39% 6%,
+    44% 12%,
+    44% 25%,
+    96% 26%,
+    98% 30%,
+    98% 35%,
+    96% 39%,
+    44% 39%,
+    44% 58%,
+    40% 62%,
+    14% 62%,
+    10% 58%,
+    10% 12%
   );
-  background: linear-gradient(173deg, #ffe6b9 8%, #beb19d 19%, #735b47 40%, #62412c 58%, #bf895c);
+  background: linear-gradient(
+    90deg,
+    #b8aba0 0%,
+    #f4dfc0 14%,
+    #82766d 32%,
+    #4a3f38 44%,
+    #7a4f30 45%,
+    #b87e4c 68%,
+    #6d4325 100%
+  );
 }
 .blacksmith-stage .forge-operation-feedback::after {
   /* Short contact flare inside the stage, never a full-screen flash. */
   content: '';
   position: absolute;
-  inset: 48% auto auto 50%;
+  left: 50%;
+  bottom: var(--anvil-contact);
   width: clamp(88px, 46%, 204px);
   height: clamp(38px, 78%, 104px);
-  translate: -50% -50%;
+  translate: -50% 50%;
   opacity: 0.85;
   background:
     radial-gradient(ellipse 2px 5px at 23% 29%, #ffd68d 35%, transparent 100%),
@@ -231,23 +385,23 @@
 @keyframes blacksmith-strike {
   0% {
     opacity: 0;
-    transform: translate(36%, -26%) rotate(42deg);
+    transform: translate(12%, -18%) rotate(44deg);
   }
   19% {
     opacity: 1;
-    transform: translate(31%, -20%) rotate(51deg);
+    transform: translate(8%, -12%) rotate(52deg);
   }
   40% {
     opacity: 1;
-    transform: translate(-15%, 11%) rotate(-18deg);
+    transform: translate(0, 0) rotate(0deg);
   }
   60% {
     opacity: 0.9;
-    transform: translate(14%, -3%) rotate(14deg);
+    transform: translate(4%, -4%) rotate(14deg);
   }
   100% {
     opacity: 0;
-    transform: translate(31%, -18%) rotate(30deg);
+    transform: translate(10%, -12%) rotate(28deg);
   }
 }
 @keyframes blacksmith-impact {

@@ -82,7 +82,7 @@
 - **只能使用引擎已支持原语**，严禁虚构不存在的字段（如不存在独立暴击率、`mark` 属于角色专属机制禁止用于通用装备/宝珠）：
   - **支持事件 `TRIGGER_EVENTS`**：`battleStart`、`roundStart`、`roundEnd`、`enterFront`、`enterRear`、`beforeAttack`、`afterAttack`、`skillCast`、`damageDealt`、`damageTaken`、`kill`、`healed`、`manaSpent`、`manaRestored`、`itemUsed`、`gainPositive`、`gainNegative`、`gainBuff`。
   - **支持条件**：`front`、`rear`、`hasPositive`、`hasNegative`、`hasBuff`、`hasShield`、`noBuff`、`hpBelow`、`hpAbove`、`mpBelow`、`mpAbove`、`roundAtLeast`、`buff`（层数）。
-  - **支持正面状态 `GENERATED_POSITIVE_BUFFS`**：`strength`（力量：每层直接伤 +10%）、`guard`（守势：每层获盾 +20%）、`iron`（铁皮：每层受击减伤 10%，最高 70%）、`flying`（飞行：伤害减半，回合末 -1）、`regen`（再生：回合末回 3%/层最大HP，-1）、`haste`（敏捷：每层每回合行动上限 +1，最多 +2）、`overload`（超限：上限 1 层，下次行动重复生效 ×2）、`artifact`（人工制品：抵消 1 次负面施加）。*(注：`continuous` 持续光环模式禁止 `artifact`)*。
+  - **支持正面状态 `GENERATED_POSITIVE_BUFFS`**：`strength`（力量：每层直接伤 +10%）、`guard`（守势：每层获盾 +20%）、`iron`（铁皮：每层受击减伤 10%，最高 70%）、`flying`（飞行：伤害减半，回合末 -1）、`regen`（再生：回合末回 3%/层最大HP，-1）、`haste`（敏捷：每层每回合行动上限 +1，最多 +2）、`overload`（超限：上限 1 层，下次行动重复生效 ×2）、`artifact`（人工制品：抵消 1 次负面施加）。_(注：`continuous` 持续光环模式禁止 `artifact`)_。
   - **支持负面状态**：`weak`、`vulnerable`、`poison`、`bleed`、`slow`、`bind`、`blind`、`confusion`。
   - **支持动作效果**：`damage`、`heal`、`mana`、`shield`、`buff`、`cleanse`。
 - **怪猎式等级汇总与去重编译**：
@@ -94,28 +94,28 @@
 
 > 以下 20 个技能全部可直接用现行 `triggers.js` + `combatScale(level)` 规则表实现；具体数值系数与占模权重请在 `src/content/equipment-skills.js` 中集中注册、便于后续统一平衡调优。
 
-| 编号 | 技能名 | 对应孔径 / 宝珠级 | 上限 | 占模权重 | 部位偏向 | 怪猎灵感与引擎可执行规则定义（随 `Lv.1 -> Max` 阶梯增强） |
-| :--- | :--- | :---: | :---: | :---: | :--- | :--- |
-| S01 | **毒抗性** | 1 级孔 | Lv.3 | 低 | 护甲/通用 | **免疫/清毒**：`gainNegative` 时若目标自身带 `poison`（或回合始 `roundStart`），高概率/按每场次数上限触发 `cleanse(['poison'])`；满级额外给少量再生或次数显著提高。 |
-| S02 | **止血韧性** | 1 级孔 | Lv.3 | 低 | 护甲/通用 | **防流血**：受到伤害或 `gainNegative` 时触发 `cleanse(['bleed'])`（Lv1~3 提升每场生效次数与附带微量护盾）。 |
-| S03 | **坚壁加护** | 1 级孔 | Lv.3 | 低 | 护甲 | **加护/精灵加护感**：`battleStart` 赋予自身随等级成长的 `shield` 与 `guard`（守势：放大护盾获取）。 |
-| S04 | **体力回复量UP** | 1 级孔 | Lv.3 | 低 | 护甲/挂坠 | **治愈强化**：`healed`（获得治疗时，带每回合/每场限次防递归）或 `roundEnd` 自身 `regen`（再生），Lv1→3 提高层数与限次。 |
-| S05 | **魔泉回流** | 1 级孔 | Lv.3 | 低 | 挂坠 | **集中回蓝向**：`manaSpent`（消耗法力时）每回合/每场限次回复 `mana`（法力）。 |
-| S06 | **急行备战** | 1 级孔 | Lv.3 | 低 | 武器/挂坠 | **开局势能**：`battleStart` 自身获得 `strength`（力量，Lv1:1层 -> Lv3:2层，满级加少量直伤/盾）。 |
-| S07 | **灵药巧手** | 1 级孔 | Lv.3 | 低 | 挂坠/护甲 | **道具达人/广域感**：`itemUsed`（使用道具时）额外为 `lowestAlly`（或 Lv3 `allAllies`）提供护盾或治疗，每场限次随等级提升。 |
-| S08 | **弱点洞察** | 1 级孔 | Lv.3 | 中低 | 武器 | **破甲施压**：`afterAttack` 对 `lowestEnemy` 施加 `vulnerable`（易伤），Lv2/3 增加每场/每回合可触发次数并在 `beforeAttack` 额外附带 `strength`。 |
-| S09 | **磐石耳塞** | 2 级孔 | Lv.3 | 中 | 护甲/挂坠 | **《怪猎》耳塞对应技（防打断控制）**：`battleStart` 赋予自身 `artifact`（人工制品，抵消负面施加 `Lv1:1层 -> Lv3:2层`），且每当 `gainNegative` 时限次 `cleanse(['bind', 'confusion', 'blind'])`。 |
-| S10 | **昂扬战意** | 2 级孔 | Lv.5 | 中 | 武器 | **攻击叠力（对标攻7/挑战者）**：`afterAttack`（进攻后，限次随等级提高）给自身施加 `strength`（力量）；Lv3 起附带每场首次攻击高额追击 `damage`。 |
-| S11 | **超会心** | 2 级孔 | Lv.3 | 中高 | 武器 | **重击爆发感（无暴击率时的万象版超心）**：`skillCast`（释放主动技能时）对 `lowestEnemy` 追加额外随 `combatScale` 缩放的追加伤害 `damage`，Lv2/3 解锁满足自身 `strength >= 2` 时额外触发 `weak` 或更高爆发追伤。 |
-| S12 | **无伤** | 2 级孔 | Lv.3 | 中 | 武器/挂坠 | **《怪猎》无伤（满血强攻）**：`continuous` 光环模式，条件 `hpAbove(85~80)`，持续赋予自身 `strength`（Lv1:1层 -> Lv3:3层）。 |
-| S13 | **逆境不屈** | 2 级孔 | Lv.3 | 中 | 护甲/武器 | **逆境/怨恨**：`damageTaken`（受到直接生命伤害后）立即反补自身 `strength` 与 `shield`（Lv1→3 提高每场限次与数值）。 |
-| S14 | **挑衅铁壁** | 2 级孔 | Lv.3 | 中 | 护甲 | **前排坦度核心**：`continuous` 光环条件 `front`（位于前场），持续赋予 `iron`（铁皮减伤，Lv1:1层 -> Lv3:3层），前排必抢保命珠。 |
-| S15 | **剧毒侵蚀** | 2 级孔 | Lv.3 | 中 | 武器 | **异常流派核心**：`damageDealt` 对目标/最低生命敌人施加缩放 `poison`（中毒）；Lv2/3 提高层数与每回合限次。 |
-| S16 | **裂伤收割** | 2 级孔 | Lv.3 | 中 | 武器 | **流血联动**：`afterAttack` 施加 `bleed`（流血），并在 `kill`（击杀敌人时）触发回血 `heal` 与 `mana`。 |
-| S17 | **游走换位** | 2 级孔 | Lv.3 | 中 | 挂坠/护甲 | **万象六格换位核心技**：`enterFront`（进前场时）给自身 `shield`+`strength`；`enterRear`（进后场时）恢复 `mana` 并赋予 `flying`（飞行减半伤），鼓励玩家打换位战术。 |
-| S18 | **迅捷连动** | 3 级孔 | Lv.3 | 高 | 挂坠/武器 | **对标高费行动/翔虫体系**：`roundAtLeast(2)` 或 `battleStart` / `kill` 限次赋予自身 `haste`（敏捷：增加本回合行动次数上限），Lv1 每副本限 1 次，Lv3 每场限 1~2 次。 |
-| S19 | **龙气炼化** | 3 级孔 | Lv.3 | 极高 | 护甲/武器 | **《怪猎崛起》天彗龙同名神技**：`hpBelow(60/70/80)`（高难血线阈值随等级放宽）触发高额 `strength` + `iron`（兼顾爆发攻击与高额铁皮减伤！），与无伤互斥形成残血背水 Build。 |
-| S20 | **超载协奏** | 3 级孔 | Lv.3 | 极高 | 挂坠 | **高占模核心质变（对应超限机制）**：`skillCast` 或 `roundStart` 在满足条件（如 `roundAtLeast(3)` 或 `mpAbove(60)`）时每场/每副本限次赋予自身 `overload`（超限：下次行动重复生效 ×2！）或对 `allAllies` 提供群体增益。 |
+| 编号 | 技能名           | 对应孔径 / 宝珠级 | 上限 | 占模权重 | 部位偏向  | 怪猎灵感与引擎可执行规则定义（随 `Lv.1 -> Max` 阶梯增强）                                                                                                                                                             |
+| :--- | :--------------- | :---------------: | :--: | :------: | :-------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S01  | **毒抗性**       |      1 级孔       | Lv.3 |    低    | 护甲/通用 | **免疫/清毒**：`gainNegative` 时若目标自身带 `poison`（或回合始 `roundStart`），高概率/按每场次数上限触发 `cleanse(['poison'])`；满级额外给少量再生或次数显著提高。                                                   |
+| S02  | **止血韧性**     |      1 级孔       | Lv.3 |    低    | 护甲/通用 | **防流血**：受到伤害或 `gainNegative` 时触发 `cleanse(['bleed'])`（Lv1~3 提升每场生效次数与附带微量护盾）。                                                                                                           |
+| S03  | **坚壁加护**     |      1 级孔       | Lv.3 |    低    | 护甲      | **加护/精灵加护感**：`battleStart` 赋予自身随等级成长的 `shield` 与 `guard`（守势：放大护盾获取）。                                                                                                                   |
+| S04  | **体力回复量UP** |      1 级孔       | Lv.3 |    低    | 护甲/挂坠 | **治愈强化**：`healed`（获得治疗时，带每回合/每场限次防递归）或 `roundEnd` 自身 `regen`（再生），Lv1→3 提高层数与限次。                                                                                               |
+| S05  | **魔泉回流**     |      1 级孔       | Lv.3 |    低    | 挂坠      | **集中回蓝向**：`manaSpent`（消耗法力时）每回合/每场限次回复 `mana`（法力）。                                                                                                                                         |
+| S06  | **急行备战**     |      1 级孔       | Lv.3 |    低    | 武器/挂坠 | **开局势能**：`battleStart` 自身获得 `strength`（力量，Lv1:1层 -> Lv3:2层，满级加少量直伤/盾）。                                                                                                                      |
+| S07  | **灵药巧手**     |      1 级孔       | Lv.3 |    低    | 挂坠/护甲 | **道具达人/广域感**：`itemUsed`（使用道具时）额外为 `lowestAlly`（或 Lv3 `allAllies`）提供护盾或治疗，每场限次随等级提升。                                                                                            |
+| S08  | **弱点洞察**     |      1 级孔       | Lv.3 |   中低   | 武器      | **破甲施压**：`afterAttack` 对 `lowestEnemy` 施加 `vulnerable`（易伤），Lv2/3 增加每场/每回合可触发次数并在 `beforeAttack` 额外附带 `strength`。                                                                      |
+| S09  | **磐石耳塞**     |      2 级孔       | Lv.3 |    中    | 护甲/挂坠 | **《怪猎》耳塞对应技（防打断控制）**：`battleStart` 赋予自身 `artifact`（人工制品，抵消负面施加 `Lv1:1层 -> Lv3:2层`），且每当 `gainNegative` 时限次 `cleanse(['bind', 'confusion', 'blind'])`。                      |
+| S10  | **昂扬战意**     |      2 级孔       | Lv.5 |    中    | 武器      | **攻击叠力（对标攻7/挑战者）**：`afterAttack`（进攻后，限次随等级提高）给自身施加 `strength`（力量）；Lv3 起附带每场首次攻击高额追击 `damage`。                                                                       |
+| S11  | **超会心**       |      2 级孔       | Lv.3 |   中高   | 武器      | **重击爆发感（无暴击率时的万象版超心）**：`skillCast`（释放主动技能时）对 `lowestEnemy` 追加额外随 `combatScale` 缩放的追加伤害 `damage`，Lv2/3 解锁满足自身 `strength >= 2` 时额外触发 `weak` 或更高爆发追伤。       |
+| S12  | **无伤**         |      2 级孔       | Lv.3 |    中    | 武器/挂坠 | **《怪猎》无伤（满血强攻）**：`continuous` 光环模式，条件 `hpAbove(85~80)`，持续赋予自身 `strength`（Lv1:1层 -> Lv3:3层）。                                                                                           |
+| S13  | **逆境不屈**     |      2 级孔       | Lv.3 |    中    | 护甲/武器 | **逆境/怨恨**：`damageTaken`（受到直接生命伤害后）立即反补自身 `strength` 与 `shield`（Lv1→3 提高每场限次与数值）。                                                                                                   |
+| S14  | **挑衅铁壁**     |      2 级孔       | Lv.3 |    中    | 护甲      | **前排坦度核心**：`continuous` 光环条件 `front`（位于前场），持续赋予 `iron`（铁皮减伤，Lv1:1层 -> Lv3:3层），前排必抢保命珠。                                                                                        |
+| S15  | **剧毒侵蚀**     |      2 级孔       | Lv.3 |    中    | 武器      | **异常流派核心**：`damageDealt` 对目标/最低生命敌人施加缩放 `poison`（中毒）；Lv2/3 提高层数与每回合限次。                                                                                                            |
+| S16  | **裂伤收割**     |      2 级孔       | Lv.3 |    中    | 武器      | **流血联动**：`afterAttack` 施加 `bleed`（流血），并在 `kill`（击杀敌人时）触发回血 `heal` 与 `mana`。                                                                                                                |
+| S17  | **游走换位**     |      2 级孔       | Lv.3 |    中    | 挂坠/护甲 | **万象六格换位核心技**：`enterFront`（进前场时）给自身 `shield`+`strength`；`enterRear`（进后场时）恢复 `mana` 并赋予 `flying`（飞行减半伤），鼓励玩家打换位战术。                                                    |
+| S18  | **迅捷连动**     |      3 级孔       | Lv.3 |    高    | 挂坠/武器 | **对标高费行动/翔虫体系**：`roundAtLeast(2)` 或 `battleStart` / `kill` 限次赋予自身 `haste`（敏捷：增加本回合行动次数上限），Lv1 每副本限 1 次，Lv3 每场限 1~2 次。                                                   |
+| S19  | **龙气炼化**     |      3 级孔       | Lv.3 |   极高   | 护甲/武器 | **《怪猎崛起》天彗龙同名神技**：`hpBelow(60/70/80)`（高难血线阈值随等级放宽）触发高额 `strength` + `iron`（兼顾爆发攻击与高额铁皮减伤！），与无伤互斥形成残血背水 Build。                                             |
+| S20  | **超载协奏**     |      3 级孔       | Lv.3 |   极高   | 挂坠      | **高占模核心质变（对应超限机制）**：`skillCast` 或 `roundStart` 在满足条件（如 `roundAtLeast(3)` 或 `mpAbove(60)`）时每场/每副本限次赋予自身 `overload`（超限：下次行动重复生效 ×2！）或对 `allAllies` 提供群体增益。 |
 
 > **实施提示**：请检查 [`src/triggers.js`](src/triggers.js) 中条件 `subject: 'target'` 的规范（[`equipment-generation.js`](src/equipment-generation.js#L98) 曾禁用过 `subject === 'target'`，故上表全部条件优先锚定施放者/穿戴者自身状态 `self` 及 `front/rear/hpAbove/hpBelow/roundAtLeast` 等 100% 已验证通路）。
 
@@ -124,6 +124,7 @@
 ## 五、 第三维度：宝珠孔位与宝珠掉落、镶嵌系统
 
 ### 1. 宝珠实体定义与库存结构
+
 - 注册表（`src/content/decorations.js` 或同类模块）：从上述 20 个技能自动派生 **20 种单技能宝珠**，每种宝珠仅含固定属性：
   - `id`、`skillId`、`slotSize`（`1 | 2 | 3`，无混技能 4 级珠）、`points: 1`（每颗固定 +1 级）。
   - **自动命名规则（无需 AI 写简介）**：如 `毒抗珠【1】`、`护壁珠【1】`、`耳塞珠【2】`、`超心珠【2】`、`迅捷珠【3】`、`龙气珠【3】`。
@@ -136,6 +137,7 @@
     - 若目标装备当前孔位已有旧珠，替换时自动将旧珠退回背包并提示。
 
 ### 2. 宝珠掉落配置（纯本地规则，参考 [`rollGemDrop`](src/content/gems.js#L164)）
+
 - 掉落时机与位置（对接 `expedition` / `journey` / 遭遇战与副本通关结算）：
   - **野怪 / 普通战**：高概率掉落 1 级宝珠（少量概率出 2 级宝珠）；
   - **精英战**：稳定掉落或高概率 1～2 级宝珠（低概率出 3 级宝珠）；

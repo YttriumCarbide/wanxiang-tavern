@@ -238,6 +238,20 @@ test('manual save reports failed writes without changing the visible slot', asyn
   saves.dispose();
 });
 
+test('retired AI busy marker does not block saving or importing', async (t) => {
+  const { session, storage, saves } = installManagerFixture(t);
+  session.ai.busy = true;
+
+  assert.equal(await saves.saveSlot('slot1', '生成期间保存'), true);
+  assert.equal(
+    await saves.importFromFile(makeFile(validSnapshotPayload('auto', '生成期间导入'))),
+    true,
+  );
+  assert.equal(await saves.importToSlot('slot2'), true);
+  assert.equal(saves.getStore().slots.slot2.note, '生成期间导入');
+  assert.ok(loadSavesStore(storage).slots.slot2);
+});
+
 test('slow import is cancelled when the runtime changes while the file is read', async (t) => {
   installDomFixture(t);
 

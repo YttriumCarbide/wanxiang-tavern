@@ -8,19 +8,33 @@ export function createLatestResponse(context) {
   button.before(home);
   const viewer = createRawResponse(context.events, 'latest-api-response', '上次 API 返回');
   let latest = null;
+  let latestKind = null;
+  const byKind = new Map();
   button.hidden = false;
   button.disabled = false;
   button.textContent = '原始返回';
   button.title = '查看最近一次 API 回复';
-  function show() {
+  function show(preferredKind = null) {
+    const activeKind =
+      preferredKind && byKind.has(preferredKind) ? preferredKind : latestKind || '';
+    const target = (activeKind && byKind.get(activeKind)) || latest;
+    const tabItems = [...byKind.keys()].map((key) => ({
+      key,
+      label: API_LABELS[key] || key,
+    }));
     viewer.show(
-      latest || {
+      target || {
         message: '本页尚未收到 API 回复。',
         diagnostic: { rawText: '暂无返回。调用 API 后，这里会显示最近一次收到的回复。' },
       },
+      {
+        tabItems,
+        activeTab: activeKind,
+        onSelectTab: (nextKind) => show(nextKind),
+      },
     );
   }
-  context.events.on(button, 'click', show);
+  context.events.on(button, 'click', () => show());
   const stage = document.querySelector('#gal-stage');
   const place = () => {
     const host = stage.hidden ? home.parentNode : stage.querySelector('.gal-controls');
@@ -44,6 +58,8 @@ export function createLatestResponse(context) {
           rawText: body || (failure ? failure.message : JSON.stringify(result, null, 2)),
         },
       };
+      latestKind = kind;
+      byKind.set(kind, latest);
       button.title = `查看上次${API_LABELS[kind] || kind}返回`;
     },
     dispose() {
@@ -52,6 +68,8 @@ export function createLatestResponse(context) {
       home.remove();
       viewer.dispose();
       latest = null;
+      latestKind = null;
+      byKind.clear();
     },
   };
 }

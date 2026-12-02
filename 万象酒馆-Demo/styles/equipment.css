@@ -51,6 +51,15 @@
   letter-spacing: 3px;
   color: var(--astral-gold-hi);
 }
+.forge-heading h2 span {
+  color: var(--astral-cyan, #9df3e1);
+  font:
+    600 10px/1.2 'Cinzel',
+    Georgia,
+    serif;
+  letter-spacing: 1.8px;
+  vertical-align: 2px;
+}
 .forge-wallet {
   margin-left: auto;
   display: flex;
@@ -169,7 +178,7 @@
 .forge-layout {
   position: relative;
   display: grid;
-  grid-template-columns: clamp(220px, 24%, 280px) minmax(0, 1fr);
+  grid-template-columns: minmax(260px, 32%) minmax(0, 1fr);
   gap: 0;
   flex: 1;
   min-height: 0;
@@ -189,12 +198,18 @@
   height: 78%;
 }
 #forge-list {
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   min-width: 0;
   border-right: 1px solid var(--astral-line);
   padding-right: 12px;
 }
 #forge-list button {
+  touch-action: pan-y !important;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -238,10 +253,39 @@
   );
 }
 #forge-catalog {
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
   padding-left: 18px;
   border-left: 1px solid var(--astral-line);
+}
+#forge-catalog-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.forge-casting-actions {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--astral-line);
+  background: linear-gradient(180deg, transparent, rgba(11, 13, 31, 0.95) 24%);
+}
+.forge-casting-actions[hidden] {
+  display: none;
+}
+.forge-casting-actions #forge-redeem {
+  width: min(100%, 320px);
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #fff2c4;
+  background: linear-gradient(180deg, #fff1c4, #dab262 60%, #b4863a);
+  color: #1c1406;
+  font-weight: 700;
 }
 .forge-item button {
   display: inline-flex;
@@ -251,13 +295,6 @@
 .forge-item button img {
   width: 20px;
   height: 20px;
-}
-:root[data-game-layout='mobile'] {
-  #forge-list button,
-  #ether-forge [data-forge-close] {
-    min-height: 44px;
-    min-width: 44px;
-  }
 }
 #forge-status {
   min-height: 18px;
@@ -395,383 +432,6 @@
 #forge-lesson button {
   flex-shrink: 0;
 }
-#arcade-dialog {
-  margin: auto;
-  width: min(600px, calc(100vw - 24px));
-  height: min(760px, calc(100dvh - 24px));
-  padding: 18px 24px;
-  border: 1px solid #ae9863;
-  border-radius: 5px 24px 5px 24px;
-  color: #eee5ce;
-  background:
-    linear-gradient(135deg, #d4b979 0 2px, transparent 2px) top left / 32px 32px no-repeat,
-    linear-gradient(-45deg, #d4b979 0 2px, transparent 2px) bottom right / 32px 32px no-repeat,
-    repeating-linear-gradient(0deg, transparent 0 3px, #83dac903 3px 4px),
-    radial-gradient(ellipse at 50% 48%, #1b4c44, #102824 45%, #091817 80%);
-  box-shadow:
-    0 32px 120px #000d,
-    0 0 0 5px #0b1a18,
-    0 0 0 6px #bca26940,
-    inset 0 0 0 5px #bba66b0d;
-  overflow: hidden;
-}
-#arcade-dialog[open] {
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-  gap: 12px;
-  animation: arcade-arrival 260ms ease-out both;
-}
-#arcade-dialog header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #c8ae7040;
-}
-#arcade-dialog h2 {
-  margin: 3px 0 0;
-  font-size: 25px;
-  letter-spacing: 4px;
-  color: #f2dfaa;
-  text-shadow: 0 2px 18px #c9a65b38;
-}
-.arcade-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.arcade-sigil {
-  display: grid;
-  grid-template-columns: repeat(2, 10px);
-  gap: 3px;
-  padding: 8px;
-  border: 1px solid #b69c6259;
-  transform: rotate(-8deg);
-  box-shadow: 0 0 20px #90c6a011;
-}
-.arcade-sigil i {
-  width: 10px;
-  height: 10px;
-  background: #e5c77f;
-  box-shadow:
-    inset 1px 1px 0 #ffecb8,
-    inset -2px -2px 0 #8c6d33;
-}
-.arcade-sigil i:last-child {
-  background: #80d6be;
-  transform: translate(2px, 2px);
-  box-shadow: 0 0 12px #80d6be88;
-}
-.arcade-actions {
-  display: flex;
-  gap: 6px;
-}
-.arcade-actions button {
-  min-height: 36px;
-  padding: 6px 12px;
-  border: 1px solid #beaa7252;
-  border-radius: 4px;
-  color: #e8dbb5;
-  background: #10241f;
-  font-size: 12px;
-  transition:
-    background 160ms,
-    border-color 160ms;
-}
-.arcade-actions button:hover {
-  border-color: #dfc58a;
-  background: #284239;
-}
-#arcade-dialog::backdrop {
-  background: radial-gradient(ellipse at center, #081814ba, #030b0ced);
-  backdrop-filter: blur(8px);
-}
-.arcade-stage {
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  isolation: isolate;
-  padding: 8px 0;
-}
-.arcade-stage::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  width: min(92%, 410px);
-  height: min(90%, 410px);
-  border: 1px solid #e0c48724;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle, transparent 54%, #8bcbb318 54.3% 54.6%, transparent 55%),
-    conic-gradient(
-      from 45deg,
-      transparent 0 22%,
-      #b8d4a830 25%,
-      transparent 28% 72%,
-      #b8d4a830 75%,
-      transparent 78%
-    );
-  box-shadow:
-    0 0 70px #5fd1b20b,
-    inset 0 0 40px #7fe5c909;
-  animation: arcade-orbit 50s linear infinite;
-  pointer-events: none;
-}
-.arcade-stage::after {
-  content: '✦';
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: #d9bc77;
-  font-size: 14px;
-  text-shadow: 0 0 15px #ddbe7c55;
-  pointer-events: none;
-}
-#arcade-board {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  grid-template-rows: repeat(20, 1fr);
-  aspect-ratio: 1 / 2;
-  height: 100%;
-  max-width: 100%;
-  gap: 1px;
-  padding: 6px;
-  background: #030f10;
-  border: 1px solid #cfb279;
-  border-radius: 3px;
-  box-shadow:
-    0 0 0 3px #071815,
-    0 0 0 4px #c5aa634f,
-    -8px 0 25px #5aeacb0c,
-    8px 0 25px #5aeacb0c,
-    0 12px 25px #0009;
-  position: relative;
-  touch-action: none;
-  user-select: none;
-  cursor: grab;
-}
-#arcade-board:active {
-  cursor: grabbing;
-}
-#arcade-board:focus-visible {
-  outline: 2px solid #8fd2ca;
-  outline-offset: 3px;
-}
-#arcade-board i {
-  min-width: 0;
-  min-height: 0;
-  border-radius: 1px;
-  background: linear-gradient(135deg, #112724, #0b1e1c);
-  box-shadow: inset 0 1px 0 #8dd3b808;
-}
-#arcade-board [data-cell='-1'] {
-  background: #c4d3a00d;
-  outline: 1px dashed #e2ca8e66;
-  outline-offset: -2px;
-}
-#arcade-board [data-cell='1'] {
-  --block-color: #61d6c7;
-}
-#arcade-board [data-cell='2'] {
-  --block-color: #e9c577;
-}
-#arcade-board [data-cell='3'] {
-  --block-color: #ad97e0;
-}
-#arcade-board [data-cell='4'] {
-  --block-color: #96d39d;
-}
-#arcade-board [data-cell='5'] {
-  --block-color: #e99199;
-}
-#arcade-board [data-cell='6'] {
-  --block-color: #7aa7e5;
-}
-#arcade-board [data-cell='7'] {
-  --block-color: #e8a477;
-}
-#arcade-board i:not([data-cell='0']):not([data-cell='-1']) {
-  background: linear-gradient(135deg, #ffffff45, transparent 55%), var(--block-color);
-  border: 1px solid #efffe763;
-  box-shadow:
-    inset 2px 2px 0 #ffffff4d,
-    inset -3px -3px 0 #0b282957,
-    0 0 8px color-mix(in srgb, var(--block-color), transparent 78%);
-}
-#arcade-board[data-state='paused']::after {
-  content: 'Ⅱ';
-  position: absolute;
-  left: 50%;
-  top: 42%;
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border: 1px solid #dac28580;
-  border-radius: 50%;
-  color: #f2dfb0;
-  background: #0c211ed9;
-  box-shadow:
-    0 0 0 5px #112e2a80,
-    0 0 40px #92d6bd1a;
-  font-size: 20px;
-  pointer-events: none;
-}
-#arcade-score {
-  display: flex;
-  justify-content: center;
-  gap: 0;
-  text-align: center;
-  font-size: 10px;
-  line-height: 1.5;
-  color: #9db7a7;
-}
-#arcade-score span {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 10px;
-  min-width: 100px;
-  padding: 0 14px;
-}
-#arcade-score span + span {
-  border-left: 1px solid #af9b5b36;
-}
-#arcade-score b {
-  font-size: 21px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  color: #eee0b1;
-}
-#arcade-score span:last-child b {
-  color: #9be3c5;
-}
-#arcade-status {
-  min-height: 18px;
-  margin: 0;
-  text-align: center;
-  font-size: 12px;
-  color: #a8c5b7;
-}
-.arcade-controls {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  width: min(100%, 340px);
-  justify-self: center;
-  gap: 10px;
-}
-.arcade-controls button {
-  min-height: 48px;
-  padding: 8px 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  border: 1px solid #b7a47180;
-  border-radius: 4px 10px 4px 10px;
-  color: #eddfb4;
-  background: linear-gradient(#284438, #152f28);
-  box-shadow:
-    inset 0 1px 0 #ecdfb927,
-    0 3px 0 #061410;
-  touch-action: none;
-  user-select: none;
-  transition:
-    background 150ms,
-    box-shadow 150ms,
-    transform 150ms;
-}
-.arcade-controls button span {
-  font-size: 26px;
-  line-height: 1;
-  color: #b7e3c7;
-}
-.arcade-controls button b {
-  font-size: 13px;
-  letter-spacing: 2px;
-}
-.arcade-controls button:not(:disabled):hover {
-  background: linear-gradient(#375c49, #203e32);
-  box-shadow:
-    inset 0 1px 0 #f6ebca40,
-    0 3px 0 #061410,
-    0 0 18px #8bd4a418;
-}
-.arcade-controls button:not(:disabled):active {
-  transform: translateY(2px);
-  box-shadow: inset 0 2px 8px #0006;
-}
-.arcade-controls button:disabled {
-  opacity: 0.65;
-}
-@keyframes arcade-arrival {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes arcade-orbit {
-  to {
-    transform: rotate(360deg);
-  }
-}
-#arcade-completion {
-  margin: auto;
-  padding: 25px;
-  border: 1px solid #d3b774;
-  border-radius: 12px;
-  background: #132d26;
-  color: #eee1b7;
-  max-width: min(440px, 90vw);
-}
-#arcade-completion::backdrop {
-  background: #06100bbd;
-}
-#arcade-completion button {
-  margin: 8px 8px 0 0;
-}
-@media (max-height: 480px) {
-  #arcade-dialog {
-    padding: 10px 20px;
-    gap: 6px;
-  }
-  #arcade-dialog header {
-    padding-bottom: 6px;
-  }
-  #arcade-dialog header h2 {
-    font-size: 20px;
-  }
-  .arcade-sigil {
-    padding: 6px;
-  }
-  #arcade-score b {
-    font-size: 17px;
-  }
-  .arcade-stage {
-    padding: 5px 0;
-  }
-  .arcade-controls button {
-    min-height: 40px;
-    padding: 7px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #arcade-dialog[open],
-  .arcade-stage::before {
-    animation: none;
-  }
-}
-
 @media (max-height: 600px) and (orientation: landscape) {
   #ether-forge {
     width: min(1180px, calc(100vw - 20px - var(--safe-left) - var(--safe-right)));
@@ -815,47 +475,6 @@
   }
   .forge-dismantle button {
     min-height: 36px;
-  }
-  #arcade-dialog {
-    width: min(600px, calc(100vw - 20px - var(--safe-left) - var(--safe-right)));
-    height: calc(100dvh - 16px);
-    padding: 8px 16px;
-  }
-  #arcade-dialog[open] {
-    gap: 4px;
-  }
-  #arcade-dialog header {
-    padding-bottom: 4px;
-  }
-  #arcade-dialog h2 {
-    font-size: 17px;
-  }
-  .arcade-sigil,
-  #arcade-status {
-    display: none;
-  }
-  #arcade-score {
-    gap: 12px;
-  }
-  #arcade-score b {
-    font-size: 15px;
-  }
-  .arcade-stage {
-    padding: 3px 0;
-  }
-  .arcade-stage::before,
-  .arcade-stage::after {
-    display: none;
-  }
-  .arcade-controls {
-    gap: 12px;
-  }
-  .arcade-controls button {
-    min-height: 36px;
-    padding: 4px 16px;
-  }
-  .arcade-controls button span {
-    font-size: 20px;
   }
 }
 
@@ -1209,24 +828,39 @@
   color: var(--q-color, #d8e1d7);
 }
 .prepare-equipment-skill-progress {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-block: 8px 0;
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
 }
-.prepare-equipment-skill-progress p {
+.prepare-equipment-skill-progress .prepare-subhead {
+  margin-bottom: 2px;
+}
+.prepare-skill-entry {
+  display: grid;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid rgba(157, 243, 225, 0.22);
+  border-radius: 5px;
+  background: rgba(9, 13, 31, 0.54);
+}
+.prepare-skill-effect {
   margin: 0;
   padding: 4px 8px;
-  border: 1px solid rgba(157, 243, 225, 0.24);
   border-radius: 3px;
-  background: rgba(21, 54, 55, 0.58);
-  color: #b8e6d7;
-  font-size: 11px;
+  background: rgba(21, 54, 55, 0.45);
+  color: #c5ebe0;
+  font-size: 11.5px;
   line-height: 1.5;
 }
-.prepare-equipment-skill-progress p[data-overflow='true'] {
-  border-color: rgba(226, 192, 120, 0.36);
-  color: #d4bc86;
+.prepare-skill-empty {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px dashed rgba(226, 192, 120, 0.25);
+  border-radius: 4px;
+  background: rgba(9, 13, 31, 0.36);
+  color: #aeb6cd;
+  font-size: 11.5px;
+  line-height: 1.45;
 }
 
 .forge-source-line > span {
@@ -1408,21 +1042,6 @@
   .forge-toolbar [data-forge-drawer] {
     display: inline-flex;
   }
-  #forge-catalog) {
-    position: static;
-    visibility: visible;
-    pointer-events: auto;
-    transform: none;
-    opacity: 1;
-    width: auto;
-    min-width: 0;
-    min-height: 0;
-    box-shadow: none;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    padding: 6px;
-  }
 }
 
 @media (max-width: 1023px) and (max-height: 600px) and (orientation: landscape) {
@@ -1514,4 +1133,645 @@
     padding: 4px 0;
     gap: 4px 10px;
   }
+}
+
+/* Shared socket, jewel and equipment-skill language. */
+.equipment-socket-icon {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  overflow: visible;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--socket-light), transparent 62%));
+}
+.equipment-socket-frame {
+  fill: rgba(11, 13, 31, 0.78);
+  stroke: var(--socket-light, var(--astral-gold-dim));
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.equipment-socket-icon[data-socket-level='2'] .equipment-socket-frame {
+  stroke-width: 1.35;
+}
+.equipment-socket-icon[data-socket-level='3'] .equipment-socket-frame {
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 2px var(--socket-light));
+}
+.equipment-socket-icon[data-socket-state='filled'] .equipment-socket-frame {
+  fill: color-mix(in srgb, var(--socket-dark), #0b0d1f 40%);
+}
+.equipment-socket-pins {
+  fill: none;
+  stroke: var(--socket-light);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.equipment-socket-void {
+  fill: none;
+  stroke: var(--socket-light, #b99b61);
+  stroke-width: 1;
+  stroke-dasharray: 1 1.8;
+  opacity: 0.7;
+}
+.equipment-socket-crystal {
+  x: 5px;
+  y: 5px;
+  width: 14px;
+  height: 14px;
+  overflow: visible;
+}
+.equipment-jewel-icon {
+  display: block;
+  width: var(--jewel-size, 24px);
+  height: var(--jewel-size, 24px);
+  flex: 0 0 auto;
+}
+.equipment-decoration-mark {
+  display: inline-grid;
+  place-items: center;
+  width: var(--jewel-size, 24px);
+  height: var(--jewel-size, 24px);
+  flex: 0 0 auto;
+}
+.equipment-decoration-mark .equipment-socket-icon {
+  width: var(--jewel-size, 24px);
+  height: var(--jewel-size, 24px);
+}
+.equipment-skill-icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--skill-light), transparent 68%));
+}
+.equipment-skill-badge {
+  display: inline-grid;
+  grid-template-columns: 20px minmax(0, auto) auto auto;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--astral-text);
+  line-height: 1.2;
+}
+.equipment-skill-badge > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+}
+.equipment-skill-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  color: #dbc995;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.equipment-skill-dots i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border: 1px solid rgba(226, 192, 120, 0.38);
+  transform: rotate(45deg);
+}
+.equipment-skill-dots i.is-active {
+  border-color: var(--astral-gold-hi, #f4d479);
+  background: var(--astral-gold-hi, #f4d479);
+  box-shadow: 0 0 5px rgba(244, 212, 121, 0.42);
+}
+.equipment-skill-overflow {
+  padding: 1px 4px;
+  border-radius: 8px;
+  background: rgba(128, 147, 153, 0.22);
+  color: #b9d3d1;
+  font-size: 9px;
+}
+.prepare-socket-controls {
+  display: grid;
+  gap: 6px;
+  padding: 2px 0 3px 34px;
+}
+.prepare-socket-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid rgba(226, 192, 120, 0.22);
+  border-radius: 4px;
+  background: rgba(9, 13, 31, 0.62);
+}
+.prepare-socket-face {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--astral-text);
+  text-align: left;
+  cursor: pointer;
+}
+.prepare-socket-face:hover {
+  background: rgba(226, 192, 120, 0.08);
+}
+.prepare-socket-summary {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.prepare-socket-summary small,
+.prepare-socket-summary em {
+  overflow: hidden;
+  color: var(--astral-sub);
+  font-size: 10px;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prepare-socket-summary strong {
+  overflow: hidden;
+  color: var(--astral-text);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prepare-socket-open {
+  color: var(--astral-gold-hi);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* Dedicated Decoration Socketing Modal (Desktop & Mobile) */
+#decoration-socket-dialog {
+  width: min(680px, calc(100vw - 28px));
+  max-height: min(640px, calc(100dvh - 28px));
+  padding: 0;
+  margin: auto;
+  flex-direction: column;
+  border: 1px solid rgba(226, 192, 120, 0.5);
+  border-radius: 8px;
+  background: radial-gradient(circle at top, #171e46, #0a0e24 72%);
+  color: var(--astral-text, #f5ecd8);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8);
+  overflow: hidden;
+}
+#decoration-socket-dialog[open],
+#decoration-socket-dialog[data-dialog-exiting]:not([open]) {
+  display: flex;
+}
+#decoration-socket-dialog::backdrop {
+  background: rgba(4, 6, 16, 0.78);
+  backdrop-filter: blur(5px);
+}
+.socket-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(226, 192, 120, 0.24);
+  background: rgba(14, 19, 46, 0.94);
+  flex: 0 0 auto;
+}
+.socket-dialog-head small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--astral-gold, #e2c078);
+}
+.socket-dialog-head h3 {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff6dc;
+}
+.socket-dialog-head button {
+  min-width: 34px;
+  min-height: 34px;
+  border: 1px solid rgba(226, 192, 120, 0.3);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f3e8ce;
+  font-size: 16px;
+  cursor: pointer;
+}
+.socket-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px;
+}
+#decoration-socket-dialog .prepare-decoration-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#decoration-socket-dialog .prepare-decoration-choice {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 5px 8px;
+  min-height: 58px;
+  padding: 8px 10px;
+  border: 1px solid rgba(226, 192, 120, 0.22);
+  border-radius: 6px;
+  background: rgba(23, 29, 58, 0.88);
+  color: var(--astral-text, #f5ecd8);
+  text-align: left;
+  cursor: pointer;
+}
+#decoration-socket-dialog .prepare-decoration-choice:hover {
+  border-color: rgba(226, 192, 120, 0.56);
+}
+#decoration-socket-dialog .prepare-decoration-choice[aria-pressed='true'] {
+  border-color: #9df3e1;
+  box-shadow: inset 0 0 0 1px rgba(157, 243, 225, 0.45);
+  background: rgba(31, 74, 78, 0.52);
+}
+#decoration-socket-dialog .prepare-decoration-choice .equipment-decoration-mark {
+  width: 28px;
+  height: 28px;
+}
+#decoration-socket-dialog .socket-choice-main {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+#decoration-socket-dialog .socket-choice-main strong {
+  font-size: 13px;
+  color: #fff5d8;
+}
+#decoration-socket-dialog .socket-choice-main small {
+  font-size: 11px;
+  line-height: 1.42;
+  color: #c2d4d8;
+  white-space: normal;
+}
+#decoration-socket-dialog .prepare-decoration-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+#decoration-socket-dialog .prepare-decoration-meta b {
+  color: var(--astral-cyan, #9df3e1);
+  font-size: 12px;
+}
+#decoration-socket-dialog .prepare-decoration-location {
+  grid-column: 2 / -1;
+  font-size: 10.5px;
+  color: #cbb98c;
+}
+.prepare-decoration-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 16px 8px;
+  text-align: center;
+  color: var(--astral-sub);
+  font-size: 12px;
+}
+.socket-dialog-actions {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid rgba(226, 192, 120, 0.22);
+  background: rgba(7, 10, 24, 0.94);
+}
+.socket-dialog-actions button {
+  min-width: 84px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 1px solid rgba(226, 192, 120, 0.34);
+  border-radius: 5px;
+  background: rgba(36, 42, 74, 0.85);
+  color: #f3e8cf;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.socket-dialog-actions button.primary:not(:disabled) {
+  border-color: #fff2c4;
+  background: linear-gradient(180deg, #fff1c4, #d4aa5a);
+  color: #211805;
+  font-weight: 700;
+}
+.socket-dialog-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.prepare-equipment-skill-progress .prepare-skill-line {
+  grid-template-columns: 22px minmax(0, 1fr) auto auto;
+  min-height: 30px;
+  padding: 4px 7px;
+  border: 1px solid rgba(157, 243, 225, 0.2);
+  background: rgba(9, 13, 31, 0.42);
+}
+.prepare-skill-line[data-skill-family='default'] {
+  border-color: rgba(226, 192, 120, 0.26);
+}
+.forge-gear-profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 8px 0;
+  border-block: 1px solid rgba(218, 180, 112, 0.16);
+}
+.forge-profile-skills,
+.forge-profile-sockets {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+.forge-profile-skills > small,
+.forge-profile-sockets > small {
+  color: var(--astral-gold-hi, #f4d479);
+  font-size: 10px;
+}
+.forge-profile-skills > div,
+.forge-profile-sockets > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.forge-gear-profile.is-compact {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px;
+  padding: 3px 0 0;
+  border: 0;
+}
+.forge-gear-profile.is-compact .forge-profile-skills > small,
+.forge-gear-profile.is-compact .forge-profile-sockets > small {
+  display: none;
+}
+.forge-gear-profile.is-compact .forge-profile-skills > div {
+  display: grid;
+  gap: 2px;
+}
+.forge-gear-profile.is-compact .forge-profile-sockets > div {
+  gap: 0;
+}
+#forge-list button .equipment-skill-badge {
+  display: grid;
+  grid-template-columns: 16px minmax(0, auto) auto auto;
+  gap: 3px;
+  color: #e7deca;
+  font-size: 9px;
+}
+#forge-list button .equipment-skill-icon {
+  width: 16px;
+  height: 16px;
+}
+#forge-list button .equipment-skill-badge > strong {
+  max-width: 78px;
+  font-size: 9px;
+}
+#forge-list button .equipment-skill-dots {
+  gap: 3px;
+  font-size: 9px;
+}
+#forge-list button .equipment-skill-dots i {
+  width: 4px;
+  height: 4px;
+}
+#forge-list button .forge-profile-sockets .equipment-socket-icon {
+  width: 20px;
+  height: 20px;
+}
+.forge-no-skill,
+.forge-no-socket {
+  color: var(--astral-sub);
+  font-size: 10px;
+}
+@media (max-width: 650px), (max-height: 500px) {
+  .prepare-socket-controls {
+    padding-inline-start: 0;
+  }
+  .prepare-socket-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #decoration-socket-dialog {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+  #decoration-socket-dialog .prepare-decoration-picker {
+    grid-template-columns: 1fr;
+  }
+  .socket-dialog-actions {
+    justify-content: stretch;
+  }
+  .socket-dialog-actions button {
+    flex: 1 1 0;
+  }
+  .forge-gear-profile:not(.is-compact) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.equipment-effect-icon {
+  width: 18px;
+  height: 18px;
+  flex-basis: 18px;
+}
+
+.equipment-skill-badge[data-equipment-skill-id] {
+  cursor: pointer;
+  transition:
+    filter 140ms ease,
+    border-color 140ms ease,
+    background 140ms ease;
+}
+
+.equipment-skill-badge[data-equipment-skill-id]:hover {
+  filter: brightness(1.12);
+}
+
+.eq-skill-info-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin-left: 3px;
+  border-radius: 50%;
+  background: rgba(226, 192, 120, 0.22);
+  color: #f6dfaa;
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  flex: none;
+}
+
+.forge-skill-entry,
+.prepare-skill-entry {
+  display: grid;
+  gap: 3px;
+}
+
+.forge-skill-effect,
+.prepare-skill-effect {
+  margin: 0;
+  padding-left: 24px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #cbd3e6;
+}
+
+.eq-skill-detail-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(520px, calc(100vw - 24px));
+  max-height: min(82dvh, 560px);
+  border: 1px solid rgba(226, 192, 120, 0.28);
+  border-radius: 10px;
+  background: radial-gradient(ellipse at 50% 0, rgba(44, 56, 122, 0.34), transparent 62%), #0b0e20;
+  color: #f0e8d4;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
+  overflow: hidden;
+  opacity: 1 !important;
+  transition: none !important;
+  z-index: 600;
+}
+
+.eq-skill-detail-dialog::backdrop {
+  background: rgba(4, 6, 16, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.eq-skill-detail-card {
+  display: flex;
+  flex-direction: column;
+  max-height: min(82dvh, 560px);
+  overflow: hidden;
+}
+
+.eq-skill-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: rgba(16, 22, 48, 0.88);
+  border-bottom: 1px solid rgba(226, 192, 120, 0.16);
+}
+
+.eq-skill-detail-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.eq-skill-detail-title .equipment-skill-icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
+.eq-skill-detail-name-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 3px;
+}
+
+.eq-skill-detail-name-row h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff2cc;
+}
+
+.eq-skill-slot-tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(226, 192, 120, 0.16);
+  color: #ebd08c;
+  font-size: 10px;
+}
+
+.eq-skill-detail-close {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #e2c078;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.eq-skill-detail-summary {
+  margin: 0;
+  padding: 9px 14px 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #b7c2df;
+}
+
+.eq-skill-level-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px 14px 12px;
+  display: grid;
+  gap: 6px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.eq-skill-level-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border-left: 2px solid rgba(226, 192, 120, 0.22);
+  background: rgba(16, 22, 48, 0.72);
+}
+
+.eq-skill-level-row.is-current {
+  border-left-color: #ffe399;
+  background: rgba(226, 192, 120, 0.14);
+}
+
+.eq-skill-level-badge {
+  display: grid;
+  gap: 2px;
+}
+
+.eq-skill-level-badge span {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f6dfaa;
+}
+
+.eq-skill-level-badge b {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #9df3e1;
+}
+
+.eq-skill-level-row p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #e6ebf7;
+}
+
+.eq-skill-detail-foot {
+  padding: 7px 14px;
+  font-size: 10.5px;
+  color: #95a0be;
+  background: rgba(8, 11, 26, 0.85);
+  border-top: 1px solid rgba(226, 192, 120, 0.12);
 }

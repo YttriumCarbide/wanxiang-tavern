@@ -10,18 +10,35 @@ export function createRawResponse(events, id, title) {
   close.setAttribute('aria-label', '关闭原始回复');
   const header = document.createElement('header');
   header.append(heading, close);
+  const tabs = document.createElement('div');
+  tabs.className = 'raw-response-tabs';
+  tabs.hidden = true;
   const message = document.createElement('p');
   const text = document.createElement('textarea');
   text.readOnly = true;
   text.setAttribute('aria-label', 'API原始回复');
   text.autocomplete = 'off';
-  panel.append(header, message, text);
+  panel.append(header, tabs, message, text);
   document.body.append(panel);
   events.on(close, 'click', () => panel.close());
   return {
-    show(failure) {
+    show(failure, { tabItems = [], activeTab = '', onSelectTab = null } = {}) {
       const diagnostic = failure.diagnostic || failure;
       if (!diagnostic?.rawText) return false;
+      tabs.replaceChildren();
+      if (tabItems.length > 1) {
+        tabs.hidden = false;
+        for (const item of tabItems) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = item.label;
+          btn.setAttribute('aria-pressed', String(item.key === activeTab));
+          btn.addEventListener('click', () => onSelectTab?.(item.key));
+          tabs.append(btn);
+        }
+      } else {
+        tabs.hidden = true;
+      }
       message.textContent = failure.message;
       text.value = diagnostic.rawText;
       if (!panel.open) panel.showModal();

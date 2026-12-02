@@ -15,6 +15,16 @@ import { createSceneEnvironment } from '../app/scene-environment.js';
 import { SILVER_CROWN_TAVERN } from '../content/silver-crown-scenes.js';
 
 export async function createStreetView() {
+  const syncGameLayout = () => {
+    try {
+      const parentLayout =
+        parent !== window ? parent.document?.documentElement?.dataset?.gameLayout : '';
+      if (parentLayout) document.documentElement.dataset.gameLayout = parentLayout;
+    } catch {
+      return;
+    }
+  };
+  syncGameLayout();
   const query = new URLSearchParams(location.search);
   const atlasOnly = query.get('atlas-only') === '1';
   const definition = { ...explorationScene(query.get('scene')) };
@@ -50,6 +60,7 @@ export async function createStreetView() {
     returnButton.textContent = label;
   }
   const events = createEventScope();
+  events.on(window, 'resize', syncGameLayout);
   const mapDialog = document.getElementById('street-map');
   const stepOut = document.getElementById('street-map-step-out');
   const companions = document.getElementById('street-map-companions');

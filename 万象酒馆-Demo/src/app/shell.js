@@ -246,9 +246,30 @@ export function createShell(context) {
     );
     context.saves?.autoSave?.('更新角色立绘');
   }
+  function syncPartyMobileChrome(panel) {
+    const isMobile = document.documentElement.dataset.gameLayout === 'mobile';
+    const xbtns = panel.querySelector('.prepare-xbtns');
+    const pendingRow = panel.querySelector('#prepare-pending-actions');
+    const footer = panel.querySelector(':scope > footer');
+    const formation = panel.querySelector('.prepare-formation-col');
+    if (isMobile) {
+      if (footer && xbtns && !footer.contains(xbtns)) {
+        footer.prepend(...[pendingRow, xbtns].filter(Boolean));
+      }
+      panel.classList.remove('left-expanded');
+      if (!panel.dataset.mobileView) panel.dataset.mobileView = 'overview';
+      return;
+    }
+    if (formation && xbtns && footer?.contains(xbtns)) {
+      formation.append(...[xbtns, pendingRow].filter(Boolean));
+    }
+    delete panel.dataset.mobileView;
+  }
+
   function renderParty() {
     const library = session.ai.library;
     const panel = $('#party-panel');
+    syncPartyMobileChrome(panel);
     const previous = new Map();
     if (panel.open)
       for (const element of panel.querySelectorAll('[data-prepare-hero]'))
@@ -346,10 +367,123 @@ export function createShell(context) {
           </button>`;
         })
         .join('') || '<p class="prepare-empty">所有成员都已加入阵容</p>';
+    const rosterMode = session.ai.preparationRosterMode === 'story' ? 'story' : 'combat';
+    panel.dataset.rosterMode = rosterMode;
+    const rawStoryIds =
+      Array.isArray(library.storyParty) && library.storyParty.length
+        ? library.storyParty
+        : library.party.filter(Boolean).slice(0, 6);
+    const storyIds = [
+      ...new Set(rawStoryIds.filter((id) => library.characters.some((c) => c.id === id))),
+    ].slice(0, 6);
+    if (!storyIds.length && library.characters.length) storyIds.push(library.characters[0].id);
+    const storyLocked = Boolean(
+      session.ai.backgroundScriptReservation?.status === 'pending' || session.ai.departureParty,
+    );
+    for (const modeBtn of panel.querySelectorAll('[data-prepare-roster-mode]')) {
+      modeBtn.setAttribute(
+        'aria-selected',
+        String(modeBtn.dataset.prepareRosterMode === rosterMode),
+      );
+    }
+    const combatBadge = $('#prepare-combat-badge');
+    if (combatBadge) combatBadge.textContent = `${deployedMembers.length}/${maxSlots}`;
+    const storyBadge = $('#prepare-story-badge');
+    if (storyBadge) storyBadge.textContent = `${storyIds.length}/6`;
+    const isStory = rosterMode === 'story';
+    for (const el of panel.querySelectorAll(
+      '.prepare-enemy-dir, #prepare-slots, .prepare-reserve-col, #prepare-team-metrics',
+    )) {
+      el.hidden = isStory;
+    }
+    const storyView = $('#prepare-story-view');
+    if (storyView) storyView.hidden = !isStory;
+
     const inspected =
       library.characters.find((entry) => entry.id === session.ai.preparationCharacter) ||
       library.characters.find((entry) => entry.id === library.party[slot]) ||
       library.characters[0];
+
+    const storyCountEl = $('#prepare-story-count');
+    if (storyCountEl) storyCountEl.textContent = `${storyIds.length}/6 人`;
+    const storySlotsEl = $('#prepare-story-slots');
+    if (storySlotsEl) {
+      const slotCount = Math.min(6, storyIds.length + (storyIds.length < 6 ? 1 : 0));
+      storySlotsEl.innerHTML = Array.from({ length: slotCount }, (_, index) => {
+        const entryId = storyIds[index];
+        const entry = entryId ? library.characters.find((c) => c.id === entryId) : null;
+        if (!entry) {
+          return '<div class="prepare-story-slot is-empty"><span>＋ 空位</span></div>';
+        }
+        const tone = entry.combat?.color || '#5b8def';
+        const isSelected = inspected?.id === entry.id;
+        return html`<div
+          class="prepare-story-slot ${isSelected ? 'selected' : ''}"
+          style="--c:${escapeText(tone)}"
+        >
+          <button
+            type="button"
+            class="prepare-story-card"
+            data-story-inspect="${entry.id}"
+            aria-label="查看故事角色 ${escapeText(entry.setting.name)}"
+          >
+            <span class="prepare-story-order">${index + 1}</span>
+            ${entry.id === library.campaign?.protagonistId ? '<span class="member-crown" title="主角">主</span>' : ''}
+            <img src="${portraitUrl(entry.combat)}" alt="" />
+            <span class="pp-tile-name"
+              ><strong>${escapeText(shortCharacterName(entry.setting.name))}</strong></span
+            >
+          </button>
+          <button
+            type="button"
+            class="prepare-story-toggle is-remove"
+            data-story-remove="${entry.id}"
+            ${storyLocked || storyIds.length <= 1 ? 'disabled' : ''}
+            aria-label="将 ${escapeText(entry.setting.name)} 移出故事主角团"
+          >
+            移出
+          </button>
+        </div>`;
+      }).join('');
+    }
+    const storyRest = library.characters.filter((entry) => !storyIds.includes(entry.id));
+    const storyPoolCountEl = $('#prepare-story-pool-count');
+    if (storyPoolCountEl) storyPoolCountEl.textContent = `${storyRest.length} 人`;
+    const storyPoolEl = $('#prepare-story-pool');
+    if (storyPoolEl) {
+      storyPoolEl.innerHTML =
+        storyRest
+          .map((entry) => {
+            const tone = entry.combat?.color || '#5b8def';
+            const isSelected = inspected?.id === entry.id;
+            return html`<div
+              class="prepare-story-pool-card ${isSelected ? 'selected' : ''}"
+              style="--c:${escapeText(tone)}"
+            >
+              <button
+                type="button"
+                class="prepare-story-card"
+                data-story-inspect="${entry.id}"
+                aria-label="查看 ${escapeText(entry.setting.name)}"
+              >
+                <img src="${portraitUrl(entry.combat)}" alt="" />
+                <span class="pp-tile-name"
+                  ><strong>${escapeText(shortCharacterName(entry.setting.name))}</strong></span
+                >
+              </button>
+              <button
+                type="button"
+                class="prepare-story-toggle is-add"
+                data-story-add="${entry.id}"
+                ${storyLocked || storyIds.length >= 6 ? 'disabled' : ''}
+                aria-label="将 ${escapeText(entry.setting.name)} 加入故事主角团"
+              >
+                ＋ 入团
+              </button>
+            </div>`;
+          })
+          .join('') || '<p class="prepare-empty">全部成员均已在故事主角团中</p>';
+    }
     if (!inspected) {
       $('#prepare-detail').textContent = '尚无角色';
       $('#prepare-status').textContent = '尚无可用角色';
@@ -360,12 +494,20 @@ export function createShell(context) {
       library,
       inspected,
       session.ai.preparationTab || 'status',
+      {
+        statusSubtab: session.ai.preparationStatusSubtab || 'equip',
+        skillSubtab: session.ai.preparationSkillSubtab || 'native',
+      },
     );
-    $('#prepare-status').textContent = session.ai.formationLocked
-      ? '本场编队已锁定 · 点击角色调整装备'
-      : session.ai.departureParty
-        ? '生成剧本中 · 名单锁定，可调整位置与装备'
-        : `${library.party.filter(Boolean).length} / ${rearUnlocked(library) ? 6 : 3} 位出发 · 自动保存`;
+    $('#prepare-status').textContent = isStory
+      ? storyLocked
+        ? '剧本生成或行旅中 · 故事主角团已锁定'
+        : `${storyIds.length} / 6 位故事主角团出场（同步到出发剧本）· 自动保存`
+      : session.ai.formationLocked
+        ? '本场编队已锁定 · 点击角色调整装备'
+        : session.ai.departureParty
+          ? '生成剧本中 · 名单锁定，可调整位置与装备'
+          : `${library.party.filter(Boolean).length} / ${rearUnlocked(library) ? 6 : 3} 位出发 · 自动保存`;
     if (
       panel.open &&
       !matchMedia('(prefers-reduced-motion: reduce), (orientation: portrait)').matches

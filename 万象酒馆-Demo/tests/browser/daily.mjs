@@ -56,7 +56,7 @@ async function assertQuestFolioLayout(detail, { singleLineTitle = false } = {}) 
 export async function dailyChecks({ browser, baseURL, output }) {
   const page = await browser.newPage({ viewport: { width: 1120, height: 700 } });
   page.setDefaultTimeout(12000);
-  await legacySession(page);
+  await legacySession(page, { dismissJourneyPrompt: false });
   const library = newCampaign(defaultProtagonist());
   library.campaign.completed = true;
   library.inventory.summonContracts = 1;
@@ -157,26 +157,54 @@ export async function dailyChecks({ browser, baseURL, output }) {
       },
     });
   });
+  let variableFailuresRemaining = 1;
   await page.route('**/api/ai/generate/variable', (route) => {
     const input = route.request().postDataJSON();
     variables.push(input);
     assert.equal(input.mode, 'invitation');
     assert.equal(input.title, fullInvitation.title);
-    assert.match(input.transcript, /把最后一小节留在琴谱上/);
-    return route.fulfill({ json: { variable: {
-      schemaVersion: 1,
-      mode: 'invitation',
-      summary: '莉贝特和同行者在广场完成了试琴。',
-      nextHook: '',
-      npcs: [],
-      equipment: [],
-      topics: { unrelated: nextTopics[0], weak: nextTopics.slice(1, 3), strong: nextTopics[3] },
-      bond: input.bondCandidate ? {
-        ...input.bondCandidate,
-        title: '试琴之后',
-        lines: ['【旁白】曲谱叠好。', '【旁白】琴盒扣上。', '【旁白】两人走出广场。'],
-      } : null,
-    } } });
+    if (variables.length <= 2) {
+      assert.match(input.transcript, /把最后一小节留在琴谱上/);
+    } else {
+      assert.match(input.transcript, /我们一起走到广场吧。/);
+    }
+    if (variableFailuresRemaining > 0) {
+      variableFailuresRemaining -= 1;
+      return route.fulfill({
+        status: 500,
+        json: {
+          error: '变量服务临时异常',
+          diagnostic: {
+            kind: 'variable',
+            stage: 'transport',
+            issues: [{ path: 'variable', message: '变量服务临时异常' }],
+            repairs: [],
+            rawText: '<wanxiang_output>{"broken":true}</wanxiang_output>',
+            candidateText: '',
+          },
+        },
+      });
+    }
+    return route.fulfill({
+      json: {
+        variable: {
+          schemaVersion: 1,
+          mode: 'invitation',
+          summary: '莉贝特和同行者在广场完成了试琴。',
+          nextHook: '',
+          npcs: [],
+          equipment: [],
+          topics: { unrelated: nextTopics[0], weak: nextTopics.slice(1, 3), strong: nextTopics[3] },
+          bond: input.bondCandidate
+            ? {
+                ...input.bondCandidate,
+                title: '试琴之后',
+                lines: ['【旁白】曲谱叠好。', '【旁白】琴盒扣上。', '【旁白】两人走出广场。'],
+              }
+            : null,
+        },
+      },
+    });
   });
   const longIntent = '我们可以沿着城市街道慢慢走，聊聊接下来想去的地点与沿途见闻。'
     .repeat(120)
@@ -373,6 +401,12 @@ export async function dailyChecks({ browser, baseURL, output }) {
   try {
     await page.clock.install();
     await page.goto(baseURL + '/?display=landscape');
+    const journeyPrompt = page.locator('#journey-reservation-dialog');
+    await expect(journeyPrompt).toBeVisible({ timeout: 20000 });
+    await journeyPrompt.locator('[data-journey-reserve=later]').click();
+    await expect(journeyPrompt.locator('[data-journey-reserve-confirm]')).toBeVisible();
+    await journeyPrompt.locator('[data-journey-reserve=confirm-later]').click();
+    await expect(journeyPrompt).toBeHidden();
     const frame = page.frameLocator('#inn-frame iframe');
     const actions = page.locator('.daily-dock button');
     assert.deepEqual(await actions.allTextContents(), ['闲聊', '约见', '冒险', '外出']);
@@ -495,6 +529,7 @@ export async function dailyChecks({ browser, baseURL, output }) {
     await service.locator('[data-live="settle-done"]').waitFor();
     await page.screenshot({ path: path.join(output, 'daily-service-settle.png') });
     await service.locator('[data-live="settle-done"]').click();
+    await page.clock.fastForward(250);
     assert.match(await status(), /本班接待 1 桌/);
     assert.match(await status(), /收入 \d+ 金币/);
     assert.match(await page.locator('[data-tavern-clock]').textContent(), /中午/);
@@ -716,6 +751,10 @@ export async function dailyChecks({ browser, baseURL, output }) {
     assert.match(await status(), /已行 4 回合/);
     assert.equal(await frame.locator('[data-hotspot="road-meadow"]').count(), 0);
     await page.locator('[data-daily="home"]').click();
+    await expect(journeyPrompt).toBeVisible();
+    await journeyPrompt.locator('[data-journey-reserve=later]').click();
+    await journeyPrompt.locator('[data-journey-reserve=confirm-later]').click();
+    await expect(journeyPrompt).toBeHidden();
     const reopenedDock = await page.locator('.daily-dock').evaluate((dock) => ({
       hidden: dock.hidden,
       inert: dock.inert,
@@ -725,7 +764,11 @@ export async function dailyChecks({ browser, baseURL, output }) {
     await page.locator('[data-daily="invitation"]').click();
     await page.locator('[data-daily-person="official-libet"]').click();
     await page.locator('[data-daily-activity="walk"]').click();
-    assert.equal(variables.length, 0, 'older dungeon memories do not trigger variable work by themselves');
+    assert.equal(
+      variables.length,
+      0,
+      'older dungeon memories do not trigger variable work by themselves',
+    );
     const invitationSetup = page.locator('#daily-setup[data-kind="invitation"]');
     await expect(invitationSetup.locator('.daily-invite-destination img')).toBeVisible();
     await expect(invitationSetup.locator('[data-daily-person="official-libet"] img')).toBeVisible();
@@ -794,7 +837,31 @@ export async function dailyChecks({ browser, baseURL, output }) {
     await expect(invitationStart).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: path.join(output, 'invitation-setup-phone.png') });
     await invitationStart.press('Enter');
-    await page.locator('.api-background-status').getByRole('button', { name: '开始约见', exact: true }).click();
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const reservation = demo.getLibrary().daily.memory.invitationReservation;
+            return JSON.stringify({
+              status: reservation?.status || null,
+              error: reservation?.error || '',
+              background: [...document.querySelectorAll('.api-background-status')].map((node) =>
+                node.innerText.trim(),
+              ),
+            });
+          }),
+        { timeout: 12000 },
+      )
+      .toMatch(/"status":"(ready|failed)"/);
+    const invitationReservation = await page.evaluate(() => {
+      const reservation = demo.getLibrary().daily.memory.invitationReservation;
+      return { status: reservation?.status || null, error: reservation?.error || '' };
+    });
+    assert.equal(invitationReservation.status, 'ready', JSON.stringify(invitationReservation));
+    await page
+      .locator('.api-background-status')
+      .getByRole('button', { name: '开始约见', exact: true })
+      .click();
     const compose = page.locator('#daily-invitation textarea');
     const ready = () =>
       compose.evaluate((field) => {
@@ -1041,6 +1108,14 @@ export async function dailyChecks({ browser, baseURL, output }) {
     assert.doesNotMatch(await status(), /事件结束/);
     assert.equal(await record.locator('li').count(), 0);
     await clearGal(async () => (await status()).includes('事件结束'));
+    const diagDialog = page.locator('#generation-diagnostics[open]');
+    await diagDialog.waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#diagnostic-title').textContent(), '变量原始返回');
+    assert.match(await page.locator('#diagnostic-raw').inputValue(), /"broken":true/);
+    assert.equal(await page.locator('#diagnostic-validate').isVisible(), false);
+    assert.equal(await page.locator('#diagnostic-retry').isVisible(), true);
+    await page.locator('#diagnostic-retry').click();
+    await page.locator('#generation-diagnostics').waitFor({ state: 'hidden' });
     await page.waitForFunction(
       () => demo.getLibrary().daily.memory.invitationTopics['official-libet'].length === 4,
     );
@@ -1061,8 +1136,15 @@ export async function dailyChecks({ browser, baseURL, output }) {
         demo.getLibrary().invitationHistory.at(-1)?.id !== 'previous-invitation' &&
         demo.getLibrary().invitationHistory.at(-1)?.summary?.text,
     );
-    assert.equal(variables.length, 1);
-    assert.equal(await page.evaluate(() => demo.getLibrary().history.filter(({ summary }) => summary).length), 0);
+    const ledgerVarStatus = page.locator('[data-ledger-variable-status]');
+    await expect(ledgerVarStatus).toBeVisible();
+    assert.match(await ledgerVarStatus.textContent(), /约见回忆与后续话题已收录/);
+    assert.equal(await page.locator('.api-background-status').count(), 0);
+    assert.equal(variables.length, 2);
+    assert.equal(
+      await page.evaluate(() => demo.getLibrary().history.filter(({ summary }) => summary).length),
+      0,
+    );
     const archived = variables[0].transcript;
     assert.match(
       archived,
@@ -1081,6 +1163,28 @@ export async function dailyChecks({ browser, baseURL, output }) {
       false,
     );
     await travelTownScene(page, 'tavern');
+    const nextJourneyPrompt = page.locator('#journey-reservation-dialog');
+    await expect(nextJourneyPrompt).toBeVisible();
+    const gearBtn = nextJourneyPrompt.locator(
+      '.journey-reservation-settings[data-journey-reserve=settings]',
+    );
+    await expect(gearBtn).toBeVisible();
+    const gearPos = await nextJourneyPrompt.evaluate((dialog) => {
+      const gear = dialog.querySelector('.journey-reservation-settings').getBoundingClientRect();
+      const box = dialog.getBoundingClientRect();
+      return { topOffset: gear.top - box.top, rightGap: box.right - gear.right };
+    });
+    assert(gearPos.topOffset < 60 && gearPos.rightGap < 60, JSON.stringify(gearPos));
+    await gearBtn.click();
+    const settingsDialog = page.locator('#ai-dialog[open]');
+    await expect(settingsDialog).toBeVisible();
+    await expect(page.locator('#ai-kind')).toHaveValue('script');
+    await page.locator('#ai-close').click();
+    await expect(settingsDialog).toBeHidden();
+    await expect(nextJourneyPrompt).toBeVisible();
+    await nextJourneyPrompt.locator('[data-journey-reserve=later]').click();
+    await nextJourneyPrompt.locator('[data-journey-reserve=confirm-later]').click();
+    await expect(nextJourneyPrompt).toBeHidden();
 
     // Populate the log after the daily event through a real posted guild bounty.
     await expect(page.locator('#gal-stage')).toBeHidden();
@@ -1244,6 +1348,11 @@ export async function dailyChecks({ browser, baseURL, output }) {
     });
     await page.reload();
     await page.waitForFunction(() => window.demo?.getLibrary().daily.period === 3);
+    const reloadedJourneyPrompt = page.locator('#journey-reservation-dialog');
+    await expect(reloadedJourneyPrompt).toBeVisible();
+    await reloadedJourneyPrompt.locator('[data-journey-reserve=later]').click();
+    await reloadedJourneyPrompt.locator('[data-journey-reserve=confirm-later]').click();
+    await expect(reloadedJourneyPrompt).toBeHidden();
     const persistedBounty = await page.evaluate((id) => {
       const quest = demo.getLibrary().tavernQuests.find((entry) => entry.id === id);
       return {

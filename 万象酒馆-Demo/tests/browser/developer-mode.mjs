@@ -13,11 +13,7 @@ export async function developerModeChecks({ browser, baseURL, output }) {
     calls.push(route.request().url());
     return route.fulfill({ status: 400, json: { error: '不应调用真实模型' } });
   });
-  const controls = [
-    '#chat-send',
-    '#quick-chat-send',
-    '[data-world-submit]',
-  ];
+  const controls = ['#chat-send', '#quick-chat-send', '[data-world-submit]'];
   async function openOptions() {
     await page.locator('#ai-open').click();
     await page.locator('[data-ai-tab="game"]').click();
@@ -105,15 +101,7 @@ export async function developerModeChecks({ browser, baseURL, output }) {
         () => ({ developerMode: true, skipAiGeneration: true }),
       );
       const blocked = [];
-      for (const kind of [
-        'character',
-        'script',
-        'chat',
-        'quick-chat',
-        'summary',
-        'variable',
-        'map',
-      ]) {
+      for (const kind of ['character', 'script', 'chat', 'quick-chat', 'variable', 'map']) {
         try {
           await client.request('generate/' + kind, {});
         } catch (error) {
@@ -123,7 +111,7 @@ export async function developerModeChecks({ browser, baseURL, output }) {
       client.dispose();
       return { blocked, forwarded };
     });
-    assert.equal(gate.blocked.length, 7);
+    assert.equal(gate.blocked.length, 6);
     assert.deepEqual(gate.forwarded, []);
 
     async function openGateAndSelectRegion(region) {
@@ -133,7 +121,7 @@ export async function developerModeChecks({ browser, baseURL, output }) {
       await frame.locator('#enter').click();
       await page.locator('#destination-dialog[data-stage="region"]').waitFor({ state: 'visible' });
       const button = page.locator(`#destination-regions button[data-region="${region}"]`);
-      for (let pageIndex = 0; pageIndex < 4 && (await button.count()) === 0; pageIndex++) {
+      for (let pageIndex = 0; pageIndex < 20 && (await button.count()) === 0; pageIndex++) {
         const next = page.locator('#destination-region-next');
         if (await next.isDisabled()) break;
         await next.click();
@@ -250,7 +238,11 @@ export async function developerModeChecks({ browser, baseURL, output }) {
     // Turn ON and verify first node is Overlord with expected boss display name
     await setQuickTestOverlords(true);
     for (const { region, boss } of regions) {
-      await openGateAndSelectRegion(region);
+      assert.equal(
+        await openGateAndSelectRegion(region),
+        true,
+        `Region ${region} should appear when quickTestOverlords is ON`,
+      );
       const node = await readFirstNode();
       assert.equal(
         node.isOverlord,

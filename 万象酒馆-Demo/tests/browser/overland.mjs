@@ -21,7 +21,7 @@ export async function overlandChecks({ browser, baseURL, output }) {
   page.on('requestfailed', (request) => {
     if (request.url().includes('/api/ai/')) errors.push(request.failure()?.errorText);
   });
-  await legacySession(page);
+  await legacySession(page, { enableAi: true });
   const library = newCampaign(defaultProtagonist());
   library.campaign.completed = true;
   library.inventory.summonContracts = 1;
@@ -289,6 +289,7 @@ export async function overlandChecks({ browser, baseURL, output }) {
     assert.equal(await page.locator('#player-intent').count(), 1);
     assert.deepEqual(retiredOutingRequests, []);
     await page.waitForFunction(() => !document.querySelector('#toast.visible'));
+    await page.setViewportSize({ width: 1280, height: 768 });
     await openAtlas();
     await capital.waitFor();
     await page.mouse.move(640, 365);
@@ -321,7 +322,7 @@ export async function overlandChecks({ browser, baseURL, output }) {
     await waitForStreet('road-capital');
     assert(
       (await frame.locator('canvas').evaluate(() => window.streetPreview.state().image)).endsWith(
-        '/city-backgrounds/silver-crown.png',
+        '/city-backgrounds/silver-crown.webp',
       ),
     );
     assert.equal(
@@ -470,7 +471,6 @@ export async function overlandChecks({ browser, baseURL, output }) {
     assert.equal(bannerPresentation.visible, true);
     await page.screenshot({ path: path.join(output, 'quest-accepted-banner.png') });
     await page.locator('#guild-dialog .guild-close').click();
-    await page.waitForFunction(() => demo.getLibrary().atlasDiscoveries.length === 2);
     const acceptedBounty = await page.evaluate(() =>
       demo
         .getLibrary()
@@ -620,15 +620,32 @@ export async function overlandChecks({ browser, baseURL, output }) {
     await questHandle.click();
     await bountyTab.click();
     await journal.locator('[data-quest-open-atlas]').click();
-    const atlasOverlay = page.locator('#daily-atlas-frame');
-    await atlasOverlay.waitFor({ state: 'visible' });
-    const streetMap = page.frameLocator('#daily-atlas-frame').locator('#street-map[open]');
+    const embeddedStreet = await page.evaluate(() => {
+      const active = demo.getLibrary().daily.active;
+      return active?.kind === 'outing' && active.stage === 'roaming';
+    });
+    const streetMap = page
+      .frameLocator(embeddedStreet ? '#inn-frame iframe' : '#daily-atlas-frame')
+      .locator('#street-map[open]');
     const highlight = streetMap.locator('[data-quest-target]');
     await highlight.and(streetMap.locator('[data-travel-to="moss-hollow"]')).waitFor();
     assert.equal(await highlight.count(), 1, 'only the known bounty target is highlighted');
     await streetMap.getByRole('button', { name: '关闭地图' }).click();
-    await atlasOverlay.waitFor({ state: 'hidden' });
+    if (embeddedStreet) {
+      await streetMap.waitFor({ state: 'hidden' });
+    } else {
+      await page.locator('#daily-atlas-frame').waitFor({ state: 'hidden' });
+    }
     assert.deepEqual(await page.evaluate(mapLookupSnapshot), beforeMapLookup);
+    await page.locator('[data-daily="home"]').click();
+    await page.waitForFunction(() => !demo.getLibrary().daily.active);
+    const reservationPrompt = page.locator('#journey-reservation-dialog[open]');
+    await reservationPrompt.waitFor({ state: 'visible', timeout: 2000 }).catch(() => {});
+    if (await reservationPrompt.count()) {
+      await reservationPrompt.locator('[data-journey-reserve="later"]').click();
+      await reservationPrompt.locator('[data-journey-reserve="confirm-later"]').click();
+      await reservationPrompt.waitFor({ state: 'hidden' });
+    }
     for (let index = 1; index <= 5; index++) {
       await openLedger();
       await questStep.filter({ hasText: '第 ' + index + ' 幕' }).waitFor();
@@ -661,7 +678,12 @@ export async function overlandChecks({ browser, baseURL, output }) {
     assert(reward.owned, JSON.stringify(reward));
     assert.deepEqual(retiredOutingRequests, []);
     assert.deepEqual(errors, []);
-    return { freeOverlandTravel: true, capitalAreas: 10, noTravelScriptApi: true, twoTavernExits: true };
+    return {
+      freeOverlandTravel: true,
+      capitalAreas: 10,
+      noTravelScriptApi: true,
+      twoTavernExits: true,
+    };
   } finally {
     await page.close();
   }

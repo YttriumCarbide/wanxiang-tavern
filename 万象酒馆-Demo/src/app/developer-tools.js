@@ -136,7 +136,6 @@ export function createDeveloperTools(context) {
     if (
       session.runtime.disposed ||
       session.battle.playing ||
-      session.ai.busy ||
       (mode && session.runtime.mode !== mode)
     )
       throw Error(

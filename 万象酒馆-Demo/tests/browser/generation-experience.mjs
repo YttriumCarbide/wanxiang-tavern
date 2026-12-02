@@ -53,10 +53,13 @@ export async function generationExperienceChecks({ browser, baseURL, output }) {
       })),
     });
     const record = library.history.at(-1);
-    record.summary = { text: '整趟副本摘要：' + record.title, sourceHash: memoryHash(dungeonMemoryText(record)) };
+    record.summary = {
+      text: '整趟副本摘要：' + record.title,
+      sourceHash: memoryHash(dungeonMemoryText(record)),
+    };
     completeExploration(library.exploration, node, { runId: id, title: '章节' + sequence });
   }
-  await legacySession(page);
+  await legacySession(page, { enableAi: true });
   await page.addInitScript((value) => {
     if (location.origin === 'null' || sessionStorage.getItem('experience-seeded')) return;
     localStorage.setItem('wanxiang.worldbooks.v1', JSON.stringify(value));
@@ -241,7 +244,12 @@ export async function generationExperienceChecks({ browser, baseURL, output }) {
     );
     await page.screenshot({ path: path.join(output, 'bookshelf-against-wall.png') });
     await shelf();
-    assert.equal(await page.locator('#memory-open, #chat-memory-open, #memory-generate, .memory-settings').count(), 0);
+    assert.equal(
+      await page
+        .locator('#memory-open, #chat-memory-open, #memory-generate, .memory-settings')
+        .count(),
+      0,
+    );
     assert.match(await page.locator('.records-reading-content').textContent(), /整趟副本摘要：/);
     await page.locator('#archive-close').click();
 
@@ -327,25 +335,22 @@ export async function generationExperienceChecks({ browser, baseURL, output }) {
     await nextFrame.locator('#enter').click();
     await page.locator('#destination-region-confirm').click();
     await page.locator('#destination-start').click();
-    await page.locator('#world-construction').waitFor({ state: 'visible' });
-    assert.equal(scriptCalls.length, 0);
-    await page.locator('[data-world-submit]').click();
-    await page.locator('#world-construction').waitFor({ state: 'hidden' });
+    await page.locator('#destination-dialog').waitFor({ state: 'hidden' });
+    const departButton = page
+      .locator('.api-background-status button')
+      .filter({ hasText: '进入副本' });
+    await departButton.waitFor({ state: 'visible' });
+    await page.screenshot({ path: path.join(output, 'continuation-world-ready.png') });
     assert.equal(mapCalls.length, 1);
     assert.equal(mapCalls[0].continuation.completedStories.length, 6);
-    assert.equal(await page.locator('#destination-start').textContent(), '继续探索 →');
-    await page.screenshot({ path: path.join(output, 'continuation-world-ready.png') });
-    await page.locator('#destination-start').click();
-    await page.locator('.departure-guidance textarea').fill('出发前问问向导。');
-    await page.locator('#prepare-done').filter({ hasText: '确认编队' }).click();
-    await page.locator('#prepare-done').filter({ hasText: '整备完成' }).click();
+    assert.equal(scriptCalls.length, 1);
+    await departButton.click();
     await page.waitForFunction(
       () => demo.getStatus().mode === 'battle' && !demo.getStatus().animating,
       null,
       { timeout: 60000 },
     );
     assert.equal(scriptCalls.length, 1);
-    assert.equal(scriptCalls[0].playerIntent, '出发前问问向导。');
     assert.equal(scriptCalls[0].exploration.world.goals.length, 3);
     assert(
       (await page.evaluate(() => demo.getState())).enemyIds.every((id) =>

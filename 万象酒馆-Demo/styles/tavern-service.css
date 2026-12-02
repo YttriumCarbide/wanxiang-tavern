@@ -11,15 +11,11 @@
   margin: auto;
   padding: 0;
   overflow: hidden;
-  border: 1px solid #c09158;
-  border-radius: 12px;
+  border: 1px solid rgba(226, 192, 120, 0.24);
+  border-radius: 10px;
   color: #f7e7cc;
-  background:
-    radial-gradient(ellipse at 50% -35%, #6f3d38, transparent 69%),
-    repeating-linear-gradient(105deg, #fff0 0 4px, #fff1 5px, #fff0 6px 22px), #2a2026;
-  box-shadow:
-    0 26px 86px #130b10e8,
-    inset 0 0 0 4px #f1b87d14;
+  background: radial-gradient(ellipse at 50% 0, rgba(92, 48, 44, 0.36), transparent 64%), #1d151c;
+  box-shadow: 0 24px 68px rgba(10, 6, 10, 0.85);
   font:
     13px 'Microsoft YaHei',
     system-ui,

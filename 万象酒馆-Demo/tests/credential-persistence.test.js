@@ -106,6 +106,30 @@ test('a failed durable save cannot leave a new unsaved key appearing configured 
   assert.equal(settings.get('script').apiKey, '');
 });
 
+test('retired creation and chat presets do not become map or variable defaults', () => {
+  const settings = createConnectionStore({
+    snapshot: {
+      version: 6,
+      creation: {
+        ...connection,
+        model: 'retired-creation-model',
+        promptPresetId: 'creation-legacy',
+      },
+      profiles: {
+        chat: { promptPresetId: 'chat-custom' },
+        map: { promptPresetId: '' },
+        variable: { promptPresetId: '' },
+      },
+    },
+  });
+  assert.equal(settings.get('map').promptPresetId, 'map-default');
+  assert.equal(settings.get('variable').promptPresetId, 'variable-default');
+  assert.notEqual(settings.get('map').promptPresetId, settings.get('chat').promptPresetId);
+  assert.notEqual(settings.get('variable').promptPresetId, settings.get('chat').promptPresetId);
+  assert.equal(settings.get('variable').model, '');
+  assert.equal(settings.get('variable').baseUrl, 'https://api.openai.com/v1');
+});
+
 test('promoting a session-only connection also persists its selected matching preset', async () => {
   let saved;
   const settings = createConnectionStore({

@@ -59,9 +59,14 @@ test('variable API returns text-only equipment shells that compile locally into 
     { ...shell, rules: [] },
     { ...shell, sockets: [3] },
   ]) {
-    assert.throws(() => readVariableResponse(
-      '<wanxiang_output>' + JSON.stringify({ ...output, equipment: [invalid] }) + '</wanxiang_output>', input,
-    ));
+    assert.throws(() =>
+      readVariableResponse(
+        '<wanxiang_output>' +
+          JSON.stringify({ ...output, equipment: [invalid] }) +
+          '</wanxiang_output>',
+        input,
+      ),
+    );
   }
 });
 

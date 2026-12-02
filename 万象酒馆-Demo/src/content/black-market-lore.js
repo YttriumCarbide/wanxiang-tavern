@@ -3,6 +3,8 @@ export const BLACK_MARKET_WORLDBOOK_ENTRIES = Object.freeze([
     id: 'black-market-setting',
     comment: '地点简介：星钟城-暗巷黑市',
     key: [
+      'map:black-market',
+      'faction:crow-conclave',
       '暗巷黑市',
       '星钟城-暗巷黑市',
       '商街后巷',
@@ -28,6 +30,8 @@ export const BLACK_MARKET_WORLDBOOK_ENTRIES = Object.freeze([
     id: 'black-market-ecology',
     comment: '地点详情：星钟城-暗巷黑市',
     key: [
+      'map:black-market',
+      'faction:crow-conclave',
       '暗巷黑市',
       '星钟城-暗巷黑市',
       '暗巷匪王·黑鸦',

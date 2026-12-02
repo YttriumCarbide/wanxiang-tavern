@@ -32,6 +32,7 @@ import {
 } from '../src/dc-rp.js';
 import { chatRequest } from '../src/ai/pipeline/chat-request.js';
 import { chatResponse } from '../src/ai/pipeline/chat-response.js';
+import { VARIABLE_OUTPUT_SCHEMA } from '../src/ai/pipeline/variable-request.js';
 import { applyRelationshipActions } from '../src/relationships.js';
 import { newLibrary, officialCharacter } from '../src/ai/library.js';
 import { newCampaign } from '../src/campaign.js';
@@ -499,7 +500,12 @@ test('builtin worldbook preserves idempotent sync after Phase B DC and loot upda
   const migrated = syncBuiltinWorldbook({ name: 'sync-test', entries: {} }, builtin);
   assert.deepEqual(syncBuiltinWorldbook(migrated, builtin), migrated);
   assert.match(builtin.entries['196'].content, /-5～5/);
-  assert.match(builtin.entries['29'].content, /weapon.*armor.*pendant/);
+  assert.match(builtin.entries['303'].content, /装备只给描述外壳/);
+  assert.deepEqual(VARIABLE_OUTPUT_SCHEMA.properties.equipment.items.properties.category.enum, [
+    'weapon',
+    'armor',
+    'pendant',
+  ]);
   assert.match(builtin.entries['198'].content, /\[\[DC_CHECK\]\]/);
 });
 

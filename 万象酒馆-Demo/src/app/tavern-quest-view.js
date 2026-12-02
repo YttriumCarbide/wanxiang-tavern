@@ -98,11 +98,12 @@ function questRow(quest, selectedId, trackedId, claimingId) {
   const title = escapeText(quest.title);
   const selected = quest.id === selectedId;
   const tracked = quest.isMiscAggregate ? Boolean(quest.tracked) : quest.id === trackedId;
+  const canTrack = quest.status === 'active' && !quest.isProjection;
   const showBranch = quest.isMiscAggregate && selected;
   const row = `<li class="skyrim-quest-item${selected ? ' is-selected' : ''}${quest.isMiscAggregate ? ' is-misc' : ''}" data-status="${quest.status}">
     ${selected ? '<span class="skyrim-focus-tick" aria-hidden="true"></span>' : ''}
     ${
-      quest.status === 'active'
+      canTrack
         ? `<button class="ow-quest-mark-button" type="button" tabindex="-1" data-quest-track="${id}"
           aria-label="追踪：${title}" aria-pressed="${tracked}" title="${tracked ? '取消追踪' : '追踪任务'}">
           ${trackingMark(tracked)}
@@ -131,8 +132,14 @@ function questRewards(quest) {
     return `<p class="ow-quest-reward">报酬：金币 ${escapeText(gold)} · 以太 ${escapeText(ether)} · 公会功勋 +${escapeText(merit)}</p>`;
   }
   if (quest.type === 'social' && quest.plan?.reward) {
-    const { name, description } = quest.plan.reward;
-    return `<p class="ow-quest-reward">完结赠礼：${escapeText(name)} — ${escapeText(description)}</p>`;
+    const reward = quest.plan.reward;
+    if (reward.kind === 'gold') {
+      return `<p class="ow-quest-reward">完结报酬：金币 ${escapeText(reward.gold || 45)} — ${escapeText(reward.summary || '')}</p>`;
+    }
+    if (reward.kind === 'affection' || reward.kind === 'story' || !reward.name) {
+      return `<p class="ow-quest-reward">见闻收获：${escapeText(reward.summary || '加深与同伴及地方势力的羁绊记忆')}</p>`;
+    }
+    return `<p class="ow-quest-reward">完结赠礼：${escapeText(reward.name)} — ${escapeText(reward.description || '')}</p>`;
   }
   return '';
 }
@@ -216,14 +223,14 @@ function journalCommands(quest, trackedId, { claimingId, accepting, acceptDisabl
   if (!quest) return '';
   const id = escapeText(quest.id);
   const tracked = quest.id === trackedId;
-  const active = quest.status === 'active';
+  const active = quest.status === 'active' && !quest.isProjection;
   let primary = '';
   if (isBountyReadyToClaim(quest)) {
     primary = `<button type="button" class="ow-quest-primary" data-quest-claim="${id}" ${claimingId ? 'disabled' : ''}
       data-quest-focus="claim">${quest.id === claimingId ? '交付中…' : '交付并领取悬赏奖励'}</button>`;
   } else if (
-    quest.status === 'offered' ||
-    (quest.status === 'completed' && quest.type === 'social')
+    !quest.isProjection &&
+    (quest.status === 'offered' || (quest.status === 'completed' && quest.type === 'social'))
   ) {
     primary = `<button type="button" class="ow-quest-primary" data-quest-folio-pick="${id}" ${acceptDisabled ? 'disabled' : ''}
       data-quest-focus="accept">${accepting ? '接取中…' : quest.status === 'offered' ? '接取该委托' : '继续后续章节'}</button>`;
@@ -259,7 +266,7 @@ export function renderQuestJournal({
     .filter(({ entries }) => entries.length)
     .map(
       ({ entries, label, archived }) =>
-        `<ul class="ow-quest-group${archived ? ' is-archive' : ''}" aria-label="${label}">${entries
+        `<ul class="ow-quest-group${archived ? ' is-archive' : ''}" aria-label="${label}"><li class="ow-quest-group-label" aria-hidden="true">${escapeText(label)}</li>${entries
           .map((quest) => questRow(quest, selected?.id, trackedId, claimingId))
           .join('')}</ul>`,
     )

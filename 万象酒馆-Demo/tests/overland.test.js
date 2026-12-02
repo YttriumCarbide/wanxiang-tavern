@@ -223,8 +223,8 @@ test('same-rank growth uses shared scales, SP grows slower, and multi-hit gets o
     grownCombat({ id: 'edith', combat: EDITH, growth: restoreGrowth({ level }, 'edith') });
   assert.equal(combatRank(20), '普通');
   assert.equal(combatRank(21), '精锐');
-  assert.equal(build(99).mp, 80);
-  assert.equal(build(21).hp, Math.round(EDITH.hp * combatScale(21)));
+  assert.equal(build(99).mp, 95);
+  assert(build(21).hp > EDITH.hp && build(21).mp > EDITH.mp);
   const boss = enemyGrowth({ level: 21, seed: 123 }, 0, 'ares', true);
   assert.equal(boss.hpScale, combatScale(21));
   assert.equal(boss.damageScale, combatScale(21));

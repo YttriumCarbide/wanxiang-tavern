@@ -97,11 +97,14 @@ export async function galWorkspaceChecks({ browser, baseURL, output }) {
     calls.push({ kind: 'script', input });
     announceScript();
     await scriptPending;
+    const baseScript = combatTestScript(input.exploration?.map);
     return route.fulfill({
       json: {
         entry: {
-          ...combatTestScript(input.exploration?.map),
+          ...baseScript,
           id: 'gal-ui-script',
+          testScript: false,
+          data: { ...baseScript.data, title: '回廊夜行', testScript: false },
           story: Array.from(
             { length: 5 },
             () => '【对白:伊蒂丝】前面有脚步声。【对白:潘多拉】那就一起看看。',
@@ -354,16 +357,33 @@ export async function galWorkspaceChecks({ browser, baseURL, output }) {
     await page.locator('#destination-dialog[open]').waitFor();
     await page.locator('#destination-regions [data-region="mill"]').click();
     await page.locator('#destination-region-confirm').click();
+    const uncheckedCast = page.locator(
+      '#destination-story-cast input[data-story-cast]:not(:checked)',
+    );
+    const reserveInput = (await uncheckedCast.count())
+      ? uncheckedCast.last()
+      : page.locator('#destination-story-cast input[data-story-cast]').last();
+    const reserveId = await reserveInput.getAttribute('data-story-cast');
+    if (!(await reserveInput.isChecked())) {
+      if (await reserveInput.isDisabled()) {
+        const firstCheckedId = await page
+          .locator('#destination-story-cast input[data-story-cast]:checked')
+          .first()
+          .getAttribute('data-story-cast');
+        await page
+          .locator(`#destination-story-cast input[data-story-cast="${firstCheckedId}"]`)
+          .uncheck();
+      }
+      await page.locator(`#destination-story-cast input[data-story-cast="${reserveId}"]`).check();
+    }
     await page.locator('#destination-start').click();
+    await page.locator('#destination-dialog').waitFor({ state: 'hidden' });
+    await scriptStarted;
+    assert.equal(await page.locator('#generation-progress').isVisible(), false);
+    await page.locator('#ledger-handle').click();
+    await page.locator('#party-toggle').click();
     await page.locator('#party-panel').waitFor({ state: 'visible' });
-    const cancelDeparture = partyPanel.getByRole('button', { name: '取消出发', exact: true });
-    assert.equal(await cancelDeparture.textContent(), '取消出发');
-    assert.equal(await page.locator('#departure-party').count(), 0);
-    assert.equal(calls.filter((call) => call.kind === 'script').length, 0);
-    const reserveId = await page
-      .locator('#prepare-pool [data-prepare-hero]')
-      .last()
-      .getAttribute('data-prepare-hero');
+    assert.equal(calls.filter((call) => call.kind === 'script').length, 1);
     await page
       .locator('#prepare-pool [data-prepare-hero="' + reserveId + '"]')
       .dragTo(page.locator('[data-prepare-slot="0"]'));
@@ -371,17 +391,6 @@ export async function galWorkspaceChecks({ browser, baseURL, output }) {
       await page.locator('[data-prepare-slot="0"]').getAttribute('data-prepare-hero'),
       reserveId,
     );
-    await page.locator('#prepare-done').click();
-    await page.locator('#party-panel.formation-locked').waitFor({ state: 'visible' });
-    await scriptStarted;
-    await partyPanel.locator('#prepare-cancel-generation').press('Escape');
-    assert.equal(
-      await partyPanel.evaluate((panel) => panel.open),
-      true,
-      'Escape must not dismiss preparation while the script request is pending',
-    );
-    assert.equal(await page.locator('#prepare-done').isDisabled(), true);
-    assert.equal(await page.locator('#generation-progress').isVisible(), false);
     await page.locator('[data-prepare-slot="0"]').click();
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const picker = page.locator('#equipment-picker');
@@ -559,13 +568,20 @@ export async function galWorkspaceChecks({ browser, baseURL, output }) {
       ),
       null,
     );
-    releaseScript();
-    await page.waitForFunction(() => !document.querySelector('#prepare-done').disabled);
-    assert.equal(calls.filter((call) => call.kind === 'script').length, 1);
-    assert.equal(calls.find((call) => call.kind === 'script').input.party[0].id, reserveId);
-    assert.equal(await page.locator('.prepare-reserve-col').isVisible(), false);
-    assert.equal(await page.locator('.prepare-slot[draggable="true"]').count(), 0);
     await page.locator('#prepare-done').click();
+    await partyPanel.waitFor({ state: 'hidden' });
+    releaseScript();
+    const departButton = page
+      .locator('.api-background-status button')
+      .filter({ hasText: '进入副本' });
+    await departButton.waitFor({ state: 'visible' });
+    assert.equal(calls.filter((call) => call.kind === 'script').length, 1);
+    assert(
+      calls
+        .find((call) => call.kind === 'script')
+        .input.party.some((member) => member.id === reserveId),
+    );
+    await departButton.click();
     await page.waitForFunction(() => demo.getStatus().mode === 'battle');
     await page.waitForFunction(
       () =>

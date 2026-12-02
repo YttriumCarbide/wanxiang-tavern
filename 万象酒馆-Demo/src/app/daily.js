@@ -116,12 +116,29 @@ export function createDaily(context) {
   const nextJourney = document.createElement('dialog');
   nextJourney.id = 'journey-reservation-dialog';
   nextJourney.setAttribute('aria-labelledby', 'journey-reservation-title');
-  nextJourney.innerHTML = '<header><small>旅途已告一段落</small><h2 id="journey-reservation-title">预约下一段旅程</h2></header>' +
-    '<p>现在可以安排下一场副本或约见，也可以先回酒馆自由行动。</p>' +
+  nextJourney.innerHTML =
+    '<button type="button" class="journey-reservation-settings" data-journey-reserve="settings" title="接口与游戏设置" aria-label="设置">' +
+    '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+    '<circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.7" />' +
+    '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="1.6" />' +
+    '</svg>' +
+    '</button>' +
+    '<div data-journey-reserve-main>' +
+    '<header><small>旅途已告一段落</small><h2 id="journey-reservation-title">预约下一段旅程</h2></header>' +
+    '<p>现在可以安排下一场副本或约见；若暂时不用，后台不会提前准备，之后出发或约见需要现场等待生成。</p>' +
     '<div class="journey-reservation-actions">' +
-      '<button type="button" data-journey-reserve="dungeon">预约下一场副本</button>' +
-      '<button type="button" data-journey-reserve="invitation">预约一次约见</button>' +
-      '<button type="button" data-journey-reserve="later">暂不决定，回酒馆</button>' +
+    '<button type="button" data-journey-reserve="dungeon">预约下一场副本</button>' +
+    '<button type="button" data-journey-reserve="invitation">预约一次约见</button>' +
+    '<button type="button" data-journey-reserve="later">暂时不用，先回酒馆</button>' +
+    '</div>' +
+    '</div>' +
+    '<div class="journey-reservation-confirm" data-journey-reserve-confirm hidden>' +
+    '<header><small>请确认</small><h2>暂时不预约下一段旅程？</h2></header>' +
+    '<p class="journey-reservation-warning">⚠ 选择暂时不用后，后台将不会提前生成下一场剧本或约见内容；之后想要出发或约见时，需要现场等待 AI 生成。</p>' +
+    '<div class="journey-reservation-actions">' +
+    '<button type="button" data-journey-reserve="back">返回选择（推荐）</button>' +
+    '<button type="button" data-journey-reserve="confirm-later">确认暂时不用</button>' +
+    '</div>' +
     '</div>';
   document.body.append(nextJourney);
   const setup = document.createElement('dialog');
@@ -255,6 +272,9 @@ export function createDaily(context) {
   }
   let pendingAtlas = false;
   let chatActivity = false;
+  let nextJourneyDismissed = false;
+  let pendingEntryOffer = false;
+  let reopenAfterSettings = false;
   let slot = null;
   let local = {};
   let serviceDraftEntry = null;
@@ -688,6 +708,7 @@ export function createDaily(context) {
 
   function navigate(destination) {
     const target = normalizeCityScene(destination);
+    if (target !== 'tavern') nextJourneyDismissed = false;
     visitedDiscovery = null;
     const doc = frame()?.contentDocument;
     if (
@@ -723,22 +744,65 @@ export function createDaily(context) {
     render();
   }
 
+  function setNextJourneyConfirmMode(confirming) {
+    const main = nextJourney.querySelector('[data-journey-reserve-main]');
+    const confirm = nextJourney.querySelector('[data-journey-reserve-confirm]');
+    if (main) main.hidden = confirming;
+    if (confirm) confirm.hidden = !confirming;
+    if (confirming) nextJourney.dataset.confirmLater = 'true';
+    else delete nextJourney.dataset.confirmLater;
+  }
+
   function shouldOfferNextJourney() {
-    return !session.runtime.needsStart &&
-      (!library().campaign || library().campaign.tutorial === 'complete');
+    return (
+      !nextJourneyDismissed &&
+      session.runtime.mode === 'inn' &&
+      !session.runtime.needsStart &&
+      !session.runtime.disposed &&
+      (!library().campaign || library().campaign.tutorial === 'complete') &&
+      ['tavern', 'gate'].includes(activeScene()) &&
+      !pendingScene &&
+      !session.journey.expedition &&
+      !invitation.reservation() &&
+      !library().prepared &&
+      !session.ai.backgroundScriptReservation &&
+      !active() &&
+      !locked &&
+      !enteringDungeon &&
+      !travel.busy() &&
+      !mapOpen &&
+      !context.ledger?.isOpen?.() &&
+      !context.quests?.isOpen?.() &&
+      !document.querySelector(
+        '#ledger-drawer-host.is-open, #ledger-drawer-host.is-dragging, #ledger-drawer-host.is-closing',
+      ) &&
+      !hasBlockingSceneOverlay() &&
+      !document.querySelector('dialog[open]:not(#journey-reservation-dialog)')
+    );
   }
 
   function offerNextJourney() {
-    if (!shouldOfferNextJourney() || active() || nextJourney.open) return;
+    if (!shouldOfferNextJourney() || nextJourney.open) return;
+    pendingEntryOffer = false;
     queueMicrotask(() => {
-      if (shouldOfferNextJourney() && !active() && !session.runtime.disposed && !nextJourney.open)
+      if (shouldOfferNextJourney() && !nextJourney.open) {
+        setNextJourneyConfirmMode(false);
         nextJourney.showModal();
+      }
     });
+  }
+
+  function offerOnEntry() {
+    nextJourneyDismissed = false;
+    pendingEntryOffer = true;
+    offerNextJourney();
   }
 
   function complete(kind, report, details) {
     const entry = active();
     if (!finishDaily(state(), kind, report, details)) return;
+    if (kind === 'dungeon' || kind === 'invitation' || kind === 'outing')
+      nextJourneyDismissed = false;
     if (kind === 'service' || (kind === 'outing' && !entry?.overlandReached)) {
       const place = OUTING_SCENES[entry?.scene];
       recordJourneyActivity(
@@ -751,7 +815,7 @@ export function createDaily(context) {
     }
     save();
     render();
-    if (kind === 'dungeon' || kind === 'invitation') offerNextJourney();
+    if (kind === 'dungeon' || kind === 'invitation') offerOnEntry();
   }
 
   function members() {
@@ -986,6 +1050,7 @@ export function createDaily(context) {
     if (setup.open) showSetup();
     if (promotion.open) renderPromotion();
     context.ledger?.sync();
+    if (pendingEntryOffer) offerNextJourney();
   }
 
   function chooseMember(member, selected) {
@@ -1233,7 +1298,14 @@ export function createDaily(context) {
         .trim()
         .slice(0, 2000);
       state().memory.invitation = { member, activity, city, startScene };
-      const reserved = invitation.start({ member, activity, topic, playerIntent, city, startScene });
+      const reserved = invitation.start({
+        member,
+        activity,
+        topic,
+        playerIntent,
+        city,
+        startScene,
+      });
       if (!reserved) return;
       setup.close();
       render();
@@ -1246,6 +1318,7 @@ export function createDaily(context) {
     if (entry?.kind !== 'outing' || entry.stage !== 'roaming') return false;
     complete('outing', `外出结束 · 已行 ${entry.turns || 0} 回合`);
     navigate('tavern');
+    offerOnEntry();
     return true;
   }
 
@@ -1372,6 +1445,29 @@ export function createDaily(context) {
   events.on(nextJourney, 'click', (event) => {
     const choice = event.target.closest('[data-journey-reserve]')?.dataset.journeyReserve;
     if (!choice) return;
+    if (choice === 'later') {
+      setNextJourneyConfirmMode(true);
+      return;
+    }
+    if (choice === 'back') {
+      setNextJourneyConfirmMode(false);
+      return;
+    }
+    if (choice === 'settings') {
+      setNextJourneyConfirmMode(false);
+      nextJourneyDismissed = false;
+      pendingEntryOffer = false;
+      if (context.generation?.open) {
+        reopenAfterSettings = true;
+        nextJourney.close();
+        void context.generation.open('', 'script');
+      }
+      return;
+    }
+    reopenAfterSettings = false;
+    pendingEntryOffer = false;
+    nextJourneyDismissed = true;
+    setNextJourneyConfirmMode(false);
     nextJourney.close();
     if (choice === 'dungeon') {
       context.destinations.open();
@@ -1379,6 +1475,27 @@ export function createDaily(context) {
       if (startTavernActivity(state(), 'invitation')) openSetup();
     }
   });
+  events.on(nextJourney, 'cancel', (event) => {
+    event.preventDefault();
+    if (nextJourney.dataset.confirmLater === 'true') {
+      reopenAfterSettings = false;
+      pendingEntryOffer = false;
+      nextJourneyDismissed = true;
+      setNextJourneyConfirmMode(false);
+      nextJourney.close();
+      return;
+    }
+    setNextJourneyConfirmMode(true);
+  });
+  const aiDialog = document.querySelector('#ai-dialog');
+  if (aiDialog) {
+    events.on(aiDialog, 'close', () => {
+      if (!reopenAfterSettings) return;
+      reopenAfterSettings = false;
+      pendingEntryOffer = true;
+      offerNextJourney();
+    });
+  }
   events.on(setup, 'close', () => {
     const entry = active();
     if (entry?.direct && entry.stage === 'ready' && !invitation.busy()) {
@@ -1660,6 +1777,18 @@ export function createDaily(context) {
       travel.checkSkirmish?.(scene);
     }
     render();
+    if (pendingEntryOffer && ['tavern', 'gate'].includes(scene)) {
+      offerNextJourney();
+      if (pendingEntryOffer && currentFrame?.contentDocument?.readyState !== 'complete') {
+        currentFrame?.addEventListener(
+          'load',
+          () => {
+            if (pendingEntryOffer && ['tavern', 'gate'].includes(scene)) offerNextJourney();
+          },
+          { once: true },
+        );
+      }
+    }
   });
 
   return {
@@ -1667,6 +1796,7 @@ export function createDaily(context) {
     invitationReservation: invitation.reservation,
     cancelInvitationReservation: invitation.cancelReservation,
     offerNextJourney,
+    offerOnEntry,
     resumeInvitationReservation: () => invitation.resumeReservation(),
     onInvitation: () => active()?.kind === 'invitation' && active().stage === 'running',
     invitedMember: invitation.member,
@@ -1719,6 +1849,7 @@ export function createDaily(context) {
         navigate(entry.run.scene);
       } else if (entry && entry.kind !== 'invitation') queueMicrotask(launch);
       render();
+      if (!entry) offerOnEntry();
     },
     departed() {
       if (active()?.kind === 'outing' && active().stage === 'roaming') {
@@ -1866,6 +1997,8 @@ export function createDaily(context) {
       }
     },
     dispose() {
+      reopenAfterSettings = false;
+      pendingEntryOffer = false;
       hideDock();
       hideAtlasOverlay();
       navigationToken++;

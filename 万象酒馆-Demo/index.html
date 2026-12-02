@@ -265,11 +265,19 @@
         <button id="ai-close" aria-label="关闭设置">×</button>
       </div>
       <nav class="ai-tabs" role="tablist" aria-label="生成工坊">
-        <button data-ai-tab="settings" role="tab">接口设置</button
-        ><button data-ai-tab="game" role="tab">开发者模式</button
-        ><button data-ai-tab="anti-route" role="tab">Anti-Route 防护</button
-        ><button data-ai-tab="prompts" role="tab">提示词预设</button
-        ><button id="ai-worldbooks" role="tab">世界书</button>
+        <button data-ai-tab="settings" data-mobile-label="接口" data-mobile-icon="⚙" role="tab">
+          接口设置</button
+        ><button data-ai-tab="general" data-mobile-label="通常" data-mobile-icon="☰" role="tab">
+          通常设置</button
+        ><button data-ai-tab="game" data-mobile-label="模式" data-mobile-icon="⌘" role="tab">
+          开发者模式</button
+        ><button data-ai-tab="anti-route" data-mobile-label="防护" data-mobile-icon="◈" role="tab">
+          Anti-Route 防护</button
+        ><button data-ai-tab="prompts" data-mobile-label="提示" data-mobile-icon="✎" role="tab">
+          提示词预设</button
+        ><button id="ai-worldbooks" data-mobile-label="世界书" data-mobile-icon="▤" role="tab">
+          世界书
+        </button>
       </nav>
       <div class="ai-workspace">
         <section class="ai-editor">
@@ -278,6 +286,7 @@
               兼容 Chat
               Completions。酒馆交流与快速闲聊共用连接，提示词可分别选择。可使用本机转发或浏览器直连。
             </p>
+
             <section class="ai-card ai-card-route">
               <h3 class="ai-card-title">用途与协议</h3>
               <div class="ai-row-2">
@@ -451,8 +460,7 @@
                     type="number"
                     min="1024"
                     max="2000000"
-                    value="131072"
-                /></label
+                    value="131072" /></label
                 ><label
                   >输出上限<input
                     autocomplete="off"
@@ -470,7 +478,72 @@
                 >
               </details>
             </section>
-            <section class="game-download">
+          </div>
+          <div data-ai-page="general" hidden>
+            <p class="ai-hint">通用游玩设置、界面切换、修改器与游戏客户端下载统一在此调整。</p>
+            <section class="ai-card ai-card-layout">
+              <h3 class="ai-card-title">UI 切换</h3>
+              <label class="connection-layout"
+                >界面布局<select id="ai-layout-preference">
+                  <option value="auto">自动检测</option>
+                  <option value="desktop">PC 桌面</option>
+                  <option value="mobile">手机横屏</option>
+                </select></label
+              >
+              <p id="ai-layout-status" class="ai-hint" role="status">
+                布局偏好变更后需刷新页面生效；URL 中的 layout 参数优先。
+              </p>
+            </section>
+            <section class="ai-card ai-card-nodes">
+              <h3 class="ai-card-title">节点游玩方式（2 / 4 节点各自可选）</h3>
+              <p id="ai-node-mode-lock" class="node-mode-lock" role="status" hidden>
+                当前已有剧本正在生成、已筹备或进行中，进入剧本后不可更换；需结束或取消当前剧本后方可切换。
+              </p>
+              <div class="node-mode-grid">
+                <div class="node-mode-item">
+                  <label for="ai-node2-mode"
+                    >第 2 节点 · 旅途事件<select
+                      id="ai-node2-mode"
+                      data-node-play-mode="node2PlayMode"
+                    >
+                      <option value="new">新版（预设档位与本地判定）</option>
+                      <option value="old">旧版（实时聊天 API 判定）</option>
+                    </select></label
+                  >
+                  <p class="node-mode-pros">
+                    <b>新版优点</b
+                    >：剧本预置稳妥/常规/险招档位与既定成败文本，零等待、省流量。<br />
+                    <b>旧版优点</b
+                    >：不预写既定结局，选择后调用聊天接口结合补充发言实时裁定与演出，自由度更高。
+                  </p>
+                </div>
+                <div class="node-mode-item">
+                  <label for="ai-node4-mode"
+                    >第 4 节点 · 自由探索<select
+                      id="ai-node4-mode"
+                      data-node-play-mode="node4PlayMode"
+                    >
+                      <option value="new">新版（变量预生成点击调查）</option>
+                      <option value="old">旧版（自由输入多轮 RP）</option>
+                    </select></label
+                  >
+                  <p class="node-mode-pros">
+                    <b>新版优点</b>：变量 API
+                    后台生成可点击调查点，进场即可直接骰点推进、免打字不卡关。<br />
+                    <b>旧版优点</b>：保留剧本 <code>commonState</code> 与旧版 RP
+                    提示词，支持任意输入交涉推理与台词补丁。
+                  </p>
+                </div>
+              </div>
+            </section>
+            <section class="ai-card ai-card-modifier">
+              <h3 class="ai-card-title">游戏修改器</h3>
+              <div class="ai-actions">
+                <button id="game-modifier-open" type="button">打开游戏修改器</button>
+              </div>
+              <p id="game-modifier-lock-hint" class="ai-hint" role="status"></p>
+            </section>
+            <section class="ai-card game-download">
               <h3 class="ai-card-title">下载游戏 · 2.4</h3>
               <div class="ai-actions">
                 <a
@@ -570,7 +643,6 @@
                     data-generation-option="quickTestOverlords"
                     role="switch"
                 /></label>
-                <button id="game-modifier-open" type="button">打开游戏修改器</button>
                 <button id="developer-tools-open" type="button" hidden>打开调试工作台</button>
                 <button id="mobile-simulator-open" type="button" hidden>打开手游 UI 工作台</button>
               </div>
@@ -924,6 +996,9 @@
           ><span></span><span></span>
         </div>
         <div id="world-entry-list"></div>
+        <div id="world-mobile-detail" class="world-mobile-detail">
+          <p id="world-mobile-empty" hidden>选择一条世界书记录</p>
+        </div>
       </div>
       <div id="world-editor-parking" hidden>
         <section class="world-editor"><div id="world-entry-fields"></div></section>
@@ -985,6 +1060,24 @@
               <h2 id="prepare-title">整备</h2>
               <small id="prepare-deployed-count"></small>
             </div>
+            <nav class="prepare-roster-mode" role="tablist" aria-label="角色编队分类">
+              <button
+                type="button"
+                role="tab"
+                data-prepare-roster-mode="combat"
+                aria-selected="true"
+              >
+                参战角色 <small id="prepare-combat-badge"></small>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                data-prepare-roster-mode="story"
+                aria-selected="false"
+              >
+                故事角色 <small id="prepare-story-badge"></small>
+              </button>
+            </nav>
             <div class="prepare-enemy-dir" aria-hidden="true">▲ 敌方方向 ▲</div>
             <div id="prepare-slots"></div>
             <section class="prepare-reserve-col">
@@ -996,6 +1089,26 @@
                 <span class="formation-row-label bench" aria-hidden="true">待命</span>
                 <div id="prepare-pool" aria-label="未上场角色"></div>
               </div>
+            </section>
+            <section id="prepare-story-view" class="prepare-story-view" hidden>
+              <div class="prepare-story-head">
+                <span>剧情主角团（剧本与酒馆故事出场，1～6 人）</span>
+                <small id="prepare-story-count"></small>
+              </div>
+              <div
+                id="prepare-story-slots"
+                class="prepare-story-slots"
+                aria-label="故事角色出场位"
+              ></div>
+              <div class="prepare-story-pool-head">
+                <h3>酒馆其余伙伴</h3>
+                <small id="prepare-story-pool-count"></small>
+              </div>
+              <div
+                id="prepare-story-pool"
+                class="prepare-story-pool"
+                aria-label="故事角色候选"
+              ></div>
             </section>
             <div id="prepare-team-metrics" class="prepare-team-metrics"></div>
             <div class="prepare-xbtns">
@@ -1084,6 +1197,27 @@
         <div id="intent-layer" aria-label="敌人预计行动"></div>
         <div id="scene-loading" hidden>正在进入遗迹…</div>
       </section>
+      <div class="mobile-battle-hud">
+        <button
+          id="mobile-battle-menu"
+          type="button"
+          aria-expanded="false"
+          aria-controls="mobile-battle-menu-panel"
+        >
+          ≡ 菜单
+        </button>
+        <button id="mobile-battle-speed" type="button" aria-label="切换战斗演出速度">
+          演出 ×1
+        </button>
+        <div id="mobile-battle-menu-panel" role="group" aria-label="战斗菜单" hidden>
+          <button type="button" data-battle-menu-action="#ai-open">设置</button>
+          <button type="button" data-battle-menu-action="#saves-open">存档</button>
+          <button type="button" data-battle-menu-action="#story-toggle">路途手记</button>
+          <button type="button" data-battle-menu-action="#audio-toggle">声音</button>
+          <button type="button" data-battle-menu-action="#fullscreen-toggle">全屏</button>
+          <button type="button" data-battle-menu-action="#back-inn">返回酒馆</button>
+        </div>
+      </div>
       <aside class="turn-column glass">
         <div class="stage-caption">
           <span class="eyebrow">MOONSCAR / EXPEDITION</span><span id="encounter-label"></span>

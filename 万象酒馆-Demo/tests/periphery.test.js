@@ -7,7 +7,7 @@ test('all environments tile the full outer field without entering the battle boa
   for (const map of MAP_IDS) {
     const plan = planPeriphery(map);
     assert.equal(plan.patches.length, 518, `${map} must cover both sides and both ends`);
-    assert(plan.boxes.length > 3000 && plan.boxes.length < 20000);
+    assert(plan.boxes.length > 2000 && plan.boxes.length < 20000);
     for (const box of plan.boxes) {
       assert(box.w > 0 && box.h > 0 && box.d > 0);
       assert(

@@ -5,9 +5,20 @@ import { compileCharacterCombat } from '../growth.js';
 import { ability } from '../data.js';
 import { battleResourceLimits } from '../engine.js';
 import { equippedDefinitions } from '../equipment.js';
-import { affectionLabel, affectionRank, affectionThreshold, bondTier, relationship, relationshipBetween } from '../relationships.js';
+import {
+  affectionLabel,
+  affectionRank,
+  affectionThreshold,
+  bondTier,
+  relationship,
+  relationshipBetween,
+} from '../relationships.js';
 import { unlockedBondStories } from '../bond-stories.js';
-import { preparationEquipment, preparationLoadoutSummary } from './equipment.js';
+import {
+  preparationEquipment,
+  preparationEquipmentSkills,
+  preparationLoadoutSummary,
+} from './equipment.js';
 import { finalPassiveText, finalSkillText } from '../skill-text.js';
 import { EMBLEMS } from '../emblems.js';
 import {
@@ -110,7 +121,7 @@ function skillColor(kind) {
   return SKILL_PALETTE[kind] || SKILL_PALETTE.主动;
 }
 
-function skillsMarkup(stats, member, library) {
+function skillsMarkup(stats, member, library, skillSubtab = 'native') {
   const learnedIds = restoreLearnedSkills(library?.learnedSkills);
   const learnedSet = new Set(learnedIds);
   const equippedSlots = restoreEquippedSkills(member.equippedSkills, learnedSet);
@@ -258,7 +269,40 @@ function skillsMarkup(stats, member, library) {
     })
     .join('');
 
-  return html`<div class="fe-skill-board">
+  const resolvedSkillTab = ['native', 'universal', 'base'].includes(skillSubtab)
+    ? skillSubtab
+    : 'native';
+
+  return html`<div class="fe-skill-board" data-mobile-skill-subtab="${resolvedSkillTab}">
+    <div class="prepare-mobile-subtabs" role="tablist" aria-label="技能分类">
+      <button
+        type="button"
+        role="tab"
+        data-mobile-skill-subtab="native"
+        aria-selected="${resolvedSkillTab === 'native'}"
+        class="${resolvedSkillTab === 'native' ? 'on' : ''}"
+      >
+        固有技能
+      </button>
+      <button
+        type="button"
+        role="tab"
+        data-mobile-skill-subtab="universal"
+        aria-selected="${resolvedSkillTab === 'universal'}"
+        class="${resolvedSkillTab === 'universal' ? 'on' : ''}"
+      >
+        通用特技
+      </button>
+      <button
+        type="button"
+        role="tab"
+        data-mobile-skill-subtab="base"
+        aria-selected="${resolvedSkillTab === 'base'}"
+        class="${resolvedSkillTab === 'base' ? 'on' : ''}"
+      >
+        基础与纹章
+      </button>
+    </div>
     <section class="fe-class-banner">
       <div class="fe-class-badge" aria-hidden="true">♛</div>
       <div class="fe-class-info">
@@ -274,7 +318,7 @@ function skillsMarkup(stats, member, library) {
       </button>
     </section>
 
-    <section class="fe-skill-section">
+    <section class="fe-skill-section" data-skill-group="universal">
       <header class="fe-section-head">
         <strong>通用特技装配</strong>
         <small>已研习 ${learnedIds.length}/${LEARNABLE_SKILLS.length} · 点击槽位直接切换</small>
@@ -282,7 +326,7 @@ function skillsMarkup(stats, member, library) {
       <div class="fe-slots-grid">${universalSlotsHtml}</div>
     </section>
 
-    <section class="fe-skill-section">
+    <section class="fe-skill-section" data-skill-group="native">
       <header class="fe-section-head">
         <strong>角色固有技 · 升级解锁</strong>
         <small>含角色本源招式与高阶觉醒技能位</small>
@@ -304,7 +348,7 @@ function skillsMarkup(stats, member, library) {
       </div>
     </section>
 
-    <section class="fe-skill-section">
+    <section class="fe-skill-section" data-skill-group="base">
       <header class="fe-section-head">
         <strong>基础战斗动作${emblemCards.length ? ' &amp; 纹章结合' : ''}</strong>
         <small>普攻、换入技${emblemCards.length ? '与当前佩戴纹章奥义' : ''}</small>
@@ -403,35 +447,84 @@ function bondPanelMarkup(library, inspected) {
       if (points <= 0) return '';
       const rank = affectionRank(points);
       const tier = bondTier(rank.level);
-      const next = rank.level < 1 ? { name: 'C', level: 1 }
-        : rank.level < 3 ? { name: 'B', level: 3 }
-          : rank.level < 5 ? { name: 'A', level: 5 } : null;
+      const next =
+        rank.level < 1
+          ? { name: 'C', level: 1 }
+          : rank.level < 3
+            ? { name: 'B', level: 3 }
+            : rank.level < 5
+              ? { name: 'A', level: 5 }
+              : null;
       const nextThreshold = next
-        ? Array.from({ length: next.level }, (_, index) => affectionThreshold(index)).reduce((sum, value) => sum + value, 0)
+        ? Array.from({ length: next.level }, (_, index) => affectionThreshold(index)).reduce(
+            (sum, value) => sum + value,
+            0,
+          )
         : null;
-      const progress = next ? Math.min(100, Math.round(points / nextThreshold * 100)) : 100;
-      const meter = '<div class="prepare-bond-track" role="progressbar" aria-label="与' + escapeText(member.setting.name) + '的好感进度" aria-valuenow="' + points + '" aria-valuemin="0" aria-valuemax="' + (nextThreshold ?? points) + '"><i style="width:' + progress + '%"></i></div>';
+      const progress = next ? Math.min(100, Math.round((points / nextThreshold) * 100)) : 100;
+      const meter =
+        '<div class="prepare-bond-track" role="progressbar" aria-label="与' +
+        escapeText(member.setting.name) +
+        '的好感进度" aria-valuenow="' +
+        points +
+        '" aria-valuemin="0" aria-valuemax="' +
+        (nextThreshold ?? points) +
+        '"><i style="width:' +
+        progress +
+        '%"></i></div>';
       const pairStories = stories.filter((entry) => entry.pair.includes(member.id));
       const readyStories = pairStories.filter(
-        (entry) => rank.level >= ({ C: 1, B: 3, A: 5 })[entry.tier],
+        (entry) => rank.level >= { C: 1, B: 3, A: 5 }[entry.tier],
       );
       const button = readyStories.length
-        ? readyStories.map((entry) =>
-            '<button type="button" data-bond-story="' + escapeText(entry.id) + '">' +
-            (entry.read ? '回顾' : '观看') + ' · ' + escapeText(entry.tier) + ' · ' + escapeText(entry.title) + '</button>',
-          ).join('')
-        : pairStories.length ? '<small>羁绊已收录，尚未解锁</small>' : '';
-      return '<article class="prepare-bond-row"><div class="prepare-bond-person"><strong>♥ ' + escapeText(member.setting.name) + '</strong><span>' + points + ' · ' + (tier || '未解锁') + (next ? ' · 下一级 ' + next.name : ' · 已达最高级') + '</span></div>' + meter + '<small>' + (next ? points + ' / ' + nextThreshold : '羁绊已完整') + '</small>' + button + '</article>';
+        ? readyStories
+            .map(
+              (entry) =>
+                '<button type="button" data-bond-story="' +
+                escapeText(entry.id) +
+                '">' +
+                (entry.read ? '回顾' : '观看') +
+                ' · ' +
+                escapeText(entry.tier) +
+                ' · ' +
+                escapeText(entry.title) +
+                '</button>',
+            )
+            .join('')
+        : pairStories.length
+          ? '<small>羁绊已收录，尚未解锁</small>'
+          : '';
+      return (
+        '<article class="prepare-bond-row"><div class="prepare-bond-person"><strong>♥ ' +
+        escapeText(member.setting.name) +
+        '</strong><span>' +
+        points +
+        ' · ' +
+        (tier || '未解锁') +
+        (next ? ' · 下一级 ' + next.name : ' · 已达最高级') +
+        '</span></div>' +
+        meter +
+        '<small>' +
+        (next ? points + ' / ' + nextThreshold : '羁绊已完整') +
+        '</small>' +
+        button +
+        '</article>'
+      );
     })
     .filter(Boolean);
-  return rows.length ? '<div class="prepare-bond-list">' + rows.join('') + '</div>'
+  return rows.length
+    ? '<div class="prepare-bond-list">' + rows.join('') + '</div>'
     : '<p class="prepare-bond-empty">同行者之间的羁绊会在共同旅途后逐渐显现。</p>';
 }
 
 /** Render center showcase & right-side character inspector inside `#prepare-detail`. */
-export function prepDetailMarkup(library, inspected, activeTab = 'status') {
+export function prepDetailMarkup(library, inspected, activeTab = 'status', options = {}) {
   ensureLeftExpandControl();
   const tab = TABS.some(([key]) => key === activeTab) ? activeTab : 'status';
+  const statusSubtab = options.statusSubtab === 'stats' ? 'stats' : 'equip';
+  const skillSubtab = ['native', 'universal', 'base'].includes(options.skillSubtab)
+    ? options.skillSubtab
+    : 'native';
   const stats = compileCharacterCombat(inspected, equippedDefinitions(library, inspected));
   const limits = battleResourceLimits(stats);
   const dcStats = effectiveDcAttrs(library, inspected);
@@ -457,7 +550,8 @@ export function prepDetailMarkup(library, inspected, activeTab = 'status') {
       <nav class="prepare-mobile-roster" aria-label="切换角色">
         ${library.characters
           .map(
-            (member) => `<button type="button" data-mobile-hero-switch="${escapeText(member.id)}" aria-pressed="${member.id === inspected.id}">${escapeText(member.setting.name)}</button>`,
+            (member) =>
+              `<button type="button" data-mobile-hero-switch="${escapeText(member.id)}" aria-pressed="${member.id === inspected.id}"><img src="${portraitUrl(member.combat)}" alt="" /><span>${escapeText(member.setting.name)}</span></button>`,
           )
           .join('')}
       </nav>
@@ -492,6 +586,9 @@ export function prepDetailMarkup(library, inspected, activeTab = 'status') {
         <div class="prepare-stage-plate">
           <div class="prepare-stage-head">
             <h2 id="prepare-character-title">${escapeText(inspected.setting.name)}</h2>
+            <span class="prepare-mobile-pos"
+              >${escapeText(positionLabel(library.party, inspected.id))}</span
+            >
           </div>
           ${
             inspected.id === library.campaign?.protagonistId
@@ -527,18 +624,26 @@ export function prepDetailMarkup(library, inspected, activeTab = 'status') {
       </dl>
       <div class="prepare-mobile-overview">
         <div class="prepare-mobile-loadout">
-          <button type="button" class="prepare-mobile-emblem" data-mobile-inspect="status">
+          <button
+            type="button"
+            class="prepare-mobile-emblem"
+            data-mobile-inspect="status"
+            data-mobile-status-target="equip"
+          >
             <span>纹章</span><strong>${escapeText(loadout.emblemName)}</strong>
           </button>
           ${loadout.slots
             .map(
-              (item) => `<button type="button" class="prepare-mobile-gear" data-quality="${item.qualityKey}" data-mobile-inspect="status"><span>${escapeText(item.icon)} ${escapeText(item.label)}</span><strong>${escapeText(item.name)}</strong></button>`,
+              (item) =>
+                `<button type="button" class="prepare-mobile-gear" data-quality="${item.qualityKey}" data-mobile-inspect="status" data-mobile-status-target="equip"><span>${escapeText(item.icon)} ${escapeText(item.label)}</span><strong>${escapeText(item.name)}</strong></button>`,
             )
             .join('')}
         </div>
         ${loadout.mealBonus ? `<p class="prepare-mobile-meal">参战补给 · ${escapeText(loadout.mealBonus)}</p>` : ''}
         <div class="prepare-mobile-actions" aria-label="角色详情">
-          <button type="button" data-mobile-inspect="status">属性 / 配装</button>
+          <button type="button" data-mobile-inspect="status" data-mobile-status-target="stats">
+            属性
+          </button>
           <button type="button" data-mobile-inspect="skill">技能</button>
           <button type="button" data-mobile-inspect="job">营业</button>
           <button type="button" data-mobile-inspect="lore">背景</button>
@@ -552,7 +657,12 @@ export function prepDetailMarkup(library, inspected, activeTab = 'status') {
         ).join('')}
       </nav>
       <div class="prepare-tabpanels">
-        <div class="prepare-tabpanel" role="tabpanel" data-prepare-panel="bond" ${tab !== 'bond' ? 'hidden' : ''}>
+        <div
+          class="prepare-tabpanel"
+          role="tabpanel"
+          data-prepare-panel="bond"
+          ${tab !== 'bond' ? 'hidden' : ''}
+        >
           ${bondPanelMarkup(library, inspected)}
         </div>
         <div
@@ -561,7 +671,27 @@ export function prepDetailMarkup(library, inspected, activeTab = 'status') {
           data-prepare-panel="status"
           ${tab !== 'status' ? 'hidden' : ''}
         >
-          <div class="prepare-status-split">
+          <div class="prepare-mobile-subtabs" role="tablist" aria-label="能力与装备视图">
+            <button
+              type="button"
+              role="tab"
+              data-mobile-status-subtab="equip"
+              aria-selected="${statusSubtab === 'equip'}"
+              class="${statusSubtab === 'equip' ? 'on' : ''}"
+            >
+              装备与宝珠
+            </button>
+            <button
+              type="button"
+              role="tab"
+              data-mobile-status-subtab="stats"
+              aria-selected="${statusSubtab === 'stats'}"
+              class="${statusSubtab === 'stats' ? 'on' : ''}"
+            >
+              六维与技能点
+            </button>
+          </div>
+          <div class="prepare-status-split" data-mobile-status-subtab="${statusSubtab}">
             <div class="prepare-dc-pane">
               <div class="prepare-subhead">六维属性 <span>2D6 检定修正</span></div>
               ${radarSvg(dcStats.base)}
@@ -586,6 +716,7 @@ export function prepDetailMarkup(library, inspected, activeTab = 'status') {
                   )
                   .join('')}
               </div>
+              ${preparationEquipmentSkills(library, inspected)}
             </div>
             <div class="prepare-equip-pane">${preparationEquipment(library, inspected)}</div>
           </div>
@@ -596,7 +727,7 @@ export function prepDetailMarkup(library, inspected, activeTab = 'status') {
           data-prepare-panel="skill"
           ${tab !== 'skill' ? 'hidden' : ''}
         >
-          ${skillsMarkup(stats, inspected, library)}
+          ${skillsMarkup(stats, inspected, library, skillSubtab)}
         </div>
         <div
           class="prepare-tabpanel"

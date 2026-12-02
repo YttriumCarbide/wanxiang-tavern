@@ -159,7 +159,7 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
   assert.equal(shouldStandOnCard(DEFINITIONS.mossSlime), false);
 
   const urls = overlordAssetUrls(DEFINITIONS);
-  assert.equal(urls.length, 7);
+  assert.equal(urls.length, 9);
   for (const modelName of [
     'apep-lamb.glb',
     'radiant-wyvern.glb',
@@ -168,8 +168,23 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
     'alchemical-puppet.glb',
     'darkscale-warlord.glb',
     'bandit-syndicate-king.glb',
+    'silver-crown-syndicate-archon.glb',
+    'arena-q-iron-coach.glb',
   ]) {
     assert(urls.includes(`./assets/${modelName}`), `Missing overlord URL ${modelName}`);
+  }
+  for (const modelName of [
+    'arena-q-tower-captain.glb',
+    'arena-q-pike-captain.glb',
+    'arena-q-maul.glb',
+    'arena-q-blade-captain.glb',
+    'arena-q-hound-captain.glb',
+    'arena-q-veteran.glb',
+  ]) {
+    assert(
+      !urls.includes(`./assets/${modelName}`),
+      `Non-overlord arena boss ${modelName} must stand inside card`,
+    );
   }
 
   for (const bossId of [
@@ -299,6 +314,8 @@ test('buildEnemyArchiveEntries splits 4 enemy tiers and combines 3 Mother Tree p
       'alchemicalPuppet',
       'darkscaleWarlord',
       'banditSyndicateKing',
+      'silverCrownSyndicateArchon',
+      'arenaQualifierIronCoach',
     ],
   );
   const moonTree = buckets.overlord.find((item) => item.id === 'moonTree');

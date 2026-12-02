@@ -15,6 +15,9 @@ function design() {
   const raw = compactCharacterDocument();
   raw.schemaVersion = 4;
   raw.setting.entrySkill = { name: '破阵', description: '步入前场，挥出清晰的一击。' };
+  raw.setting.nearDeathLines = ['还能撑住，别乱了阵脚。'];
+  raw.setting.mvpLines = ['节奏还在我们手里。'];
+  raw.setting.protagonistBond = null;
   raw.data = {
     archetype: 'aegis',
     weapon: 'sword',

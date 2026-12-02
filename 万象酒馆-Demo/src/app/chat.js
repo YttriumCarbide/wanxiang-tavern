@@ -246,9 +246,7 @@ export function createChat(context) {
               .join('\n') || ''
           }`
         : context.daily?.chatEnvironment() || '',
-      history: quick
-        ? memoryChat(state().quick)
-        : recentRawChat(library().tavernChat),
+      history: quick ? memoryChat(state().quick) : recentRawChat(library().tavernChat),
     };
   }
   function status(kind, text, { technical = false } = {}) {

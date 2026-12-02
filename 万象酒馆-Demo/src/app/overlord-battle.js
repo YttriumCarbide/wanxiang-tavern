@@ -15,7 +15,6 @@ import {
   OVERLORD_TUTORIALS,
   detectOverlordTutorialTrigger,
 } from '../content/overlord-tutorials.js';
-import { isTestScriptRecord } from '../memory.js';
 import { query as $, sleep } from './dom.js';
 
 const SEALED_TARGETS = Object.freeze([
@@ -65,6 +64,7 @@ export function createOverlordBattle(context) {
     markReloadOnUnload,
     checkReloadFourthWall,
     cancelReloadBark,
+    isBootChecked,
   } = createOverlordReloadWatch({
     context,
     currentOverlordDef,
@@ -75,11 +75,7 @@ export function createOverlordBattle(context) {
 
   function isTestOverlordSession() {
     const exp = session.journey?.expedition;
-    return Boolean(
-      exp?.exploration?.quickTestBoss ||
-      ['apep-vfx-test', 'animation-fixture'].includes(exp?.id) ||
-      isTestScriptRecord(session.ai?.activeScript),
-    );
+    return Boolean(['apep-vfx-test', 'animation-fixture'].includes(exp?.id));
   }
 
   const tutorialDialog = document.createElement('dialog');
@@ -138,7 +134,7 @@ export function createOverlordBattle(context) {
 
   const plagueEdge = document.createElement('div');
   plagueEdge.id = 'apep-plague-edge';
-  plagueEdge.className = "apep-plague-edge hidden";
+  plagueEdge.className = 'apep-plague-edge hidden';
   plagueEdge.hidden = true;
   plagueEdge.setAttribute('aria-hidden', 'true');
   plagueEdge.innerHTML = html`
@@ -635,7 +631,7 @@ export function createOverlordBattle(context) {
         armReloadWatch(activeBoss);
       }
     } else if (!active && session.runtime.mode !== 'battle') {
-      clearReloadWatch();
+      if (isBootChecked()) clearReloadWatch();
     } else if (state && ['victory', 'defeat'].includes(state.phase) && activeBoss) {
       clearReloadWatch();
     }
@@ -744,7 +740,8 @@ export function createOverlordBattle(context) {
         tone: event.phaseStage >= 3 ? 'critical' : 'phase',
         roarLines: [roarText],
       });
-    } else if (apepAttack(event)?.type === 'plague') { context.renderer.engage.trigger('plagueEffect', performance.now());
+    } else if (apepAttack(event)?.type === 'plague') {
+      context.renderer.engage.trigger('plagueEffect', performance.now());
       const first = apepPlague(event.after)?.ages.every((age) => age === 0);
       if (first)
         void showLine(actorName, pack.plague, { tone: 'enraged', holdMs: 2700, interrupt: true });
@@ -928,7 +925,7 @@ export function createOverlordBattle(context) {
 
   function reset({ keepReloadWatch = false } = {}) {
     cancelReloadBark();
-    if (!keepReloadWatch) clearReloadWatch();
+    if (!keepReloadWatch && isBootChecked()) clearReloadWatch();
     cutsceneToken++;
     introPlayedKey = '';
     domainLockedRound = -1;

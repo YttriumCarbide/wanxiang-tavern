@@ -630,7 +630,10 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     await page.locator('[data-buy=mana-potion]').click();
     await page.locator('#shop-status').filter({ hasText: '+1' }).waitFor();
     assert.equal((await page.evaluate(() => demo.getLibrary())).inventory.gold, gold - 20);
-    assert.equal((await page.evaluate(() => demo.getLibrary())).campaign.tutorial, 'equipment-exchange');
+    assert.equal(
+      (await page.evaluate(() => demo.getLibrary())).campaign.tutorial,
+      'equipment-exchange',
+    );
     await page.screenshot({ path: path.join(output, 'void-shop.png') });
     await page.locator('#shop-close').click();
     await finishDialogue();
@@ -643,7 +646,10 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     await supplies.locator('#equipment-exchange-open').click();
     await page.locator('#ether-forge').waitFor({ state: 'visible' });
     await finishDialogue();
-    assert.equal((await page.evaluate(() => demo.getLibrary())).campaign.tutorial, 'equipment-exchange');
+    assert.equal(
+      (await page.evaluate(() => demo.getLibrary())).campaign.tutorial,
+      'equipment-exchange',
+    );
     await page.locator('#forge-lesson').waitFor({ state: 'visible' });
     const lessonText = () => page.locator('#forge-lesson-text').textContent();
     assert.match(await lessonText(), /以太.*兑换券/);

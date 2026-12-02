@@ -1,5 +1,144 @@
 [
   {
+    "file": "src/content/arena-adversaries.js",
+    "exports": ["ARENA_ARCHIVE_DEFINITIONS"],
+    "fieldKeys": [
+      "Talon_Rend",
+      "archiveAnimationLabels",
+      "archiveSource",
+      "attackStyle",
+      "attackType",
+      "boss",
+      "buff",
+      "buffs",
+      "color",
+      "damageType",
+      "displayPlinth",
+      "effects",
+      "elite",
+      "hp",
+      "id",
+      "intents",
+      "limit",
+      "model",
+      "mp",
+      "name",
+      "nonVoxel",
+      "overlord",
+      "portrait",
+      "power",
+      "slots",
+      "slug",
+      "speed",
+      "standOnCard",
+      "tactic",
+      "target",
+      "text",
+      "tier",
+      "title",
+      "toughness",
+      "type",
+      "weaknesses"
+    ],
+    "unresolved": [
+      {
+        "location": "src/content/arena-adversaries.js:40",
+        "detail": "Data expression cannot be resolved statically (MemberExpression)"
+      }
+    ]
+  },
+  {
+    "file": "src/content/arena-qualifier-adversaries.js",
+    "exports": [
+      "ARENA_QUALIFIER_ARCHIVE_DEFINITIONS",
+      "ARENA_QUALIFIER_BOSSES",
+      "ARENA_QUALIFIER_ENEMIES"
+    ],
+    "fieldKeys": [
+      "Break_Stagger",
+      "Charge_Up",
+      "Normal_Attack",
+      "Special_Action",
+      "Special_Attack",
+      "Talon_Rend",
+      "actions",
+      "archiveAnimationLabels",
+      "archiveSource",
+      "attackStyle",
+      "attackType",
+      "attacks",
+      "boss",
+      "breakLayersByPhase",
+      "buff",
+      "buffs",
+      "category",
+      "chargeSlamsByPhase",
+      "clip",
+      "color",
+      "counterClip",
+      "counterDamageByPhase",
+      "counterDamageType",
+      "counterName",
+      "damageType",
+      "defenses",
+      "description",
+      "designTier",
+      "displayPlinth",
+      "effects",
+      "elite",
+      "enraged",
+      "enragedActions",
+      "enragedIntents",
+      "finalPhaseActions",
+      "finalPhaseIntents",
+      "fixedSpeed",
+      "hp",
+      "id",
+      "intents",
+      "ironCoachMechanic",
+      "isCoachChargeSlam",
+      "limit",
+      "model",
+      "mp",
+      "name",
+      "nonVoxel",
+      "normalPoolByPhase",
+      "overlord",
+      "overlordPhases",
+      "phaseMode",
+      "phaseShields",
+      "phaseThreshold",
+      "portrait",
+      "power",
+      "rawIntents",
+      "slot",
+      "slots",
+      "slug",
+      "speed",
+      "standOnCard",
+      "tactic",
+      "target",
+      "text",
+      "tier",
+      "toughness",
+      "type",
+      "value",
+      "weaknesses"
+    ],
+    "unresolved": [
+      {
+        "location": "src/content/arena-qualifier-adversaries.js:44",
+        "detail": "Data expression cannot be resolved statically (MemberExpression)"
+      }
+    ]
+  },
+  {
+    "file": "src/content/arena-qualifier-roster.json",
+    "exports": ["default"],
+    "fieldKeys": ["archetype", "color", "id", "name", "slug", "tier", "variant"],
+    "unresolved": []
+  },
+  {
     "file": "src/content/atlas-geography.js",
     "exports": [
       "ATLAS_CAPITAL_ROAD",
@@ -60,6 +199,7 @@
       "black-market",
       "castle",
       "city-market",
+      "duel-arena",
       "dynasty",
       "fill",
       "forest",
@@ -75,6 +215,7 @@
       "nexus",
       "relic",
       "ruins",
+      "silver-shield-exhibition",
       "sky",
       "tide",
       "wasteland",
@@ -116,7 +257,6 @@
       "skills",
       "target",
       "text",
-      "title",
       "type",
       "value",
       "weapon"
@@ -124,43 +264,10 @@
     "unresolved": []
   },
   {
-    "file": "src/content/city-blueprints.js",
-    "exports": ["CITY_BLUEPRINTS", "CITY_MAP_HEIGHT", "CITY_MAP_WIDTH", "buildBlueprintSvg"],
-    "fieldKeys": [
-      "action",
-      "branch",
-      "curveFactor",
-      "dungeonId",
-      "edges",
-      "eternal-city",
-      "height",
-      "id",
-      "kind",
-      "level",
-      "maxCurve",
-      "maxGroves",
-      "maxHills",
-      "name",
-      "nodes",
-      "points",
-      "prefix",
-      "region",
-      "seed",
-      "silver-crown",
-      "starbell",
-      "subtitle",
-      "tag",
-      "title",
-      "width",
-      "x",
-      "y"
-    ],
-    "unresolved": [
-      {
-        "location": "src/content/city-blueprints.js:14",
-        "detail": "Data call cannot be resolved statically"
-      }
-    ]
+    "file": "src/content/city-and-faction-lore.js",
+    "exports": ["CITY_AND_FACTION_WORLDBOOK_ENTRIES"],
+    "fieldKeys": ["apiTargets", "comment", "content", "id", "key", "order", "position"],
+    "unresolved": []
   },
   {
     "file": "src/content/city-center.js",
@@ -269,6 +376,41 @@
     "unresolved": []
   },
   {
+    "file": "src/content/decorations.js",
+    "exports": [
+      "DECORATION_POOL",
+      "DECORATION_RARITIES",
+      "findDecorationById",
+      "findDecorationBySkill",
+      "normalizeEquipmentSockets",
+      "normalizeSocketedIds",
+      "restoreDecorations",
+      "rollDecorationDrop",
+      "socketSlotGlyph"
+    ],
+    "fieldKeys": [
+      "1",
+      "2",
+      "3",
+      "code",
+      "common",
+      "decorationId",
+      "id",
+      "name",
+      "order",
+      "points",
+      "rare",
+      "rarity",
+      "rarityName",
+      "skillId",
+      "skillName",
+      "slotSize",
+      "summary",
+      "uncommon"
+    ],
+    "unresolved": []
+  },
+  {
     "file": "src/content/dining-reactions.js",
     "exports": ["DEFAULT_DINING_REACTIONS", "OFFICIAL_DINING_REACTIONS", "diningReaction"],
     "fieldKeys": ["aegis", "edith", "luo-gongxu", "pandora", "silica-laps", "一般", "喜欢", "讨厌"],
@@ -353,11 +495,11 @@
       "boss",
       "boss-armour",
       "boss-break",
-      "condenser",
       "crossfire",
       "crossfire-done",
       "depart-again",
       "dodge-done",
+      "equipmentExchange",
       "ether",
       "extra",
       "focus",
@@ -422,7 +564,6 @@
       "skills",
       "target",
       "text",
-      "title",
       "type",
       "value",
       "weapon"
@@ -474,6 +615,63 @@
       "swordswoman",
       "warlock",
       "weapon"
+    ],
+    "unresolved": []
+  },
+  {
+    "file": "src/content/equipment-skills.js",
+    "exports": [
+      "EQUIPMENT_SKILLS",
+      "EQUIPMENT_SKILL_IDS",
+      "EQUIPMENT_SKILL_LIST",
+      "compileCharacterEquipmentSkills",
+      "compileEquipmentSkillRules",
+      "findEquipmentSkill",
+      "normalizeSkillGrant",
+      "normalizeSkillGrants",
+      "skillGrantsBudgetCost"
+    ],
+    "fieldKeys": [
+      "activeLevel",
+      "armor",
+      "budgetCost",
+      "buff",
+      "buffs",
+      "buildRules",
+      "code",
+      "conditions",
+      "effects",
+      "event",
+      "flat",
+      "id",
+      "jewelPrefix",
+      "limit",
+      "maxLevel",
+      "maxStacks",
+      "mode",
+      "name",
+      "overflow",
+      "pendant",
+      "points",
+      "rarity",
+      "rules",
+      "scaleLevel",
+      "scope",
+      "skillId",
+      "skillLevel",
+      "skillName",
+      "slotSize",
+      "slotWeights",
+      "sum",
+      "summary",
+      "target",
+      "totalPoints",
+      "triggerRevision",
+      "type",
+      "value",
+      "weapon",
+      "weight",
+      "weightTier"
     ],
     "unresolved": []
   },
@@ -646,7 +844,6 @@
     "file": "src/content/free-exploration-art.js",
     "exports": ["FREE_EXPLORATION_ART"],
     "fieldKeys": [
-      "allowLookUp",
       "aspect",
       "barricade",
       "bell",
@@ -654,6 +851,8 @@
       "city-center",
       "clock",
       "eirin",
+      "fitWidth",
+      "fixed",
       "foot",
       "foreground",
       "fountain",
@@ -663,11 +862,11 @@
       "image",
       "market",
       "mirei",
-      "nightImage",
       "novi",
       "outskirts",
       "people",
       "points",
+      "pureBackdrop",
       "rampart",
       "road-left-near",
       "road-right-far",
@@ -678,8 +877,6 @@
       "street",
       "tower",
       "tracks",
-      "viewHeight",
-      "viewWidth",
       "workbench"
     ],
     "unresolved": []
@@ -790,6 +987,7 @@
       "guardWoman",
       "healerWoman",
       "informantMan",
+      "kingRodris",
       "knightMan",
       "mechanicWoman",
       "merchant",
@@ -833,6 +1031,7 @@
     "file": "src/content/generation-mode.js",
     "exports": ["adventureTestScript", "combatTestScript"],
     "fieldKeys": [
+      "acts",
       "adventure",
       "artNodes",
       "battleLines",
@@ -840,13 +1039,13 @@
       "bossEnraged",
       "bossIntro",
       "choices",
-      "commonState",
       "data",
       "description",
       "detail",
       "epilogueGal",
       "epilogueProse",
       "event",
+      "failText",
       "goals",
       "items",
       "label",
@@ -863,8 +1062,12 @@
       "schemaVersion",
       "setting",
       "story",
+      "storyNode",
+      "successText",
       "synopsis",
       "tags",
+      "testScript",
+      "tier",
       "title"
     ],
     "unresolved": []
@@ -1013,7 +1216,16 @@
   {
     "file": "src/content/level-dialogue.js",
     "exports": ["DEFAULT_LEVEL_LINES", "OFFICIAL_LEVEL_LINES", "levelLines"],
-    "fieldKeys": ["official-edith", "official-pandora"],
+    "fieldKeys": [
+      "official-aegis",
+      "official-edith",
+      "official-libet",
+      "official-lumi",
+      "official-luo-gongxu",
+      "official-pandora",
+      "official-silica-laps",
+      "official-yuto-nakashi"
+    ],
     "unresolved": []
   },
   {
@@ -1346,7 +1558,6 @@
       "skills",
       "target",
       "text",
-      "title",
       "type",
       "value",
       "weapon"
@@ -1366,6 +1577,7 @@
       "accent",
       "alchemicalPuppet",
       "apepLamb",
+      "arenaQualifierIronCoach",
       "ares",
       "banditSyndicateKing",
       "bossName",
@@ -1381,6 +1593,7 @@
       "portrait",
       "radiantWyvern",
       "rankLabel",
+      "silverCrownSyndicateArchon",
       "summary",
       "tag",
       "title"
@@ -1412,6 +1625,14 @@
       },
       {
         "location": "src/content/overlord-tutorials.js:420",
+        "detail": "Data expression cannot be resolved statically (TaggedTemplateExpression)"
+      },
+      {
+        "location": "src/content/overlord-tutorials.js:493",
+        "detail": "Data expression cannot be resolved statically (TaggedTemplateExpression)"
+      },
+      {
+        "location": "src/content/overlord-tutorials.js:563",
         "detail": "Data expression cannot be resolved statically (TaggedTemplateExpression)"
       }
     ]
@@ -1445,7 +1666,6 @@
       "skills",
       "target",
       "text",
-      "title",
       "type",
       "value",
       "weapon"
@@ -1511,6 +1731,7 @@
       "city-market",
       "color",
       "d",
+      "duel-arena",
       "dynasty",
       "forest",
       "forge",
@@ -1525,6 +1746,7 @@
       "patches",
       "relic",
       "ruins",
+      "silver-shield-exhibition",
       "skipped",
       "tide",
       "w",
@@ -1583,7 +1805,6 @@
       "source",
       "target",
       "text",
-      "title",
       "type",
       "value",
       "weapon",
@@ -1655,7 +1876,12 @@
       "warlordRally",
       "weaknesses"
     ],
-    "unresolved": []
+    "unresolved": [
+      {
+        "location": "src/content/quarry-adversaries.js:5",
+        "detail": "Data call to \"join\" cannot be resolved statically"
+      }
+    ]
   },
   {
     "file": "src/content/quarry-lore.js",
@@ -1665,7 +1891,13 @@
   },
   {
     "file": "src/content/regions.js",
-    "exports": ["JACOBS_LADDER_CONFIG", "REGIONS", "localNpcPoolFor", "regionTaskHookFor"],
+    "exports": [
+      "DUNGEON_SCENE_IDS",
+      "JACOBS_LADDER_CONFIG",
+      "REGIONS",
+      "localNpcPoolFor",
+      "regionTaskHookFor"
+    ],
     "fieldKeys": [
       "arcane",
       "ash-foundry",
@@ -1680,8 +1912,10 @@
       "castle",
       "city-market",
       "description",
+      "duel-arena",
       "dynasty",
       "enemies",
+      "factions",
       "forest",
       "forge",
       "frost",
@@ -1705,8 +1939,8 @@
       "relic",
       "ruins",
       "silver-cistern",
+      "silver-shield-exhibition",
       "sites",
-      "starbell-undercroft",
       "step",
       "subtitle",
       "taskHooks",
@@ -1719,7 +1953,7 @@
     ],
     "unresolved": [
       {
-        "location": "src/content/regions.js:148",
+        "location": "src/content/regions.js:152",
         "detail": "Array spread cannot be resolved statically"
       }
     ]
@@ -1774,15 +2008,15 @@
     ],
     "unresolved": [
       {
-        "location": "src/content/ruins-encounters.js:171",
+        "location": "src/content/ruins-encounters.js:174",
         "detail": "Data call to \"filter\" cannot be resolved statically"
       },
       {
-        "location": "src/content/ruins-encounters.js:172",
+        "location": "src/content/ruins-encounters.js:175",
         "detail": "Array spread cannot be resolved statically"
       },
       {
-        "location": "src/content/ruins-encounters.js:172",
+        "location": "src/content/ruins-encounters.js:175",
         "detail": "Data call cannot be resolved statically"
       }
     ]
@@ -1791,6 +2025,7 @@
     "file": "src/content/silver-crown-scenes.js",
     "exports": ["SILVER_CROWN_GATE", "SILVER_CROWN_PLACES", "SILVER_CROWN_TAVERN", "TAVERN_EXITS"],
     "fieldKeys": [
+      "city-center",
       "crown-arcade",
       "crown-belvedere",
       "crown-canal",
@@ -1806,11 +2041,89 @@
       "exits",
       "name",
       "night",
-      "road-capital",
       "spots",
-      "street",
       "tavern",
       "wide"
+    ],
+    "unresolved": []
+  },
+  {
+    "file": "src/content/silver-crown-syndicate-adversaries.js",
+    "exports": [
+      "SILVER_CROWN_SYNDICATE_ARCHIVE_DEFINITIONS",
+      "SILVER_CROWN_SYNDICATE_ARCHON",
+      "SILVER_CROWN_SYNDICATE_BOSSES",
+      "SILVER_CROWN_SYNDICATE_ENEMIES"
+    ],
+    "fieldKeys": [
+      "Break_Stagger",
+      "Charge_Up",
+      "Normal_Attack",
+      "Special_Action",
+      "Special_Attack",
+      "Talon_Rend",
+      "actions",
+      "appraiseMultiplier",
+      "archiveAnimationLabels",
+      "archiveSource",
+      "attackStyle",
+      "attackType",
+      "boss",
+      "breakLayersByPhase",
+      "buff",
+      "buffs",
+      "cadenceRounds",
+      "category",
+      "chargeMechanic",
+      "chargeMove",
+      "clip",
+      "collectorMechanic",
+      "color",
+      "counterClip",
+      "counterDamageByPhase",
+      "counterDamageType",
+      "counterName",
+      "damageType",
+      "description",
+      "effects",
+      "elite",
+      "enraged",
+      "enragedActions",
+      "enragedIntents",
+      "finalPhaseActions",
+      "finalPhaseIntents",
+      "firstChargeRound",
+      "hp",
+      "id",
+      "intents",
+      "isCharge",
+      "isChargedRelease",
+      "limit",
+      "model",
+      "mp",
+      "name",
+      "overlord",
+      "overlordPhases",
+      "phaseMode",
+      "phaseShields",
+      "phaseThreshold",
+      "portrait",
+      "rejectMultiplier",
+      "releaseMovesByPhase",
+      "selfShield",
+      "slot",
+      "slots",
+      "slug",
+      "speed",
+      "standOnCard",
+      "tactic",
+      "target",
+      "text",
+      "title",
+      "toughness",
+      "type",
+      "value",
+      "weaknesses"
     ],
     "unresolved": []
   },
@@ -2107,7 +2420,6 @@
       "skills",
       "target",
       "text",
-      "title",
       "type",
       "uncapped",
       "value",

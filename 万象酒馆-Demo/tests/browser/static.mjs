@@ -324,7 +324,9 @@ export async function staticChecks({ browser, output }) {
       ).entry.story.length,
       5,
     );
-    reply = '<wanxiang_json>' + JSON.stringify({
+    reply =
+      '<wanxiang_json>' +
+      JSON.stringify({
         schemaVersion: 1,
         mode: 'dungeon',
         summary: '',
@@ -333,8 +335,13 @@ export async function staticChecks({ browser, output }) {
         equipment: [{ id: 'shell', name: '港口石片', value: 10, flavor: '潮湿石片' }],
         topics: { unrelated: '', weak: [], strong: '' },
         bond: null,
-      }) + '</wanxiang_json>';
-    const variableResult = await request('generate/variable', { mode: 'dungeon', markedVictory: true, npcPlaceholders: [] });
+      }) +
+      '</wanxiang_json>';
+    const variableResult = await request('generate/variable', {
+      mode: 'dungeon',
+      markedVictory: true,
+      npcPlaceholders: [],
+    });
     assert.deepEqual(variableResult.variable.equipment, [
       { id: 'shell', name: '港口石片', value: 10, flavor: '潮湿石片' },
     ]);

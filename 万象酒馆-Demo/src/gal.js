@@ -31,7 +31,7 @@ export function galRequestInput(kind, input) {
 }
 
 const GAL_STAGE_TAG =
-  /【(旁白|对白[:：][^】\n]{1,80}|登场[:：][^】\n]{1,80}|退场[:：][^】\n]{1,80}|清场)】/gu;
+  /【(旁白|旁|清场|清|(?:对白|登场|登|退场|退)[:：][^】\n]{1,80}|@[^】\n]{1,80})】/gu;
 
 function cleanGalMarkup(source) {
   return String(source || '')
@@ -78,11 +78,30 @@ export function parseGalText(source, defaultSpeaker = '') {
   }
   for (const match of text.matchAll(pattern)) {
     append(match.index);
-    const delimiter = match[1].search(/[:：]/u);
-    const label = delimiter < 0 ? match[1] : match[1].slice(0, delimiter);
-    const id = delimiter < 0 ? '' : match[1].slice(delimiter + 1);
+    const token = match[1];
     cursor = match.index + match[0].length;
-    if (label === '旁白') {
+    if (token.startsWith('@')) {
+      const spec = token.slice(1).trim();
+      if (spec === '旁' || spec === '旁白') {
+        kind = 'narration';
+        identity = { speaker: '' };
+        continue;
+      }
+      if (/^[|｜]/u.test(spec)) {
+        const emotion = galEmotionTag(spec.slice(1).trim());
+        if (kind === 'dialogue' && identity.speaker) {
+          identity = { speaker: identity.speaker, ...(emotion ? { emotion } : {}) };
+        }
+        continue;
+      }
+      identity = galSpeakerParts(spec, true);
+      kind = identity.speaker ? 'dialogue' : 'narration';
+      continue;
+    }
+    const delimiter = token.search(/[:：]/u);
+    const label = delimiter < 0 ? token : token.slice(0, delimiter);
+    const id = delimiter < 0 ? '' : token.slice(delimiter + 1);
+    if (label === '旁白' || label === '旁') {
       kind = 'narration';
       identity = { speaker: '' };
     } else if (label === '对白') {
@@ -91,7 +110,12 @@ export function parseGalText(source, defaultSpeaker = '') {
     } else {
       const cue = galSpeakerParts(id, false);
       beats.push({
-        type: label === '清场' ? 'clear' : label === '登场' ? 'enter' : 'exit',
+        type:
+          label === '清场' || label === '清'
+            ? 'clear'
+            : label === '登场' || label === '登'
+              ? 'enter'
+              : 'exit',
         ...cue,
         text: '',
       });
@@ -105,7 +129,13 @@ export function parseGalText(source, defaultSpeaker = '') {
 export function authoredGalContent(content, defaultSpeaker = '伊蒂丝') {
   return content.flatMap((source) => {
     const line = typeof source === 'string' ? { speaker: defaultSpeaker, text: source } : source;
-    if (['旁白', 'narrator'].includes(line.speaker) || !/“[^”]+”/u.test(line.text)) return [line];
+    if (
+      line.levelUp ||
+      line.keepQuotes ||
+      ['旁白', 'narrator'].includes(line.speaker) ||
+      !/“[^”]+”/u.test(line.text)
+    )
+      return [line];
     const parts = [];
     let cursor = 0;
     for (const match of line.text.matchAll(/“([^”]+)”/gu)) {
@@ -183,7 +213,7 @@ export function paginateGalBeat(beat, capacity = 140) {
 }
 
 export function readableGalText(source, actors = [], protagonistId) {
-  if (!/【(?:旁白|对白[:：]|登场[:：]|退场[:：]|清场)/u.test(source)) return source;
+  if (!new RegExp(GAL_STAGE_TAG.source, 'u').test(source)) return source;
   return parseGalText(source)
     .filter((beat) => beat.text)
     .map((beat) =>
@@ -200,7 +230,7 @@ export function resolveGalActor(speaker, actors, protagonistId) {
     .trim()
     .replace(/\s*·\s*Lv\.\d+$/u, '')
     .replace(/^npc[:：]/u, '');
-  if (!identity || ['旁白', 'narrator'].includes(identity)) return null;
+  if (!identity || ['旁白', '旁', 'narrator'].includes(identity)) return null;
   if (['user', 'player', '<user>', '主角', '玩家', '你'].includes(identity))
     return (
       actors.find((actor) => actor.id === protagonistId) || { id: 'user', name: '你', user: true }

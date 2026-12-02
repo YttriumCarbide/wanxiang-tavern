@@ -78,7 +78,7 @@ export async function rpLayoutChecks({ browser, baseURL, output }) {
     try {
       await page.goto(baseURL + '/?display=landscape');
       await page.waitForFunction(() => window.demo?.getStatus().mode === 'event');
-      await page.locator('#gal-stage[data-workspace="adventure"]').waitFor();
+      await page.locator('[data-rp="compose"]').waitFor({ state: 'visible' });
       const background = page.locator('.rp-background');
       await page.mouse.move(75, 100);
       const offset = await background.evaluate((element) =>
@@ -109,8 +109,32 @@ export async function rpLayoutChecks({ browser, baseURL, output }) {
       assert.equal(await page.locator('#ledger-retreat-btn').isVisible(), true);
       await page.locator('#ledger-close').click();
       await page.locator('#ledger-drawer-host').waitFor({ state: 'hidden' });
-      if (node === 1) await page.locator('[data-rp-choice="choice-1"]').click();
-      else {
+      if (node === 1) {
+        const dcTagText = await page.locator('.rp-dc-tag').first().textContent();
+        assert.equal(/%/.test(dcTagText), false, 'raw percentage is hidden from DC UI');
+        assert.match(dcTagText, /(从容|稳妥|均势|险招|绝境)/);
+        await page.locator('[data-rp-choice="choice-1"]').click();
+        await page.locator('[data-rp="confirm-choice"]').click();
+        await page.locator('#dc-stage[data-ready="true"] [data-dc-continue]').click();
+        for (
+          let index = 0;
+          index < 20 && (await page.locator('#gal-stage').getAttribute('data-playing')) === 'true';
+          index++
+        ) {
+          if ((await page.locator('#gal-stage').getAttribute('data-leaving')) === 'true')
+            await page.waitForFunction(
+              () => document.querySelector('#gal-stage').dataset.leaving !== 'true',
+            );
+          else await page.locator('.gal-page').click();
+        }
+        await page.waitForFunction(() => demo.getExpedition().adventure.event.resolved);
+        const reward = await page.evaluate(() => demo.getExpedition().adventure.event.reward);
+        const receiptText = await page.locator('.rp-reward-receipt').textContent();
+        assert(receiptText.includes(eventRewardText(reward)));
+        await page.screenshot({ path: path.join(output, 'event-reward-receipt.png') });
+        await page.locator('[data-rp="compose"]').click();
+        await page.locator('#gal-stage[data-workspace="adventure"]').waitFor();
+      } else {
         assert.equal(
           await page.locator('.rp-goals article p').count(),
           0,
@@ -131,8 +155,10 @@ export async function rpLayoutChecks({ browser, baseURL, output }) {
           await page.locator('.rp-event-introduction ~ .rp-goals ~ .rp-environment').count(),
           'introduction precedes objectives and environment observations',
         );
-        assert.equal(await page.locator('.rp-environment dt').count(), 4);
-        assert((await page.locator('.rp-environment dd').first().textContent()).includes('岗亭'));
+        assert.equal(await page.locator('.rp-spot-card').count(), 4);
+        assert((await page.locator('.rp-spot-card').first().textContent()).includes('岗亭'));
+        await page.locator('[data-rp="compose"]').click();
+        await page.locator('#gal-stage[data-workspace="adventure"]').waitFor();
       }
       await page.locator('#rp-input').fill('保留这句补充。');
       await page.locator('#rp-input').focus();
@@ -260,14 +286,6 @@ export async function rpLayoutChecks({ browser, baseURL, output }) {
         else await page.locator('.gal-page').click();
       }
       assert.equal(await portrait.isVisible(), false, 'portrait clears after the reply finishes');
-      if (node === 1) {
-        const reward = await page.evaluate(() => demo.getExpedition().adventure.event.reward);
-        assert.equal(
-          await page.locator('.rp-reward-receipt').textContent(),
-          `本次收获 · ${eventRewardText(reward)}`,
-        );
-        await page.screenshot({ path: path.join(output, 'event-reward-receipt.png') });
-      }
       if (node === 3) {
         await page.locator('.rp-boss-ready').waitFor({ state: 'visible' });
         assert(await page.locator('[data-rp="next"]').isVisible());

@@ -115,7 +115,7 @@ export async function credentialPersistenceChecks({ browser, baseURL, output }) 
     for (const kind of ['character', 'chat', 'variable', 'map'])
       await page.locator(`[data-apply-kind][value="${kind}"]`).check();
     await page.locator('#api-preset-apply-many').click();
-    await page.locator('#ai-status').filter({ hasText: '应用到 5 个 API' }).waitFor();
+    await page.locator('#ai-status').filter({ hasText: '应用到 4 个 API' }).waitFor();
     await page.screenshot({ path: path.join(output, 'key-saved-to-device.png') });
     await context.close();
 

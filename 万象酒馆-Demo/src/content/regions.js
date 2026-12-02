@@ -965,6 +965,7 @@ export const REGIONS = Object.freeze({
     ],
     enemies: ARENA_QUALIFIER_ENEMIES.map((entry) => entry.id),
     boss: 'arenaQualifierIronCoach',
+    factions: Object.freeze(['royal-paladins', 'knight-nobles']),
     nodes: Object.freeze([
       {
         id: 'duel-arena-1-square',
@@ -976,6 +977,7 @@ export const REGIONS = Object.freeze({
         levelOffset: 0,
         boss: 'arenaQualifierTowerCaptain',
         overlord: false,
+        factions: ['royal-paladins', 'knight-nobles', 'ainoblin-border'],
         name: '凯旋大道与报名广场',
         subtitle: '凯旋门下的资格争夺',
         pos: [155, 255],
@@ -990,6 +992,14 @@ export const REGIONS = Object.freeze({
         levelOffset: 2,
         boss: 'arenaQualifierMaul',
         overlord: false,
+        factions: [
+          'royal-paladins',
+          'all-saints',
+          'alchemy-academy',
+          'ainoblin-border',
+          'knight-nobles',
+          'foreign-envoys',
+        ],
         name: '外环海选沙场',
         subtitle: '万众瞩目的开幕与沙场突围',
         pos: [390, 255],
@@ -1004,6 +1014,7 @@ export const REGIONS = Object.freeze({
         levelOffset: 3,
         boss: 'arenaQualifierHoundCaptain',
         overlord: false,
+        factions: ['knight-nobles', 'ainoblin-border'],
         name: '兽栏暗巷与候场通道',
         subtitle: '兽栏暗巷的盘外暗算',
         pos: [455, 420],
@@ -1018,6 +1029,7 @@ export const REGIONS = Object.freeze({
         levelOffset: 4,
         boss: 'arenaQualifierBladeCaptain',
         overlord: false,
+        factions: ['knight-nobles', 'foreign-envoys'],
         name: '晋级沙场',
         subtitle: '赔率榜上的暗箭与狙击',
         pos: [635, 255],
@@ -1032,6 +1044,7 @@ export const REGIONS = Object.freeze({
         levelOffset: 5,
         boss: 'arenaQualifierVeteran',
         overlord: false,
+        factions: ['ainoblin-border'],
         name: '外环公开切磋台',
         subtitle: '拼接铁甲的硬汉切磋',
         pos: [695, 105],
@@ -1046,6 +1059,13 @@ export const REGIONS = Object.freeze({
         levelOffset: 7,
         boss: 'arenaQualifierIronCoach',
         overlord: true,
+        factions: [
+          'royal-paladins',
+          'all-saints',
+          'alchemy-academy',
+          'ainoblin-border',
+          'foreign-envoys',
+        ],
         name: '中心主竞技场',
         subtitle: '海选压轴：铁臂教头的试炼',
         pos: [870, 255],
@@ -1128,6 +1148,7 @@ export const REGIONS = Object.freeze({
     sites: ['前厅展廊与暗哨', '地下鉴宝密室与熔银毒坊', '秘藏金库通道', '地下秘藏库 · 白鸦展台'],
     enemies: SILVER_CROWN_SYNDICATE_ENEMIES.map((entry) => entry.id),
     boss: 'silverCrownSyndicateArchon',
+    factions: Object.freeze(['crow-conclave']),
     nodes: Object.freeze([
       {
         id: 'silver-exhibition-1-gallery',
@@ -1258,6 +1279,7 @@ export const REGIONS = Object.freeze({
       'hexer',
     ],
     boss: 'banditSyndicateKing',
+    factions: Object.freeze(['crow-conclave']),
     nodes: Object.freeze([
       {
         id: 'black-market-1-gate',

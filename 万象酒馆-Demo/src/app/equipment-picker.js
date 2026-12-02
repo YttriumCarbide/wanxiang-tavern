@@ -1,5 +1,7 @@
 import { equipmentArt } from './equipment-art.js';
 import { EMBLEMS } from '../emblems.js';
+import { DECORATION_POOL } from '../content/decorations.js';
+import { findEquipmentSkill } from '../content/equipment-skills.js';
 import {
   clampEquipmentLevel,
   EQUIPMENT_QUALITIES,
@@ -10,6 +12,50 @@ import {
 } from '../equipment.js';
 import { escapeText } from '../ui.js';
 import { emblemIconSvg, emblemVisual } from './emblem-icons.js';
+import {
+  describeEquipmentSkillLevel,
+  equipmentSkillBadge,
+  socketSlotIconSvg,
+} from './equipment-icons.js';
+
+function resolvePickerDecorations(library, instance, view) {
+  if (!view) return [];
+  const decorations = new Map(
+    (library?.equipment?.decorations || []).map((entry) => [entry.id, entry]),
+  );
+  return (view.socketedDecorationIds || view.socketed || []).map((id, index) => {
+    const decoration = decorations.get(id);
+    const definition = DECORATION_POOL.find((entry) => entry.id === decoration?.decorationId);
+    return definition
+      ? { skillId: definition.skillId, points: definition.points, name: definition.name }
+      : instance?.socketedDecorations?.[index] || null;
+  });
+}
+
+function collectEntrySkills(entry) {
+  if (!entry || entry.ring || !entry.item) return [];
+  const list = [];
+  for (const grant of entry.item.skillGrants || []) {
+    const skill = findEquipmentSkill(grant.skillId);
+    if (!skill) continue;
+    list.push({
+      skill,
+      points: grant.points || 1,
+      source: '固有技能',
+    });
+  }
+  for (const deco of entry.socketedDecorations || []) {
+    if (!deco?.skillId) continue;
+    const skill = findEquipmentSkill(deco.skillId);
+    if (!skill) continue;
+    list.push({
+      skill,
+      points: deco.points || 1,
+      source: deco.name ? `宝珠·${deco.name}` : '已镶嵌宝珠',
+    });
+  }
+  return list;
+}
 
 function buildEntry(option, library, ring, selectedValue, description) {
   const instance =
@@ -18,9 +64,8 @@ function buildEntry(option, library, ring, selectedValue, description) {
       : null;
   const template =
     !ring && instance ? resolveEquipmentTemplate(library, instance.templateId) : null;
-  const item = ring
-    ? EMBLEMS[option.value]?.emblem
-    : equipmentInstanceView(template, instance);
+  const item = ring ? EMBLEMS[option.value]?.emblem : equipmentInstanceView(template, instance);
+  const socketedDecorations = resolvePickerDecorations(library, instance, item);
   const emblemEntry = ring && option.value ? EMBLEMS[option.value] || null : null;
   const qualityKey = !ring && item ? resolveEquipmentQuality(item.quality, item.price) : '';
   const qualityName = qualityKey ? EQUIPMENT_QUALITIES[qualityKey]?.name || '' : '';
@@ -30,9 +75,9 @@ function buildEntry(option, library, ring, selectedValue, description) {
       ? (library.characters || []).find((member) => member.emblemId === option.value)
       : null;
   const selected = selectedValue === option.value;
-  const badgeText = qualityKey ? `${qualityName} · Lv.${level}` : '';
+  const badgeText = qualityKey ? (level ? `${qualityName} · Lv.${level}` : qualityName) : '';
   const note = wearer
-    ? `${wearer.setting?.name || wearer.name || ''}正在佩戴${selected ? '' : ' · 确认后将转移'}`
+    ? `${wearer.setting?.name || wearer.name || ''}佩戴中${selected ? '' : ' · 确认转移'}`
     : selected
       ? badgeText
         ? `当前已装备 · ${badgeText}`
@@ -48,6 +93,7 @@ function buildEntry(option, library, ring, selectedValue, description) {
     label: option.textContent.trim(),
     ring,
     item,
+    socketedDecorations,
     emblemEntry,
     qualityKey,
     qualityName,
@@ -59,7 +105,7 @@ function buildEntry(option, library, ring, selectedValue, description) {
   };
 }
 
-function previewMarkup(entry) {
+function previewMarkup(entry, currentEquippedEntry = null) {
   if (!entry) return '';
   if (!entry.value || !entry.item) {
     return `
@@ -75,25 +121,73 @@ function previewMarkup(entry) {
   }
   const colorStyle = entry.ring ? `style="--emblem-c:${emblemVisual(entry.value).color}"` : '';
   const icon = entry.ring ? emblemIconSvg(entry.value) : equipmentArt(entry.item, entry.qualityKey);
-  const stats = !entry.ring
-    ? Object.entries(entry.item.stats || {})
-        .filter(([, value]) => Number(value) !== 0)
-        .map(([key, value]) => {
-          const numeric = Number(value);
-          return `<div class="px-stat-chip"><span>${escapeText(EQUIPMENT_STATS[key] || key)}</span><b>${numeric > 0 ? `+${numeric}` : numeric}</b></div>`;
-        })
-        .join('')
+  const currentStats =
+    !entry.ring && currentEquippedEntry?.item && !entry.selected
+      ? currentEquippedEntry.item.stats || {}
+      : null;
+  const statKeys = !entry.ring
+    ? Object.keys(EQUIPMENT_STATS).filter(
+        (key) =>
+          Number(entry.item.stats?.[key] || 0) !== 0 || Number(currentStats?.[key] || 0) !== 0,
+      )
+    : [];
+  const stats = statKeys
+    .map((key) => {
+      const nextVal = Number(entry.item.stats?.[key] || 0);
+      const prevVal = currentStats ? Number(currentStats[key] || 0) : nextVal;
+      const delta = currentStats ? nextVal - prevVal : 0;
+      const deltaBadge =
+        currentStats && delta !== 0
+          ? `<small class="px-stat-delta ${delta > 0 ? 'is-up' : 'is-down'}">${delta > 0 ? `+${delta}` : delta}</small>`
+          : '';
+      return `<div class="px-stat-chip"><span>${escapeText(EQUIPMENT_STATS[key] || key)}</span><div><b>${nextVal > 0 ? `+${nextVal}` : nextVal}</b>${deltaBadge}</div></div>`;
+    })
+    .join('');
+
+  const skillsList = collectEntrySkills(entry);
+  const skillsHtml = skillsList.length
+    ? `<div class="px-skills-box">
+        <div class="px-box-head"><small>装备技能详览（点击徽章看全等级）</small></div>
+        <div class="px-skill-cards">
+          ${skillsList
+            .map(({ skill, points, source }) => {
+              const scale = entry.level || 1;
+              const effect = describeEquipmentSkillLevel(skill.id, points, scale);
+              return `<div class="px-skill-card">
+                <div class="px-skill-card-head">
+                  ${equipmentSkillBadge(skill.id, points, { scaleLevel: scale })}
+                  <span class="px-skill-source">${escapeText(source)}</span>
+                </div>
+                <p>${escapeText(effect)}</p>
+              </div>`;
+            })
+            .join('')}
+        </div>
+      </div>`
     : '';
-  const skill = entry.emblemEntry?.skill;
+
+  const socketsHtml =
+    !entry.ring && entry.item.sockets?.length
+      ? `<div class="px-socket-strip">${entry.item.sockets
+          .map((size, idx) =>
+            socketSlotIconSvg(size, entry.socketedDecorations?.[idx], {
+              className: 'px-socket-dot',
+            }),
+          )
+          .join('')}</div>`
+      : '';
+
+  const emblemSkill = entry.emblemEntry?.skill;
   return `
     <div class="px-preview-body" data-quality="${entry.qualityKey || 'none'}" ${colorStyle}>
       <div class="px-preview-top">
         <div class="px-preview-crest" aria-hidden="true">${icon}</div>
-        <div>
+        <div class="px-preview-title-col">
           <div class="px-preview-tags">
             ${entry.qualityName ? `<em data-quality="${entry.qualityKey}">${escapeText(entry.qualityName)}</em>` : ''}
             ${entry.level ? `<em>Lv.${entry.level}</em>` : ''}
             ${entry.ring && entry.emblemEntry?.emblem?.title ? `<em>${escapeText(entry.emblemEntry.emblem.title)}</em>` : ''}
+            ${socketsHtml}
           </div>
           <h3>${escapeText(entry.item.name)}</h3>
         </div>
@@ -104,15 +198,20 @@ function previewMarkup(entry) {
           : ''
       }
       ${stats ? `<div class="px-stat-grid">${stats}</div>` : ''}
-      <div class="px-effect-box">
-        <small>${entry.ring ? '纹章共鸣效果' : '装备词条与规则'}</small>
-        <p>${escapeText(entry.summaryText || '暂无额外说明。')}</p>
-      </div>
+      ${skillsHtml}
       ${
-        skill
+        entry.ring || !skillsList.length || entry.summaryText
+          ? `<div class="px-effect-box">
+              <small>${entry.ring ? '纹章共鸣效果' : '装备效果说明'}</small>
+              <p>${escapeText(entry.summaryText || '暂无额外说明。')}</p>
+            </div>`
+          : ''
+      }
+      ${
+        emblemSkill
           ? `<div class="px-effect-box is-skill">
-              <small>结合奥义 · ${escapeText(skill.name || '纹章奥义')}</small>
-              <p>${escapeText(skill.text || '')}</p>
+              <small>结合奥义 · ${escapeText(emblemSkill.name || '纹章奥义')}</small>
+              <p>${escapeText(emblemSkill.text || '')}</p>
             </div>`
           : ''
       }
@@ -206,16 +305,51 @@ export function createEquipmentPicker(context, description) {
   }
 
   function renderEntries() {
+    const equippedEntry = entries.find((entry) => entry.selected && entry.item) || null;
     panel.querySelector('.equipment-picker-list').innerHTML = entries
       .map((entry) => {
         const isFocused = entry.value === focusedValue;
         const colorStyle =
           entry.ring && entry.value ? `style="--emblem-c:${emblemVisual(entry.value).color}"` : '';
-        return `<button type="button" data-picker-value="${escapeText(entry.value)}" data-quality="${entry.qualityKey || 'none'}" ${colorStyle} aria-pressed="${isFocused}"><span class="picker-seal">${entry.value ? (entry.ring ? emblemIconSvg(entry.value) : equipmentArt(entry.item, entry.qualityKey)) : '－'}</span><span class="px-card-copy"><strong>${escapeText(entry.item?.name || entry.label || '卸下')}</strong><small>${escapeText(entry.note)}</small>${entry.summaryText ? `<p>${escapeText(entry.summaryText)}</p>` : ''}</span><b>${entry.selected ? '已装备' : entry.wearer ? '转移' : '›'}</b></button>`;
+        const rowStats =
+          !entry.ring && entry.item
+            ? Object.entries(entry.item.stats || {})
+                .filter(([, value]) => Number(value) !== 0)
+                .slice(0, 4)
+                .map(
+                  ([key, value]) =>
+                    `<span class="px-row-stat">${escapeText(EQUIPMENT_STATS[key] || key)} +${Number(value)}</span>`,
+                )
+                .join('')
+            : '';
+        const rowSkills = collectEntrySkills(entry)
+          .slice(0, 3)
+          .map(
+            ({ skill, points }) =>
+              `<span class="px-row-skill">${escapeText(skill.name)} Lv.${points}</span>`,
+          )
+          .join('');
+        const rowSockets =
+          !entry.ring && entry.item?.sockets?.length
+            ? `<span class="px-row-sockets">${entry.item.sockets
+                .map((size, idx) =>
+                  socketSlotIconSvg(size, entry.socketedDecorations?.[idx], {
+                    className: 'px-row-socket-dot',
+                  }),
+                )
+                .join('')}</span>`
+            : '';
+        const rowMeta =
+          rowStats || rowSkills || rowSockets
+            ? `<div class="px-row-meta">${rowStats}${rowSkills}${rowSockets}</div>`
+            : entry.summaryText
+              ? `<p>${escapeText(entry.summaryText)}</p>`
+              : '';
+        return `<button type="button" data-picker-value="${escapeText(entry.value)}" data-quality="${entry.qualityKey || 'none'}" ${colorStyle} aria-pressed="${isFocused}"><span class="picker-seal">${entry.value ? (entry.ring ? emblemIconSvg(entry.value) : equipmentArt(entry.item, entry.qualityKey)) : '－'}</span><span class="px-card-copy"><strong>${escapeText(entry.item?.name || entry.label || '卸下')}</strong><small>${escapeText(entry.note)}</small>${rowMeta}</span><b>${entry.selected ? '已装备' : entry.wearer ? '转移' : '›'}</b></button>`;
       })
       .join('');
     const currentEntry = entries.find((entry) => entry.value === focusedValue) || entries[0];
-    panel.querySelector('.px-preview').innerHTML = previewMarkup(currentEntry);
+    panel.querySelector('.px-preview').innerHTML = previewMarkup(currentEntry, equippedEntry);
   }
 
   function collapse(restoreFocus = null) {
@@ -247,13 +381,15 @@ export function createEquipmentPicker(context, description) {
     source = select;
     const ring = Boolean(select.dataset.emblemCharacter);
     const library = session.ai.library;
-    panel.querySelector('.px-kicker').textContent = ring
-      ? 'PREPARATION / 纹章共鸣'
-      : 'PREPARATION / 行囊配置';
-    panel.querySelector('h2').textContent = ring ? '选择纹章士戒指' : '选择装备';
     entries = [...select.options].map((option) =>
       buildEntry(option, library, ring, select.value, description),
     );
+    const slotLabel = select.getAttribute('aria-label') || '装备';
+    const itemCount = Math.max(0, entries.length - 1);
+    panel.querySelector('.px-kicker').textContent = ring
+      ? `纹章戒指 · 共 ${itemCount} 枚可选`
+      : `${slotLabel} · 共 ${itemCount} 件可选`;
+    panel.querySelector('h2').textContent = ring ? '选择纹章士戒指' : `更换${slotLabel}`;
     focusedValue = select.value;
     if (!panel.isConnected) document.body.append(panel);
     if (!panel.open) {
@@ -307,7 +443,11 @@ export function createEquipmentPicker(context, description) {
   });
 
   events.on(window, 'keydown', (event) => {
-    if (event.key === 'Escape' && panel.open) dismiss();
+    if (event.key === 'Escape' && panel.open) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      dismiss();
+    }
   });
 
   return {

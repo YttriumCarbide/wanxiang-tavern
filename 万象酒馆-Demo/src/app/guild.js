@@ -93,7 +93,8 @@ export function createGuild(context) {
           const isActive = existing?.status === 'active';
           const isReady = existing && isBountyReadyToClaim(existing);
           const targets = bounty.targetMaps.map((id) => REGIONS[id]?.name).filter(Boolean);
-          if (bounty.targetKind === 'any-road') targets.unshift('大地图游荡敌群');
+          if (bounty.spawnSkirmish?.label) targets.unshift(bounty.spawnSkirmish.label);
+          else if (bounty.targetKind === 'any-road') targets.unshift('大地图游荡敌群');
           const current = isActive ? existing.objectives?.[0]?.current || 0 : 0;
           const gold = Math.round(bounty.gold * scale);
           const ether = Math.round(bounty.ether * scale);
@@ -102,6 +103,7 @@ export function createGuild(context) {
             <span class="guild-rank-seal">${escapeText(bounty.rank)}</span>
             <div class="guild-card-meta">
               <small>${escapeText(bounty.tier)} · 推荐 Lv.${bounty.level}</small>
+              <h3>${escapeText(bounty.title)}</h3>
             </div>
             ${
               isReady
@@ -113,6 +115,7 @@ export function createGuild(context) {
                     : ''
             }
           </div>
+          <p class="guild-card-desc">${escapeText(bounty.description)}</p>
           <p class="guild-card-obj">◆ ${escapeText(targets.join(' / '))} <b>${current}/${bounty.targetCount}</b></p>
           <footer class="guild-card-foot">
             <span class="guild-reward-text">金币 ${gold} · 以太 ${ether} · 功勋 +${bounty.merit}</span>
@@ -398,8 +401,11 @@ export function createGuild(context) {
       await transact('accept', acceptId, (outcome) => {
         context.quests?.focusQuest?.(outcome.quest.id);
         context.daily?.refresh?.();
+        const spawned = outcome.spawnedSkirmish
+          ? `（已于大地图「${outcome.spawnedSkirmish.label}」刷出目标，可直接迎战）`
+          : '';
         context.quests?.showBanner?.('BOUNTY ACCEPTED · 悬赏已接取', outcome.quest.title);
-        context.shell.toast(`已接取公会悬赏：${outcome.quest.title}`);
+        context.shell.toast(`已接取公会悬赏：${outcome.quest.title}${spawned}`);
       });
       return;
     }

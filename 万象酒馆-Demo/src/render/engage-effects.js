@@ -9,7 +9,7 @@ const EFFECTS = {
   dragonVein: { color: '#8A2BE2', spread: 500 },
   deceitSacrifice: { color: '#4B0082', chains: 8 },
   moonEye: { color: '#00FFFF', eyeRadius: 150 },
-  shatterShell: { color: '#FFFFFF', fragments: 200 }
+  shatterShell: { color: '#FFFFFF', fragments: 200 },
 };
 
 export class EngageRenderer {
@@ -26,9 +26,9 @@ export class EngageRenderer {
     const { ctx } = this;
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 
-    this.activeEffects = this.activeEffects.filter(e => timestamp - e.startTime < e.duration);
+    this.activeEffects = this.activeEffects.filter((e) => timestamp - e.startTime < e.duration);
 
-    this.activeEffects.forEach(effect => {
+    this.activeEffects.forEach((effect) => {
       const progress = (timestamp - effect.startTime) / effect.duration;
       this.drawEffect(ctx, effect.type, progress, uiRects);
     });
@@ -37,7 +37,7 @@ export class EngageRenderer {
   drawEffect(ctx, type, progress, uiRects) {
     ctx.save();
     // 基础剪裁：排除 UI 区域
-    uiRects.forEach(rect => {
+    uiRects.forEach((rect) => {
       ctx.beginPath();
       ctx.rect(rect.x, rect.y, rect.width, rect.height);
       ctx.clip('evenodd');

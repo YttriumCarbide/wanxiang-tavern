@@ -156,7 +156,12 @@ test(
       character: { brief: '设计旅人', rollId: 'meowssiah-test' },
       script: { brief: '探索遗迹', party, boss: 'bossGate' },
       map: { brief: '潮灯之国' },
-      variable: { mode: 'dungeon', markedVictory: true, brief: '完成通关整理', npcPlaceholders: [] },
+      variable: {
+        mode: 'dungeon',
+        markedVictory: true,
+        brief: '完成通关整理',
+        npcPlaceholders: [],
+      },
       chat: { text: '倒一杯茶', place: 'bar', characters: party, selected: [], history: [] },
       'quick-chat': { text: '接下来呢', characters: party, history: [] },
     };
@@ -288,7 +293,12 @@ test(
       character: { brief: '设计一位巡灯旅人', rollId: 'cat-test' },
       script: { brief: '探索遗迹', party, boss: 'bossGate' },
       map: { brief: '潮灯之国' },
-      variable: { mode: 'dungeon', markedVictory: true, brief: '完成通关整理', npcPlaceholders: [] },
+      variable: {
+        mode: 'dungeon',
+        markedVictory: true,
+        brief: '完成通关整理',
+        npcPlaceholders: [],
+      },
       chat: {
         text: '倒一杯茶',
         place: 'bar',

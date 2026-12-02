@@ -2,6 +2,13 @@ import { resourceText } from '../resource-text.js';
 import { foodBonusText } from '../content/dining.js';
 import { equipmentDescription } from '../skill-text.js';
 import { equipmentArt } from './equipment-art.js';
+import {
+  decorationIconSvg,
+  describeEquipmentSkillLevel,
+  equipmentSkillBadge,
+  socketSlotIconSvg,
+} from './equipment-icons.js';
+import { createEquipmentPicker } from './equipment-picker.js';
 import { createEquipmentFeedback } from './equipment-feedback.js';
 import { createBlacksmith } from './blacksmith.js';
 import { EMBLEMS, equipEmblem } from '../emblems.js';
@@ -40,14 +47,18 @@ export { equipmentDescription };
 function resolveInstanceView(template, instance, library) {
   const view = equipmentInstanceView(template, instance);
   if (!view) return null;
-  const decorations = new Map((library?.equipment?.decorations || []).map((entry) => [entry.id, entry]));
-  view.socketedDecorations = (view.socketedDecorationIds || view.socketed || []).map((id, index) => {
-    const decoration = decorations.get(id);
-    const definition = DECORATION_POOL.find((entry) => entry.id === decoration?.decorationId);
-    return definition
-      ? { skillId: definition.skillId, points: definition.points }
-      : instance?.socketedDecorations?.[index] || null;
-  });
+  const decorations = new Map(
+    (library?.equipment?.decorations || []).map((entry) => [entry.id, entry]),
+  );
+  view.socketedDecorations = (view.socketedDecorationIds || view.socketed || []).map(
+    (id, index) => {
+      const decoration = decorations.get(id);
+      const definition = DECORATION_POOL.find((entry) => entry.id === decoration?.decorationId);
+      return definition
+        ? { skillId: definition.skillId, points: definition.points }
+        : instance?.socketedDecorations?.[index] || null;
+    },
+  );
   return view;
 }
 
@@ -74,11 +85,10 @@ function forgeIcon(name) {
   </svg>`;
 }
 
-function badgesHtml({ qualityKey, qualityName, level, rollPercent, levelLabel = 'Lv.' }) {
+function badgesHtml({ qualityKey, qualityName, level, levelLabel = 'Lv.' }) {
   return html`<div class="forge-badges">
     <span class="quality-pill" data-quality="${qualityKey}">${escapeText(qualityName)}</span>
     <span class="level-pill">${escapeText(levelLabel)}${level}</span>
-    ${Number.isInteger(rollPercent) ? `<span class="roll-pill">极品度 ${rollPercent}%</span>` : ''}
   </div>`;
 }
 
@@ -115,8 +125,7 @@ function forgeDismantleActions(template, library, busy) {
   const options = available.map((item) => {
     const quality = resolveEquipmentQuality(item.quality, template.price);
     return html`<option value="${escapeText(item.id)}">
-      #${instances.indexOf(item) + 1} · Lv.${item.level} ${EQUIPMENT_QUALITIES[quality].name} ·
-      ${item.rollPercent ?? 100}%
+      #${instances.indexOf(item) + 1} · Lv.${item.level} ${EQUIPMENT_QUALITIES[quality].name}
     </option>`;
   });
   return html`<div class="forge-dismantle">
@@ -148,9 +157,7 @@ export function preparationLoadoutSummary(library, member) {
       label: category.label,
       name: resolved?.name || '未装备',
       equipped: Boolean(resolved),
-      qualityKey: resolved
-        ? resolveEquipmentQuality(resolved.quality, resolved.price)
-        : 'empty',
+      qualityKey: resolved ? resolveEquipmentQuality(resolved.quality, resolved.price) : 'empty',
     };
   });
   return {
@@ -171,6 +178,113 @@ function decorationMount(library, decorationId) {
   }
   return '';
 }
+function preparationSocketControls(instance, library, socketedIds) {
+  const rows = (instance.sockets || []).map((size, socketIndex) => {
+    const mountedId = socketedIds[socketIndex] || '';
+    const mounted = (library.equipment.decorations || []).find((entry) => entry.id === mountedId);
+    const mountedDefinition = DECORATION_POOL.find((entry) => entry.id === mounted?.decorationId);
+    const currentName = mountedDefinition?.name || '空孔位';
+    const currentSummary = mountedDefinition
+      ? describeEquipmentSkillLevel(
+          mountedDefinition.skillId,
+          mountedDefinition.points || 1,
+          clampEquipmentLevel(instance.level || 1),
+        ) || mountedDefinition.summary
+      : '点击弹窗选择可镶嵌宝珠';
+    return (
+      '<div class="prepare-socket-row" data-decoration-slot="' +
+      socketIndex +
+      '" data-equipment-id="' +
+      escapeText(instance.id) +
+      '" data-socket-size="' +
+      size +
+      '">' +
+      '<button type="button" class="prepare-socket-face" data-decoration-picker aria-haspopup="dialog">' +
+      socketSlotIconSvg(size, mountedDefinition) +
+      '<span class="prepare-socket-summary"><small>孔位 ' +
+      (socketIndex + 1) +
+      ' · ' +
+      size +
+      '级</small><strong data-socket-current>' +
+      escapeText(currentName) +
+      '</strong><em>' +
+      escapeText(currentSummary) +
+      '</em></span><span class="prepare-socket-open">' +
+      (mountedDefinition ? '更换 / 摘下' : '镶嵌') +
+      ' ›</span></button></div>'
+    );
+  });
+  return '<div class="prepare-socket-controls" aria-label="宝珠孔位">' + rows.join('') + '</div>';
+}
+
+export function preparationEquipmentSkills(library, member) {
+  const skills = compileCharacterEquipmentSkills(
+    equippedDefinitions(library, member),
+    member.growth?.level || 1,
+  );
+  return html`<div class="prepare-equipment-skill-progress" aria-label="装备技能点">
+    <div class="prepare-subhead">装备技能 <span>EQUIPMENT SKILLS</span></div>
+    ${
+      skills.length
+        ? skills
+            .map((skill) => {
+              const badge = equipmentSkillBadge(skill, null, {
+                className: 'prepare-skill-line',
+                scaleLevel: skill.scaleLevel,
+              });
+              const effect = describeEquipmentSkillLevel(
+                skill.skillId,
+                skill.activeLevel,
+                skill.scaleLevel,
+              );
+              return `<div class="prepare-skill-entry">${badge}${effect ? `<p class="prepare-skill-effect">${escapeText(effect)}</p>` : ''}</div>`;
+            })
+            .join('')
+        : '<p class="prepare-skill-empty">当前未触发装备技能，穿戴带固有技能的装备或镶嵌宝珠后即可激活。</p>'
+    }
+  </div>`;
+}
+
+function equipmentBlueprintMarks(item, compact = false) {
+  const level = clampEquipmentLevel(item.level || 1);
+  const grants = (item.skillGrants || []).slice(0, compact ? 2 : 4);
+  const skills =
+    grants
+      .map((grant) => {
+        const badge = equipmentSkillBadge(grant.skillId, grant.points, {
+          className: compact ? 'forge-skill-chip' : 'forge-skill-row',
+          scaleLevel: level,
+        });
+        if (compact) return badge;
+        const effect = describeEquipmentSkillLevel(grant.skillId, grant.points, level);
+        return (
+          '<div class="forge-skill-entry">' +
+          badge +
+          (effect ? '<p class="forge-skill-effect">' + escapeText(effect) + '</p>' : '') +
+          '</div>'
+        );
+      })
+      .join('') || '<span class="forge-no-skill">无固有技能</span>';
+  const sockets =
+    (item.sockets || [])
+      .map((size) =>
+        socketSlotIconSvg(size, null, {
+          className: 'forge-socket-mark',
+        }),
+      )
+      .join('') || '<span class="forge-no-socket">无孔位</span>';
+  return (
+    '<div class="forge-gear-profile' +
+    (compact ? ' is-compact' : '') +
+    '"><div class="forge-profile-skills"><small>固有技能</small><div>' +
+    skills +
+    '</div></div>' +
+    '<div class="forge-profile-sockets"><small>孔位</small><div>' +
+    sockets +
+    '</div></div></div>'
+  );
+}
+
 export function preparationEquipment(library, member) {
   const currentEmblem = EMBLEMS[member.emblemId]?.emblem;
   return html`<section class="equipment-slots">
@@ -227,105 +341,81 @@ export function preparationEquipment(library, member) {
         const qualityName = qualityKey ? EQUIPMENT_QUALITIES[qualityKey].name : '';
         const level = resolved ? clampEquipmentLevel(resolved.level || 1) : 1;
         const socketedIds = instance?.socketedDecorationIds || instance?.socketed || [];
-        const socketControls = instance && categoryKey !== 'gem'
-          ? html`<div class="prepare-socket-controls" aria-label="宝珠孔位">
-              ${(instance.sockets || []).map((size, socketIndex) => {
-                const mountedId = socketedIds[socketIndex] || '';
-                const mounted = (library.equipment.decorations || []).find((entry) => entry.id === mountedId);
-                const mountedDefinition = DECORATION_POOL.find((entry) => entry.id === mounted?.decorationId);
-                const options = (library.equipment.decorations || []).map((entry) => {
-                  const definition = DECORATION_POOL.find((candidate) => candidate.id === entry.decorationId);
-                  if (!definition || definition.slotSize > size) return '';
-                  const location = decorationMount(library, entry.id);
-                  return html`<option value="${escapeText(entry.id)}" ${entry.id === mountedId ? 'selected' : ''}>
-                    ${escapeText(definition.name)}${location ? ` · 已镶嵌 ${escapeText(location)}` : ' · 背包'}
-                  </option>`;
-                }).join('');
-                return html`<div class="prepare-socket-row" data-decoration-slot="${socketIndex}" data-equipment-id="${escapeText(instance.id)}">
-                  <span>${size}级孔 · ${escapeText(mountedDefinition?.name || '空')}</span>
-                  <select data-decoration-choice aria-label="选择镶嵌宝珠">
-                    <option value="">选择宝珠…</option>${options}
-                  </select>
-                  <button type="button" data-decoration-insert ${!options ? 'disabled' : ''}>${mountedId ? '替换 / 转移' : '镶嵌'}</button>
-                  ${mountedId ? '<button type="button" data-decoration-remove>摘下</button>' : ''}
-                </div>`;
-              }).join('')}
-            </div>`
-          : '';
-        return html`<div class="prepare-gear-entry"><div
-          class="prepare-gear-row ${resolved ? '' : 'empty'}"
-          role="button"
-          tabindex="0"
-          data-quality="${qualityKey || 'empty'}"
-          data-category="${categoryKey}"
-          data-tooltip="${escapeText(resolved ? equipmentDescription(resolved) : `点击选择${category.label}`)}"
-        >
-          <span class="prepare-gear-icon"
-            >${resolved ? equipmentArt(resolved, qualityKey) : category.icon}</span
+        const socketControls =
+          instance && categoryKey !== 'gem'
+            ? preparationSocketControls(instance, library, socketedIds)
+            : '';
+        return html`<div class="prepare-gear-entry">
+          <div
+            class="prepare-gear-row ${resolved ? '' : 'empty'}"
+            role="button"
+            tabindex="0"
+            data-quality="${qualityKey || 'empty'}"
+            data-category="${categoryKey}"
+            data-tooltip="${escapeText(resolved ? equipmentDescription(resolved) : `点击选择${category.label}`)}"
           >
-          <span class="prepare-gear-copy">
-            <small>槽位 ${slot + 1} · ${category.label}</small>
-            <strong>${escapeText(resolved ? resolved.name : `— 未装备${category.label} —`)}</strong>
-            <em
-              >${escapeText(
-                resolved
-                  ? categoryKey === 'gem'
-                    ? `${qualityName} · ${equipmentDescription(resolved)}`
-                    : `Lv.${level} ${qualityName} · ${equipmentDescription(resolved)}`
-                  : '点击更换 / 装备',
-              )}</em
+            <span class="prepare-gear-icon"
+              >${resolved ? equipmentArt(resolved, qualityKey) : category.icon}</span
             >
-          </span>
-          <b>${resolved ? '更换 ›' : '装备 ›'}</b>
-          <select
-            data-equipment-character="${member.id}"
-            data-equipment-slot="${slot}"
-            aria-label="${category.label}"
-          >
-            <option value="">未装备</option>
-            ${library.equipment.owned
-              .filter((item) => {
-                const tpl = resolveEquipmentTemplate(library, item.templateId);
-                if (!tpl || tpl.category !== categoryKey) return false;
-                if (item.id === current) return true;
-                return (
-                  !library.characters.some((entry) => entry.equipment?.includes(item.id)) &&
-                  !equippedDefinitions(library, member).some(
-                    (equipped) => equipped.id !== current && equipped.name === tpl.name,
-                  )
-                );
-              })
-              .map((item) => {
-                const entry = resolveEquipmentTemplate(library, item.templateId);
-                const view = resolveInstanceView(entry, item, library);
-                const qName = view
-                  ? EQUIPMENT_QUALITIES[resolveEquipmentQuality(view.quality, view.price)].name
-                  : '';
-                const lv = view ? clampEquipmentLevel(view.level || 1) : 1;
-                return html`<option value="${item.id}" ${item.id === current ? 'selected' : ''}>
-                  ${
-                    view
-                      ? escapeText(
-                          categoryKey === 'gem'
-                            ? `[${qName}] ${view.name}`
-                            : `[Lv.${lv} ${qName}] ${view.name}`,
-                        )
-                      : '装备'
-                  }
-                </option>`;
-              })
-              .join('')}
-          </select>
-        </div>${socketControls}</div>`;
+            <span class="prepare-gear-copy">
+              <small>槽位 ${slot + 1} · ${category.label}</small>
+              <strong
+                >${escapeText(resolved ? resolved.name : `— 未装备${category.label} —`)}</strong
+              >
+              <em
+                >${escapeText(
+                  resolved
+                    ? categoryKey === 'gem'
+                      ? `${qualityName} · ${equipmentDescription(resolved)}`
+                      : `Lv.${level} ${qualityName} · ${equipmentDescription(resolved)}`
+                    : '点击更换 / 装备',
+                )}</em
+              >
+            </span>
+            <b>${resolved ? '更换 ›' : '装备 ›'}</b>
+            <select
+              data-equipment-character="${member.id}"
+              data-equipment-slot="${slot}"
+              aria-label="${category.label}"
+            >
+              <option value="">未装备</option>
+              ${library.equipment.owned
+                .filter((item) => {
+                  const tpl = resolveEquipmentTemplate(library, item.templateId);
+                  if (!tpl || tpl.category !== categoryKey) return false;
+                  if (item.id === current) return true;
+                  return (
+                    !library.characters.some((entry) => entry.equipment?.includes(item.id)) &&
+                    !equippedDefinitions(library, member).some(
+                      (equipped) => equipped.id !== current && equipped.name === tpl.name,
+                    )
+                  );
+                })
+                .map((item) => {
+                  const entry = resolveEquipmentTemplate(library, item.templateId);
+                  const view = resolveInstanceView(entry, item, library);
+                  const qName = view
+                    ? EQUIPMENT_QUALITIES[resolveEquipmentQuality(view.quality, view.price)].name
+                    : '';
+                  const lv = view ? clampEquipmentLevel(view.level || 1) : 1;
+                  return html`<option value="${item.id}" ${item.id === current ? 'selected' : ''}>
+                    ${
+                      view
+                        ? escapeText(
+                            categoryKey === 'gem'
+                              ? `[${qName}] ${view.name}`
+                              : `[Lv.${lv} ${qName}] ${view.name}`,
+                          )
+                        : '装备'
+                    }
+                  </option>`;
+                })
+                .join('')}
+            </select>
+          </div>
+          ${socketControls}
+        </div>`;
       }).join('')}
-    </div>
-    <div class="prepare-equipment-skill-progress" aria-label="装备技能点">
-      ${compileCharacterEquipmentSkills(equippedDefinitions(library, member))
-        .map((skill) => html`<p data-overflow="${skill.overflow > 0}">
-          ${escapeText(skill.name)} Lv.${skill.activeLevel}/${skill.maxLevel}
-          ${skill.overflow ? ` · 已达上限 / 溢出 +${skill.overflow}` : ""}
-        </p>`).join('') || '<p>暂无装备技能点</p>'}
-    </div>
     </div>
   </section>`;
 }
@@ -336,7 +426,9 @@ export function createEquipment(context) {
   const panel = document.createElement('dialog');
   panel.id = 'ether-forge';
   panel.innerHTML = html`<header>
-      <div class="forge-heading"><h2>装备兑换台</h2></div>
+      <div class="forge-heading">
+        <h2><span>ETHER FORGE ·</span> 以太锻炉</h2>
+      </div>
       <div class="forge-wallet">
         <strong id="forge-vouchers"></strong><strong id="forge-ether"></strong>
       </div>
@@ -348,7 +440,10 @@ export function createEquipment(context) {
       <button data-forge-drawer="details" aria-expanded="false">装备详情</button>
     </div>
     <section id="forge-lesson" aria-live="polite" hidden>
-      <div><small>伊蒂丝 · 装备指南</small><strong id="forge-lesson-title"></strong><p id="forge-lesson-text"></p></div>
+      <div>
+        <small>伊蒂丝 · 装备指南</small><strong id="forge-lesson-title"></strong>
+        <p id="forge-lesson-text"></p>
+      </div>
       <button id="forge-lesson-next" class="primary"></button>
     </section>
     <nav id="forge-category-tabs" class="forge-category-tabs" aria-label="装备分类">
@@ -359,13 +454,26 @@ export function createEquipment(context) {
           ${escapeText(category.label)}
         </button>`;
       }).join('')}
-      <button type="button" id="forge-redeem" hidden></button>
     </nav>
     <div class="forge-layout">
       <nav id="forge-list" aria-label="可兑换装备清单"></nav>
-      <aside id="forge-catalog" aria-label="装备详情"></aside>
+      <aside id="forge-catalog" aria-label="装备详情">
+        <div id="forge-catalog-content"></div>
+        <footer class="forge-casting-actions">
+          <button type="button" id="forge-redeem" hidden></button>
+        </footer>
+      </aside>
     </div>
-    <p id="forge-status" role="status"></p>`;  document.body.append(panel);
+    <p id="forge-status" role="status"></p>`;
+  document.body.append(panel);
+  if (document.documentElement.dataset.gameLayout === 'mobile') {
+    const header = panel.querySelector('header');
+    header.insertBefore(
+      panel.querySelector('#forge-voucher-btn'),
+      header.querySelector('.forge-wallet'),
+    );
+  }
+  const picker = createEquipmentPicker(context, equipmentDescription);
   const feedback = createEquipmentFeedback(panel, events);
   const blacksmith = createBlacksmith(context, commitEquipment, refresh);
   const bag = document.createElement('details');
@@ -380,21 +488,99 @@ export function createEquipment(context) {
   let exchangeOnly = false;
   let confirming = false;
   let commitPending = false;
+  let forgeTouch = null;
+  let suppressForgeClickUntil = 0;
+  const forgeList = panel.querySelector('#forge-list');
+  function setForgeDrawer(view) {
+    if (document.documentElement.dataset.gameLayout === 'mobile') {
+      delete panel.dataset.drawer;
+      return;
+    }
+    panel.dataset.drawer = window.matchMedia('(max-width: 1023px)').matches ? view : '';
+  }
+
+  events.on(
+    forgeList,
+    'touchstart',
+    (event) => {
+      if (event.touches.length !== 1) {
+        forgeTouch = null;
+        return;
+      }
+      suppressForgeClickUntil = 0;
+      const y = event.touches[0].clientY;
+      forgeTouch = { startY: y, lastY: y, moved: false };
+    },
+    { passive: true },
+  );
+  events.on(
+    forgeList,
+    'touchmove',
+    (event) => {
+      if (!forgeTouch || event.touches.length !== 1) return;
+      const y = event.touches[0].clientY;
+      if (!forgeTouch.moved && Math.abs(y - forgeTouch.startY) < 4) return;
+      forgeTouch.moved = true;
+      forgeList.scrollTop += forgeTouch.lastY - y;
+      forgeTouch.lastY = y;
+      if (event.cancelable) event.preventDefault();
+    },
+    { passive: false },
+  );
+  events.on(
+    forgeList,
+    'touchend',
+    () => {
+      if (forgeTouch?.moved) suppressForgeClickUntil = performance.now() + 350;
+      forgeTouch = null;
+    },
+    { passive: true },
+  );
+  events.on(
+    forgeList,
+    'touchcancel',
+    () => {
+      forgeTouch = null;
+    },
+    { passive: true },
+  );
+  events.on(
+    forgeList,
+    'click',
+    (event) => {
+      if (performance.now() > suppressForgeClickUntil) return;
+      suppressForgeClickUntil = 0;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    { capture: true },
+  );
+
   function explainForge() {
     const lesson = panel.querySelector('#forge-lesson');
     lesson.hidden = !teaching;
-    panel.querySelectorAll('.tutorial-focus').forEach((target) => target.classList.remove('tutorial-focus'));
+    panel
+      .querySelectorAll('.tutorial-focus')
+      .forEach((target) => target.classList.remove('tutorial-focus'));
     if (!teaching) return;
     const steps = [
       ['认识兑换台', '以太和兑换券都能直接换取已入库装备；兑换券也可按本地规则生成成品装备。'],
-      ['认识装备与宝珠', '武器、护甲、挂坠由基础数值、自带技能和宝珠孔位构成；第 4 槽宝石只强化探索 DC 检定，和装备构筑分开。'],
-      ['认识铁匠铺', '铁匠铺提供稳定升级、同时重洗三维的怪异炼化重铸，以及出售。重铸会先展示新旧对比，确认后替换。'],
+      [
+        '认识装备与宝珠',
+        '武器、护甲、挂坠由基础数值、自带技能和宝珠孔位构成；第 4 槽宝石只强化探索 DC 检定，和装备构筑分开。',
+      ],
+      [
+        '认识铁匠铺',
+        '铁匠铺提供稳定升级、保留装备主体并局部调整属性、技能与孔位的重铸，以及出售。重铸会先展示新旧对比，确认后替换。',
+      ],
     ];
     const [title, description] = steps[lessonStage];
     panel.querySelector('#forge-lesson-title').textContent = title;
     panel.querySelector('#forge-lesson-text').textContent = description;
-    panel.querySelector('#forge-lesson-next').textContent = lessonStage < steps.length - 1 ? '下一项 →' : '明白了';
-    if (lessonStage === 0) panel.querySelector('#forge-voucher-btn').classList.add('tutorial-focus');
+    panel.querySelector('#forge-lesson-next').textContent =
+      lessonStage < steps.length - 1 ? '下一项 →' : '明白了';
+    if (lessonStage === 0)
+      panel.querySelector('#forge-voucher-btn').classList.add('tutorial-focus');
   }
   events.on(panel.querySelector('#forge-lesson-next'), 'click', () => {
     if (!teaching) return;
@@ -408,15 +594,36 @@ export function createEquipment(context) {
     refresh();
     panel.querySelector('#forge-status').textContent = '装备指南已完成。';
   });
+  function syncForgeVoucherButton() {
+    const voucherBtn = panel.querySelector('#forge-voucher-btn');
+    const header = panel.querySelector('header');
+    const toolbar = panel.querySelector('.forge-toolbar');
+    if (!voucherBtn || !header || !toolbar) return;
+    if (document.documentElement.dataset.gameLayout === 'mobile') {
+      const wallet = header.querySelector('.forge-wallet');
+      if (!header.contains(voucherBtn)) header.insertBefore(voucherBtn, wallet);
+      return;
+    }
+    const detailsToggle = toolbar.querySelector('[data-forge-drawer="details"]');
+    if (!toolbar.contains(voucherBtn)) toolbar.insertBefore(voucherBtn, detailsToggle);
+  }
+
   function refresh() {
+    syncForgeVoucherButton();
     panel.querySelectorAll('[data-forge-drawer]').forEach((control) => {
-      control.setAttribute('aria-expanded', String(control.dataset.forgeDrawer === panel.dataset.drawer));
+      control.setAttribute(
+        'aria-expanded',
+        String(control.dataset.forgeDrawer === panel.dataset.drawer),
+      );
     });
     panel.querySelector('.forge-toolbar').hidden = false;
     const categoryTabs = panel.querySelector('#forge-category-tabs');
     categoryTabs.hidden = false;
     categoryTabs.querySelectorAll('[data-forge-category]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(button.dataset.forgeCategory === exchangeCategory));
+      button.setAttribute(
+        'aria-pressed',
+        String(button.dataset.forgeCategory === exchangeCategory),
+      );
     });
     const vouchers = library().inventory.equipmentVouchers || 0;
     panel.querySelector('#forge-vouchers').textContent = `兑换券 ${vouchers}`;
@@ -430,80 +637,163 @@ export function createEquipment(context) {
       .filter((entry) => entry?.category === 'gem');
     const exchangePool = [...library().equipment.catalog, ...ownedGems]
       .filter((item) => !library().equipment.hidden?.includes(item.id))
-      .sort((a, b) => Number(library().equipment.favorites?.includes(b.id)) - Number(library().equipment.favorites?.includes(a.id)));
-    const entries = exchangeCategory === 'all'
-      ? exchangePool
-      : exchangePool.filter((item) => item.category === exchangeCategory);
+      .sort(
+        (a, b) =>
+          Number(library().equipment.favorites?.includes(b.id)) -
+          Number(library().equipment.favorites?.includes(a.id)),
+      );
+    const entries =
+      exchangeCategory === 'all'
+        ? exchangePool
+        : exchangePool.filter((item) => item.category === exchangeCategory);
     if (!entries.some((item) => item.id === selected)) selected = entries[0]?.id || null;
-    panel.querySelector('#forge-list').innerHTML = entries.map((item) => {
-      const qualityKey = resolveEquipmentQuality(item.quality, item.price ?? item.value ?? 10);
-      const qualityName = EQUIPMENT_QUALITIES[qualityKey].name;
-      const level = clampEquipmentLevel(item.level || 1);
-      const categoryLabel = EQUIPMENT_CATEGORIES[item.category]?.label;
-      return html`<button data-forge-select="${item.id}" data-quality="${qualityKey}" aria-pressed="${item.id === selected}">
-        ${equipmentArt(item, qualityKey)}
-        <div class="forge-list-meta">
-          <strong>${library().equipment.favorites?.includes(item.id) ? '★ ' : ''}${escapeText(item.name)}</strong>
-          <small>${categoryLabel ? `${categoryLabel} · ` : ''}Lv.${level} · ${escapeText(qualityName)}</small>
-        </div>
-      </button>`;
-    }).join('') || '<p class="forge-empty">暂无可兑换装备</p>';
+    panel.querySelector('#forge-list').innerHTML =
+      entries
+        .map((item) => {
+          const qualityKey = resolveEquipmentQuality(item.quality, item.price ?? item.value ?? 10);
+          const qualityName = EQUIPMENT_QUALITIES[qualityKey].name;
+          const level = clampEquipmentLevel(item.level || 1);
+          const categoryLabel = EQUIPMENT_CATEGORIES[item.category]?.label;
+          return html`<button
+            data-forge-select="${item.id}"
+            data-quality="${qualityKey}"
+            aria-pressed="${item.id === selected}"
+          >
+            ${equipmentArt(item, qualityKey)}
+            <div class="forge-list-meta">
+              <strong
+                >${library().equipment.favorites?.includes(item.id) ? '★ ' : ''}${escapeText(item.name)}</strong
+              >
+              <small
+                >${categoryLabel ? `${categoryLabel} · ` : ''}Lv.${level} ·
+                ${escapeText(qualityName)}</small
+              >
+              ${equipmentBlueprintMarks(item, true)}
+            </div>
+          </button>`;
+        })
+        .join('') || '<p class="forge-empty">暂无可兑换装备</p>';
     const item = resolveEquipmentTemplate(library(), selected);
     const redeem = panel.querySelector('#forge-redeem');
     redeem.hidden = !item || item.category === 'gem';
-    redeem.disabled = Boolean(commitPending || redeem.hidden || library().inventory.ether < item?.price);
+    redeem.closest('.forge-casting-actions').hidden = redeem.hidden;
+    redeem.disabled = Boolean(
+      commitPending || redeem.hidden || library().inventory.ether < item?.price,
+    );
     redeem.textContent = redeem.hidden ? '' : '兑换 · ' + item.price + ' 以太';
-    if (!redeem.hidden) redeem.setAttribute('aria-label', '兑换' + item.name + ' · ' + item.price + ' 以太');
+    if (!redeem.hidden)
+      redeem.setAttribute('aria-label', '兑换' + item.name + ' · ' + item.price + ' 以太');
     const qualityKey = item ? resolveEquipmentQuality(item.quality, item.price) : 'common';
     const quality = EQUIPMENT_QUALITIES[qualityKey];
     const level = item ? clampEquipmentLevel(item.level || 1) : 1;
     const catalog = panel.querySelector('#forge-catalog');
+    const catalogContent = panel.querySelector('#forge-catalog-content');
     catalog.dataset.template = item?.id || '';
     const favorite = item && library().equipment.favorites?.includes(item.id);
-    catalog.innerHTML = item
+    catalogContent.innerHTML = item
       ? html`${item.legacyCategorized ? '<p class="forge-migration-note">旧装备已自动归类，可在兑换库中继续使用。</p>' : ''}
           <article class="forge-item" data-quality="${qualityKey}">
             <div class="forge-item-head">
               <span class="equipment-emblem">${equipmentArt(item, qualityKey)}</span>
               <div class="forge-item-title">
-                <h3>${escapeText(item.name)} ${EQUIPMENT_CATEGORIES[item.category] ? html`<small class="forge-cat-tag">[${EQUIPMENT_CATEGORIES[item.category].label}]</small>` : ''}</h3>
-                ${badgesHtml({ qualityKey, qualityName: quality.name, level, rollPercent: item.rollPercent, levelLabel: '设计 Lv.' })}
+                <h3>
+                  ${escapeText(item.name)}
+                  ${EQUIPMENT_CATEGORIES[item.category] ? html`<small class="forge-cat-tag">[${EQUIPMENT_CATEGORIES[item.category].label}]</small>` : ''}
+                </h3>
+                ${badgesHtml({ qualityKey, qualityName: quality.name, level, levelLabel: '设计 Lv.' })}
               </div>
-              ${item.category === 'gem' ? '' : html`<div class="forge-item-actions">
-                <button type="button" class="forge-icon-button" data-forge-favorite="${escapeText(item.id)}" aria-pressed="${Boolean(favorite)}" aria-label="${favorite ? '取消收藏' : '收藏'}" title="${favorite ? '取消收藏' : '收藏'}">${forgeIcon('favorite')}</button>
-                <button type="button" class="forge-icon-button" data-forge-delete="${escapeText(item.id)}" aria-label="删除此方案" title="删除此方案">${forgeIcon('delete')}</button>
-              </div>`}
+              ${
+                item.category === 'gem'
+                  ? ''
+                  : html`<div class="forge-item-actions">
+                      <button
+                        type="button"
+                        class="forge-icon-button"
+                        data-forge-favorite="${escapeText(item.id)}"
+                        aria-pressed="${Boolean(favorite)}"
+                        aria-label="${favorite ? '取消收藏' : '收藏'}"
+                        title="${favorite ? '取消收藏' : '收藏'}"
+                      >
+                        ${forgeIcon('favorite')}
+                      </button>
+                      <button
+                        type="button"
+                        class="forge-icon-button"
+                        data-forge-delete="${escapeText(item.id)}"
+                        aria-label="删除此方案"
+                        title="删除此方案"
+                      >
+                        ${forgeIcon('delete')}
+                      </button>
+                    </div>`
+              }
             </div>
             ${item.flavor ? `<blockquote class="forge-flavor">${escapeText(item.flavor)}</blockquote>` : ''}
             <div class="forge-effects">${escapeText(equipmentDescription(item))}</div>
+            ${item.category === 'gem' ? '' : equipmentBlueprintMarks(item)}
             ${statRangeBarsHtml(item.stats, item.statRanges)}
             <div class="forge-source-line">
-              <span>来源：${escapeText(item.sourceName || item.name)}${item.sourceDescription ? ` · ${escapeText(item.sourceDescription)}` : ''}</span>
+              <span
+                >来源：${escapeText(item.sourceName || item.name)}${item.sourceDescription ? ` · ${escapeText(item.sourceDescription)}` : ''}</span
+              >
               ${forgeDismantleActions(item, library(), commitPending)}
             </div>
           </article>`
       : exchangeCategory !== 'all' && exchangePool.length
-        ? html`<p class="forge-empty">当前分类「${escapeText(EQUIPMENT_CATEGORIES[exchangeCategory]?.label || exchangeCategory)}」暂无可兑换装备。</p>`
+        ? html`<p class="forge-empty">
+            当前分类「${escapeText(EQUIPMENT_CATEGORIES[exchangeCategory]?.label || exchangeCategory)}」暂无可兑换装备。
+          </p>`
         : '<p class="forge-empty">当前没有可兑换装备。</p>';
-    const mountedDecorationIds = new Set(library().equipment.owned.flatMap((item) => item.socketedDecorationIds || item.socketed || []));
-    const looseDecorations = (library().equipment.decorations || []).filter((entry) => !mountedDecorationIds.has(entry.id));
-    bag.querySelector('div').innerHTML = Object.values(ITEMS)
-      .filter((entry) => library().inventory.items[entry.id] > 0)
-      .map((entry) => html`<p tabindex="0" data-tooltip="${escapeText(entry.text)}"><img width="64" height="64" src="${entry.icon}" alt="" /><span>${entry.name} × ${library().inventory.items[entry.id]}</span></p>`).join('') +
-      library().equipment.owned.map((instance) => {
-        const entry = resolveEquipmentTemplate(library(), instance.templateId);
-        const wearer = library().characters.find((member) => member.equipment?.includes(instance.id));
-        const view = resolveInstanceView(entry, instance, library());
-        const qKey = view ? resolveEquipmentQuality(view.quality, view.price) : 'common';
-        const qName = EQUIPMENT_QUALITIES[qKey].name;
-        const lv = view ? clampEquipmentLevel(view.level || 1) : 1;
-        return html`<p data-quality="${qKey}" data-tooltip="${escapeText(view ? equipmentDescription(view) : '')}">
-          ${equipmentArt(view || entry, qKey)} [Lv.${lv} ${escapeText(qName)}] ${escapeText(entry?.name || '装备')} · ${wearer ? escapeText(wearer.setting.name) + '装备中' : '未装备'}
-        </p>`;
-      }).join('') + looseDecorations.map((entry) => {
-        const decoration = DECORATION_POOL.find((candidate) => candidate.id === entry.decorationId);
-        return decoration ? `<p data-decoration-id="${escapeText(entry.id)}">${escapeText(decoration.name)} · ${escapeText(decoration.skillName)} +1级</p>` : '';
-      }).join('');
+    const mountedDecorationIds = new Set(
+      library().equipment.owned.flatMap(
+        (item) => item.socketedDecorationIds || item.socketed || [],
+      ),
+    );
+    const looseDecorations = (library().equipment.decorations || []).filter(
+      (entry) => !mountedDecorationIds.has(entry.id),
+    );
+    bag.querySelector('div').innerHTML =
+      Object.values(ITEMS)
+        .filter((entry) => library().inventory.items[entry.id] > 0)
+        .map(
+          (entry) =>
+            html`<p tabindex="0" data-tooltip="${escapeText(entry.text)}">
+              <img width="64" height="64" src="${entry.icon}" alt="" /><span
+                >${entry.name} × ${library().inventory.items[entry.id]}</span
+              >
+            </p>`,
+        )
+        .join('') +
+      library()
+        .equipment.owned.map((instance) => {
+          const entry = resolveEquipmentTemplate(library(), instance.templateId);
+          const wearer = library().characters.find((member) =>
+            member.equipment?.includes(instance.id),
+          );
+          const view = resolveInstanceView(entry, instance, library());
+          const qKey = view ? resolveEquipmentQuality(view.quality, view.price) : 'common';
+          const qName = EQUIPMENT_QUALITIES[qKey].name;
+          const lv = view ? clampEquipmentLevel(view.level || 1) : 1;
+          return html`<p
+            data-quality="${qKey}"
+            data-tooltip="${escapeText(view ? equipmentDescription(view) : '')}"
+          >
+            ${equipmentArt(view || entry, qKey)} [Lv.${lv} ${escapeText(qName)}]
+            ${escapeText(entry?.name || '装备')} ·
+            ${wearer ? escapeText(wearer.setting.name) + '装备中' : '未装备'}
+          </p>`;
+        })
+        .join('') +
+      looseDecorations
+        .map((entry) => {
+          const decoration = DECORATION_POOL.find(
+            (candidate) => candidate.id === entry.decorationId,
+          );
+          return decoration
+            ? `<p data-decoration-id="${escapeText(entry.id)}">${escapeText(decoration.name)} · ${escapeText(decoration.skillName)} +1级</p>`
+            : '';
+        })
+        .join('');
   }
 
   async function commitEquipment(change) {
@@ -541,7 +831,9 @@ export function createEquipment(context) {
       return;
     }
     try {
-      const descriptor = rollVoucherEquipmentSpec(original, { id: `voucher-${crypto.randomUUID()}` });
+      const descriptor = rollVoucherEquipmentSpec(original, {
+        id: `voucher-${crypto.randomUUID()}`,
+      });
       const { template, instance } = instantiateEquipmentFromDescriptor(descriptor, {
         instanceId: `voucher-${crypto.randomUUID()}`,
       });
@@ -557,11 +849,13 @@ export function createEquipment(context) {
       context.shell.renderParty?.();
       selected = template.id;
       exchangeCategory = template.category;
-      panel.querySelector('#forge-status').textContent = `已兑换并获得「${template.name}」，已选中查看。`;
+      panel.querySelector('#forge-status').textContent =
+        `已兑换并获得「${template.name}」，已选中查看。`;
       feedback.play('forge', '兑换完成', panel.querySelector('.forge-item-head .equipment-art'));
       context.audio.play('exchange');
     } catch (failure) {
-      if (!session.runtime.disposed) panel.querySelector('#forge-status').textContent = failure.message;
+      if (!session.runtime.disposed)
+        panel.querySelector('#forge-status').textContent = failure.message;
     } finally {
       if (!session.runtime.disposed) refresh();
     }
@@ -615,7 +909,7 @@ export function createEquipment(context) {
     const pick = event.target.closest('[data-forge-select]');
     if (pick) {
       selected = pick.dataset.forgeSelect;
-      panel.dataset.drawer = window.matchMedia('(max-width: 1023px)').matches ? 'details' : '';
+      setForgeDrawer('details');
       refresh();
       context.audio.play('select');
       return;
@@ -656,7 +950,7 @@ export function createEquipment(context) {
         const owned = await commitEquipment((draft) =>
           buyEquipment(draft, itemId, crypto.randomUUID()),
         );
-        message = `已兑换 Lv.${owned.level} ${EQUIPMENT_QUALITIES[owned.quality].name}装备（极品度 ${owned.rollPercent ?? 100}%），已加入背包。`;
+        message = `已兑换 Lv.${owned.level} ${EQUIPMENT_QUALITIES[owned.quality].name}装备，已加入背包。`;
       } else {
         const refund = await commitEquipment((draft) => dismantleEquipment(draft, instanceId));
         message = `已分解装备，回收 ${refund} 点以太。`;
@@ -679,19 +973,148 @@ export function createEquipment(context) {
     }
   });
   let socketBusy = false;
-  events.on(document.querySelector('#party-panel'), 'click', async (event) => {
+  const socketDialog = document.createElement('dialog');
+  socketDialog.id = 'decoration-socket-dialog';
+  socketDialog.className = 'decoration-socket-dialog';
+  socketDialog.setAttribute('aria-labelledby', 'decoration-socket-title');
+  document.body.append(socketDialog);
+  let activeSocketContext = null;
+
+  function renderSocketDialog() {
+    if (!activeSocketContext) return;
+    const prevScrollTop = socketDialog.querySelector('.socket-dialog-body')?.scrollTop || 0;
+    const { equipmentId, slotIndex } = activeSocketContext;
+    const currentLibrary = library();
+    const instance = (currentLibrary.equipment?.owned || []).find(
+      (entry) => entry.id === equipmentId,
+    );
+    const template = resolveEquipmentTemplate(currentLibrary, instance?.templateId);
+    const size = instance?.sockets?.[slotIndex] || activeSocketContext.socketSize || 1;
+    const socketedIds = instance?.socketedDecorationIds || instance?.socketed || [];
+    const mountedId = socketedIds[slotIndex] || '';
+    const mountedEntry = (currentLibrary.equipment?.decorations || []).find(
+      (entry) => entry.id === mountedId,
+    );
+    const mountedDef = DECORATION_POOL.find((entry) => entry.id === mountedEntry?.decorationId);
+    if (!activeSocketContext.selectedId) {
+      activeSocketContext.selectedId = mountedId;
+    }
+    const selectedId = activeSocketContext.selectedId || '';
+    const scaleLevel = clampEquipmentLevel(instance?.level || 1);
+
+    const grouped = new Map();
+    for (const entry of currentLibrary.equipment?.decorations || []) {
+      const definition = DECORATION_POOL.find((item) => item.id === entry.decorationId);
+      if (!definition || definition.slotSize > size) continue;
+      if (!grouped.has(definition.id)) grouped.set(definition.id, { definition, entries: [] });
+      grouped.get(definition.id).entries.push(entry);
+    }
+
+    const choicesHtml =
+      [...grouped.values()]
+        .map(({ definition, entries }) => {
+          const locations = entries
+            .map((entry) => decorationMount(currentLibrary, entry.id))
+            .filter(Boolean);
+          const pickedEntry =
+            entries.find((entry) => entry.id === selectedId) ||
+            entries.find((entry) => entry.id === mountedId) ||
+            entries.find((entry) => !decorationMount(currentLibrary, entry.id)) ||
+            entries[0];
+          const pressed = Boolean(selectedId && entries.some((entry) => entry.id === selectedId));
+          const locationText = locations.length
+            ? '已镶嵌 · ' + locations.slice(0, 2).join('、')
+            : '宝珠背包';
+          const effectText =
+            describeEquipmentSkillLevel(definition.skillId, definition.points || 1, scaleLevel) ||
+            definition.summary;
+          return `<button type="button" class="prepare-decoration-choice" data-decoration-choice="${escapeText(pickedEntry.id)}" aria-pressed="${String(pressed)}">
+            ${decorationIconSvg(definition)}
+            <span class="socket-choice-main">
+              <strong>${escapeText(definition.name)}</strong>
+              <small>${escapeText(effectText)}</small>
+            </span>
+            <span class="prepare-decoration-meta">
+              <b>×${entries.length}</b>
+              <em class="eq-skill-info-dot" role="button" tabindex="0" data-equipment-skill-id="${escapeText(definition.skillId)}" data-equipment-skill-level="${definition.points || 1}" data-equipment-skill-scale="${scaleLevel}" title="查看技能全等级效果">?</em>
+            </span>
+            <small class="prepare-decoration-location">${escapeText(locationText)}</small>
+          </button>`;
+        })
+        .join('') || '<p class="prepare-decoration-empty">背包中暂无符合该孔位等级的宝珠。</p>';
+
+    const selectedLocation = selectedId ? decorationMount(currentLibrary, selectedId) : '';
+    const actionLabel =
+      selectedId && selectedLocation && selectedId !== mountedId
+        ? '替换 / 转移'
+        : mountedId
+          ? '替换'
+          : '镶嵌';
+
+    socketDialog.innerHTML = `<header class="socket-dialog-head">
+        <div>
+          <small>${escapeText(template?.name || '装备')} · 孔位 ${slotIndex + 1}（${size} 级孔）</small>
+          <h3 id="decoration-socket-title">${escapeText(mountedDef ? `当前：${mountedDef.name}` : '空孔位 · 选择宝珠镶嵌')}</h3>
+        </div>
+        <button type="button" data-decoration-picker-close aria-label="关闭宝珠镶嵌弹窗">×</button>
+      </header>
+      <div class="socket-dialog-body">
+        <div class="prepare-decoration-picker">${choicesHtml}</div>
+      </div>
+      <footer class="socket-dialog-actions">
+        <button type="button" data-decoration-picker-close>取消</button>
+        ${mountedId ? '<button type="button" data-decoration-remove>摘下宝珠</button>' : ''}
+        <button type="button" class="primary" data-decoration-insert ${grouped.size && selectedId && selectedId !== mountedId ? '' : 'disabled'}>${escapeText(actionLabel)}</button>
+      </footer>`;
+    const bodyEl = socketDialog.querySelector('.socket-dialog-body');
+    if (bodyEl && prevScrollTop > 0) bodyEl.scrollTop = prevScrollTop;
+  }
+
+  function closeSocketDialog() {
+    activeSocketContext = null;
+    if (socketDialog.open) socketDialog.close();
+  }
+
+  events.on(socketDialog, 'close', () => {
+    activeSocketContext = null;
+  });
+
+  events.on(document.querySelector('#party-panel'), 'click', (event) => {
+    const picker = event.target.closest('[data-decoration-picker]');
+    if (!picker) return;
+    const row = picker.closest('[data-decoration-slot]');
+    if (!row) return;
+    const equipmentId = row.dataset.equipmentId;
+    const slotIndex = Number(row.dataset.decorationSlot);
+    const socketSize = Number(row.dataset.socketSize) || 1;
+    if (!equipmentId || !Number.isInteger(slotIndex)) return;
+    activeSocketContext = { equipmentId, slotIndex, socketSize, selectedId: '' };
+    renderSocketDialog();
+    if (!socketDialog.open) socketDialog.showModal();
+  });
+
+  events.on(socketDialog, 'click', async (event) => {
+    if (event.target.closest('.eq-skill-info-dot')) return;
+    if (event.target.closest('[data-decoration-picker-close]')) {
+      closeSocketDialog();
+      return;
+    }
+    const choice = event.target.closest('.prepare-decoration-choice[data-decoration-choice]');
+    if (choice && activeSocketContext) {
+      activeSocketContext.selectedId = choice.dataset.decorationChoice || '';
+      renderSocketDialog();
+      return;
+    }
     const insert = event.target.closest('[data-decoration-insert]');
     const remove = event.target.closest('[data-decoration-remove]');
-    if (!insert && !remove) return;
+    if ((!insert && !remove) || !activeSocketContext) return;
     if (socketBusy) return;
     if (session.runtime.mode === 'battle') {
       context.shell.toast('战斗中不能调整装备宝珠。');
       return;
     }
 
-    const row = event.target.closest('[data-decoration-slot]');
-    const equipmentId = row?.dataset.equipmentId;
-    const slotIndex = Number(row?.dataset.decorationSlot);
+    const { equipmentId, slotIndex, selectedId } = activeSocketContext;
     const originalLibrary = library();
     const target = originalLibrary.equipment.owned.find((item) => item.id === equipmentId);
     if (!target || !Number.isInteger(slotIndex)) return;
@@ -702,21 +1125,27 @@ export function createEquipment(context) {
     let definition = null;
     let source = null;
     if (insert) {
-      decorationId = row.querySelector('[data-decoration-choice]')?.value || '';
+      decorationId = selectedId;
       if (!decorationId) {
         context.shell.toast('请先选择一颗可放入该孔位的宝珠。');
         return;
       }
-      const decoration = originalLibrary.equipment.decorations?.find((item) => item.id === decorationId);
+      const decoration = originalLibrary.equipment.decorations?.find(
+        (item) => item.id === decorationId,
+      );
       definition = DECORATION_POOL.find((item) => item.id === decoration?.decorationId);
       if (!definition) {
         context.shell.toast('这颗宝珠已不在背包中，请刷新后重试。');
+        closeSocketDialog();
         refreshParty();
         return;
       }
       if (previousDecorationId === decorationId) return;
       source = originalLibrary.equipment.owned
-        .map((item) => ({ item, slot: (item.socketedDecorationIds || item.socketed || []).indexOf(decorationId) }))
+        .map((item) => ({
+          item,
+          slot: (item.socketedDecorationIds || item.socketed || []).indexOf(decorationId),
+        }))
         .find(({ slot }) => slot >= 0);
     }
 
@@ -724,49 +1153,82 @@ export function createEquipment(context) {
     try {
       if (insert && source) {
         const sourceTemplate = resolveEquipmentTemplate(originalLibrary, source.item.templateId);
-        const sourceWearer = originalLibrary.characters.find((member) => member.equipment?.includes(source.item.id));
+        const sourceWearer = originalLibrary.characters.find((member) =>
+          member.equipment?.includes(source.item.id),
+        );
         const targetTemplate = resolveEquipmentTemplate(originalLibrary, target.templateId);
         const approved = await feedback.confirm({
           title: `转移 · ${definition.name}`,
           cost: '不消耗资源',
           description: `确定将「${definition.name}」从「${sourceWearer?.setting?.name ? `${sourceWearer.setting.name}的` : ''}${sourceTemplate?.name || '装备'} · 孔位 ${source.slot + 1}」摘下，并镶嵌到「${targetTemplate?.name || '装备'} · 孔位 ${slotIndex + 1}」吗？${previousDecorationId ? '该孔位原有的宝珠会退回背包。' : ''}`,
         });
-        if (!approved || session.runtime.mode === 'battle' || originalLibrary !== library() || session.runtime.disposed) return;
+        if (
+          !approved ||
+          session.runtime.mode === 'battle' ||
+          originalLibrary !== library() ||
+          session.runtime.disposed
+        )
+          return;
       } else if (insert && previousDecorationId) {
         const approved = await feedback.confirm({
           title: `替换 · ${definition.name}`,
           cost: '免费且无损',
           description: '确定替换这颗宝珠吗？原宝珠会退回背包。',
         });
-        if (!approved || session.runtime.mode === 'battle' || originalLibrary !== library() || session.runtime.disposed) return;
+        if (
+          !approved ||
+          session.runtime.mode === 'battle' ||
+          originalLibrary !== library() ||
+          session.runtime.disposed
+        )
+          return;
       } else if (remove && previousDecorationId) {
-        const installed = originalLibrary.equipment.decorations?.find((item) => item.id === previousDecorationId);
-        const installedDefinition = DECORATION_POOL.find((item) => item.id === installed?.decorationId);
+        const installed = originalLibrary.equipment.decorations?.find(
+          (item) => item.id === previousDecorationId,
+        );
+        const installedDefinition = DECORATION_POOL.find(
+          (item) => item.id === installed?.decorationId,
+        );
         const template = resolveEquipmentTemplate(originalLibrary, target.templateId);
         const approved = await feedback.confirm({
           title: `摘下 · ${installedDefinition?.name || '宝珠'}`,
           cost: '免费且无损',
           description: `确定将「${installedDefinition?.name || '宝珠'}」从「${template?.name || '装备'} · 孔位 ${slotIndex + 1}」摘下并放回宝珠背包吗？`,
         });
-        if (!approved || session.runtime.mode === 'battle' || originalLibrary !== library() || session.runtime.disposed) return;
+        if (
+          !approved ||
+          session.runtime.mode === 'battle' ||
+          originalLibrary !== library() ||
+          session.runtime.disposed
+        )
+          return;
       } else if (remove) {
         return;
       }
 
       await commitEquipment((draft) => {
-        if (insert) socketDecoration(draft, equipmentId, slotIndex, decorationId, { confirmed: Boolean(source || previousDecorationId) });
+        if (insert)
+          socketDecoration(draft, equipmentId, slotIndex, decorationId, {
+            confirmed: Boolean(source || previousDecorationId),
+          });
         else unsocketDecoration(draft, equipmentId, slotIndex, { confirmed: true });
       });
       if (session.runtime.disposed || originalLibrary !== library()) return;
+      closeSocketDialog();
       refreshParty();
-      const previous = DECORATION_POOL.find((item) =>
-        item.id === originalLibrary.equipment.decorations?.find((entry) => entry.id === previousDecorationId)?.decorationId,
+      const previous = DECORATION_POOL.find(
+        (item) =>
+          item.id ===
+          originalLibrary.equipment.decorations?.find((entry) => entry.id === previousDecorationId)
+            ?.decorationId,
       );
-      context.shell.toast(insert
-        ? previous && previousDecorationId !== decorationId
-          ? `已镶嵌「${definition.name}」；原孔位的「${previous.name}」已退回宝珠背包。`
-          : `已镶嵌「${definition.name}」。`
-        : `已摘下「${previous?.name || '宝珠'}」并放回宝珠背包。`);
+      context.shell.toast(
+        insert
+          ? previous && previousDecorationId !== decorationId
+            ? `已镶嵌「${definition.name}」；原孔位的「${previous.name}」已退回宝珠背包。`
+            : `已镶嵌「${definition.name}」。`
+          : `已摘下「${previous?.name || '宝珠'}」并放回宝珠背包。`,
+      );
       context.audio.play('select');
     } catch (failure) {
       if (!session.runtime.disposed) context.shell.toast(failure.message);
@@ -846,7 +1308,7 @@ export function createEquipment(context) {
     lessonStage = 0;
     exchangeOnly = false;
     refresh();
-    panel.dataset.drawer = window.matchMedia('(max-width: 1023px)').matches ? 'list' : '';
+    setForgeDrawer('list');
     if (!panel.open) panel.showModal();
   }
   events.on(window, 'message', (event) => {
@@ -870,7 +1332,7 @@ export function createEquipment(context) {
       exchangeCategory = 'all';
       selected = null;
       teaching = false;
-      panel.dataset.drawer = window.matchMedia('(max-width: 1023px)').matches ? 'list' : '';
+      setForgeDrawer('list');
       refresh();
       if (!panel.open) panel.showModal();
     },
@@ -878,11 +1340,10 @@ export function createEquipment(context) {
     dispose() {
       panel.remove();
       bag.remove();
+      socketDialog.remove();
+      picker.dispose();
       feedback.dispose();
       blacksmith.dispose();
     },
   };
 }
-
-
-

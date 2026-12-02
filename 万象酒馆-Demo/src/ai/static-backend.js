@@ -124,8 +124,7 @@ export async function createStaticBackend(
   async function request(path, data, options = {}) {
     if (disposed) throw Error('接口已关闭');
     options.signal?.throwIfAborted();
-    const match =
-      /^(generate|models)\/(character|script|chat|quick-chat|variable|map)$/.exec(path);
+    const match = /^(generate|models)\/(character|script|chat|quick-chat|variable|map)$/.exec(path);
     if (match) return generate(match, data, options);
     const hasData = data != null;
     data = normalizeRequestObject(data);

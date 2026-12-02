@@ -36,7 +36,7 @@ async function verifyBlacksmithStage(smith) {
   await stage.waitFor();
   assert.equal(await stage.locator('.forge-operation-feedback').count(), 1);
   const forgeShapes = await stage.evaluate((element) => ({
-    anvil: getComputedStyle(element, '::before').clipPath,
+    anvil: getComputedStyle(element.querySelector('.blacksmith-anvil-rig'), '::before').clipPath,
     hammer: getComputedStyle(element.querySelector('.forge-operation-feedback'), '::before')
       .clipPath,
     impact: getComputedStyle(element.querySelector('.forge-operation-feedback'), '::after')
@@ -179,13 +179,31 @@ async function verifyBlacksmithReceipt(page, smith, stageArt) {
 
   await service.click();
   await confirmation.locator('.equipment-feedback-confirm').click();
+  const preview = smith.locator('.blacksmith-reforge-preview');
+  await preview.waitFor({ state: 'visible' });
+  assert.match(await preview.innerText(), /原装备.*新候选/s);
+  if (before.owned.some(({ socketedDecorationIds = [] }) => socketedDecorationIds.some(Boolean)))
+    assert.match(await preview.innerText(), /已镶嵌的.*无损退回/s);
+  assert.equal(await status.innerText(), '重铸候选已生成，请对比基础属性、固有技能与孔位后选择。');
+  const previewState = await snapshot();
+  assert.equal(
+    previewState.gold,
+    before.gold - cost,
+    'the quoted fee is charged once when the candidate is generated',
+  );
+  assert.deepEqual(
+    previewState.owned,
+    before.owned,
+    'previewing a candidate does not replace the owned item',
+  );
+  await preview.locator('[data-reforge-choice="replace"]').click();
   await effect.and(smith.locator('[data-kind="reforge"]')).waitFor({ state: 'visible' });
   assert.equal(
     await stageArt.evaluate((icon) => icon.getAnimations().length),
     0,
     'reduced motion keeps the success cue static',
   );
-  assert.equal(await status.innerText(), '重铸完成 · 金币 −' + cost);
+  assert.equal(await status.innerText(), '已确认替换；原镶嵌宝珠已无损退回背包。');
   const after = await snapshot();
   assert.equal(after.gold, before.gold - cost, 'exactly the quoted gold must be charged once');
   assert.equal(after.ether, before.ether);

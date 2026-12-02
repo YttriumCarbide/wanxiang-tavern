@@ -267,6 +267,34 @@ export function markOverlandRouteExplored(library, planOrFrom, maybeTo) {
   store.legs = store.legs.slice(-200);
 }
 
+/** Spawn an immediate wild skirmish on an atlas stop for an accepted bounty. */
+export function spawnBountySkirmish(library, bountyOrQuest) {
+  const spawn = bountyOrQuest?.spawnSkirmish;
+  const nodeId = spawn?.nodeId;
+  if (!library || !nodeId || !SKIRMISH_ELIGIBLE_NODES.includes(nodeId)) return null;
+  const state = (library.skirmishes = restoreSkirmishes(library.skirmishes));
+  const meta = NODE_ECOLOGY_MAP[nodeId] || { ecology: 'plains', level: 3 };
+  const ecology = Object.hasOwn(ECOLOGIES, spawn.ecology) ? spawn.ecology : meta.ecology;
+  const tier = ['normal', 'elite', 'boss'].includes(spawn.tier) ? spawn.tier : 'elite';
+  const level = Number.isInteger(spawn.level) ? Math.min(99, Math.max(1, spawn.level)) : meta.level;
+  const bountyId = bountyOrQuest.bountyId || bountyOrQuest.id || '';
+  const created = {
+    id: `bounty-skirmish-${bountyId || nodeId}`,
+    nodeId,
+    ecology,
+    label:
+      typeof spawn.label === 'string' && spawn.label.trim()
+        ? spawn.label.trim()
+        : `${ECOLOGIES[ecology].label} · 悬赏目标`,
+    tier,
+    level,
+    ...(bountyId ? { bountyId } : {}),
+    seed: hashSeed(`bounty:${bountyId}:${nodeId}`),
+  };
+  state.nodes[nodeId] = created;
+  return created;
+}
+
 /** Refresh 4~5 Fire-Emblem-style wild skirmish markers inside 艾尔德兰帝国. */
 export function refreshWorldSkirmishes(library, seedInput = Date.now()) {
   const prev = library?.skirmishes || {};
@@ -302,6 +330,28 @@ export function refreshWorldSkirmishes(library, seedInput = Date.now()) {
       seed: hashSeed(`${seed}:${nodeId}`),
     };
   }
+  // Keep wild skirmish targets for active uncompleted bounties pinned on the atlas.
+  const activeBounties = new Set(
+    (library?.tavernQuests || [])
+      .filter(
+        (q) =>
+          q?.type === 'bounty' &&
+          q.status === 'active' &&
+          !q.claimed &&
+          !(q.objectives || []).every((o) => (o.current || 0) >= (o.target || 1)),
+      )
+      .map((q) => q.bountyId)
+      .filter(Boolean),
+  );
+  for (const [nodeId, raw] of Object.entries(prev.nodes || {})) {
+    if (
+      raw?.bountyId &&
+      activeBounties.has(raw.bountyId) &&
+      SKIRMISH_ELIGIBLE_NODES.includes(nodeId)
+    ) {
+      nodes[nodeId] = { ...raw };
+    }
+  }
   const state = { version: 1, generation, nodes };
   if (library) library.skirmishes = state;
   return state;
@@ -321,6 +371,9 @@ export function restoreSkirmishes(value) {
       label: typeof raw.label === 'string' ? raw.label.slice(0, 60) : '荒野遭遇战',
       tier: raw.tier === 'boss' || raw.tier === 'normal' ? raw.tier : 'elite',
       level: Number.isInteger(raw.level) ? Math.min(99, Math.max(1, raw.level)) : 2,
+      ...(typeof raw.bountyId === 'string' && raw.bountyId
+        ? { bountyId: raw.bountyId.slice(0, 80) }
+        : {}),
       seed: Number(raw.seed) >>> 0,
     };
   }

@@ -227,9 +227,13 @@ export function normalizeWorldbook(raw, fallbackName = '未命名世界书') {
     const rawTargets = item.apiTargets ??
       item.extensions?.wanxiang?.apiTargets ?? ['character', 'script'];
     entry.apiTargets = Array.isArray(rawTargets)
-      ? [...new Set(rawTargets.map((kind) =>
-          kind === 'quick-chat' ? 'chat' : kind,
-        ).filter((kind) => !['creation', 'summary'].includes(kind)))]
+      ? [
+          ...new Set(
+            rawTargets
+              .map((kind) => (kind === 'quick-chat' ? 'chat' : kind))
+              .filter((kind) => !['creation', 'summary'].includes(kind)),
+          ),
+        ]
       : rawTargets;
     if (
       !Array.isArray(entry.apiTargets) ||
@@ -493,13 +497,21 @@ export function syncBuiltinWorldbook(existing, builtin) {
     'status-emblems',
     'battle-balance',
     'town-guest-statuses',
+    'combat-control',
+    'character-numbers',
+    'character-mechanics',
+    'script-main-chapter',
   ]);
   const book = normalizeWorldbook(existing, normalizedBuiltin.name).book;
   const protocolRevision = normalizedBuiltin.extensions?.wanxiang?.protocolFormatRevision;
-  const updateProtocol = protocolRevision > (book.extensions?.wanxiang?.protocolFormatRevision || 0);
+  const updateProtocol =
+    protocolRevision > (book.extensions?.wanxiang?.protocolFormatRevision || 0);
   if (updateProtocol) {
     book.extensions ||= {};
-    book.extensions.wanxiang = { ...book.extensions.wanxiang, protocolFormatRevision: protocolRevision };
+    book.extensions.wanxiang = {
+      ...book.extensions.wanxiang,
+      protocolFormatRevision: protocolRevision,
+    };
   }
   let nextUid = Math.max(-1, ...Object.keys(book.entries).map(Number)) + 1;
   const seenKeys = new Set();
@@ -509,8 +521,13 @@ export function syncBuiltinWorldbook(existing, builtin) {
     if (updateProtocol && w?.dining) entry.key = entry.key.filter((id) => id !== 'chat:dining');
     if (
       w?.generationExample === 'character' ||
-      (w?.generationRule && !builtinKeys.has(`generationRule:${w.generationRule}`) &&
-        (w.builtinHash || retiredBuiltinRules.has(w.generationRule) || /^(creation-output|summary-(output|chat|invitation|dungeon|overland)|script-(overland|overland-loot|invitation-topics))$/.test(w.generationRule))) ||
+      (w?.generationRule &&
+        !builtinKeys.has(`generationRule:${w.generationRule}`) &&
+        (w.builtinHash ||
+          retiredBuiltinRules.has(w.generationRule) ||
+          /^(creation-output|summary-(output|chat|invitation|dungeon|overland)|script-(overland|overland-loot|invitation-topics))$/.test(
+            w.generationRule,
+          ))) ||
       (w?.currencyRule && !builtinKeys.has(`currencyRule:${w.currencyRule}`)) ||
       (w?.mainWorld && !builtinKeys.has(`mainWorld:${w.mainWorld}`)) ||
       (w?.cityFactionLore && !builtinKeys.has(`cityFactionLore:${w.cityFactionLore}`)) ||
@@ -577,6 +594,7 @@ export function syncBuiltinWorldbook(existing, builtin) {
           const textSource = renameOnly ? applyBuiltinMonsterDisplayName(match) : template;
           match.comment = textSource.comment;
           match.content = textSource.content;
+          if (wxTemplate.dining && template.disable) match.disable = true;
         }
         const existingKeys = Array.isArray(match.key) ? match.key.filter(Boolean) : [];
         const isSystemKeyed = Boolean(

@@ -1,6 +1,6 @@
 import { ENCOUNTER_COUNT, FINAL_ENCOUNTER } from '../content/journey-rules.js';
 import { MAP_IDS } from '../content/biomes.js';
-import { adventureDefinitionSchema } from '../adventure/definition.js';
+import { adventureDefinitionSchema, resolveNodeActs } from '../adventure/definition.js';
 const string = (maxLength, minLength = 1) => ({ type: 'string', minLength, maxLength });
 const array = (items, minItems, maxItems) => ({ type: 'array', items, minItems, maxItems });
 const object = (properties) => ({
@@ -143,7 +143,7 @@ function scriptV5Schema({ requireTheater = true, allowTags = false } = {}) {
     schema.properties.data.properties.tags = array(string(30), 0, 12);
   }
   const data = schema.properties.data;
-  data.properties.adventure = adventureDefinitionSchema();
+  data.properties.adventure = adventureDefinitionSchema({ allowCommonState: true });
   data.properties.prologue = string(1200);
   data.properties.battleLines = {
     type: 'object',
@@ -166,20 +166,53 @@ function scriptV5Schema({ requireTheater = true, allowTags = false } = {}) {
   return schema;
 }
 
-export function scriptOutputSchema() {
+export function scriptOutputSchema({
+  node2Mode = 'new',
+  node4Mode = 'new',
+  acts = null,
+  storyNode = false,
+} = {}) {
+  const resolvedActs = resolveNodeActs({ acts, storyNode });
+  const encounterCount = resolvedActs.length;
   const schema = scriptV5Schema();
   schema.properties.schemaVersion.const = 6;
+  schema.properties.story.minItems = encounterCount;
+  schema.properties.story.maxItems = encounterCount;
   schema.properties.story.items.maxLength = 6000;
   const data = schema.properties.data;
+  const includeEvent = !storyNode && resolvedActs.includes('choice');
+  const includeQuest = !storyNode && resolvedActs.includes('quest');
+  const needBattle = !storyNode && resolvedActs.some((act) => act === 'battle' || act === 'boss');
+  if (includeEvent || includeQuest) {
+    data.properties.adventure = adventureDefinitionSchema({
+      allowCommonState: node4Mode === 'old',
+      node2Mode,
+      node4Mode,
+      includeEvent,
+      includeQuest,
+    });
+  } else {
+    delete data.properties.adventure;
+    data.required = data.required.filter((key) => key !== 'adventure');
+  }
+  if (!needBattle) {
+    delete data.properties.battleLines;
+    data.required = data.required.filter((key) => key !== 'battleLines');
+  }
   data.required = data.required.filter((key) => !['items', 'nextHook'].includes(key));
   delete data.properties.items;
   delete data.properties.nextHook;
   data.properties.npcs = array(
-    object({
-      name: string(30),
-      roleHint: string(100),
-      encounter: { type: 'integer', minimum: 0, maximum: FINAL_ENCOUNTER },
-    }),
+    {
+      anyOf: [
+        string(140),
+        object({
+          name: string(30),
+          roleHint: string(100),
+          encounter: { type: 'integer', minimum: 0, maximum: Math.max(0, encounterCount - 1) },
+        }),
+      ],
+    },
     0,
     12,
   );
@@ -188,11 +221,35 @@ export function scriptOutputSchema() {
   return schema;
 }
 
-/** Existing v2/v3/v4/early-v5 responses and saved chapters remain readable during migration. */
+/** Existing v2/v3/v4/early-v5, partial story-act and whole story-node responses remain readable. */
 export function scriptInputSchema(partyIds = []) {
+  const customStoryActVariants = [
+    scriptOutputSchema({
+      node2Mode: 'new',
+      node4Mode: 'new',
+      acts: ['battle', 'story', 'battle', 'quest', 'boss'],
+    }),
+    scriptOutputSchema({
+      node2Mode: 'new',
+      node4Mode: 'new',
+      acts: ['battle', 'choice', 'battle', 'story', 'boss'],
+    }),
+    scriptOutputSchema({
+      node2Mode: 'new',
+      node4Mode: 'new',
+      acts: ['battle', 'story', 'battle', 'story', 'boss'],
+    }),
+    scriptOutputSchema({ storyNode: true, acts: ['story', 'story', 'story'] }),
+    scriptOutputSchema({ storyNode: true, acts: ['story', 'story', 'story', 'story'] }),
+    scriptOutputSchema({ storyNode: true, acts: ['story', 'story', 'story', 'story', 'story'] }),
+  ];
   return {
     anyOf: [
-      scriptOutputSchema(),
+      scriptOutputSchema({ node2Mode: 'new', node4Mode: 'new' }),
+      scriptOutputSchema({ node2Mode: 'new', node4Mode: 'old' }),
+      scriptOutputSchema({ node2Mode: 'old', node4Mode: 'new' }),
+      scriptOutputSchema({ node2Mode: 'old', node4Mode: 'old' }),
+      ...customStoryActVariants,
       scriptV5Schema({ requireTheater: true, allowTags: true }),
       scriptV5Schema({ requireTheater: false, allowTags: true }),
       novelV4Schema(),

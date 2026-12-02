@@ -72,6 +72,7 @@ export function createRecords(context) {
     `<button type="button" data-archive-tab="items">道具</button>` +
     `<button type="button" data-archive-tab="enemies">敌人</button>` +
     `<button type="button" data-archive-tab="records">记录</button>` +
+    `<button type="button" data-archive-tab="memory">记忆</button>` +
     `<button type="button" data-archive-tab="manual">酒馆手册</button>` +
     `</div>` +
     `<button type="button" id="archive-close" aria-label="关闭图鉴">×</button>` +
@@ -176,7 +177,7 @@ export function createRecords(context) {
     const recordsNav = archive.querySelector('#records-list');
     const archiveArticle = archive.querySelector('#archive-text');
     const recordsArticle = archive.querySelector('#records-text');
-    const isRecords = tab === 'records';
+    const isRecords = tab === 'records' || tab === 'memory';
     listNav.hidden = isRecords;
     recordsNav.hidden = !isRecords;
     archiveArticle.hidden = isRecords;
@@ -748,7 +749,7 @@ export function createRecords(context) {
     modelStage.unmount();
     syncModePanes();
 
-    if (tab === 'records') {
+    if (tab === 'records' || tab === 'memory') {
       const fallbackIndex =
         selectedRecord >= 0 && selectedRecord < library().history.length
           ? selectedRecord
@@ -968,10 +969,10 @@ export function createRecords(context) {
   }
 
   function openTab(nextTab = 'npcs') {
-    const valid = ['npcs', 'items', 'enemies', 'records', 'manual'];
+    const valid = ['npcs', 'items', 'enemies', 'records', 'memory', 'manual'];
     tab = valid.includes(nextTab) ? nextTab : 'npcs';
     archiveEditing = false;
-    if (tab === 'records') selectedRecord = library().history.length - 1;
+    if (tab === 'records' || tab === 'memory') selectedRecord = library().history.length - 1;
     renderArchive(tab === 'manual' ? 0 : selectedIndex);
     if (!archive.open) archive.showModal();
   }
@@ -1013,7 +1014,7 @@ export function createRecords(context) {
       renderArchive(selectedIndex);
     } else if (type) {
       tab = type.dataset.archiveTab;
-      if (tab === 'records') selectedRecord = library().history.length - 1;
+      if (tab === 'records' || tab === 'memory') selectedRecord = library().history.length - 1;
       renderArchive(0);
     } else if (tierButton) {
       enemyTier = tierButton.dataset.enemyTier;
@@ -1041,7 +1042,8 @@ export function createRecords(context) {
       }
     },
     refreshArchive() {
-      if (archive.open) renderArchive(tab === 'records' ? selectedRecord : selectedIndex);
+      if (archive.open)
+        renderArchive(tab === 'records' || tab === 'memory' ? selectedRecord : selectedIndex);
     },
     dispose() {
       modelStage.dispose();

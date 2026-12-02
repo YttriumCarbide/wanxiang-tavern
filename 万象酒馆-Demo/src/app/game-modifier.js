@@ -43,6 +43,7 @@ const hasChanges = (member) => Object.keys(member.modifierValues || {}).length >
 export function createGameModifier(context) {
   const { session, events } = context;
   const entry = $('#game-modifier-open');
+  const lockHint = $('#game-modifier-lock-hint');
   const dialog = $('#game-modifier');
   const status = dialog.querySelector('[data-modifier-status]');
   const panels = [...dialog.querySelectorAll('[data-modifier-panel]')];
@@ -50,9 +51,7 @@ export function createGameModifier(context) {
   let memberId = null;
   let busy = false;
 
-  const enabled = () => session.ai.generationOptions.developerMode;
   const ready = () =>
-    enabled() &&
     !session.runtime.disposed &&
     !session.runtime.needsStart &&
     session.runtime.mode === 'inn' &&
@@ -295,7 +294,14 @@ export function createGameModifier(context) {
   });
   return {
     sync() {
-      if (!enabled() && dialog.open) dialog.close();
+      const canOpen = ready();
+      if (entry) entry.disabled = !canOpen;
+      if (lockHint) {
+        lockHint.textContent = canOpen
+          ? '可在酒馆空闲时调整持有资源或角色成长数值。'
+          : '仅在酒馆大厅空闲时可打开修改器；战斗或副本事件中暂不可用。';
+      }
+      if (!canOpen && dialog.open) dialog.close();
     },
     dispose() {
       if (dialog.open) dialog.close();

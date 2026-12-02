@@ -53,7 +53,8 @@ test('an invalid action blocks settlement even when another action produced a fo
 const normal = () => advance(preview(newBattle(), []));
 test('six different companions use valid statuses, four passive locations and action limits', () => {
   assert.equal(HEROES.length, 6);
-  assert.equal(new Set(HEROES.map((h) => h.title)).size, 6);
+  assert.equal(new Set(HEROES.map((h) => h.id)).size, 6);
+  assert.equal(new Set(HEROES.map((h) => h.name)).size, 6);
   const buffs = new Set(
     HEROES.flatMap((h) =>
       h.skills.flatMap((s) => [s.buff, ...(s.effects || []).map((e) => e.buff)]),

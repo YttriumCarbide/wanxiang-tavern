@@ -204,7 +204,7 @@ export async function firstRunApplyChecks({ browser, baseURL, output }) {
     for (const id of ['variable', 'map'])
       await page.locator(`[data-apply-kind][value="${id}"]`).check();
     await confirm.click();
-    await page.locator('#ai-status').filter({ hasText: '已将所选连接预设应用到 5' }).waitFor();
+    await page.locator('#ai-status').filter({ hasText: '已将所选连接预设应用到 4' }).waitFor();
     const settings = page.locator('#ai-dialog');
     const settingsExit = await armDialogExitProbe(settings);
     await page.locator('#setup-next').click();

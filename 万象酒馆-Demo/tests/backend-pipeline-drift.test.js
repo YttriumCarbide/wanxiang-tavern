@@ -86,9 +86,7 @@ const builtinConfig = {
   retellingChoices: [],
   perspectiveChoices: [],
 };
-const textOverrides = new Map([
-  [BUILTIN_PROMPT_PATH, JSON.stringify(builtinConfig)],
-]);
+const textOverrides = new Map([[BUILTIN_PROMPT_PATH, JSON.stringify(builtinConfig)]]);
 const fixtureText = (name) =>
   textOverrides.has(name) ? Promise.resolve(textOverrides.get(name)) : diskText(name);
 
@@ -249,11 +247,15 @@ test('variable rejects invalid and aborted results without committing; valid tag
     assert.equal(ports.commits.length, 1);
     assert.equal(pipeline.pendingWorldStates.size, 0);
   }
-});test('variable accepts only the tagged text-only equipment shell contract on both backends', async () => {
+});
+test('variable accepts only the tagged text-only equipment shell contract on both backends', async () => {
   for (const { pipeline, ports } of runtimePair()) {
     const job = await runtimeJob(pipeline, 'variable', variableInput);
     await assert.rejects(
-      pipeline.acceptResult(job, { content: JSON.stringify(variableOutput), usage: { input: 0, output: 0 } }),
+      pipeline.acceptResult(job, {
+        content: JSON.stringify(variableOutput),
+        usage: { input: 0, output: 0 },
+      }),
     );
     const tagged = await runtimeJob(pipeline, 'variable', variableInput);
     const result = await pipeline.acceptResult(tagged, {
@@ -275,7 +277,11 @@ test('the supported invitation script mode commits its prepared world state', as
       title: 'fixture',
       premise: 'fixture',
       stages: Array.from({ length: 3 }, (_, i) => ({
-        title: `fixture-${i}`, scene: 'tavern', intro: 'fixture', tasks: ['fixture'], choices: ['choice-0', 'choice-1'],
+        title: `fixture-${i}`,
+        scene: 'tavern',
+        intro: 'fixture',
+        tasks: ['fixture'],
+        choices: ['choice-0', 'choice-1'],
       })),
       finale: { title: 'fixture', scene: 'tavern', intro: 'fixture' },
     },
@@ -299,17 +305,19 @@ test('the supported invitation script mode commits its prepared world state', as
     assert.deepEqual(ports.commits[0].nextState, job.prepared.nextWorldState);
     assert.equal(pipeline.pendingWorldStates.size, 0);
   }
-});test('an optimistic variable commit conflict rejects acceptance and drops stale pending state', async () => {
+});
+test('an optimistic variable commit conflict rejects acceptance and drops stale pending state', async () => {
   for (const { pipeline, ports } of runtimePair({ commitResult: false })) {
     const job = await runtimeJob(pipeline, 'variable', variableInput);
-    await assert.rejects(
-      pipeline.acceptResult(job, { content: wrap(variableOutput), usage: {} }),
-      { code: 'AI_STATE_CONFLICT', status: 409 },
-    );
+    await assert.rejects(pipeline.acceptResult(job, { content: wrap(variableOutput), usage: {} }), {
+      code: 'AI_STATE_CONFLICT',
+      status: 409,
+    });
     assert.equal(ports.commits.length, 1);
     assert.equal(pipeline.pendingWorldStates.size, 0);
   }
-});test('mutually exclusive script modes fail before preparing a request', async () => {
+});
+test('mutually exclusive script modes fail before preparing a request', async () => {
   const input = {
     party: [{ id: 'actor', name: 'fixture' }],
     invitation: { activity: 'walk', topic: 'fixture', stageCount: 3 },
@@ -326,7 +334,9 @@ test('the supported invitation script mode commits its prepared world state', as
 });
 
 test('variable request incorporates the selected preset without committing world state', async () => {
-  const preset = presetFixture({ prompts: [{ role: 'system', content: 'VARIABLE_PRESET_SENTINEL' }] });
+  const preset = presetFixture({
+    prompts: [{ role: 'system', content: 'VARIABLE_PRESET_SENTINEL' }],
+  });
   for (const { pipeline, ports } of runtimePair({ preset })) {
     const prepared = await pipeline.buildRequest('variable', variableInput, preset);
     assert(prepared.messages.some((row) => row.content.includes('VARIABLE_PRESET_SENTINEL')));
@@ -334,7 +344,8 @@ test('variable request incorporates the selected preset without committing world
     assert.equal(ports.commits.length, 0);
     assert.equal(pipeline.pendingWorldStates.size, 0);
   }
-});test('social quest usage appears both on the result and inside request', async () => {
+});
+test('social quest usage appears both on the result and inside request', async () => {
   const input = { brief: 'fixture', socialQuest: { scenes: { tavern: 'fixture' }, archives: [] } };
   const output = {
     acts: Array.from({ length: 5 }, () => ({
@@ -361,7 +372,9 @@ test('variable runtime keeps pending state on storage failure and enforces reque
   for (const { pipeline, ports } of runtimePair()) {
     const job = await runtimeJob(pipeline, 'variable', variableInput);
     const commit = ports.worlds.commit;
-    ports.worlds.commit = async () => { throw Error('fixture-storage-failure'); };
+    ports.worlds.commit = async () => {
+      throw Error('fixture-storage-failure');
+    };
     await assert.rejects(
       pipeline.acceptResult(job, { content: wrap(variableOutput), usage: {} }),
       /fixture-storage-failure/u,
@@ -375,7 +388,8 @@ test('variable runtime keeps pending state on storage failure and enforces reque
     assert.equal(ports.commits.length, 1);
     assert.equal(pipeline.pendingWorldStates.size, 0);
   }
-});test('static generation preserves the local cause of validation failures', async (t) => {
+});
+test('static generation preserves the local cause of validation failures', async (t) => {
   const host = await hosts(t);
   const input = { ...chatInput, characters: [null] };
   const node = await host.node('generate/chat', input);
@@ -549,12 +563,16 @@ test('static variable preview selects only the party-bound variable worldbook', 
   });
   const input = { ...variableInput, party: [{ id: 'actor' }] };
   const staticPreview = await host.backend.request('prompts/preview', { kind: 'variable', input });
-  const unbound = await host.backend.request('prompts/preview', { kind: 'variable', input: variableInput });
+  const unbound = await host.backend.request('prompts/preview', {
+    kind: 'variable',
+    input: variableInput,
+  });
   assert(staticPreview.messages.some((row) => row.content.includes('BOUND_VARIABLE_')));
   assert(staticPreview.tokens.inputEstimate > unbound.tokens.inputEstimate);
   assert.equal(host.upstreamCalls.length, 0);
   assert.equal(host.database.get('world.states'), undefined);
-});test('both preview entries honor a temporary preset without mutating or persisting it', async (t) => {
+});
+test('both preview entries honor a temporary preset without mutating or persisting it', async (t) => {
   const host = await hosts(t);
   const node = await nodeApi(t, { fetchImpl: host.fetchImpl });
   const custom = presetFixture({

@@ -18,7 +18,7 @@ export async function worldbookEditorChecks({ page, output }) {
   assert(originalName.includes('JSON输出格式'));
   const body = page.locator('[data-world-field="content"]');
   const originalBody = await body.inputValue();
-  assert(originalBody.includes('SCRIPT v5'));
+  assert(originalBody.includes('SCRIPT v6'));
   await page.waitForFunction(() =>
     document.querySelector('#world-entry-tokens').textContent.match(/Token: \d+/),
   );

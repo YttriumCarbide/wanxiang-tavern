@@ -336,7 +336,7 @@ test('optional strict script mode sends the five-block novel schema and unchange
   assert.deepEqual(sent.required, ['schemaVersion', 'story', 'data']);
   assert.equal(sent.additionalProperties, false);
   const { schemaVersion, story, data } = sent.properties;
-  assert.equal(schemaVersion.const, 5);
+  assert.equal(schemaVersion.const, 6);
   assert.deepEqual([story.minItems, story.maxItems, story.items.type], [5, 5, 'string']);
   assert.equal(data.additionalProperties, false);
   assert.deepEqual(
@@ -344,8 +344,6 @@ test('optional strict script mode sends the five-block novel schema and unchange
     new Set([
       'title',
       'npcs',
-      'items',
-      'nextHook',
       'adventure',
       'prologue',
       'battleLines',
@@ -354,16 +352,14 @@ test('optional strict script mode sends the five-block novel schema and unchange
     ]),
   );
   assert.equal(data.properties.tags, undefined);
-  const { adventure, battleLines, items, nextHook } = data.properties;
+  assert.equal(data.properties.items, undefined);
+  assert.equal(data.properties.nextHook, undefined);
+  const { adventure, battleLines, npcs, epilogueGal, epilogueProse } = data.properties;
   assert.deepEqual(new Set(adventure.required), new Set(['event', 'quest']));
   assert.deepEqual(battleLines.required, ['bossIntro', 'partyReply', 'bossEnraged', 'bossDefeat']);
-  assert.deepEqual(Object.keys(nextHook.properties), ['setting', 'phase']);
-  assert.deepEqual(nextHook.required, ['setting']);
-  assert.equal(nextHook.additionalProperties, false);
-  const descriptions = items.items.anyOf
-    .filter(({ properties }) => Object.hasOwn(properties ?? {}, 'description'))
-    .map(({ properties }) => properties.description.maxLength);
-  assert.deepEqual(descriptions, [20, 20]);
+  assert.deepEqual(npcs.items.anyOf[1].required, ['name', 'roleHint', 'encounter']);
+  assert.equal(epilogueGal.maxLength, 1000);
+  assert.equal(epilogueProse.maxLength, 500);
 });
 
 test('script item description output and compatibility input remain isolated', () => {
@@ -375,7 +371,7 @@ test('script item description output and compatibility input remain isolated', (
   assert.deepEqual(inputAfter, inputSnapshot);
   assert.deepEqual(inputBefore, inputAfter);
 
-  const outputItems = output.properties.data.properties.items.items;
+  assert.equal(output.properties.data.properties.items, undefined);
   const inputCandidates = (schema) =>
     schema.anyOf.filter(({ properties }) => [4, 5].includes(properties.schemaVersion.const));
   const beforeCandidates = inputCandidates(inputBefore);
@@ -405,8 +401,6 @@ test('script item description output and compatibility input remain isolated', (
   };
 
   for (const item of itemShapes) {
-    accepts(outputItems, withDescription(item, 20));
-    rejects(outputItems, withDescription(item, 21));
     for (const items of beforeItems) {
       accepts(items, withDescription(item, 120));
       rejects(items, withDescription(item, 121));
@@ -423,7 +417,6 @@ test('script item description output and compatibility input remain isolated', (
     'known',
   ];
   for (const reference of references) {
-    accepts(outputItems, reference);
     for (const items of beforeItems) accepts(items, reference);
     for (const items of afterItems) accepts(items, reference);
   }

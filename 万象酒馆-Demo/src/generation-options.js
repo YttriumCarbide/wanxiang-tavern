@@ -1,5 +1,7 @@
 export const GENERATION_OPTIONS_KEY = 'wanxiang.generation-options.v1';
 
+export const normalizePlayMode = (value) => (value === 'old' ? 'old' : 'new');
+
 export function restoreGenerationOptions(value) {
   const skipAiGeneration = skippingAi(value);
   const quickTestOverlords =
@@ -17,7 +19,28 @@ export function restoreGenerationOptions(value) {
     quickTestOverlords,
     quickTest: quickTestOverlords,
     quickTestApep: quickTestOverlords,
+    node2PlayMode: normalizePlayMode(value?.node2PlayMode),
+    node4PlayMode: normalizePlayMode(value?.node4PlayMode),
   };
+}
+
+export function node2PlayMode(options) {
+  return normalizePlayMode(options?.node2PlayMode);
+}
+
+export function node4PlayMode(options) {
+  return normalizePlayMode(options?.node4PlayMode);
+}
+
+/** Node 2/4 play style cannot change once a script is generating, prepared, or active. */
+export function isNodeModeLocked(session) {
+  return (
+    session?.runtime?.mode !== 'inn' ||
+    Boolean(session?.journey?.expedition) ||
+    Boolean(session?.ai?.activeScript) ||
+    Boolean(session?.ai?.library?.prepared) ||
+    session?.ai?.backgroundScriptReservation?.status === 'pending'
+  );
 }
 
 /** Only an explicit developer override may bypass a real generation request. */

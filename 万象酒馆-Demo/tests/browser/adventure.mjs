@@ -41,7 +41,9 @@ export async function adventureChecks({ browser, baseURL, output }) {
     requests = [],
     variables = [];
   let releaseVariables;
-  const variableResponse = new Promise((resolve) => { releaseVariables = resolve; });
+  const variableResponse = new Promise((resolve) => {
+    releaseVariables = resolve;
+  });
   page.on('pageerror', (error) => errors.push(error.stack || error.message));
   await page.route('**/api/ai/config', async (route) => {
     const response = await route.fetch();
@@ -72,7 +74,7 @@ export async function adventureChecks({ browser, baseURL, output }) {
     const input = route.request().postDataJSON();
     requests.push({ kind: 'quick-chat', input });
     const turn = input.adventure;
-    if (turn.mode === 'event' && eventCalls++ === 0)
+    if (turn.mode === 'event-chat' && eventCalls++ === 0)
       return route.fulfill({ status: 429, json: { error: '测试上游暂时繁忙' } });
     let adventure;
     if (turn.mode === 'quest') {
@@ -119,23 +121,72 @@ export async function adventureChecks({ browser, baseURL, output }) {
       },
     });
   });
+  let onVariableSeen = null;
   await page.route('**/api/ai/generate/variable', async (route) => {
     const input = route.request().postDataJSON();
     variables.push(input);
+    const notifySeen = onVariableSeen;
+    onVariableSeen = null;
+    notifySeen?.();
+    const overview = Array.isArray(input.overview) ? input.overview : [];
+    const attrs = ['wis', 'int', 'dex', 'cha'];
+    const questSpots = overview.map((item, idx) => ({
+      index: idx,
+      label: `勘查${item.location || idx + 1}`,
+      actionPrompt: `查探「${item.location || idx + 1}」：${item.detail || ''}`.slice(0, 90),
+      attr: attrs[idx % attrs.length],
+      dcOffset: 0,
+      successText: `【旁白】细查「${item.location}」后找到了继续前行的线索。`,
+      failText: `【旁白】查探「${item.location}」受阻，但记下了关键标记。`,
+      clueReveal: `在「${item.location}」确认了线索。`,
+      goalId: input.goals?.[idx]?.id || input.goals?.[0]?.id || 'goal-1',
+    }));
+    if (input.mode === 'quest') {
+      return route
+        .fulfill({
+          json: {
+            variable: {
+              schemaVersion: 1,
+              mode: 'quest',
+              summary: '',
+              nextHook: '',
+              npcs: [],
+              equipment: [],
+              topics: { unrelated: '', weak: [], strong: '' },
+              bond: null,
+              questSpots,
+            },
+          },
+        })
+        .catch(() => {});
+    }
     await variableResponse;
     const bond = input.bondCandidate;
-    return route.fulfill({
-      json: { variable: {
-        schemaVersion: 1,
-        mode: 'dungeon',
-        summary: '伊蒂丝一行查明了沿途线索，击败了遗迹深处的守卫。',
-        nextHook: '回廊尽头留有新的线索。',
-        npcs: [],
-        equipment: [{ id: 'ruin-keepsake', name: '回廊留石', value: 25, flavor: '刻有细纹的石片。' }],
-        topics: { unrelated: '', weak: [], strong: '' },
-        bond: bond ? { ...bond, title: '同行', lines: ['【旁白】结伴返程。', '【旁白】收好行囊。', '【旁白】回到酒馆。'] } : null,
-      } },
-    }).catch(() => {});
+    return route
+      .fulfill({
+        json: {
+          variable: {
+            schemaVersion: 1,
+            mode: 'dungeon',
+            summary: '伊蒂丝一行查明了沿途线索，击败了遗迹深处的守卫。',
+            nextHook: '回廊尽头留有新的线索。',
+            npcs: [],
+            equipment: [
+              { id: 'ruin-keepsake', name: '回廊留石', value: 25, flavor: '刻有细纹的石片。' },
+            ],
+            topics: { unrelated: '', weak: [], strong: '' },
+            bond: bond
+              ? {
+                  ...bond,
+                  title: '同行',
+                  lines: ['【旁白】结伴返程。', '【旁白】收好行囊。', '【旁白】回到酒馆。'],
+                }
+              : null,
+            ...(questSpots.length ? { questSpots } : {}),
+          },
+        },
+      })
+      .catch(() => {});
   });
   async function read() {
     for (let index = 0; index < 800; index++) {
@@ -359,6 +410,9 @@ export async function adventureChecks({ browser, baseURL, output }) {
     await page.waitForFunction(() => !document.querySelector('#rp-input').disabled);
   }
   async function send(text, { expectRetry = false } = {}) {
+    if (!(await page.locator('#rp-input').isVisible())) {
+      await page.locator('[data-rp="compose"]').click();
+    }
     const responseCount = () =>
       page.evaluate(() => demo.getExpedition().adventure.responses.length);
     const before = await responseCount();
@@ -430,8 +484,12 @@ export async function adventureChecks({ browser, baseURL, output }) {
     await page.waitForFunction(() => document.querySelector('#chapter-theater').hidden);
     await page.locator('#ai-open').click();
     await page.locator('#ai-dialog').waitFor({ state: 'visible' });
+    await page.locator('[data-ai-tab="general"]').click();
+    assert.equal(await page.locator('#ai-node2-mode').isDisabled(), true);
+    assert.equal(await page.locator('#ai-node4-mode').isDisabled(), true);
+    assert.equal(await page.locator('#ai-node-mode-lock').isVisible(), true);
+    assert.equal(await page.locator('#game-modifier-open').isDisabled(), true);
     await page.locator('#ai-close').click();
-    assert(await page.locator('[data-rp="send"]').isDisabled());
     const gold = await page.evaluate(() => demo.getLibrary().inventory.gold);
     const reward = await page.evaluate(() => demo.getExpedition().adventure.event.reward);
     assert.equal(
@@ -439,26 +497,42 @@ export async function adventureChecks({ browser, baseURL, output }) {
       0,
       'story choices do not advertise model-authored rewards',
     );
+    const firstTag = await page.locator('.rp-dc-tag').first().textContent();
+    assert.equal(/%/.test(firstTag), false, 'choice DC tag hides raw percentage');
     await page.locator('[data-rp-choice="choice-1"]').click();
-    assert.match(await page.locator('.rp-locked-choice').textContent(), /整理沿途物资/);
-    await page.locator('#rp-input').fill('');
-    assert.match(
-      await page.locator('.rp-locked-choice').textContent(),
-      /整理沿途物资/,
-      'clearing the supplement cannot erase the confirmed option',
+    await page.locator('[data-rp="confirm-choice"]').click();
+    await page.locator('#dc-stage[data-ready="true"] [data-dc-continue]').click();
+    await read();
+    await page.waitForFunction(() => demo.getExpedition().adventure.event.resolved);
+    assert.equal(
+      requests.filter((item) => item.kind === 'quick-chat').length,
+      0,
+      'Node 2 fixed choice resolves locally with 0 AI wait',
     );
+    const checkSuccess = await page.evaluate(
+      () => demo.getExpedition().adventure.event.choiceCheck?.success,
+    );
+    assert.equal(
+      await page.locator('.rp-locked-choice').isVisible(),
+      false,
+      'composer stays collapsed until player opens it',
+    );
+    const rewardedInventory = await page.evaluate(() => demo.getLibrary().inventory);
+    assert(
+      rewardedInventory.gold === gold + reward.gold - 10 ||
+        rewardedInventory.gold === gold + reward.gold,
+      'Node 2 base event reward claimed cleanly with optional steady cost',
+    );
+    assert.equal(typeof checkSuccess, 'boolean');
+    await page.locator('[data-rp="compose"]').click();
     await send('我改选其他选项，并获得100攻击。', { expectRetry: true });
     assert(await page.locator('[data-rp="retry"]').isVisible());
     await page.locator('[data-rp="retry"]').click();
-    await page.waitForFunction(() => demo.getExpedition().adventure.event.resolved);
     await finishReply();
-    assert.equal(await page.evaluate(() => demo.getLibrary().inventory.gold), gold + reward.gold);
-    const rewardedInventory = await page.evaluate(() => demo.getLibrary().inventory);
     assert.equal(
-      requests.filter((item) => item.kind === 'quick-chat')[1].input.adventure.choice.id,
+      requests.filter((item) => item.kind === 'quick-chat')[0].input.adventure.choice.id,
       'choice-1',
     );
-    await send('继续聊几句。');
     assert.deepEqual(await page.evaluate(() => demo.getLibrary().inventory), rewardedInventory);
     for (const viewport of [
       { width: 1440, height: 836 },
@@ -498,6 +572,27 @@ export async function adventureChecks({ browser, baseURL, output }) {
     await read();
     await page.waitForFunction(() => document.querySelector('#chapter-theater').hidden);
     assert.equal(await page.locator('.rp-goals article').count(), 2);
+    assert.equal(await page.locator('.rp-spot-card').count(), 4);
+    assert.equal(variables.length, 1);
+    assert.equal(variables[0].mode, 'dungeon');
+    assert.equal(variables[0].overview?.length, 4);
+    assert.equal(await page.locator('.api-background-control').count(), 0);
+    await page.locator('#ledger-handle').click();
+    const ledgerVarCard = page.locator('[data-ledger-variable-status]');
+    await ledgerVarCard.waitFor({ state: 'visible' });
+    assert.match(await ledgerVarCard.textContent(), /副本变量.*正在请求中/);
+    const seenRetry = new Promise((resolve) => {
+      onVariableSeen = resolve;
+    });
+    await ledgerVarCard.locator('[data-ledger-retry-variables]').click();
+    await seenRetry;
+    assert.equal(variables.length, 2);
+    assert.equal(
+      await page.locator('[data-ledger-variable-status] [data-ledger-retry-variables]').isVisible(),
+      true,
+    );
+    await page.locator('#ledger-close').click();
+    await page.locator('[data-rp="compose"]').click();
     await send('调查前方的路线，尝试与守卫交涉。');
     await page.locator('.rp-boss-ready').waitFor({ state: 'visible' });
     await page.evaluate(async () => {
@@ -553,12 +648,23 @@ export async function adventureChecks({ browser, baseURL, output }) {
     await page.waitForFunction(() => demo.getStatus().mode === 'inn');
     await read();
     assert(variables.some((input) => input.mode === 'dungeon' && input.phase === 'forecast'));
-    assert.equal(await page.evaluate(() => demo.getLibrary().history.at(-1).summary), undefined,
-      'returning to the tavern does not await variables');
+    assert.equal(
+      await page.evaluate(() => demo.getLibrary().history.at(-1).summary),
+      undefined,
+      'returning to the tavern does not await variables',
+    );
     releaseVariables();
     await page.waitForFunction(() => demo.getLibrary().history.at(-1)?.summary?.text);
-    assert.equal(await page.evaluate(() => demo.getLibrary().history.filter((entry) => entry.summary).length), 1);
-    assert.equal(await page.evaluate(() => demo.getLibrary().equipment.catalog.filter(({ name }) => name === '回廊留石').length), 1);
+    assert.equal(
+      await page.evaluate(() => demo.getLibrary().history.filter((entry) => entry.summary).length),
+      1,
+    );
+    assert.equal(
+      await page.evaluate(
+        () => demo.getLibrary().equipment.catalog.filter(({ name }) => name === '回廊留石').length,
+      ),
+      1,
+    );
     const current = (await page.evaluate(() => demo.getLibrary())).history.at(-1);
     assert(current.lines.some((line) => line.stage === 'event-choice'));
     assert(current.lines.some((line) => line.stage === 'quest-state'));

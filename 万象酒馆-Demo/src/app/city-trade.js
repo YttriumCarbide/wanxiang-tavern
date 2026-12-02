@@ -70,6 +70,7 @@ function tradeDraft(owner, action) {
     draft.guild = structuredClone(owner.guild);
   if (['accept', 'claim'].includes(action) && Array.isArray(owner.tavernQuests))
     draft.tavernQuests = owner.tavernQuests.map((quest) => structuredClone(quest));
+  if (action === 'accept' && owner.skirmishes) draft.skirmishes = structuredClone(owner.skirmishes);
   if (action === 'learn' && Array.isArray(owner.learnedSkills))
     draft.learnedSkills = [...owner.learnedSkills];
   return draft;
@@ -128,6 +129,7 @@ function commitQuests(undo, owner, draft, action, result) {
   const quests = owner.tavernQuests;
   if (!Array.isArray(quests)) {
     setField(undo, owner, 'tavernQuests', draft.tavernQuests);
+    if (draft.skirmishes) setField(undo, owner, 'skirmishes', draft.skirmishes);
     return null;
   }
   if (action === 'accept') {
@@ -142,6 +144,7 @@ function commitQuests(undo, owner, draft, action, result) {
       if (current && current !== result.quest)
         setField(undo, current, 'tracked', draftQuest.tracked);
     }
+    if (draft.skirmishes) setField(undo, owner, 'skirmishes', draft.skirmishes);
     return null;
   }
   const previous = quests.find((quest) => quest.id === result.quest.id);

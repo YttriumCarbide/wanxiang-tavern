@@ -4,21 +4,42 @@ export const OBJECTIVE_RP_RULES = `【客观任务裁定】
 3. 允许分步推进：一次回复可以只取得部分进展或引出新情况，不必一次完成任何目标，更不能一次包办全部目标；保留 pending 是正常结果，但也不无视已经充分成立的事实。
 4. 环境观察固定四条：环境信息固定四条，每条只写某处客观可见的具体事物或动静，线索有用但不解释用途，也不直接把完成主线的方法写在场景说明里。`;
 
-export const ADVENTURE_SCRIPT_RULES = `【五节点冒险 · 三战与两次RP】
-1. 五节点结构（schemaVersion 为 5）
-- story 共五段 Gal 正文：0 普通战前、1 选择事件开场、2 精英战前、3 自由RP任务开场、4 Boss战前（仅索引 0、2、4 进入战斗）。
-2. 第二节点：选择事件（story[1] + data.adventure.event）
-- story[1] 停在玩家做决定前；data.adventure.event 提供 title、description 与 2～4 个 choices（每项含 label、detail，与 attr:"str|dex|con|int|wis|cha"、actors:["角色名"]（1～2位最契合该行动的角色名，依据其设定与特质指定；仅1人时该选项锁定由其执行，2人时允许二选一），绝不生成 reward 字段；dc 由代码按地图等级自动裁定）。
-- 第二节点奖励由程序独立随机结算；正文、介绍、选项与后续回应均不预告或承诺金币、以太、药水、契约等数值奖励，也不在 data.items 中为第二节点安排战利品。
-3. 第四节点：自由任务事件（story[3] + data.adventure.quest）
+const NODE2_NEW_SCRIPT_RULE = `2. 第二节点：选择事件（story[1] + data.adventure.event · 新版预设判定）
+- story[1] 停在玩家做决定前；data.adventure.event 提供 title、description 与 2～4 个 choices（每项含 label、detail、tier:"steady|standard|risky"、attr:"str|dex|con|int|wis|cha"、actors:["角色名"]（1～2位最契合该行动的角色名，依据其设定与特质指定；仅1人时该选项锁定由其执行，2人时允许二选一），以及简短的 successText 与 failText 供游戏本地直接演出成败结果；绝不生成 reward 字段；dc 由代码按地图等级与档位自动裁定）。
+- 第二节点奖励与惩罚由程序按稳妥/常规/险招档位独立结算；正文、介绍、选项、successText/failText 均不预告或编造数值、金币、以太、药水、契约等战利品。`;
+
+const NODE2_OLD_SCRIPT_RULE = `2. 第二节点：选择事件（story[1] + data.adventure.event · 旧版实时对话判定）
+- story[1] 停在玩家做决定前；data.adventure.event 提供 title、description 与 2～4 个 choices（每项含 label、detail，与 attr:"str|dex|con|int|wis|cha"、actors:["角色名"]（1～2位最契合该行动的角色名，依据其设定与特质指定；仅1人时该选项锁定由其执行，2人时允许二选一），不要生成 tier、successText、failText 或 reward 字段；dc 由代码按地图等级自动裁定）。
+- 第二节点奖励由程序独立随机结算；正文、介绍、选项与后续回应均不预告或承诺金币、以太、药水、契约等数值奖励，也不在 data.items 中为第二节点安排战利品。`;
+
+const NODE4_NEW_SCRIPT_RULE = `3. 第四节点：自由任务事件（story[3] + data.adventure.quest · 新版点击调查）
 - story[3] 只演出开场，把行动权留给玩家，不演完任务或透露解法。
 - quest.description：约 120～180 字的一段事件介绍，固定展示在第四阶段标题下方，简要回顾当前处境、在场人物与事件缘由（不逐句复制 story[3]）。
 - quest.overview：环境观察数组，固定4项，每项为 {location:"所在位置",detail:"那里可观察到什么"}，只列客观观察，不写长对话或解谜攻略。
-- quest.goals 与 commonState：goals 为 2～6 项（至少一个 required:true），每项只含 objective（一句普通人能看懂的话，说明需要达成的明确结果）与 required，允许多种合理做法；可选 dcHints（[{"action":"情形","attr":"...","dc":10,"actor?":""}]）给实时裁判参考检定方向；第五段 story[4] 从 commonState 开始承接。
-${OBJECTIVE_RP_RULES}`;
+- quest.goals：2～6 项（至少一个 required:true），每项只含 objective（一句普通人能看懂的话，说明需要达成的明确结果）与 required，允许多种合理做法；可选 dcHints；无需生成 commonState，第五段 story[4] 直接承接完成第四幕目标后的局面。`;
 
-export function adventureScriptRules() {
-  return ADVENTURE_SCRIPT_RULES;
+const NODE4_OLD_SCRIPT_RULE = `3. 第四节点：自由任务事件（story[3] + data.adventure.quest · 旧版自由RP）
+- story[3] 只演出开场，把行动权留给玩家，不演完任务或透露解法。
+- quest.description：约 120～180 字的一段事件介绍，固定展示在第四阶段标题下方，简要回顾当前处境、在场人物与事件缘由（不逐句复制 story[3]）。
+- quest.overview：环境观察数组，固定4项，每项为 {location:"所在位置",detail:"那里可观察到什么"}，只列客观观察，不写长对话或解谜攻略。
+- quest.goals 与 commonState：goals 为 2～6 项（至少一个 required:true），每项只含 objective（一句普通人能看懂的话，说明需要达成的明确结果）与 required，允许多种合理做法；可选 dcHints（[{"action":"情形","attr":"...","dc":10,"actor?":""}]）给实时裁判参考检定方向；必须填写 commonState（说明完成第4幕必选目标后通往Boss战前的共同局面），第五段 story[4] 从 commonState 开始承接。`;
+
+export function adventureScriptRules({ node2Mode = 'new', node4Mode = 'new' } = {}) {
+  return `【五节点冒险 · 三战与两次RP】
+1. 五节点结构（schemaVersion 为 6）
+- story 共五段 Gal 正文：0 普通战前、1 选择事件开场、2 精英战前、3 自由RP任务开场、4 Boss战前（仅索引 0、2、4 进入战斗）。
+${node2Mode === 'old' ? NODE2_OLD_SCRIPT_RULE : NODE2_NEW_SCRIPT_RULE}
+${node4Mode === 'old' ? NODE4_OLD_SCRIPT_RULE : NODE4_NEW_SCRIPT_RULE}
+${OBJECTIVE_RP_RULES}`;
+}
+
+export const ADVENTURE_SCRIPT_RULES = adventureScriptRules();
+
+export function adventureScriptModeInstruction(node2Mode = 'new', node4Mode = 'new') {
+  return [
+    node2Mode === 'old' ? NODE2_OLD_SCRIPT_RULE : NODE2_NEW_SCRIPT_RULE,
+    node4Mode === 'old' ? NODE4_OLD_SCRIPT_RULE : NODE4_NEW_SCRIPT_RULE,
+  ].join('\n');
 }
 
 export function adventureChatRules(turn, dialogueScenes = false) {

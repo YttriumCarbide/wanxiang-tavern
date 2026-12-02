@@ -120,8 +120,14 @@ export function createBackpack(context) {
     button.style.left = `${orb.right + (orb.width < 70 ? 8 : 12)}px`;
     button.style.bottom = `${innerHeight - orb.bottom}px`;
     button.style.setProperty('--bag-size', `${orb.width}px`);
-    panel.style.left = `${Math.max(12, Math.min(orb.left, innerWidth - panel.offsetWidth - 12))}px`;
-    panel.style.bottom = `${innerHeight - orb.top + 12}px`;
+    panel.style.left = `${Math.max(8, Math.min(orb.left, innerWidth - panel.offsetWidth - 8))}px`;
+    if (document.documentElement.dataset.gameLayout === 'mobile') {
+      panel.style.top = `${Math.round(orb.bottom + 8)}px`;
+      panel.style.bottom = 'auto';
+    } else {
+      panel.style.top = '';
+      panel.style.bottom = `${innerHeight - orb.top + 12}px`;
+    }
     if (!panel.classList.contains('expanded')) return;
     const counts = session.battle.forecast.final.items || {};
     const usable = Object.values(ITEMS)

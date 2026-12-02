@@ -3,16 +3,16 @@
   --ws-ink: var(--astral-text);
   --ws-muted: var(--astral-sub);
   --ws-brass: var(--astral-gold-hi);
-  --ws-line: var(--astral-line);
+  --ws-line: rgba(226, 192, 120, 0.16);
   color: var(--ws-ink);
   max-width: none;
   max-height: none;
   padding: 0;
   margin: auto;
-  border: 1px solid rgba(226, 192, 120, 0.48);
-  border-radius: 4px;
-  background: var(--astral-hatch), var(--astral-panel-bg);
-  box-shadow: var(--astral-frame-shadow);
+  border: 1px solid rgba(226, 192, 120, 0.22);
+  border-radius: 10px;
+  background: #0b0d1f;
+  box-shadow: 0 24px 68px rgba(0, 0, 0, 0.78);
   overflow: hidden;
 }
 #workshop-dialog,
@@ -53,18 +53,18 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 10px 18px;
+  padding: 7px 14px;
 }
 .ws-header {
-  min-height: 54px;
+  min-height: 44px;
   border-bottom: 1px solid var(--ws-line);
-  background: linear-gradient(180deg, rgba(24, 30, 74, 0.96), rgba(11, 14, 34, 0.98));
+  background: rgba(14, 18, 42, 0.94);
 }
 .ws-brand h1 {
   margin: 0;
   color: var(--astral-gold-hi);
   font:
-    600 clamp(18px, 3vw, 26px) 'Songti SC',
+    600 clamp(16px, 2.4vw, 22px) 'Songti SC',
     SimSun,
     serif;
   letter-spacing: 0.08em;
@@ -74,7 +74,7 @@
 .ws-footer nav {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 .ws-header-actions {
   flex-wrap: wrap;
@@ -84,11 +84,11 @@
 #workshop-editor .ws-header-actions button,
 #workshop-editor .ws-footer button {
   color: var(--ws-ink);
-  background: var(--astral-card-bg);
-  border: 1px solid rgba(226, 192, 120, 0.36);
-  border-radius: 3px;
-  padding: 7px 10px;
-  font-size: 13px;
+  background: rgba(22, 29, 64, 0.85);
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 11px;
+  font-size: 12.5px;
   box-shadow: none;
 }
 #workshop-dialog button:focus-visible,
@@ -99,17 +99,22 @@
 }
 #workshop-dialog button:hover:not(:disabled),
 #workshop-editor .ws-header-actions button:hover:not(:disabled) {
-  border-color: var(--ws-brass);
+  background: rgba(36, 46, 98, 0.95);
   color: #fff;
 }
 .ws-toolbar {
-  padding-block: 6px;
+  padding-block: 5px;
   border-bottom: 1px solid var(--ws-line);
-  background: rgba(14, 18, 44, 0.92);
-  font-size: 13px;
+  background: rgba(11, 14, 34, 0.92);
+  font-size: 12.5px;
 }
 .ws-wallet {
-  gap: 18px;
+  gap: 10px;
+}
+.ws-wallet > span {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(20, 27, 60, 0.78);
 }
 .ws-wallet b,
 .ws-wallet button {
@@ -275,19 +280,24 @@
 }
 .ws-footer {
   border-top: 1px solid var(--ws-line);
-  background: linear-gradient(180deg, rgba(20, 26, 62, 0.94), rgba(10, 13, 32, 0.98));
+  background: rgba(12, 16, 38, 0.95);
 }
 .ws-footer nav {
   overflow: auto;
+  padding: 3px;
+  border-radius: 7px;
+  background: rgba(8, 10, 24, 0.72);
 }
 #workshop-dialog .ws-footer nav button {
   min-width: 68px;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
   white-space: nowrap;
 }
 #workshop-dialog .ws-footer nav button[aria-pressed='true'] {
   color: #1c1406;
   background: linear-gradient(180deg, #fff1c4, #dab262);
-  border-color: #fff6d8;
   font-weight: 700;
 }
 .ws-footer p,
@@ -324,13 +334,15 @@
 }
 .ws-inspector {
   color: var(--ws-ink);
-  background: var(--astral-hatch), var(--astral-panel-bg);
-  width: min(540px, calc(100vw - 30px));
-  max-height: calc(100dvh - 30px);
-  margin: auto;
-  border: 1px solid rgba(226, 192, 120, 0.48);
-  border-radius: 4px;
-  box-shadow: var(--astral-frame-shadow);
+  background: radial-gradient(ellipse at 50% 0, rgba(44, 56, 122, 0.24), transparent 60%), #0d1128;
+  width: min(420px, 44vw);
+  min-width: 280px;
+  height: calc(100dvh - 44px);
+  max-height: calc(100dvh - 24px);
+  margin: 12px 12px 12px auto;
+  border: 1px solid rgba(226, 192, 120, 0.2);
+  border-radius: 10px;
+  box-shadow: -8px 0 36px rgba(0, 0, 0, 0.65);
   padding: 0;
   overflow: hidden;
 }

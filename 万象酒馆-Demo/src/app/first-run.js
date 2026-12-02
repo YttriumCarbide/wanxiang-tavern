@@ -127,8 +127,8 @@ export function createFirstRun(context) {
       <section class="wizard-panel" data-wizard-step="lazy-secondary" hidden>
         <p class="wizard-lead">
           剧本 API 将使用
-          <strong id="wizard-script-model-badge"></strong
-          >；此处配置将应用于角色、聊天、变量与地图 API。
+          <strong id="wizard-script-model-badge"></strong>；此处配置将应用于角色、聊天、变量与地图
+          API。
         </p>
         <div class="wizard-sec-tools">
           <small>已默认沿用刚才填写的地址与密钥，可直接换模型，也可清空重填另一家服务。</small>

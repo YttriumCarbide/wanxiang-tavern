@@ -82,6 +82,15 @@ export function normalizeCondition(condition) {
   if (type === 'mark') return { type, value: integer(value, 1, 3, '标记层数'), ...subject };
   if (type === 'buff' && Object.hasOwn(BUFFS, condition.buff))
     return { type, buff: condition.buff, value: integer(value, 1, 9, '状态层数'), ...subject };
+  if (type === 'gainedBuff') {
+    const buffs = Array.isArray(condition.buffs)
+      ? [...new Set(condition.buffs)].filter((key) => Object.hasOwn(BUFFS, key))
+      : Object.hasOwn(BUFFS, condition.buff)
+        ? [condition.buff]
+        : [];
+    if (!buffs.length) throw Error('新增状态条件无效');
+    return condition.buffs ? { type, buffs, ...subject } : { type, buff: buffs[0], ...subject };
+  }
   throw Error('触发条件无效');
 }
 export function effectMetadata(effect) {
@@ -94,6 +103,10 @@ export function effectMetadata(effect) {
   if (effect.when) result.when = normalizeCondition(effect.when);
   if (effect.perMark !== undefined) result.perMark = integer(effect.perMark, 1, 8, '标记强化');
   if (effect.consumeMark === true) result.consumeMark = true;
+  if (effect.flat === true) result.flat = true;
+  if (effect.temporary === true) result.temporary = true;
+  if (effect.maxStacks !== undefined)
+    result.maxStacks = integer(effect.maxStacks, 1, 50, '净化层数上限');
   return result;
 }
 export function normalizeRules(value) {
@@ -119,6 +132,16 @@ export function normalizeRules(value) {
         throw Error('持续效果只支持正面状态光环');
       if (!['damage', 'heal', 'mana', 'shield', 'buff', 'cleanse', 'mark'].includes(effect.type))
         throw Error('触发效果无效');
+      if (effect.flat && effect.type !== 'damage') throw Error('固定数值仅支持伤害效果');
+      if (
+        effect.temporary &&
+        (rule.mode === 'continuous' ||
+          effect.type !== 'buff' ||
+          !POSITIVE_BUFFS.includes(effect.buff))
+      )
+        throw Error('临时效果只支持事件触发的正面状态');
+      if (effect.maxStacks !== undefined && effect.type !== 'cleanse')
+        throw Error('净化层数上限仅支持净化效果');
       if (effect.type === 'cleanse') {
         if (effect.buffs === undefined) return { type: 'cleanse', ...effectMetadata(effect) };
         if (
@@ -208,7 +231,7 @@ export function rulesFor(definition) {
       result.push({
         ...rule,
         key: 'equipment:' + equipment.id + ':' + index,
-        name: equipment.name,
+        name: rule.skillName ? `${rule.skillName} Lv.${rule.skillLevel || 1}` : equipment.name,
       });
   return result.flatMap((rule) => {
     if (rule.mode !== 'continuous' || !rule.effects.some((effect) => effect.buff === 'regen'))
@@ -228,11 +251,15 @@ export function rulesFor(definition) {
 }
 export function conditionsMet(state, owner, conditions = [], context = {}) {
   if (!state.units[owner] || state.units[owner].hp <= 0) return false;
-  return conditions.every(({ type, value, buff, subject }) => {
+  return conditions.every(({ type, value, buff, buffs, subject }) => {
     const id = subject === 'target' ? context.target : owner;
     const unit = state.units[id];
     if (!unit || (unit.hp <= 0 && !(subject === 'target' && context.allowDefeatedTarget === true)))
       return false;
+    if (type === 'gainedBuff') {
+      if (!context.buff) return false;
+      return Array.isArray(buffs) ? buffs.includes(context.buff) : context.buff === buff;
+    }
     const has = (keys) => keys.some((key) => unit.buffs[key] > 0);
     const position = state.formation.indexOf(id);
     if (type === 'front') return position >= 0 && position < 3;
@@ -275,7 +302,9 @@ export function ruleAvailable(state, owner, rule) {
     conditionsMet(
       state,
       owner,
-      (rule.conditions || []).filter((condition) => condition.subject !== 'target'),
+      (rule.conditions || []).filter(
+        (condition) => condition.subject !== 'target' && condition.type !== 'gainedBuff',
+      ),
     ) &&
     (rule.mode === 'continuous' ||
       ruleHasUnlimitedUses(rule) ||

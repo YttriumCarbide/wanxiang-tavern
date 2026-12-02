@@ -92,8 +92,9 @@ export function createRequestControls(
   return {
     ...client,
     async request(path, data, options = {}) {
-      const match =
-        /^(generate|models)\/(character|script|chat|quick-chat|variable|map)$/.exec(path);
+      const match = /^(generate|models)\/(character|script|chat|quick-chat|variable|map)$/.exec(
+        path,
+      );
       if (!match) {
         const preview =
           path === 'prompts/preview' && data?.kind
@@ -130,7 +131,8 @@ export function createRequestControls(
       if (waitActivity) control.append(game);
       control.append(button);
       const host = options.background ? document.body : hostFor(match[2], match[1] === 'models');
-      const galRequest = host.id === 'gal-stage' && !options.background;
+      const ledgerOnly = Boolean(options.ledgerOnly);
+      const galRequest = !ledgerOnly && host.id === 'gal-stage' && !options.background;
       if (galRequest) {
         control.classList.add('gal-request-control');
         label.hidden = true;
@@ -141,19 +143,21 @@ export function createRequestControls(
         game.setAttribute('aria-label', game.textContent);
         game.textContent = '▦';
       }
-      if (options.background) {
-        if (!stage) {
-          stage = document.getElementById('gal-stage');
-          if (stage)
-            stageObserver.observe(stage, { attributes: true, attributeFilter: ['hidden'] });
-        }
-        backgroundDock.append(control);
-        placeBackgroundDock();
-      } else if (host === document.body) {
-        if (!dock.isConnected) document.body.append(dock);
-        dock.append(control);
-      } else if (galRequest) host.querySelector('.gal-actionbar').append(control);
-      else host.append(control);
+      if (!ledgerOnly) {
+        if (options.background) {
+          if (!stage) {
+            stage = document.getElementById('gal-stage');
+            if (stage)
+              stageObserver.observe(stage, { attributes: true, attributeFilter: ['hidden'] });
+          }
+          backgroundDock.append(control);
+          placeBackgroundDock();
+        } else if (host === document.body) {
+          if (!dock.isConnected) document.body.append(dock);
+          dock.append(control);
+        } else if (galRequest) host.querySelector('.gal-actionbar').append(control);
+        else host.append(control);
+      }
       const record = { controller, control, background: Boolean(options.background) };
       active.add(record);
       waitActivity?.begin?.(activityId, requestLabel);

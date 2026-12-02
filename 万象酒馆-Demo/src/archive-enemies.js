@@ -33,6 +33,7 @@ const OVERLORD_CANONICAL_ORDER = [
   'darkscaleWarlord',
   'banditSyndicateKing',
   'silverCrownSyndicateArchon',
+  'arenaQualifierIronCoach',
 ];
 
 export function classifyEnemyArchiveTier(entry, isOfficial = false) {

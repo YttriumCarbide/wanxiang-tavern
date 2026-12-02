@@ -26,24 +26,22 @@
   background-image: url('../assets/dining/forage.png');
 }
 #dining-dialog {
-  width: min(1160px, calc(100vw - 32px));
-  height: min(820px, calc(100dvh - 32px));
+  width: min(1120px, calc(100vw - 24px));
+  height: min(740px, calc(100dvh - 24px));
   max-width: none;
   max-height: none;
-  padding: 20px 26px;
+  padding: 14px 18px;
   overflow: hidden;
   color: var(--astral-text);
-  border: 1px solid rgba(226, 192, 120, 0.48);
-  border-radius: 4px;
-  background: var(--astral-hatch), var(--astral-panel-bg);
-  box-shadow: var(--astral-frame-shadow);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(226, 192, 120, 0.22);
+  border-radius: 10px;
+  background: radial-gradient(ellipse at 50% 0, rgba(44, 56, 122, 0.24), transparent 58%), #0b0d1f;
+  box-shadow: 0 24px 68px rgba(0, 0, 0, 0.78);
 }
 #dining-dialog[open] {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 #dining-dialog > header,
 .meal-company button,
@@ -51,53 +49,36 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 #dining-dialog > header {
   position: relative;
   flex: 0 0 auto;
-  padding: 2px 2px 13px;
-  border-bottom: 1px solid rgba(226, 186, 111, 0.2);
+  padding: 2px 2px 10px;
+  border-bottom: 1px solid rgba(226, 192, 120, 0.14);
 }
 #dining-dialog > header::after {
-  content: '';
-  position: absolute;
-  right: 25%;
-  bottom: -1px;
-  left: 25%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(244, 216, 158, 0.52), transparent);
+  display: none;
 }
 .meal-heading small {
-  display: block;
-  margin-bottom: 5px;
-  color: #d7b678;
-  font-size: 9px;
-  letter-spacing: 0.28em;
-}
-.meal-heading small::before {
-  content: '✦';
-  margin-right: 8px;
-  color: rgba(242, 210, 149, 0.7);
+  display: none;
 }
 #dining-dialog h2 {
   margin: 0;
   color: #f8e8c5;
   font-family: Georgia, 'Songti SC', 'STSong', 'Microsoft YaHei', serif;
-  font-size: clamp(26px, 3vw, 34px);
-  font-weight: 400;
-  letter-spacing: 0.16em;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   line-height: 1.2;
-  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.55);
 }
 .meal-heading p {
-  margin: 7px 0 0;
+  margin: 4px 0 0;
   color: #b7a98f;
   font:
-    12px/1.7 'Microsoft YaHei',
+    12px/1.6 'Microsoft YaHei',
     system-ui,
     sans-serif;
-  letter-spacing: 0.04em;
 }
 [data-meal-close] {
   width: 34px;
@@ -105,50 +86,48 @@
   height: 34px;
   min-height: 34px;
   padding: 0;
-  border: 1px solid rgba(226, 192, 120, 0.45);
-  border-radius: 3px;
-  color: var(--astral-gold-hi);
-  background: linear-gradient(180deg, rgba(40, 50, 110, 0.92), rgba(16, 20, 48, 0.96));
+  border: 0;
+  border-radius: 6px;
+  color: #e2c078;
+  background: transparent;
   font:
     300 20px/1 Georgia,
     serif;
-  box-shadow: var(--astral-btn-shadow);
+  box-shadow: none;
 }
 [data-meal-close]:enabled:hover {
-  border-color: var(--astral-gold-hi);
   color: #fff;
-  background: linear-gradient(180deg, rgba(56, 70, 146, 0.94), rgba(22, 28, 68, 0.96));
-  box-shadow: 0 0 14px rgba(226, 192, 120, 0.28);
+  background: rgba(226, 192, 120, 0.16);
+  box-shadow: none;
 }
 #dining-dialog h3 {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  margin: 0 0 10px;
+  gap: 8px;
+  margin: 0 0 8px;
   color: var(--astral-gold-hi);
   font-family: var(--display-serif);
-  font-size: 17px;
-  font-weight: 400;
-  letter-spacing: 0.09em;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
 }
 #dining-dialog small {
   display: block;
   color: var(--astral-sub);
-  font-size: 12px;
+  font-size: 11.5px;
   letter-spacing: 0.02em;
 }
 #dining-dialog h3 small {
   color: var(--astral-muted);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 400;
-  letter-spacing: 0.03em;
 }
 .dining-body {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  gap: 12px;
+  gap: 10px;
 }
 .meal-company,
 .meal-menu,
@@ -157,81 +136,75 @@
 }
 .meal-company,
 .meal-menu {
-  padding: 13px 14px 12px;
-  border: 1px solid var(--astral-line);
-  border-radius: 4px;
-  background: rgba(11, 14, 34, 0.68);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 8px 24px rgba(0, 0, 0, 0.24);
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(16, 22, 48, 0.72);
+  box-shadow: none;
 }
 .meal-company {
   position: relative;
   flex: 0 0 auto;
 }
 .meal-company h3 {
-  padding-right: 100px;
+  padding-right: 92px;
 }
 [data-meal-shop] {
   position: absolute;
-  top: 10px;
-  right: 13px;
-  min-height: 31px;
-  padding: 4px 11px;
-  border-color: rgba(226, 192, 120, 0.36);
-  border-radius: 3px;
+  top: 8px;
+  right: 10px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 5px;
   color: var(--astral-gold-hi);
-  background: var(--astral-card-bg);
+  background: rgba(226, 192, 120, 0.14);
   font-size: 11px;
   box-shadow: none;
 }
 [data-meal-members] {
   display: flex;
-  gap: 9px;
+  gap: 8px;
   overflow-x: auto;
-  padding: 1px 1px 7px;
+  padding: 2px;
   overscroll-behavior: contain;
   touch-action: pan-x;
   scrollbar-gutter: stable;
 }
 [data-meal-members] button {
-  flex: 0 0 260px;
-  padding: 8px;
-  align-items: stretch;
+  flex: 0 0 250px;
+  padding: 7px 9px;
+  align-items: center;
   justify-content: flex-start;
-  border-color: rgba(226, 192, 120, 0.24);
-  border-radius: 4px;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 6px;
   color: var(--astral-text);
-  background: rgba(16, 20, 48, 0.72);
+  background: rgba(10, 14, 34, 0.72);
   text-align: left;
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 [data-meal-members] button:enabled:hover {
-  border-color: rgba(255, 241, 196, 0.56);
-  background: linear-gradient(140deg, rgba(226, 192, 120, 0.12), rgba(22, 28, 66, 0.88));
-  box-shadow: 0 0 16px rgba(226, 192, 120, 0.14);
+  background: rgba(26, 35, 72, 0.88);
+  box-shadow: none;
 }
 [data-meal-members] button[aria-pressed='true'] {
-  border-color: var(--astral-gold-hi);
-  background: linear-gradient(140deg, rgba(226, 192, 120, 0.18), rgba(28, 36, 82, 0.92));
-  box-shadow:
-    inset 0 0 20px rgba(226, 192, 120, 0.08),
-    0 0 16px rgba(226, 192, 120, 0.16);
+  border-left-color: var(--astral-gold-hi);
+  background: linear-gradient(90deg, rgba(226, 192, 120, 0.2), rgba(22, 30, 68, 0.92));
+  box-shadow: none;
 }
 .meal-portrait {
-  width: 66px;
-  height: 98px;
+  width: 48px;
+  height: 62px;
   flex: 0 0 auto;
-  border: 1px solid rgba(226, 186, 111, 0.38);
-  border-radius: 7px;
+  border: 0;
+  border-radius: 6px;
   object-fit: cover;
-  object-position: center top;
-  filter: saturate(0.94) contrast(1.02);
-  box-shadow:
-    0 6px 16px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  object-position: center 16%;
+  filter: none;
+  box-shadow: none;
 }
 .meal-member-copy {
   flex: 1;
@@ -301,34 +274,32 @@
 }
 [data-meal-foods] {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 8px;
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  padding: 1px 7px 6px 1px;
+  padding: 2px;
   scrollbar-gutter: stable;
 }
 [data-meal-foods] button {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 11px;
+  gap: 10px;
+  padding: 9px 11px;
   text-align: left;
-  border: 1px solid rgba(226, 192, 120, 0.22);
-  border-radius: 4px;
-  background: rgba(16, 20, 48, 0.72);
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 7px;
+  background: rgba(10, 14, 34, 0.72);
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 [data-meal-foods] button:enabled:hover {
-  border-color: rgba(255, 241, 196, 0.56);
-  background: linear-gradient(145deg, rgba(226, 192, 120, 0.12), rgba(22, 28, 66, 0.88));
-  box-shadow:
-    0 8px 22px rgba(0, 0, 0, 0.28),
-    0 0 14px rgba(226, 192, 120, 0.14);
-  transform: translateY(-1px);
+  background: rgba(26, 35, 72, 0.88);
+  box-shadow: none;
+  transform: none;
 }
 .meal-food-copy {
   flex: 1;
@@ -358,23 +329,21 @@
   letter-spacing: 0.03em;
 }
 #dining-dialog [aria-pressed='true'] {
-  border-color: var(--astral-gold-hi);
-  background: linear-gradient(145deg, rgba(226, 192, 120, 0.18), rgba(28, 36, 82, 0.92));
-  box-shadow:
-    inset 0 0 20px rgba(226, 192, 120, 0.08),
-    0 0 15px rgba(226, 192, 120, 0.14);
+  border-left-color: var(--astral-gold-hi);
+  background: linear-gradient(90deg, rgba(226, 192, 120, 0.2), rgba(22, 30, 68, 0.92));
+  box-shadow: none;
 }
 .meal-order {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 5px 18px;
+  gap: 4px 16px;
   align-items: center;
   flex: 0 0 auto;
-  padding: 11px 13px;
-  border: 1px solid var(--astral-line);
-  border-radius: 4px;
-  background: linear-gradient(90deg, rgba(226, 192, 120, 0.08), rgba(11, 14, 34, 0.84) 64%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(16, 22, 48, 0.84);
+  box-shadow: none;
 }
 .meal-order small {
   margin: 0;
@@ -401,25 +370,39 @@
 @media (min-width: 901px) and (min-height: 521px) {
   .dining-body {
     display: grid;
-    grid-template-columns: minmax(245px, 0.9fr) minmax(0, 2.1fr);
+    grid-template-columns: minmax(290px, 0.86fr) minmax(0, 1.54fr);
     grid-template-rows: minmax(0, 1fr) auto;
     align-items: stretch;
   }
   .meal-company {
     display: flex;
     flex-direction: column;
-    grid-row: span 2;
+    grid-row: 1;
     min-height: 0;
+  }
+  .meal-menu {
+    grid-row: 1;
+  }
+  .meal-order {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
   [data-meal-members] {
     display: grid;
     align-content: start;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
     overflow: auto;
-    padding: 2px 5px 6px 2px;
+    padding: 2px;
     touch-action: pan-y;
   }
+  [data-meal-members] button {
+    flex: none;
+    width: 100%;
+  }
   [data-meal-foods] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
     align-content: start;
   }
 }

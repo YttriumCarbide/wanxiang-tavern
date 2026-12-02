@@ -4,7 +4,7 @@ export const EMBLEM_EFFECTS = {
   dragonVein: { color: '#8A2BE2', shape: 'eruption', duration: 1500 },
   deceitSacrifice: { color: '#4B0082', shape: 'chains', duration: 1000 },
   moonEye: { color: '#00FFFF', shape: 'pulse', duration: 2000 },
-  shatterShell: { color: '#FFFFFF', shape: 'shatter', duration: 600 }
+  shatterShell: { color: '#FFFFFF', shape: 'shatter', duration: 600 },
 };
 
 export class EngageSystem {
@@ -20,13 +20,13 @@ export class EngageSystem {
   }
   update(uiRects) {
     const now = Date.now();
-    this.active = this.active.filter(e => now - e.start < e.duration);
+    this.active = this.active.filter((e) => now - e.start < e.duration);
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    this.active.forEach(e => this.draw(e, (now - e.start) / e.duration, uiRects));
+    this.active.forEach((e) => this.draw(e, (now - e.start) / e.duration, uiRects));
   }
   draw(effect, progress, uiRects) {
     this.ctx.save();
-    uiRects.forEach(rect => {
+    uiRects.forEach((rect) => {
       this.ctx.beginPath();
       this.ctx.rect(rect.x, rect.y, rect.width, rect.height);
       this.ctx.clip('evenodd');

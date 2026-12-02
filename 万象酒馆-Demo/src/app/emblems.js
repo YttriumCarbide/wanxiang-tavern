@@ -388,8 +388,7 @@ export function createEmblems(context) {
   }
   function openGallery() {
     const frameWindow = document.querySelector('#inn-frame iframe')?.contentWindow;
-    if (session.runtime.mode !== 'inn' || !frameWindow?.assetPreview)
-      return false;
+    if (session.runtime.mode !== 'inn' || !frameWindow?.assetPreview) return false;
     syncRingCollection(frameWindow);
     frameWindow.postMessage({ type: 'tavern-open-ring-gallery' }, location.origin);
     return true;
@@ -418,8 +417,13 @@ export function createEmblems(context) {
       syncRingCollection(event.source);
       return;
     }
+    const panel = document.querySelector('#party-panel');
+    panel.classList.remove('left-expanded');
+    if (document.documentElement.dataset.gameLayout === 'mobile') {
+      panel.dataset.mobileView = 'overview';
+    }
     context.shell.renderParty();
-    document.querySelector('#party-panel').showModal();
+    panel.showModal();
   });
   return {
     openGallery,

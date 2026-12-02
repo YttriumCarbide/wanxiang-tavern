@@ -1,4 +1,3 @@
-import { EngageSystem } from '../render/engage-system.js';
 import { createRequestControls } from './request-controls.js';
 import { createGenerationAccess } from './generation-access.js';
 import { createBookshelf } from './bookshelf.js';
@@ -113,7 +112,6 @@ export function createApplication({
   context.details = createDetails(context);
   context.timeline = createTimeline(context);
   context.renderer = createRenderer(context);
-  context.engage = new EngageSystem(document.querySelector('canvas'));
   context.playback = createPlayback(context);
   context.drag = createDrag(context);
   context.backpack = createBackpack(context);
@@ -153,14 +151,18 @@ export function createApplication({
   context.developer = createDeveloperTools(context);
   context.gameModifier = createGameModifier(context);
   const checkpoint = context.checkpoint.pending();
-  if (checkpoint) void context.journey.resume(checkpoint);
-  else {
+  if (checkpoint) {
+    void context.journey
+      .resume(checkpoint)
+      .finally(() => context.overlordBattle.checkReloadFourthWall());
+  } else {
     context.journey.returnInn();
     context.onboarding.init();
+    if (!context.session.runtime.needsStart) context.daily.offerOnEntry?.();
+    context.overlordBattle.checkReloadFourthWall();
   }
   context.shell.renderParty();
   context.generationAccess.refresh();
-  context.overlordBattle.checkReloadFourthWall();
   void contentUpdates?.start();
 
   function dispose() {

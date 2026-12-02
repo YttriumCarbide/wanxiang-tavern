@@ -191,8 +191,10 @@ export function createWorldbookEditor({ session, events, api, inputFor, onSaved,
     const entry = state.draft.entries[state.uid];
     if (!entry) {
       $('#world-entry-fields').replaceChildren();
+      $('#world-mobile-empty').hidden = false;
       return;
     }
+    $('#world-mobile-empty').hidden = true;
     const tri = (key, label) =>
       html`<label
         >${label}<select data-world-field="${key}">
@@ -274,7 +276,8 @@ ${escapeText(entry.content)}</textarea>`;
   }
   function renderList() {
     const editor = $('.world-editor');
-    $('#world-editor-parking').append(editor);
+    const mobileDetail = document.documentElement.dataset.gameLayout === 'mobile';
+    (mobileDetail ? $('#world-mobile-detail') : $('#world-editor-parking')).append(editor);
     const search = $('#world-search').value.trim().toLowerCase();
     const sort = $('#world-sort').value;
     const entries = Object.values(state.draft.entries).filter(
@@ -391,8 +394,11 @@ ${escapeText(entry.content)}</textarea>`;
             </article>`,
         )
         .join('') || '<p class="world-empty">没有匹配条目</p>';
-    const slot = !state.collapsed && document.querySelector(`[data-world-expanded="${state.uid}"]`);
-    (slot || $('#world-editor-parking')).append(editor);
+    const slot =
+      !mobileDetail &&
+      !state.collapsed &&
+      document.querySelector(`[data-world-expanded="${state.uid}"]`);
+    if (!mobileDetail) (slot || $('#world-editor-parking')).append(editor);
   }
   function render() {
     $('#world-name').value = state.draft.name;

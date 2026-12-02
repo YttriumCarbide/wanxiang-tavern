@@ -4,7 +4,7 @@ import { formatRequestPreview, tokenSummary } from './request-preview.js';
 /** Raw responses live only in this page session, outside saved worldbooks and AI context. */
 export function createGenerationDiagnostics({ session, events, api, accept, toast, onRetry }) {
   const current = () => session.ai.diagnostics[session.ai.diagnosticKind];
-  const labels = { character: '角色', script: '剧本', 'quick-chat': '事件RP' };
+  const labels = { character: '角色', script: '剧本', variable: '变量', 'quick-chat': '事件RP' };
   const selector = document.createElement('select');
   selector.id = 'diagnostic-kind';
   selector.setAttribute('aria-label', '选择原始返回');
@@ -81,24 +81,35 @@ export function createGenerationDiagnostics({ session, events, api, accept, toas
             `• ${repair.message}${repair.line ? `（第${repair.line}行${repair.column}列，移除前文本）` : ''}`,
         )
         .join('\n') || '未自动修改内容。';
+    const canLocalValidate =
+      !record.accepted &&
+      !record.readOnly &&
+      !record.disableLocalValidate &&
+      ['script', 'character'].includes(record.kind);
     $('#diagnostic-raw').value = record.rawText;
     $('#diagnostic-edit').value = record.candidateText;
-    $('#diagnostic-edit').readOnly = record.accepted || record.readOnly;
-    $('#diagnostic-validate').hidden = record.accepted || record.readOnly;
+    $('#diagnostic-edit').readOnly = !canLocalValidate;
+    $('#diagnostic-validate').hidden = !canLocalValidate;
     const retryBtn = $('#diagnostic-retry');
     if (retryBtn) {
-      retryBtn.hidden = !(
-        onRetry &&
-        !record.accepted &&
-        !record.readOnly &&
-        (record.kind === 'script' || record.kind === 'character')
-      );
+      const canRetry =
+        typeof record.onRetry === 'function' ||
+        Boolean(
+          onRetry &&
+          !record.accepted &&
+          !record.readOnly &&
+          ['script', 'character'].includes(record.kind),
+        );
+      retryBtn.hidden = !canRetry;
+      retryBtn.textContent = record.retryLabel || '重新生成 · 重试';
     }
     $('#diagnostic-note').textContent = record.readOnly
       ? '仅查看本次RP原始返回；不会重新请求或更改进度。原文只保留到刷新页面，不进入存档或后续提示词。'
       : record.accepted
         ? '此结果已通过校验；本窗口仅供查看。原文只保留到刷新页面，不进入世界书或后续提示词。'
-        : '可修改右侧文本并本地重新校验；不会调用模型。只修复格式，不补写设定、猜数值或绕过规则校验。';
+        : record.kind === 'variable' || record.disableLocalValidate
+          ? '可核对上方原始返回并点击右侧按钮立即重试；原文只保留到刷新页面，不进入存档或后续提示词。'
+          : '可修改右侧文本并本地重新校验；不会调用模型。只修复格式，不补写设定、猜数值或绕过规则校验。';
   }
   function show(kind = preferredKind(), fallback) {
     session.ai.diagnosticKind = kind;
@@ -108,13 +119,23 @@ export function createGenerationDiagnostics({ session, events, api, accept, toas
       else toast('本页尚未收到这次API的原始返回；原文不会跨刷新保存。');
       return;
     }
-    if (current() && !$('#generation-diagnostics').open) $('#generation-diagnostics').showModal();
+    const panel = $('#generation-diagnostics');
+    if (panel.open) panel.close();
+    panel.showModal();
   }
   events.on(selector, 'change', () => show(selector.value));
   function record(diagnostic, input, accepted = false) {
     const kind = diagnostic.kind;
     session.ai.diagnosticKind = kind;
-    session.ai.diagnostics[kind] = { ...diagnostic, input: structuredClone(input), accepted };
+    const { onRetry: retryFn, retryLabel, disableLocalValidate, ...serializable } = diagnostic;
+    session.ai.diagnostics[kind] = {
+      ...serializable,
+      input: structuredClone(input ?? null),
+      accepted,
+      ...(typeof retryFn === 'function' ? { onRetry: retryFn } : {}),
+      ...(retryLabel ? { retryLabel } : {}),
+      ...(disableLocalValidate ? { disableLocalValidate: true } : {}),
+    };
     render();
   }
   for (const button of document.querySelectorAll('[data-generation-review="character"]'))
@@ -161,7 +182,6 @@ export function createGenerationDiagnostics({ session, events, api, accept, toas
       $('#diagnostic-note').textContent = '副本或章节已改变，请重新生成对应的剧本。';
       return;
     }
-    session.ai.busy = true;
     $('#diagnostic-validate').disabled = true;
     const content = $('#diagnostic-edit').value;
     try {
@@ -185,7 +205,6 @@ export function createGenerationDiagnostics({ session, events, api, accept, toas
       };
       render();
       $('#generation-diagnostics').close();
-      session.ai.busy = false;
       await accept(record.kind, result.entry, record.input);
       toast('本地校验通过，已接收；没有重新调用模型。');
     } catch (failure) {
@@ -203,7 +222,6 @@ export function createGenerationDiagnostics({ session, events, api, accept, toas
       }
       $('#diagnostic-note').textContent = failure.message;
     } finally {
-      session.ai.busy = false;
       $('#diagnostic-validate').disabled = false;
     }
   });
@@ -211,7 +229,13 @@ export function createGenerationDiagnostics({ session, events, api, accept, toas
   if (retryBtn) {
     events.on(retryBtn, 'click', () => {
       const record = current();
-      if (!record || record.accepted || !onRetry) return;
+      if (!record || record.accepted) return;
+      if (typeof record.onRetry === 'function') {
+        if ($('#generation-diagnostics').open) $('#generation-diagnostics').close();
+        void record.onRetry();
+        return;
+      }
+      if (!onRetry) return;
       if ($('#generation-diagnostics').open) $('#generation-diagnostics').close();
       void onRetry(record.kind, record.input);
     });

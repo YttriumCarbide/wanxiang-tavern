@@ -135,6 +135,8 @@ test('AI defaults preserve an existing Qingyuan for explicit developer fallback'
     quickTestOverlords: false,
     quickTest: false,
     quickTestApep: false,
+    node2PlayMode: 'new',
+    node4PlayMode: 'new',
   });
   const initial = defaultProtagonist({ characters: [] });
   assert.equal(initial.setting.name, '青缘');

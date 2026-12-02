@@ -108,8 +108,10 @@ const CRESTS = Object.freeze({
 });
 
 const TYPE_TO_FACTION = Object.freeze({
+  mainline: 'main',
+  faction: 'civilwar',
   bounty: 'companions',
-  battle: 'main',
+  battle: 'dragonborn',
   character: 'college',
   social: 'side',
   misc: 'misc',

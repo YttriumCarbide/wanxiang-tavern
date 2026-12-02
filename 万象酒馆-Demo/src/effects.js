@@ -535,13 +535,11 @@ export function createEffects(layer, center, getSpeed, options = {}) {
     for (const proc of e.procs || []) {
       if (!proc.equipment) continue;
       const point = center(proc.owner);
+      const label = proc.skillName
+        ? `✧ ${proc.skillName} Lv.${proc.skillLevel || 1} · 技能触发`
+        : `✧ ${proc.name} · 技能触发`;
       if (point)
-        floating(
-          { x: point.x, y: point.y - 48 },
-          `✧ ${proc.name} · 已触发`,
-          'equipment-proc-number',
-          impactDelay,
-        );
+        floating({ x: point.x, y: point.y - 48 }, label, 'equipment-proc-number', impactDelay);
     }
     if (e.chargeStarted && source) {
       if (e.actor === APEP_ID) {

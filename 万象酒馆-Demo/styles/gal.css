@@ -101,6 +101,9 @@ dialog:has(> #gal-stage:not([hidden])) {
   backdrop-filter: none;
   filter: none;
   transform: none;
+  scale: 1 !important;
+  translate: none !important;
+  transition: none !important;
 }
 dialog:has(> #gal-stage:not([hidden]))::backdrop {
   background: transparent;

@@ -8,8 +8,11 @@ import {
   beginEncounter,
   completeEncounter,
   currentEncounterSpec,
+  expeditionActs,
   expeditionNodeType,
   completeAdventureNode,
+  recordRunContribution,
+  selectRunMvpId,
 } from '../expedition.js';
 import { createAdventureState, lockBoss } from '../adventure/state.js';
 import { adventureResumeStage } from '../adventure/snapshot.js';
@@ -25,7 +28,6 @@ import { encounterMusic, locationMusic } from '../audio/config.js';
 import { claimBattleRewards } from '../rewards.js';
 import { dungeonLoot, settleEther } from '../archives.js';
 import { awardPartyPairAffection, resetRelationshipGains } from '../relationships.js';
-import { HEROES } from '../data.js';
 import { recordSettlement } from '../companion-events.js';
 import { developerOption } from '../generation-options.js';
 import {
@@ -117,6 +119,7 @@ export function createJourney(context) {
     const newTrip = !continuing || !session.journey.expedition;
     context.shop?.close();
     context.dining?.close();
+    context.ledger?.close?.();
     session.runtime.mode = 'loading';
     context.generation.refreshReview();
     if (newTrip) {
@@ -138,7 +141,11 @@ export function createJourney(context) {
               }
             : null,
         );
-        if (session.ai.activeScript?.adventure)
+        if (
+          session.ai.activeScript?.adventure ||
+          session.ai.activeScript?.storyNode ||
+          expeditionActs(session.journey.expedition).includes('story')
+        )
           session.journey.expedition.adventure = createAdventureState(
             session.ai.activeScript,
             session.journey.expedition.id,
@@ -146,14 +153,16 @@ export function createJourney(context) {
         if (session.ai.activeScript?.adventure && session.journey.selectedNode?.replay) {
           const state = session.journey.expedition.adventure;
           const final = session.ai.activeScript.adventureFinal;
-          state.event = {
-            ...state.event,
-            ...(final?.event || {}),
-            choiceId:
-              final?.event?.choiceId || session.ai.activeScript.adventure.event.choices[0].id,
-            resolved: true,
-            rewardClaimed: false,
-          };
+          if (session.ai.activeScript.adventure.event?.choices?.length) {
+            state.event = {
+              ...state.event,
+              ...(final?.event || {}),
+              choiceId:
+                final?.event?.choiceId || session.ai.activeScript.adventure.event.choices[0].id,
+              resolved: true,
+              rewardClaimed: false,
+            };
+          }
           for (const goal of Object.values(state.goals)) goal.status = 'completed';
           state.history = final?.history || [];
           state.readyPrompted = true;
@@ -185,7 +194,19 @@ export function createJourney(context) {
       if (record) record.adventureVersion = 1;
     }
     session.journey.expedition.partyIds ||= [...session.ai.library.party];
-    if (['event', 'quest'].includes(expeditionNodeType(session.journey.expedition))) {
+    if (session.journey.expedition.ambushReturned) {
+      delete session.journey.expedition.ambushReturned;
+      await context.adventure.enter(true);
+      return;
+    }
+    if (
+      !session.journey.expedition.ambushBattle &&
+      ['event', 'quest', 'story'].includes(expeditionNodeType(session.journey.expedition))
+    ) {
+      context.journeyVariables?.startQuestSpots?.(
+        session.ai.activeScript,
+        session.journey.expedition,
+      );
       await context.adventure.enter();
       return;
     }
@@ -308,7 +329,7 @@ export function createJourney(context) {
   }
   async function mountEncounter(resuming = false, ready, signal) {
     context.emblems?.cancelRingFeedback();
-    context.overlordBattle?.cancelReloadBark();
+    if (!resuming) context.overlordBattle?.cancelReloadBark();
     $('#drag-menu').hidden = true;
     $('#speed').hidden = false;
     $('#inn').hidden = true;
@@ -436,14 +457,18 @@ export function createJourney(context) {
     cancelTransition();
     session.ai.library = restoreLibrary(snapshot.library);
     restoreAdventureResources(snapshot, session.ai.library);
-    session.battle.state = snapshot.state;
-    recordSeenMonsters(session.ai.library, getEnemies(snapshot.state));
-    session.battle.plan = snapshot.plan || [];
+    session.battle.state = snapshot.state || null;
+    session.battle.plan = [];
     session.battle.history = snapshot.history || [];
-    session.battle.forecast = preview(snapshot.state, session.battle.plan);
-    if (!session.battle.forecast.valid) {
-      session.battle.plan = [];
-      session.battle.forecast = preview(snapshot.state, []);
+    session.battle.forecast = null;
+    if (snapshot.state) {
+      recordSeenMonsters(session.ai.library, getEnemies(snapshot.state));
+      session.battle.plan = snapshot.plan || [];
+      session.battle.forecast = preview(snapshot.state, session.battle.plan);
+      if (!session.battle.forecast.valid) {
+        session.battle.plan = [];
+        session.battle.forecast = preview(snapshot.state, []);
+      }
     }
     session.journey = snapshot.journey;
     session.ai.activeScript = snapshot.activeScript;
@@ -577,14 +602,16 @@ export function createJourney(context) {
     $('#back-inn').hidden = true;
     $('#mode-label').textContent = '';
     context.ledger?.sync();
+    const finishedExpedition = session.journey.expedition;
+    if (!retreating) session.journey.expedition = null;
     context.shell.mountInn(returnTo);
     context.onboarding?.refresh();
     context.companionEvents?.returned();
     context.daily?.returning();
     context.generation.save();
     context.workshop?.unlockTutorial();
-    if (!session.journey.expedition?.exploration?.quickTestBoss)
-      void context.mapExpansion?.extend(session.journey.expedition?.exploration);
+    if (!finishedExpedition?.exploration?.quickTestBoss)
+      void context.mapExpansion?.extend(finishedExpedition?.exploration);
     return true;
   }
   async function showResult() {
@@ -604,18 +631,8 @@ export function createJourney(context) {
   }
 
   function battleMvp(battle, trip) {
-    const members = new Map(session.ai.library.characters.map((member) => [member.id, member]));
-    const candidates = HEROES.map((slot, index) => {
-      const id = trip.partyIds?.[index];
-      const member = members.get(id);
-      const unit = battle.units?.[slot.id];
-      const contribution = battle.contribution?.[slot.id] || {};
-      const score = (contribution.damage || 0) + (contribution.healing || 0) * 1.5 +
-        (contribution.shield || 0) + (contribution.kills || 0) * 15;
-      return member && unit?.side === 'hero' && unit.hp > 0 ? { member, score } : null;
-    }).filter(Boolean);
-    candidates.sort((left, right) => right.score - left.score);
-    const winner = candidates[0]?.member;
+    const winnerId = selectRunMvpId(battle, trip);
+    const winner = session.ai.library.characters.find((member) => member.id === winnerId);
     if (!winner) return null;
     const lines = winner.setting.mvpLines || ['这次就由我来收尾吧。'];
     return { member: winner, line: lines[Math.floor(Math.random() * lines.length)] };
@@ -627,13 +644,16 @@ export function createJourney(context) {
       session.runtime.mode === 'battle' &&
       session.journey.expedition === trip &&
       session.battle.state === battle;
+    const isAmbush = Boolean(trip.ambushBattle);
     if (battle.phase === 'victory') {
       try {
         await context.battleBarks?.battleWon();
         if (!isCurrentBattle()) return;
-        await context.generation.showScene(battle.encounter, 'after');
-        if (isCurrentBattle() && battle.encounter === FINAL_ENCOUNTER) {
-          await context.generation.playEpilogue?.();
+        if (!isAmbush) {
+          await context.generation.showScene(battle.encounter, 'after');
+          if (isCurrentBattle() && battle.encounter === FINAL_ENCOUNTER) {
+            await context.generation.playEpilogue?.();
+          }
         }
       } catch (error) {
         context.developer?.report(error);
@@ -643,19 +663,27 @@ export function createJourney(context) {
     if (!isCurrentBattle()) return;
     const won = battle.phase === 'victory';
     const testRun = isTestScriptRecord(session.ai.activeScript);
-    if (!won || testRun) {
+    if (!won || (!isAmbush && testRun)) {
       purgeScriptFromLibrary(session.ai.library, session.ai.activeScript);
     }
     const spec = currentEncounterSpec(trip, battle.encounter);
     const explored = trip.exploration;
     const replay = explored?.replay;
     const runId = session.ai.activeScript?.runId;
-    if ((battle.encounter === FINAL_ENCOUNTER || !won) && runId) {
+    if (!isAmbush && (battle.encounter === FINAL_ENCOUNTER || !won) && runId) {
       if (!(await context.lootConflicts.resolve(runId)) || !isCurrentBattle()) return;
     }
     const next = won ? completeEncounter(trip, battle) : null;
+    if (won) recordRunContribution(trip, battle);
     const complete = next?.complete;
-    if (complete && !replay && !explored?.quickTestBoss && !trip.developerEncounter && !testRun && !trip.pairAffectionAwarded) {
+    if (
+      complete &&
+      !replay &&
+      !explored?.quickTestBoss &&
+      !trip.developerEncounter &&
+      !testRun &&
+      !trip.pairAffectionAwarded
+    ) {
       awardPartyPairAffection(session.ai.library, trip.partyIds || session.ai.library.party, 5);
       trip.pairAffectionAwarded = true;
     }
@@ -729,11 +757,12 @@ export function createJourney(context) {
       }
       recordSettlement(session.ai.library, runId || session.journey.expedition.id);
     }
-    const mvp = won ? battleMvp(battle, trip) : null;
+    const mvp = won && complete ? battleMvp(battle, trip) : null;
     const result = {
       ...(mvp ? { mvp } : {}),
       won,
       complete,
+      ambushCleared: Boolean(next?.ambushCleared),
       encounter: session.battle.state.encounter,
       rewards: next?.rewards,
       ether,
@@ -768,7 +797,9 @@ export function createJourney(context) {
         if (session.journey.expedition !== trip || trip.pendingResult !== result) return;
         delete trip.pendingResult;
         $('#result').close();
-        context.generation.showScene(session.battle.state.encounter, 'interlude');
+        if (!result.ambushCleared) {
+          context.generation.showScene(session.battle.state.encounter, 'interlude');
+        }
         void startBattle(true);
       },
       back: returnInn,
@@ -778,19 +809,99 @@ export function createJourney(context) {
     });
     context.onboarding?.battleWon(result.won && result.complete);
   }
+  async function startAmbushBattle(title = '伏兵突袭') {
+    const trip = session.journey.expedition;
+    if (!trip || trip.status !== 'active') return false;
+    const baseSpec = currentEncounterSpec(trip, 0);
+    const enemyIds = (baseSpec?.enemyIds || ['slime']).slice(0, 2);
+    trip.ambushBattle = {
+      returnNode: trip.index,
+      spec: {
+        ...baseSpec,
+        name: title,
+        boss: false,
+        elite: false,
+        enemyIds,
+      },
+    };
+    context.adventure.leave({ immediate: true });
+    await startBattle(true);
+    return true;
+  }
+  async function completeStoryExpedition(expedition) {
+    const book = session.ai.activeScript;
+    const explored = expedition.exploration;
+    const replay = explored?.replay;
+    const runId = book?.runId;
+    const finalIndex = Math.max(0, expeditionActs(expedition).length - 1);
+    const testRun = isTestScriptRecord(book);
+    try {
+      await context.generation.showScene(finalIndex, 'after');
+      await context.generation.playEpilogue?.();
+    } catch (error) {
+      context.developer?.report(error);
+      console.error('Story completion presentation error:', error);
+    }
+    if (testRun) purgeScriptFromLibrary(session.ai.library, book);
+    if (
+      !replay &&
+      !explored?.quickTestBoss &&
+      !expedition.developerEncounter &&
+      !testRun &&
+      !expedition.pairAffectionAwarded
+    ) {
+      awardPartyPairAffection(
+        session.ai.library,
+        expedition.partyIds || session.ai.library.party,
+        5,
+      );
+      expedition.pairAffectionAwarded = true;
+    }
+    if (!expedition.developerEncounter) {
+      context.journeyVariables?.finishDungeon(book, expedition, true);
+    }
+    if (!replay) {
+      if (expedition.adventure) {
+        const record = session.ai.library.history.find((item) => item.runId === runId);
+        if (record) record.adventureFinal = structuredClone(expedition.adventure);
+      }
+      recordSettlement(session.ai.library, runId || expedition.id);
+    }
+    const awards = replay ? [] : claimCompletionExperience(session.ai.library, expedition);
+    if (explored && !replay && !explored.quickTestBoss) {
+      refreshWorldSkirmishes(session.ai.library, runId || Date.now());
+      context.generation.explorationWon(explored, { ether: 0 });
+      context.quests?.battleWon(explored);
+    }
+    const result = {
+      won: true,
+      complete: true,
+      encounter: finalIndex,
+      rewards: { summonContracts: 0, gold: 0 },
+      ether: 0,
+      loot: [],
+      awards,
+    };
+    expedition.pendingResult = result;
+    context.generation.save();
+    context.audio.play('victory');
+    return presentResult(result);
+  }
   async function continueAdventure() {
     const expedition = session.journey.expedition;
+    const nodeType = expeditionNodeType(expedition);
     if (session.runtime.mode !== 'event' || !expedition?.adventure) return;
+    if (!['event', 'quest', 'story'].includes(nodeType)) return;
     try {
       if (
-        expedition.index === 1 &&
+        nodeType === 'event' &&
         session.ai.activeScript.recollection &&
         !expedition.adventure.event.rewardClaimed
       ) {
         claimBattleRewards(session.ai.library, `${expedition.id}:event-2`, eventReward(expedition));
         expedition.adventure.event.rewardClaimed = true;
       }
-      if (expedition.index === 3) {
+      if (nodeType === 'quest') {
         lockBoss(expedition, session.ai.activeScript);
         if (!expedition.adventure.questRewardClaimed) {
           claimBattleRewards(session.ai.library, `${expedition.id}:quest-4`, {
@@ -802,6 +913,10 @@ export function createJourney(context) {
       }
       completeAdventureNode(expedition, session.ai.activeScript);
       context.adventure.leave();
+      if (expedition.index >= expeditionActs(expedition).length) {
+        await completeStoryExpedition(expedition);
+        return;
+      }
       await startBattle(true);
     } catch (failure) {
       context.shell.toast(failure.message);
@@ -811,6 +926,7 @@ export function createJourney(context) {
     startBattle,
     startDeveloperBattle,
     startOverlandBattle,
+    startAmbushBattle,
     returnInn,
     showResult,
     resume,

@@ -116,6 +116,10 @@ export function formatDcEffectSummary(reward, penalty) {
       if (count > 0) gains.push(`${ITEMS[itemId]?.name || itemId} ×${count}`);
     }
     if (reward.gem) gains.push(`稀有发现 · ${reward.gem.name}`);
+    if (reward.nextBattleBuff) gains.push(`下战增益 · ${reward.nextBattleBuff}`);
+    if (reward.affectionGain?.delta > 0) {
+      gains.push(`${reward.affectionGain.name || '同伴'} 好感 +${reward.affectionGain.delta}`);
+    }
   }
   if (penalty) {
     if (penalty.hpLoss) losses.push(`生命 -${penalty.hpLoss}`);
@@ -136,6 +140,64 @@ export function formatDcEffectSummary(reward, penalty) {
     lossesText,
     text: [gainsText, lossesText].filter(Boolean).join(' ｜ '),
   };
+}
+
+export const CHOICE_TIER_DC_OFFSET = Object.freeze({
+  steady: -2,
+  standard: 0,
+  risky: 2,
+});
+
+export const DC_ITEM_AID_RULES = Object.freeze({
+  'strength-potion': Object.freeze({ attrs: Object.freeze(['str']), bonus: 2 }),
+  'fine-strength-potion': Object.freeze({ attrs: Object.freeze(['str']), bonus: 3 }),
+  'slow-potion': Object.freeze({ attrs: Object.freeze(['dex']), bonus: 2 }),
+  'fine-slow-potion': Object.freeze({ attrs: Object.freeze(['dex']), bonus: 3 }),
+  'flying-scroll': Object.freeze({ attrs: Object.freeze(['dex']), bonus: 2 }),
+  'blind-scroll': Object.freeze({ attrs: Object.freeze(['dex', 'wis']), bonus: 2 }),
+  'fine-blind-scroll': Object.freeze({ attrs: Object.freeze(['dex', 'wis']), bonus: 3 }),
+  'health-potion': Object.freeze({ attrs: Object.freeze(['con']), bonus: 2 }),
+  'fine-health-potion': Object.freeze({ attrs: Object.freeze(['con']), bonus: 3 }),
+  'mana-potion': Object.freeze({ attrs: Object.freeze(['int']), bonus: 2 }),
+  'fine-mana-potion': Object.freeze({ attrs: Object.freeze(['int']), bonus: 3 }),
+  'recovery-potion': Object.freeze({ attrs: Object.freeze(['con', 'wis']), bonus: 2 }),
+  'fine-recovery-potion': Object.freeze({ attrs: Object.freeze(['con', 'wis']), bonus: 3 }),
+  'cleanse-scroll': Object.freeze({ attrs: Object.freeze(['wis', 'con']), bonus: 2 }),
+  'calamity-scroll': Object.freeze({ attrs: Object.freeze(['cha', 'int']), bonus: 2 }),
+  'fine-calamity-scroll': Object.freeze({ attrs: Object.freeze(['cha', 'int']), bonus: 3 }),
+  'confusion-potion': Object.freeze({ attrs: Object.freeze(['cha']), bonus: 2 }),
+  'fine-confusion-potion': Object.freeze({ attrs: Object.freeze(['cha']), bonus: 3 }),
+  'artifact-potion': Object.freeze({ attrs: 'all', bonus: 2 }),
+  'fine-artifact-potion': Object.freeze({ attrs: 'all', bonus: 3 }),
+});
+
+/** List consumables in inventory that match the check attribute (1 item max per roll). */
+export function availableDcAidItems(library, attr) {
+  const normalizedAttr = normalizeDcAttrKey(attr);
+  const bag = library?.inventory?.items || {};
+  const matches = [];
+  for (const [id, rule] of Object.entries(DC_ITEM_AID_RULES)) {
+    const count = Number(bag[id]) || 0;
+    const item = ITEMS[id];
+    if (count <= 0 || !item) continue;
+    const fits = rule.attrs === 'all' || (normalizedAttr && rule.attrs.includes(normalizedAttr));
+    if (!fits) continue;
+    matches.push({ id, name: item.name, count, bonus: rule.bonus });
+  }
+  return matches.sort((a, b) => b.bonus - a.bonus || b.count - a.count);
+}
+
+/** Consume 1 matching consumable before a check and return its bonus descriptor. */
+export function consumeDcAidItem(library, itemId, attr) {
+  if (!itemId || !library?.inventory?.items) return null;
+  const available = availableDcAidItems(library, attr);
+  const picked = available.find((entry) => entry.id === itemId);
+  if (!picked) return null;
+  const current = Number(library.inventory.items[itemId]) || 0;
+  if (current <= 0) return null;
+  if (current === 1) delete library.inventory.items[itemId];
+  else library.inventory.items[itemId] = current - 1;
+  return { itemId: picked.id, name: picked.name, bonus: picked.bonus };
 }
 
 export const DC_RP_SYSTEM_RULES = `【2D6属性检定与剧场衔接规范】
@@ -265,18 +327,22 @@ export function resolveFixedChoiceCheck({
   library,
   member,
   choice,
+  itemAid = null,
+  dcOffset = 0,
   seed = 'choice',
   rng = Math.random,
 }) {
   const dcSpec = choice?.dcCheck || { attr: 'str', dc: DC_DEFAULT_DIFFICULTY };
   const stats = effectiveDcAttrs(library, member);
   const modEntry = stats.mods[dcSpec.attr] || { baseMod: 0, gemBonus: 0, mod: 0 };
+  const aidBonus = Number(itemAid?.bonus) || 0;
   const dice = roll2d6(rng);
+  const authoredDc = normalizeDcDifficulty((dcSpec.dc ?? DC_DEFAULT_DIFFICULTY) + dcOffset);
   const checked = evaluate2d6Check({
     dice,
     mod: modEntry.baseMod,
-    bonus: modEntry.gemBonus,
-    dc: adjustDcForProtagonist(library, dcSpec.dc),
+    bonus: modEntry.gemBonus + aidBonus,
+    dc: adjustDcForProtagonist(library, authoredDc),
   });
   return {
     choiceId: choice?.id || 'choice-1',
@@ -285,8 +351,147 @@ export function resolveFixedChoiceCheck({
     actorName: member?.setting?.name || member?.combat?.name || '主角',
     attr: dcSpec.attr,
     attrLabel: dcAttrLabel(dcSpec.attr),
+    gemBonus: modEntry.gemBonus,
+    itemAid: itemAid ? { itemId: itemAid.itemId, name: itemAid.name, bonus: aidBonus } : null,
     ...checked,
     seed,
+  };
+}
+
+/** Locally re-roll 2D6 once using the exact same actor, modifiers, aid and DC. */
+export function rerollLocalCheck(prevCheck, rng = Math.random) {
+  if (!prevCheck) return null;
+  const dice = roll2d6(rng);
+  const checked = evaluate2d6Check({
+    dice,
+    mod: prevCheck.mod || 0,
+    bonus: prevCheck.bonus || 0,
+    dc: prevCheck.dc ?? DC_DEFAULT_DIFFICULTY,
+  });
+  return {
+    ...prevCheck,
+    ...checked,
+    rerolled: true,
+  };
+}
+
+/** Settle Node 2 fixed choice differentiated 3-tier risk-reward + Fail Forward outcomes. */
+export function settleNode2ChoiceTier({
+  library,
+  expedition,
+  choice,
+  displayCheck,
+  actorMember = null,
+  claimId = 'node2',
+}) {
+  const tier = ['steady', 'standard', 'risky'].includes(choice?.tier) ? choice.tier : 'standard';
+  const actorId = displayCheck?.actorId || actorMember?.id || 'character-qingyuan';
+  const success = Boolean(displayCheck?.success);
+  const isCrit = displayCheck?.outcome === 'crit';
+  let reward = null;
+  let penalty = null;
+
+  if (tier === 'steady') {
+    const costSpec =
+      (library?.inventory?.gold || 0) >= 10
+        ? { hpLoss: success ? 0 : 4, mpLoss: 0, goldLoss: 10, summary: '稳妥周全消耗了少量盘缠' }
+        : {
+            hpLoss: success ? 0 : 4,
+            mpLoss: 6,
+            goldLoss: 0,
+            summary: '稳妥周全耗费了额外精力',
+          };
+    penalty = applyDcPenalty(library, costSpec, actorId, expedition);
+    if (success) {
+      reward = settleDcReward(
+        library,
+        `dc:${claimId}:steady`,
+        { tier: isCrit ? 'medium' : 'small', kind: 'item' },
+        claimId,
+      );
+    }
+  } else if (tier === 'risky') {
+    if (success) {
+      reward =
+        settleDcReward(
+          library,
+          `dc:${claimId}:risky`,
+          { tier: 'high', kind: isCrit ? 'gem' : 'mixed' },
+          claimId,
+        ) || {};
+      const partyIds = expedition?.partyIds || library?.party || [];
+      const slotIndex = partyIds.indexOf(actorId);
+      const targetSlot = HEROES[slotIndex >= 0 ? slotIndex : 0]?.id;
+      if (expedition && targetSlot) {
+        expedition.nextBattleBuffs ||= {};
+        const buffs = (expedition.nextBattleBuffs[targetSlot] ||= {});
+        buffs.strength = Math.min(6, (buffs.strength || 0) + 2);
+        reward.nextBattleBuff = '下战开局力量 +2';
+      }
+    } else {
+      penalty = applyDcPenalty(
+        library,
+        {
+          hpLoss: displayCheck?.outcome === 'fumble' ? 14 : 10,
+          mpLoss: 0,
+          debuff: 'vulnerable',
+          goldLoss: 0,
+          ambush: true,
+          summary: '冒险尝试露了破绽，惊动附近伏兵',
+        },
+        actorId,
+        expedition,
+      );
+    }
+  } else {
+    if (success) {
+      reward =
+        settleDcReward(
+          library,
+          `dc:${claimId}:standard`,
+          { tier: 'medium', kind: isCrit ? 'mixed' : 'tactical' },
+          claimId,
+        ) || {};
+      const protagId = library?.campaign?.protagonistId;
+      if (actorId && actorId !== protagId && library) {
+        library.relationships ||= {};
+        const before = library.relationships[actorId]?.affection || 0;
+        const next = Math.max(-100, Math.min(100, before + 3));
+        library.relationships[actorId] = {
+          ...(library.relationships[actorId] || {}),
+          affection: next,
+        };
+        if (next > before) {
+          reward.affectionGain = {
+            id: actorId,
+            name:
+              actorMember?.setting?.name || actorMember?.name || displayCheck?.actorName || actorId,
+            delta: next - before,
+          };
+        }
+      }
+    } else {
+      penalty = applyDcPenalty(
+        library,
+        {
+          hpLoss: 6,
+          mpLoss: 0,
+          debuff: 'none',
+          goldLoss: 5,
+          ambush: false,
+          summary: '行动稍有失手，耗损少许体力与盘缠',
+        },
+        actorId,
+        expedition,
+      );
+    }
+  }
+
+  return {
+    tier,
+    reward,
+    penalty,
+    ambush: Boolean(penalty?.ambush),
   };
 }
 

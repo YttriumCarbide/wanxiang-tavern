@@ -2,17 +2,37 @@ import { HEROES } from '../data.js';
 import { rearUnlocked } from '../formation-access.js';
 import { html } from '../shared/html.js';
 import { escapeText } from '../ui.js';
-import { developerOption } from '../generation-options.js';
+import { developerOption, isNodeModeLocked, normalizePlayMode } from '../generation-options.js';
 import { hasGeneratedRecovery } from './generated-reset.js';
 import { query as $ } from './dom.js';
+import { readGameLayoutPreference, saveGameLayoutPreference } from './display.js';
 
-export function createGenerationSettingsView({ context, library, storage, getPendingPortal }) {
+export function createGenerationSettingsView({
+  context,
+  library,
+  storage,
+  getPendingPortal,
+  getGenerationBusy,
+}) {
   const { session } = context;
+  function renderGeneralOptions() {
+    const nodeLocked = isNodeModeLocked(session);
+    for (const select of document.querySelectorAll('[data-node-play-mode]')) {
+      const key = select.dataset.nodePlayMode;
+      select.value = normalizePlayMode(session.ai.generationOptions[key]);
+      select.disabled = nodeLocked;
+    }
+    const lockNotice = $('#ai-node-mode-lock');
+    if (lockNotice) lockNotice.hidden = !nodeLocked;
+    context.gameModifier?.sync();
+  }
+
   function renderDeveloperOptions() {
     document.body.classList.add('gal-mode');
     $('#developer-options').hidden = !session.ai.generationOptions.developerMode;
     for (const checkbox of document.querySelectorAll('[data-generation-option]'))
       checkbox.checked = session.ai.generationOptions[checkbox.dataset.generationOption];
+    renderGeneralOptions();
     if (session.runtime.mode === 'battle')
       $('#back-inn').hidden = !developerOption(session.ai.generationOptions, 'allowRetreat');
     context.shell?.syncInnVisitors?.();
@@ -21,7 +41,6 @@ export function createGenerationSettingsView({ context, library, storage, getPen
     context.destinations?.refreshQuickTest?.();
     context.daily?.render?.();
     context.developer?.sync();
-    context.gameModifier?.sync();
   }
 
   function render() {
@@ -75,9 +94,26 @@ export function createGenerationSettingsView({ context, library, storage, getPen
             </article>`,
         )
         .join('') || '<p>尚未启程。在副本门点击“进入剧本”开始本章。</p>';
-    $('#ai-cancel').hidden = !session.ai.busy;
+    $('#ai-cancel').hidden = !getGenerationBusy();
     $('#generation-reset-undo').hidden = !hasGeneratedRecovery(storage);
     renderCredentialRetention();
+    renderGeneralOptions();
+    $('#ai-layout-preference').value = readGameLayoutPreference();
+    $('#ai-layout-status').textContent = '布局偏好变更后需刷新页面生效；URL 中的 layout 参数优先。';
+  }
+
+  function changeLayoutPreference() {
+    const preference = $('#ai-layout-preference').value;
+    if (!saveGameLayoutPreference(preference)) {
+      $('#ai-layout-preference').value = readGameLayoutPreference();
+      $('#ai-layout-status').textContent = '无法保存布局偏好，请检查浏览器本地存储。';
+      return;
+    }
+    if (globalThis.confirm('布局偏好已保存。刷新页面以立即应用？选择取消后，下次刷新时生效。')) {
+      globalThis.location.reload();
+      return;
+    }
+    $('#ai-layout-status').textContent = '布局偏好已保存；刷新页面后应用。';
   }
 
   function setTab(tab) {
@@ -151,6 +187,7 @@ export function createGenerationSettingsView({ context, library, storage, getPen
   return {
     renderDeveloperOptions,
     render,
+    changeLayoutPreference,
     setTab,
     renderTransport,
     renderCredentialRetention,

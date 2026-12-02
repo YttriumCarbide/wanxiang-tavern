@@ -259,6 +259,7 @@ export function applySaveSnapshot(context, snapshot) {
     context.destinations.render();
   }
   context.onboarding?.resumed();
+  context.daily?.offerOnEntry?.();
   void context.generation?.syncCharacters();
 }
 
@@ -317,7 +318,6 @@ export function createSaveManager(context) {
     if (importing) return '正在读取存档，请稍候';
     if (pendingWrites) return '正在保存存档，请稍候';
     if (session.battle?.playing) return '战斗演出期间暂不可改动或读取存档';
-    if (session.ai?.busy) return '接口生成期间暂不可改动或读取存档';
     return '';
   }
 
@@ -778,8 +778,7 @@ export function createSaveManager(context) {
       session.ai.library === library &&
       session.runtime.mode === mode &&
       session.battle.state === battleState &&
-      !session.battle.playing &&
-      !session.ai.busy;
+      !session.battle.playing;
     try {
       const snapshot = await readSaveFile(
         file,
@@ -835,8 +834,7 @@ export function createSaveManager(context) {
       session.ai.library === staged.library &&
       session.runtime.mode === staged.mode &&
       session.battle.state === staged.battleState &&
-      !session.battle.playing &&
-      !session.ai.busy;
+      !session.battle.playing;
     if (!stillCurrent()) {
       pendingImport = null;
       renderDialog();
@@ -869,8 +867,7 @@ export function createSaveManager(context) {
       session.ai.library === staged.library &&
       session.runtime.mode === staged.mode &&
       session.battle.state === staged.battleState &&
-      !session.battle.playing &&
-      !session.ai.busy;
+      !session.battle.playing;
 
     try {
       const snapshot = structuredClone(staged.snapshot);

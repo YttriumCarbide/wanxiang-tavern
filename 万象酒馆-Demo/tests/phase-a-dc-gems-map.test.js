@@ -11,14 +11,24 @@ import {
   attrMod,
   calibrateDisplayCheck,
   dcSuccessProbability,
+  dcRiskTag,
+  consumeGemReroll,
   effectiveDcAttrs,
   evaluate2d6Check,
+  gemRerollMax,
   isPassiveBypass,
   memberGemDcBonus,
   normalizeDcAttrs,
   rebalanceDcAttrs,
+  remainingGemRerolls,
   validateGeneratedDcAttrs,
 } from '../src/dc.js';
+import {
+  availableDcAidItems,
+  consumeDcAidItem,
+  rerollLocalCheck,
+  settleNode2ChoiceTier,
+} from '../src/dc-rp.js';
 import { GEM_POOL, rollGemDrop } from '../src/content/gems.js';
 import {
   EQUIPMENT_SLOT_ORDER,
@@ -33,7 +43,7 @@ import {
 } from '../src/equipment.js';
 import { newLibrary, officialCharacter, restoreLibrary } from '../src/ai/library.js';
 import { claimBattleRewards } from '../src/rewards.js';
-import { DEFINITIONS } from '../src/data.js';
+import { DEFINITIONS, HEROES } from '../src/data.js';
 import { ATLAS_PLACES, ATLAS_ROUTES } from '../src/content/atlas-geography.js';
 import { IMPERIAL_CROSSROADS, IMPERIAL_DUNGEONS } from '../src/content/imperial-network.js';
 import { overlandPlan, ALL_OVERLAND_STOPS } from '../src/overland-travel.js';
@@ -262,4 +272,97 @@ test('wild skirmishes generate 3 non-AI battles with ecological drops and known-
     westRoute[2].some(([x, y]) => x === downs.point[0] && y === downs.point[1]),
     'cross-downs point aligns cleanly on eternal-city -> west-pass highway',
   );
+});
+
+test('dcRiskTag, pre-roll consumable aid, 4th-slot gem reroll budgets, and Node 2 3-tier settlement work coherently', () => {
+  assert.equal(dcRiskTag(6, 7).label, '从容');
+  assert.equal(dcRiskTag(1, 7).label, '稳妥');
+  assert.equal(dcRiskTag(0, 7).label, '均势');
+  assert.equal(dcRiskTag(-1, 8).label, '险招');
+  assert.equal(dcRiskTag(-2, 13).label, '绝境');
+
+  assert.equal(gemRerollMax('common'), 0);
+  assert.equal(gemRerollMax('rare'), 1);
+  assert.equal(gemRerollMax('epic'), 1);
+  assert.equal(gemRerollMax('legendary'), 2);
+
+  const lib = newLibrary();
+  const actor = lib.characters[0];
+  grantGem(lib, 'gem-fate-crown', 'gem-legend');
+  equip(lib, actor.id, 3, 'gem-legend');
+  const expedition = { id: 'exp-reroll', partyIds: [actor.id], carried: { units: {} } };
+  assert.deepEqual(remainingGemRerolls(lib, actor, expedition), {
+    max: 2,
+    used: 0,
+    remaining: 2,
+    gemName: '万象星冠石',
+    quality: 'legendary',
+  });
+  consumeGemReroll(expedition, actor.id);
+  assert.equal(remainingGemRerolls(lib, actor, expedition).remaining, 1);
+
+  lib.inventory.items['strength-potion'] = 1;
+  lib.inventory.items['fine-strength-potion'] = 1;
+  const aids = availableDcAidItems(lib, 'str');
+  assert.equal(aids[0].id, 'fine-strength-potion');
+  assert.equal(aids[0].bonus, 3);
+  const usedAid = consumeDcAidItem(lib, 'strength-potion', 'str');
+  assert.deepEqual(usedAid, { itemId: 'strength-potion', name: '力量药水', bonus: 2 });
+  assert.equal(lib.inventory.items['strength-potion'], undefined);
+
+  const rerolled = rerollLocalCheck(
+    { actorId: actor.id, attr: 'str', mod: 1, bonus: 2, dc: 8, dice: [1, 2], success: false },
+    () => 0.9,
+  );
+  assert.equal(rerolled.rerolled, true);
+  assert.equal(rerolled.success, true);
+
+  lib.inventory.gold = 30;
+  const steadyFail = settleNode2ChoiceTier({
+    library: lib,
+    expedition,
+    choice: { tier: 'steady' },
+    displayCheck: { actorId: actor.id, success: false, outcome: 'fail' },
+    actorMember: actor,
+    claimId: 't-steady',
+  });
+  assert.equal(steadyFail.tier, 'steady');
+  assert.equal(steadyFail.penalty.goldLoss, 10);
+
+  const friend = lib.characters[1];
+  const stdWin = settleNode2ChoiceTier({
+    library: lib,
+    expedition,
+    choice: { tier: 'standard' },
+    displayCheck: {
+      actorId: friend.id,
+      actorName: friend.setting.name,
+      success: true,
+      outcome: 'success',
+    },
+    actorMember: friend,
+    claimId: 't-std',
+  });
+  assert.equal(stdWin.reward.affectionGain.delta, 3);
+
+  const riskyWin = settleNode2ChoiceTier({
+    library: lib,
+    expedition,
+    choice: { tier: 'risky' },
+    displayCheck: { actorId: actor.id, success: true, outcome: 'success' },
+    actorMember: actor,
+    claimId: 't-risk-win',
+  });
+  assert.ok(riskyWin.reward.nextBattleBuff);
+  assert.equal(expedition.nextBattleBuffs[HEROES[0].id].strength, 2);
+
+  const riskyFail = settleNode2ChoiceTier({
+    library: lib,
+    expedition,
+    choice: { tier: 'risky' },
+    displayCheck: { actorId: actor.id, success: false, outcome: 'fail' },
+    actorMember: actor,
+    claimId: 't-risk-fail',
+  });
+  assert.equal(riskyFail.ambush, true);
 });

@@ -9,6 +9,7 @@ import { preview, advance, makeEngage, intent } from '../src/engine.js';
 import { readFile } from 'node:fs/promises';
 import { COMBINE_SKILL, DRAGON_EMBLEM_ID, EMBLEM_ID, OVERLOAD_EMBLEM_ID } from '../src/emblems.js';
 import { syncBuiltinWorldbook } from '../src/ai/worldbook.js';
+import { GROWTH_REVISION } from '../src/growth.js';
 
 test('new Edith begins with 48 hp while saved level growth is retained', () => {
   const library = newCampaign(defaultProtagonist());
@@ -19,7 +20,7 @@ test('new Edith begins with 48 hp while saved level growth is retained', () => {
   const restored = restoredLibrary.characters.find((member) => member.id === edith.id);
   assert.equal(restored.combat.hp, 48);
   assert.equal(restored.growth.level, 3);
-  assert.equal(restored.growth.revision, 8);
+  assert.equal(restored.growth.revision, GROWTH_REVISION);
   assert.equal(restored.growth.rolls.length, 2);
   assert.equal(Object.hasOwn(restored.growth, 'bonus'), false);
   const reloaded = restoreLibrary(structuredClone(restoredLibrary)).characters.find(
@@ -53,7 +54,7 @@ test('a new adventure resets borrowed protagonist growth while loading a save pr
   const library = newCampaign(saved);
   assert.equal(library.characters[0].growth.level, 1);
   assert.equal(library.characters[0].growth.xp, 0);
-  assert.equal(library.characters[0].growth.revision, 8);
+  assert.equal(library.characters[0].growth.revision, GROWTH_REVISION);
   assert.deepEqual(library.characters[0].growth.rolls, []);
   assert.equal(library.characters[0].growth.rarity, 'epic');
   assert.equal(saved.growth.level, 8);

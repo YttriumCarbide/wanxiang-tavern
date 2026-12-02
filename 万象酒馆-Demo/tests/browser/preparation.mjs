@@ -27,7 +27,7 @@ export async function preparationChecks({ browser, baseURL, output }) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 836 }, hasTouch: true });
   const errors = [];
   page.on('pageerror', (failure) => errors.push(failure.message));
-  await legacySession(page);
+  await legacySession(page, { enableQuickTestOverlords: true });
   const library = newCampaign(defaultProtagonist());
   library.campaign.completed = true;
   library.inventory.summonContracts = 1;
@@ -185,6 +185,20 @@ export async function preparationChecks({ browser, baseURL, output }) {
     assert.equal(await editor.locator('.prepare-protagonist-core').isVisible(), true);
     assert.equal(await editor.locator('.prepare-stat-grid dd').count(), 5);
     assert.equal(await editor.locator('[data-equipment-slot]').count(), 4);
+    for (const tab of ['bond', 'status', 'skill', 'job', 'lore']) {
+      assert.equal(
+        await editor
+          .locator(`[data-prepare-panel="${tab}"]`)
+          .evaluate((element) => element.parentElement.classList.contains('prepare-tabpanels')),
+        true,
+        `The ${tab} panel remains inside the preparation tab group`,
+      );
+    }
+    for (const tab of ['skill', 'job', 'lore']) {
+      await editor.locator(`[data-prepare-tab="${tab}"]`).click();
+      assert.equal(await editor.locator(`[data-prepare-panel="${tab}"]`).isVisible(), true);
+    }
+    await editor.locator('[data-prepare-tab="status"]').click();
     assert.equal(
       await editor.locator('[data-prepare-position], [data-prepare-use], .character-sheet').count(),
       0,
@@ -305,9 +319,22 @@ export async function preparationChecks({ browser, baseURL, output }) {
     await page.locator('#destination-dialog').waitFor({ state: 'visible' });
     await page.locator('#destination-regions button[data-region="mill"]').click();
     await page.locator('#destination-region-confirm').click();
-    await page.locator('[data-map-node*="mill-4-attic"]').click();
+    await page.locator('#destination-map [data-map-node][aria-pressed="true"]').click();
     await page.locator('#destination-start').click();
-    await page.getByRole('button', { name: '确认编队 · 开始生成', exact: true }).waitFor();
+    try {
+      await page.getByRole('button', { name: '确认编队 · 开始生成', exact: true }).waitFor();
+    } catch (failure) {
+      const state = await page.evaluate(() => ({
+        status: demo.getStatus(),
+        prepared: demo.getLibrary().prepared,
+        expedition: demo.getExpedition()?.id || null,
+        openDialogs: [...document.querySelectorAll('dialog[open]')].map((dialog) => dialog.id),
+        toast: document.querySelector('[role="status"].toast, .toast')?.textContent || '',
+      }));
+      throw new Error(`${failure.message}\nApp state: ${JSON.stringify(state)}`, {
+        cause: failure,
+      });
+    }
     assert.equal(await panel.locator('#prepare-title').textContent(), '整备');
     const warningMessages = [];
     page.on('dialog', async (dialog) => {

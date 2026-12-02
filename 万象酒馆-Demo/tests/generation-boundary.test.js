@@ -93,7 +93,12 @@ test('server and browser stores inject final boundary after imported prose/forma
       party: [{ id: 'a', name: '旅人', worldbook: '谨慎的旅人' }],
     },
     map: { brief: '潮灯之国' },
-    variable: { mode: 'dungeon', markedVictory: true, brief: '整理回廊通关记录', npcPlaceholders: [] },
+    variable: {
+      mode: 'dungeon',
+      markedVictory: true,
+      brief: '整理回廊通关记录',
+      npcPlaceholders: [],
+    },
   };
   for (const worlds of [server, browser.worlds]) {
     const pipeline = createAiPipeline({

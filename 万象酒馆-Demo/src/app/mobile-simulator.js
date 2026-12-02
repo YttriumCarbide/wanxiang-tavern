@@ -356,13 +356,14 @@ export function mountMobileSimulator() {
     if (toggle) {
       const attribute = toggle.getAttributeNames().find((name) => name.startsWith('data-sim-'));
       const key = attribute?.replace('data-sim-', '');
-      if (!key || !(key in state)) return;
+      const stateKey = key === 'rotate' ? 'rotated' : key;
+      if (!key || !(stateKey in state)) return;
       if (key === 'keyboard' && state.rotated) {
         setStatus('请先关闭 90° 旋转，再模拟软键盘');
         return;
       }
-      state[key] = !state[key];
-      toggle.setAttribute('aria-pressed', String(state[key]));
+      state[stateKey] = !state[stateKey];
+      toggle.setAttribute('aria-pressed', String(state[stateKey]));
       if (key === 'compare' && state.compare && !desktopLoaded) {
         desktopFrame.src = gameUrl('desktop');
         desktopLoaded = true;

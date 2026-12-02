@@ -7,8 +7,15 @@ import { portraitUrl } from '../catalog.js';
 import { finalPassiveText, finalSkillText } from '../skill-text.js';
 import { isUniversalSkill } from '../learnable-skills.js';
 import { rulesFor, ruleAvailable } from '../triggers.js';
-import { equipmentDescription } from './equipment.js';
 import { damageTypeChip, inferDamageType, resolveBasicAttackType } from '../damage-types.js';
+import { EQUIPMENT_STATS, summarizeEquippedStats } from '../equipment.js';
+import { DC_ATTRIBUTES } from '../dc.js';
+import { compileCharacterEquipmentSkills } from '../content/equipment-skills.js';
+import {
+  describeEquipmentSkillLevel,
+  equipmentSkillIconSvg,
+  equipmentSkillDots,
+} from './equipment-icons.js';
 
 export function createDetails(context) {
   const { session } = context;
@@ -17,8 +24,11 @@ export function createDetails(context) {
     const d = s.heroDefinitions?.[id] || context.roster.get(id);
     const u = s.units?.[id];
     const f = session.battle.forecast?.final?.units?.[id] || u;
+    const detailsEl = $('#details');
     if (!id || !d || !u || !f) {
-      $('#details').innerHTML =
+      detailsEl.removeAttribute('data-actor-id');
+      detailsEl.removeAttribute('data-mobile-detail-tab');
+      detailsEl.innerHTML =
         '<div class="empty-character"><span>行动</span><p>选择角色查看技能</p></div>';
       return;
     }
@@ -93,7 +103,9 @@ export function createDetails(context) {
           : isUniversalSkill(skill)
             ? '<span class="borrowed-skill-source universal-skill-source">特技</span>'
             : '') +
-        '</span><small>' +
+        '<em class="ability-mobile-desc">' +
+        e(skill.text || finalSkillText(skill, d.mechanicMark?.name)) +
+        '</em></span><small>' +
         skill.ap +
         ' AP' +
         (skill.mp ? ' · ' + skill.mp + ' sp' : '') +
@@ -124,19 +136,48 @@ export function createDetails(context) {
     const entry = d.entrySkill;
     const rear = formation.slice(3).includes(id);
     const entryActive = rear && Boolean(u.entryReady) && u.hp > 0;
-    const equipment = (d.equipment || [])
-      .map((item) => {
-        const own = rules.filter((rule) => rule.key.startsWith('equipment:' + item.id + ':'));
+    const { stats: gearStats, dcBonus } = summarizeEquippedStats(d.equipment || []);
+    const gearStatPills = [
+      ...Object.entries(EQUIPMENT_STATS)
+        .filter(([key]) => gearStats[key])
+        .map(([key, label]) => `${resourceText(label)} +${gearStats[key]}`),
+      ...Object.entries(dcBonus).map(
+        ([attr, value]) =>
+          `${DC_ATTRIBUTES.find((item) => item.key === attr)?.label || attr}判定 +${value}`,
+      ),
+    ];
+    const compiledSkills = compileCharacterEquipmentSkills(d.equipment || [], d.level || 1);
+    const equipmentStatsSummary = gearStatPills.length
+      ? `<div class="details-equipment-totals"><small>装备基础属性总计</small><div class="details-equipment-pills">${gearStatPills
+          .map((item) => `<span>${e(item)}</span>`)
+          .join('')}</div></div>`
+      : '';
+    const equipmentSkillsMarkup = compiledSkills
+      .map((skill) => {
+        const own = rules.filter((rule) => rule.skillId === skill.skillId);
         const active = u.hp > 0 && (!own.length || own.some((rule) => ruleAvailable(s, id, rule)));
-        return badge(
-          item.name,
-          equipmentDescription(item),
-          active,
-          active ? '装备效果 · 可生效' : '条件未满足或触发次数已用完',
-          'data-equipment-effect="' + e(item.id) + '"',
+        const effectText =
+          describeEquipmentSkillLevel(skill.skillId, skill.activeLevel, skill.scaleLevel) ||
+          skill.summary ||
+          '';
+        const overflowTag = skill.overflow ? `（溢出 +${skill.overflow}）` : '';
+        return (
+          `<div class="ability-card passive-card details-equipment-skill-card ${active ? 'effect-active' : 'effect-inactive'}"` +
+          ` data-equipment-effect="${e(skill.skillId)}" data-tooltip="${e(effectText)}">` +
+          `<div class="passive-card-head">` +
+          equipmentSkillIconSvg(skill.skillId, { className: 'equipment-effect-icon' }) +
+          `<strong>${e(skill.name)} <em>Lv.${skill.activeLevel}/${skill.maxLevel}</em></strong>` +
+          `<span class="details-equipment-skill-meta">` +
+          equipmentSkillDots(skill.activeLevel, skill.maxLevel, skill.overflow) +
+          `<button type="button" class="eq-skill-info-dot" data-equipment-skill-id="${e(skill.skillId)}" data-equipment-skill-level="${skill.activeLevel}" data-equipment-skill-scale="${skill.scaleLevel}" title="查看全等级效果" aria-label="查看${e(skill.name)}全等级效果">?</button>` +
+          `</span>` +
+          `</div>` +
+          `<div class="details-equipment-skill-state"><small>${active ? '生效中' : '条件未满足或次数已用完'}${e(overflowTag)}</small></div>` +
+          `<p>${e(effectText)}</p></div>`
         );
       })
       .join('');
+    const equipment = equipmentStatsSummary + equipmentSkillsMarkup;
     const sectionLabel = (text) => '<h4 class="ability-section-label">' + text + '</h4>';
     const category = (title, contents) =>
       '<section class="action-category"><h3 class="action-category-title">' +
@@ -179,7 +220,9 @@ export function createDetails(context) {
           'emblem-passive emblem-passive-' + (combined ? 'active' : 'inactive'),
         )
       : '<div class="action-empty-note">未配戴纹章士</div>';
-    $('#details').innerHTML =
+    const activeSkillCount =
+      1 + d.skills.filter((skill) => !skill.passive).length + (emblem ? 1 : 0);
+    detailsEl.innerHTML =
       '<div class="hero-heading"><img src="' +
       portraitUrl(d) +
       '" alt="" /><div><h2 style="color:' +
@@ -190,7 +233,9 @@ export function createDetails(context) {
       (u.hp === 0 ? '<p>濒死</p>' : '') +
       '</div><span class="battle-character-level">Lv.' +
       (d.level || 1) +
-      '</span></div><div class="hero-resources">' +
+      '</span></div><div class="details-mobile-tabs" role="tablist" aria-label="行动分类"><button type="button" data-mobile-detail-tab="skills" aria-selected="true">技能<span class="details-tab-count">' +
+      activeSkillCount +
+      '</span></button><button type="button" data-mobile-detail-tab="passives" aria-selected="false">被动·装备<span class="details-tab-count">0</span></button></div><div class="hero-resources">' +
       resourceBars(u, f) +
       '</div><div class="detail-buffs">' +
       statusIcons(
@@ -208,7 +253,45 @@ export function createDetails(context) {
       category('结合技能', emblemSkills) +
       category('装备技能', equipment || '<div class="action-empty-note">未装备</div>') +
       '</div>';
-    for (const button of $('#details').querySelectorAll('[data-skill]')) {
+    const scrollEl = detailsEl.querySelector('.details-actions-scroll');
+    const skillCount = detailsEl.querySelectorAll('.ability').length;
+    const passiveCount = detailsEl.querySelectorAll('.ability-card.passive-card').length;
+    if (scrollEl) {
+      scrollEl.dataset.skillCount = String(skillCount);
+      if (skillCount >= 5) scrollEl.dataset.skillDense = 'true';
+    }
+    const skillsCountEl = detailsEl.querySelector(
+      '[data-mobile-detail-tab="skills"] .details-tab-count',
+    );
+    const passivesTabBtn = detailsEl.querySelector('[data-mobile-detail-tab="passives"]');
+    const passivesCountEl = passivesTabBtn?.querySelector('.details-tab-count');
+    if (skillsCountEl) skillsCountEl.textContent = String(skillCount);
+    if (passivesCountEl) passivesCountEl.textContent = String(passiveCount);
+    if (passivesTabBtn) passivesTabBtn.hidden = passiveCount === 0;
+    if (
+      detailsEl.dataset.actorId !== id ||
+      passiveCount === 0 ||
+      !detailsEl.dataset.mobileDetailTab
+    ) {
+      detailsEl.dataset.mobileDetailTab = 'skills';
+    }
+    detailsEl.dataset.actorId = id;
+    for (const tabBtn of detailsEl.querySelectorAll('[data-mobile-detail-tab]')) {
+      tabBtn.setAttribute(
+        'aria-selected',
+        String(tabBtn.dataset.mobileDetailTab === detailsEl.dataset.mobileDetailTab),
+      );
+      tabBtn.onclick = (event) => {
+        event.stopPropagation();
+        const nextTab = tabBtn.dataset.mobileDetailTab || 'skills';
+        detailsEl.dataset.mobileDetailTab = nextTab;
+        for (const btn of detailsEl.querySelectorAll('[data-mobile-detail-tab]')) {
+          btn.setAttribute('aria-selected', String(btn.dataset.mobileDetailTab === nextTab));
+        }
+        if (scrollEl) scrollEl.scrollLeft = 0;
+      };
+    }
+    for (const button of detailsEl.querySelectorAll('[data-skill]')) {
       button.onclick = () => context.selection.pickSkill(button.dataset.skill);
       button.ondragstart = (event) => {
         const skill = context.roster.ability(id, button.dataset.skill);

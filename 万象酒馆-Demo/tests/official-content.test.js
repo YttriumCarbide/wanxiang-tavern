@@ -97,7 +97,7 @@ test('script guidance adds Chinese output and doubled first/last prose while pre
   await store.save({ id: 'tavern-world', book });
   const migrated = await createWorldbookStore(directory);
   const rule = (await migrated.get('tavern-world')).book.entries[output.uid];
-  assert(rule.content.includes('2:1:1:1:2'));
+  assert(rule.content.includes('SCRIPT v6') && rule.content.includes('保持五幕完整'));
   assert.deepEqual([rule.depth, rule.order], [3, 8765]);
   const library = newCampaign(defaultProtagonist());
   const input = {
@@ -111,7 +111,7 @@ test('script guidance adds Chinese output and doubled first/last prose while pre
   });
   assert(
     request.messages.some(
-      (message) => message.content.includes('中文') && message.content.includes('2:1:1:1:2'),
+      (message) => message.content.includes('中文') && message.content.includes('SCRIPT v6'),
     ),
   );
   const restarted = await createWorldbookStore(directory);
@@ -382,7 +382,10 @@ test('five-node migration updates stored rules while preserving controls and cus
   const migrated = syncBuiltinWorldbook(source, builtin);
   const rule = await builtinGenerationRule('script-output', builtin);
   assert.equal(migrated.entries[0].content, rule.content);
-  assert(migrated.entries[0].content.includes('2:1:1:1:2'));
+  assert(
+    migrated.entries[0].content.includes('SCRIPT v6') &&
+      migrated.entries[0].content.includes('保持五幕完整'),
+  );
   for (const key of ['disable', 'order', 'depth'])
     assert.equal(migrated.entries[0][key], source.entries[0][key]);
   assert.equal(migrated.entries[2].content, source.entries[2].content);

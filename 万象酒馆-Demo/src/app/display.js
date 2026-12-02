@@ -47,9 +47,33 @@ function isHandheld() {
   return matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) <= 768;
 }
 
+export const GAME_LAYOUT_PREFERENCE_KEY = 'wanxiang.game-layout.v1';
+
+export function readGameLayoutPreference(storage) {
+  try {
+    const value = (storage || globalThis.localStorage)?.getItem(GAME_LAYOUT_PREFERENCE_KEY);
+    return ['mobile', 'desktop'].includes(value) ? value : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
+export function saveGameLayoutPreference(value, storage) {
+  if (!['auto', 'mobile', 'desktop'].includes(value)) return false;
+  try {
+    (storage || globalThis.localStorage)?.setItem(GAME_LAYOUT_PREFERENCE_KEY, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The requested layout and the device's landscape host are independent. */
 export function configureGameLayout() {
-  const preference = new URLSearchParams(location.search).get('layout');
+  const urlPreference = new URLSearchParams(location.search).get('layout');
+  const preference = ['auto', 'mobile', 'desktop'].includes(urlPreference)
+    ? urlPreference
+    : readGameLayoutPreference();
   if (globalThis.wanxiangNativeUpdate) document.documentElement.dataset.androidWebView = '';
   document.documentElement.dataset.gameLayout =
     preference === 'mobile' || preference === 'desktop'

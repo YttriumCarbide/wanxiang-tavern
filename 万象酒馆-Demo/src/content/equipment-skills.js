@@ -11,8 +11,8 @@ function scaledMpValue(base, scale) {
 }
 
 /**
- * First-batch 20 Monster-Hunter-Rise inspired preset equipment skills (S01-S20).
- * Every rule uses verified triggers.js primitives and deterministic scopes/limits.
+ * Starter RPG equipment skill pool (S01-S14): restrained tactical adjustments,
+ * capped status mitigation, and modest scaling; stronger endgame tiers are deferred.
  */
 export const EQUIPMENT_SKILL_LIST = Object.freeze([
   Object.freeze({
@@ -23,23 +23,23 @@ export const EQUIPMENT_SKILL_LIST = Object.freeze([
     slotSize: 1,
     maxLevel: 3,
     budgetCost: 5,
+    rarity: 'common',
     weightTier: 'low',
-    slotWeights: Object.freeze({ weapon: 1, armor: 5, pendant: 3 }),
-    summary: '承受中毒时净化毒蚀，满级附带再生。',
-    buildRules(level, _scale) {
-      const limits = [1, 2, 4];
-      const effects = [{ type: 'cleanse', buffs: ['poison'] }];
-      if (level >= 3) effects.push({ type: 'buff', buff: 'regen', value: 1 });
+    slotWeights: Object.freeze({ weapon: 0, armor: 5, pendant: 3 }),
+    summary: '受到中毒时削减至多2～3层毒蚀，缓解持续伤害。',
+    buildRules(level) {
+      const limits = [1, 2, 2];
+      const maxStacks = level >= 3 ? 3 : 2;
       return [
         {
           mode: 'event',
           event: 'gainNegative',
-          scope: 'battle',
+          scope: 'round',
           limit: limits[level - 1],
           triggerRevision: 2,
-          conditions: [{ type: 'buff', buff: 'poison', value: 1 }],
+          conditions: [{ type: 'gainedBuff', buff: 'poison' }],
           target: 'self',
-          effects,
+          effects: [{ type: 'cleanse', buffs: ['poison'], maxStacks }],
         },
       ];
     },
@@ -52,25 +52,23 @@ export const EQUIPMENT_SKILL_LIST = Object.freeze([
     slotSize: 1,
     maxLevel: 3,
     budgetCost: 5,
+    rarity: 'common',
     weightTier: 'low',
-    slotWeights: Object.freeze({ weapon: 1, armor: 5, pendant: 3 }),
-    summary: '承受流血时立刻止血并补给护盾。',
-    buildRules(level, scale) {
-      const limits = [1, 2, 4];
-      const shieldBase = [4, 6, 9][level - 1];
+    slotWeights: Object.freeze({ weapon: 0, armor: 5, pendant: 3 }),
+    summary: '受到流血时削减至多2～3层伤势，减轻行动前失血。',
+    buildRules(level) {
+      const limits = [1, 2, 2];
+      const maxStacks = level >= 3 ? 3 : 2;
       return [
         {
           mode: 'event',
           event: 'gainNegative',
-          scope: 'battle',
+          scope: 'round',
           limit: limits[level - 1],
           triggerRevision: 2,
-          conditions: [{ type: 'buff', buff: 'bleed', value: 1 }],
+          conditions: [{ type: 'gainedBuff', buff: 'bleed' }],
           target: 'self',
-          effects: [
-            { type: 'cleanse', buffs: ['bleed'] },
-            { type: 'shield', value: scaledValue(shieldBase, scale) },
-          ],
+          effects: [{ type: 'cleanse', buffs: ['bleed'], maxStacks }],
         },
       ];
     },
@@ -83,11 +81,14 @@ export const EQUIPMENT_SKILL_LIST = Object.freeze([
     slotSize: 1,
     maxLevel: 3,
     budgetCost: 6,
+    rarity: 'common',
     weightTier: 'low',
-    slotWeights: Object.freeze({ weapon: 1, armor: 6, pendant: 2 }),
-    summary: '开战构筑护盾并附加守势放大后续获盾。',
+    slotWeights: Object.freeze({ weapon: 0, armor: 6, pendant: 2 }),
+    summary: '开战提供基础护盾，高阶附带1层守势。',
     buildRules(level, scale) {
-      const shieldBase = [6, 10, 15][level - 1];
+      const shieldBase = [7, 10, 14][level - 1];
+      const effects = [{ type: 'shield', value: scaledValue(shieldBase, scale) }];
+      if (level >= 2) effects.push({ type: 'buff', buff: 'guard', value: 1 });
       return [
         {
           mode: 'event',
@@ -97,10 +98,7 @@ export const EQUIPMENT_SKILL_LIST = Object.freeze([
           triggerRevision: 2,
           conditions: [],
           target: 'self',
-          effects: [
-            { type: 'shield', value: scaledValue(shieldBase, scale) },
-            { type: 'buff', buff: 'guard', value: level },
-          ],
+          effects,
         },
       ];
     },
@@ -113,12 +111,13 @@ export const EQUIPMENT_SKILL_LIST = Object.freeze([
     slotSize: 1,
     maxLevel: 3,
     budgetCost: 6,
+    rarity: 'common',
     weightTier: 'low',
-    slotWeights: Object.freeze({ weapon: 1, armor: 4, pendant: 4 }),
-    summary: '受疗时追加恢复，高阶开场附带再生。',
+    slotWeights: Object.freeze({ weapon: 0, armor: 4, pendant: 4 }),
+    summary: '获得治疗时追补少量生命，提升单体续航效率。',
     buildRules(level, scale) {
-      const healBase = [4, 7, 9][level - 1];
-      const rules = [
+      const healBase = [5, 7, 10][level - 1];
+      return [
         {
           mode: 'event',
           event: 'healed',
@@ -130,19 +129,6 @@ export const EQUIPMENT_SKILL_LIST = Object.freeze([
           effects: [{ type: 'heal', value: scaledValue(healBase, scale) }],
         },
       ];
-      if (level >= 2) {
-        rules.push({
-          mode: 'event',
-          event: 'battleStart',
-          scope: 'battle',
-          limit: 1,
-          triggerRevision: 2,
-          conditions: [],
-          target: 'self',
-          effects: [{ type: 'buff', buff: 'regen', value: level - 1 }],
-        });
-      }
-      return rules;
     },
   }),
   Object.freeze({
@@ -153,11 +139,12 @@ export const EQUIPMENT_SKILL_LIST = Object.freeze([
     slotSize: 1,
     maxLevel: 3,
     budgetCost: 6,
+    rarity: 'common',
     weightTier: 'low',
-    slotWeights: Object.freeze({ weapon: 1, armor: 2, pendant: 6 }),
-    summary: '消耗法力后定额回流SP续航。',
+    slotWeights: Object.freeze({ weapon: 0, armor: 2, pendant: 6 }),
+    summary: '消耗法力后定额返还少许SP，缓和技能耗蓝压力。',
     buildRules(level, scale) {
-      const manaBase = [2, 3, 3][level - 1];
+      const manaBase = [2, 2, 3][level - 1];
       return [
         {
           mode: 'event',
@@ -180,13 +167,14 @@ export const EQUIPMENT_SKILL_LIST = Object.freeze([
     slotSize: 1,
     maxLevel: 3,
     budgetCost: 6,
+    rarity: 'uncommon',
     weightTier: 'low',
     slotWeights: Object.freeze({ weapon: 4, armor: 1, pendant: 4 }),
-    summary: '开局提振力量，高阶兼备护盾势能。',
+    summary: '开局赋予1层力量，高阶兼备开局护盾稳步起手。',
     buildRules(level, scale) {
-      const effects = [{ type: 'buff', buff: 'strength', value: level >= 3 ? 2 : 1 }];
+      const effects = [{ type: 'buff', buff: 'strength', value: 1 }];
       if (level >= 2) {
-        effects.push({ type: 'shield', value: scaledValue(level >= 3 ? 9 : 6, scale) });
+        effects.push({ type: 'shield', value: scaledValue(level >= 3 ? 8 : 5, scale) });
       }
       return [
         {
@@ -210,12 +198,13 @@ export const EQUIPMENT_SKILL_LIST = Object.freeze([
     slotSize: 1,
     maxLevel: 3,
     budgetCost: 6,
+    rarity: 'common',
     weightTier: 'low',
-    slotWeights: Object.freeze({ weapon: 1, armor: 4, pendant: 5 }),
-    summary: '使用道具时支援友方治疗与护盾，满级扩展至全体。',
+    slotWeights: Object.freeze({ weapon: 0, armor: 4, pendant: 5 }),
+    summary: '使用道具时顺带救援血线最低队友，补充适量生命与护盾。',
     buildRules(level, scale) {
-      const healBase = [6, 8, 7][level - 1];
-      const shieldBase = [5, 7, 6][level - 1];
+      const healBase = [5, 7, 9][level - 1];
+      const shieldBase = [4, 6, 7][level - 1];
       return [
         {
           mode: 'event',
@@ -224,7 +213,7 @@ export const EQUIPMENT_SKILL_LIST = Object.freeze([
           limit: level >= 2 ? 2 : 1,
           triggerRevision: 2,
           conditions: [],
-          target: level >= 3 ? 'allAllies' : 'lowestAlly',
+          target: 'lowestAlly',
           effects: [
             { type: 'heal', value: scaledValue(healBase, scale) },
             { type: 'shield', value: scaledValue(shieldBase, scale) },
@@ -234,58 +223,58 @@ export const EQUIPMENT_SKILL_LIST = Object.freeze([
     },
   }),
   Object.freeze({
-    id: 'weakness-exploit',
+    id: 'resentment-fortitude',
     code: 'S08',
-    name: '弱点洞察',
-    jewelPrefix: '洞察',
+    name: '逆境不屈',
+    jewelPrefix: '逆境',
     slotSize: 1,
     maxLevel: 3,
-    budgetCost: 8,
-    weightTier: 'medium-low',
-    slotWeights: Object.freeze({ weapon: 6, armor: 1, pendant: 2 }),
-    summary: '进攻破甲挂易伤，高阶进攻前凝聚力量。',
-    buildRules(level) {
-      const rules = [
+    budgetCost: 7,
+    rarity: 'uncommon',
+    weightTier: 'low',
+    slotWeights: Object.freeze({ weapon: 0, armor: 5, pendant: 2 }),
+    summary: '受到生命伤害后生成应急护盾，满级附加1层守势。',
+    buildRules(level, scale) {
+      const shieldBase = [5, 8, 11][level - 1];
+      const effects = [{ type: 'shield', value: scaledValue(shieldBase, scale) }];
+      if (level >= 3) effects.push({ type: 'buff', buff: 'guard', value: 1 });
+      return [
         {
           mode: 'event',
-          event: 'afterAttack',
-          scope: level >= 3 ? 'round' : 'battle',
-          limit: level === 2 ? 2 : 1,
+          event: 'damageTaken',
+          scope: 'battle',
+          limit: level >= 2 ? 2 : 1,
           triggerRevision: 2,
           conditions: [],
-          target: 'lowestEnemy',
-          effects: [{ type: 'buff', buff: 'vulnerable', value: 1 }],
+          target: 'self',
+          effects,
+        },
+      ];
+    },
+  }),
+  Object.freeze({
+    id: 'provoke-ironwall',
+    code: 'S09',
+    name: '挑衅铁壁',
+    jewelPrefix: '铁壁',
+    slotSize: 2,
+    maxLevel: 3,
+    budgetCost: 10,
+    rarity: 'uncommon',
+    weightTier: 'medium',
+    slotWeights: Object.freeze({ weapon: 0, armor: 7, pendant: 1 }),
+    summary: '位于前场时常驻1层铁皮减伤，高阶开战附带少许护盾。',
+    buildRules(level, scale) {
+      const rules = [
+        {
+          mode: 'continuous',
+          conditions: [{ type: 'front' }],
+          target: 'self',
+          effects: [{ type: 'buff', buff: 'iron', value: 1 }],
         },
       ];
       if (level >= 2) {
         rules.push({
-          mode: 'event',
-          event: 'beforeAttack',
-          scope: 'battle',
-          limit: level >= 3 ? 2 : 1,
-          triggerRevision: 2,
-          conditions: [],
-          target: 'self',
-          effects: [{ type: 'buff', buff: 'strength', value: 1 }],
-        });
-      }
-      return rules;
-    },
-  }),
-  Object.freeze({
-    id: 'earplugs-poise',
-    code: 'S09',
-    name: '磐石耳塞',
-    jewelPrefix: '耳塞',
-    slotSize: 2,
-    maxLevel: 3,
-    budgetCost: 10,
-    weightTier: 'medium',
-    slotWeights: Object.freeze({ weapon: 1, armor: 5, pendant: 4 }),
-    summary: '开战赋予人工制品屏障，并净化禁锢、混乱与致盲。',
-    buildRules(level) {
-      return [
-        {
           mode: 'event',
           event: 'battleStart',
           scope: 'battle',
@@ -293,100 +282,7 @@ export const EQUIPMENT_SKILL_LIST = Object.freeze([
           triggerRevision: 2,
           conditions: [],
           target: 'self',
-          effects: [{ type: 'buff', buff: 'artifact', value: level >= 3 ? 2 : 1 }],
-        },
-        {
-          mode: 'event',
-          event: 'gainNegative',
-          scope: 'battle',
-          limit: level,
-          triggerRevision: 2,
-          conditions: [],
-          target: 'self',
-          effects: [{ type: 'cleanse', buffs: ['bind', 'confusion', 'blind'] }],
-        },
-      ];
-    },
-  }),
-  Object.freeze({
-    id: 'agitator-spirit',
-    code: 'S10',
-    name: '昂扬战意',
-    jewelPrefix: '昂扬',
-    slotSize: 2,
-    maxLevel: 5,
-    budgetCost: 9,
-    weightTier: 'medium',
-    slotWeights: Object.freeze({ weapon: 6, armor: 2, pendant: 1 }),
-    summary: '进攻后叠加力量，Lv.3起追加高额战意追击。',
-    buildRules(level, scale) {
-      const strLimits = [1, 2, 2, 3, 4];
-      const rules = [
-        {
-          mode: 'event',
-          event: 'afterAttack',
-          scope: 'battle',
-          limit: strLimits[level - 1],
-          triggerRevision: 2,
-          conditions: [],
-          target: 'self',
-          effects: [{ type: 'buff', buff: 'strength', value: 1 }],
-        },
-      ];
-      if (level >= 3) {
-        const dmgBase = [0, 0, 8, 11, 13][level - 1];
-        rules.push({
-          mode: 'event',
-          event: 'afterAttack',
-          scope: 'battle',
-          limit: level >= 5 ? 2 : 1,
-          triggerRevision: 2,
-          conditions: [],
-          target: 'lowestEnemy',
-          effects: [{ type: 'damage', value: scaledValue(dmgBase, scale) }],
-        });
-      }
-      return rules;
-    },
-  }),
-  Object.freeze({
-    id: 'critical-boost',
-    code: 'S11',
-    name: '超会心',
-    jewelPrefix: '超心',
-    slotSize: 2,
-    maxLevel: 3,
-    budgetCost: 12,
-    weightTier: 'medium-high',
-    slotWeights: Object.freeze({ weapon: 6, armor: 1, pendant: 2 }),
-    summary: '施放主动技能追加重击，自身力量充盈时触发二段压制。',
-    buildRules(level, scale) {
-      const baseDmg = [7, 10, 12][level - 1];
-      const rules = [
-        {
-          mode: 'event',
-          event: 'skillCast',
-          scope: level >= 3 ? 'round' : 'battle',
-          limit: level >= 3 ? 1 : 2,
-          triggerRevision: 2,
-          conditions: [],
-          target: 'lowestEnemy',
-          effects: [{ type: 'damage', value: scaledValue(baseDmg, scale) }],
-        },
-      ];
-      if (level >= 2) {
-        rules.push({
-          mode: 'event',
-          event: 'skillCast',
-          scope: 'battle',
-          limit: level >= 3 ? 2 : 1,
-          triggerRevision: 2,
-          conditions: [{ type: 'buff', buff: 'strength', value: 2 }],
-          target: 'lowestEnemy',
-          effects: [
-            { type: 'damage', value: scaledValue(level >= 3 ? 9 : 6, scale) },
-            { type: 'buff', buff: 'weak', value: 1 },
-          ],
+          effects: [{ type: 'shield', value: scaledValue(level >= 3 ? 9 : 5, scale) }],
         });
       }
       return rules;
@@ -394,98 +290,50 @@ export const EQUIPMENT_SKILL_LIST = Object.freeze([
   }),
   Object.freeze({
     id: 'peak-performance',
-    code: 'S12',
+    code: 'S10',
     name: '无伤',
     jewelPrefix: '无伤',
     slotSize: 2,
     maxLevel: 3,
     budgetCost: 10,
+    rarity: 'rare',
     weightTier: 'medium',
     slotWeights: Object.freeze({ weapon: 4, armor: 1, pendant: 4 }),
-    summary: '维持高血线时���驻高额力量光环。',
+    summary: '维持健康血线时常驻1层力量，满级兼备1层守势。',
     buildRules(level) {
-      const thresholds = [85, 82, 80];
+      const thresholds = [90, 85, 80];
+      const effects = [{ type: 'buff', buff: 'strength', value: 1 }];
+      if (level >= 3) effects.push({ type: 'buff', buff: 'guard', value: 1 });
       return [
         {
           mode: 'continuous',
           conditions: [{ type: 'hpAbove', value: thresholds[level - 1] }],
           target: 'self',
-          effects: [{ type: 'buff', buff: 'strength', value: level }],
-        },
-      ];
-    },
-  }),
-  Object.freeze({
-    id: 'resentment-fortitude',
-    code: 'S13',
-    name: '逆境不屈',
-    jewelPrefix: '逆境',
-    slotSize: 2,
-    maxLevel: 3,
-    budgetCost: 10,
-    weightTier: 'medium',
-    slotWeights: Object.freeze({ weapon: 3, armor: 5, pendant: 1 }),
-    summary: '受到生命伤害后反补力量与应急护盾。',
-    buildRules(level, scale) {
-      const shieldBase = [6, 9, 12][level - 1];
-      return [
-        {
-          mode: 'event',
-          event: 'damageTaken',
-          scope: 'battle',
-          limit: level,
-          triggerRevision: 2,
-          conditions: [],
-          target: 'self',
-          effects: [
-            { type: 'buff', buff: 'strength', value: level >= 3 ? 2 : 1 },
-            { type: 'shield', value: scaledValue(shieldBase, scale) },
-          ],
-        },
-      ];
-    },
-  }),
-  Object.freeze({
-    id: 'provoke-ironwall',
-    code: 'S14',
-    name: '挑衅铁壁',
-    jewelPrefix: '铁壁',
-    slotSize: 2,
-    maxLevel: 3,
-    budgetCost: 11,
-    weightTier: 'medium',
-    slotWeights: Object.freeze({ weapon: 1, armor: 7, pendant: 1 }),
-    summary: '位于前场时常驻铁皮减伤光环。',
-    buildRules(level) {
-      return [
-        {
-          mode: 'continuous',
-          conditions: [{ type: 'front' }],
-          target: 'self',
-          effects: [{ type: 'buff', buff: 'iron', value: level }],
+          effects,
         },
       ];
     },
   }),
   Object.freeze({
     id: 'venom-erosion',
-    code: 'S15',
+    code: 'S11',
     name: '剧毒侵蚀',
     jewelPrefix: '剧毒',
     slotSize: 2,
     maxLevel: 3,
-    budgetCost: 10,
+    budgetCost: 9,
+    rarity: 'uncommon',
     weightTier: 'medium',
-    slotWeights: Object.freeze({ weapon: 6, armor: 1, pendant: 2 }),
-    summary: '造成生命伤害后追加缩放中毒层数。',
+    slotWeights: Object.freeze({ weapon: 6, armor: 0, pendant: 2 }),
+    summary: '造成生命伤害后附加适量中毒，配合持续伤害消耗对手。',
     buildRules(level, scale) {
-      const poisonBase = [4, 6, 7][level - 1];
+      const poisonBase = [3, 4, 5][level - 1];
       return [
         {
           mode: 'event',
           event: 'damageDealt',
-          scope: 'round',
-          limit: level >= 3 ? 2 : 1,
+          scope: level >= 3 ? 'round' : 'battle',
+          limit: level === 2 ? 2 : 1,
           triggerRevision: 2,
           conditions: [],
           target: 'lowestEnemy',
@@ -496,25 +344,26 @@ export const EQUIPMENT_SKILL_LIST = Object.freeze([
   }),
   Object.freeze({
     id: 'rend-harvest',
-    code: 'S16',
+    code: 'S12',
     name: '裂伤收割',
     jewelPrefix: '裂伤',
     slotSize: 2,
     maxLevel: 3,
     budgetCost: 10,
+    rarity: 'rare',
     weightTier: 'medium',
-    slotWeights: Object.freeze({ weapon: 6, armor: 2, pendant: 1 }),
-    summary: '进攻附加流血，击杀敌人时双回生命与法力。',
+    slotWeights: Object.freeze({ weapon: 6, armor: 0, pendant: 1 }),
+    summary: '进攻附加流血，击杀敌人时回复少量生命与法力。',
     buildRules(level, scale) {
-      const bleedBase = [4, 6, 7][level - 1];
-      const healBase = [7, 9, 12][level - 1];
-      const manaBase = [2, 3, 4][level - 1];
+      const bleedBase = [3, 4, 5][level - 1];
+      const healBase = [6, 8, 11][level - 1];
+      const manaBase = [2, 2, 3][level - 1];
       return [
         {
           mode: 'event',
           event: 'afterAttack',
-          scope: 'round',
-          limit: level >= 3 ? 2 : 1,
+          scope: level >= 2 ? 'round' : 'battle',
+          limit: 1,
           triggerRevision: 2,
           conditions: [],
           target: 'lowestEnemy',
@@ -524,7 +373,7 @@ export const EQUIPMENT_SKILL_LIST = Object.freeze([
           mode: 'event',
           event: 'kill',
           scope: 'battle',
-          limit: level,
+          limit: level >= 3 ? 2 : 1,
           triggerRevision: 2,
           conditions: [],
           target: 'self',
@@ -538,20 +387,25 @@ export const EQUIPMENT_SKILL_LIST = Object.freeze([
   }),
   Object.freeze({
     id: 'stance-dancer',
-    code: 'S17',
+    code: 'S13',
     name: '游走换位',
     jewelPrefix: '游走',
     slotSize: 2,
     maxLevel: 3,
     budgetCost: 10,
+    rarity: 'uncommon',
     weightTier: 'medium',
-    slotWeights: Object.freeze({ weapon: 1, armor: 4, pendant: 5 }),
-    summary: '进前场获盾加攻，退后场回蓝并获得飞行减伤。',
+    slotWeights: Object.freeze({ weapon: 0, armor: 4, pendant: 5 }),
+    summary: '进前场获盾稳固阵线，退后场少许回蓝，满级附带飞行。',
     buildRules(level, scale) {
-      const shieldBase = [6, 8, 10][level - 1];
-      const manaBase = [2, 3, 4][level - 1];
+      const shieldBase = [4, 6, 8][level - 1];
+      const manaBase = [1, 2, 2][level - 1];
       const scope = level >= 3 ? 'round' : 'battle';
       const limit = level === 2 ? 2 : 1;
+      const frontEffects = [{ type: 'shield', value: scaledValue(shieldBase, scale) }];
+      if (level >= 3) frontEffects.push({ type: 'buff', buff: 'strength', value: 1 });
+      const rearEffects = [{ type: 'mana', value: scaledMpValue(manaBase, scale) }];
+      if (level >= 3) rearEffects.push({ type: 'buff', buff: 'flying', value: 1 });
       return [
         {
           mode: 'event',
@@ -561,10 +415,7 @@ export const EQUIPMENT_SKILL_LIST = Object.freeze([
           triggerRevision: 2,
           conditions: [],
           target: 'self',
-          effects: [
-            { type: 'shield', value: scaledValue(shieldBase, scale) },
-            { type: 'buff', buff: 'strength', value: level >= 3 ? 2 : 1 },
-          ],
+          effects: frontEffects,
         },
         {
           mode: 'event',
@@ -574,176 +425,35 @@ export const EQUIPMENT_SKILL_LIST = Object.freeze([
           triggerRevision: 2,
           conditions: [],
           target: 'self',
-          effects: [
-            { type: 'mana', value: scaledMpValue(manaBase, scale) },
-            { type: 'buff', buff: 'flying', value: 1 },
-          ],
+          effects: rearEffects,
         },
       ];
     },
   }),
   Object.freeze({
-    id: 'wirebug-surge',
-    code: 'S18',
-    name: '迅捷连动',
-    jewelPrefix: '迅捷',
-    slotSize: 3,
+    id: 'critical-boost',
+    code: 'S14',
+    name: '超会心',
+    jewelPrefix: '超心',
+    slotSize: 1,
     maxLevel: 3,
-    budgetCost: 15,
-    weightTier: 'high',
-    slotWeights: Object.freeze({ weapon: 4, armor: 1, pendant: 5 }),
-    summary: '赋予敏捷拓展每回合行动上限，满级开战即发且击杀续接。',
+    budgetCost: 7,
+    rarity: 'rare',
+    weightTier: 'low',
+    slotWeights: Object.freeze({ weapon: 6, armor: 0, pendant: 2 }),
+    summary: '施放主动技能后追加固定直伤补刀，不叠加额外倍率。',
     buildRules(level, scale) {
-      if (level === 1) {
-        return [
-          {
-            mode: 'event',
-            event: 'roundStart',
-            scope: 'expedition',
-            limit: 1,
-            triggerRevision: 2,
-            conditions: [{ type: 'roundAtLeast', value: 2 }],
-            target: 'self',
-            effects: [{ type: 'buff', buff: 'haste', value: 1 }],
-          },
-        ];
-      }
-      if (level === 2) {
-        return [
-          {
-            mode: 'event',
-            event: 'roundStart',
-            scope: 'battle',
-            limit: 1,
-            triggerRevision: 2,
-            conditions: [{ type: 'roundAtLeast', value: 2 }],
-            target: 'self',
-            effects: [{ type: 'buff', buff: 'haste', value: 1 }],
-          },
-        ];
-      }
+      const baseDmg = [4, 6, 9][level - 1];
       return [
-        {
-          mode: 'event',
-          event: 'battleStart',
-          scope: 'battle',
-          limit: 1,
-          triggerRevision: 2,
-          conditions: [],
-          target: 'self',
-          effects: [{ type: 'buff', buff: 'haste', value: 1 }],
-        },
-        {
-          mode: 'event',
-          event: 'kill',
-          scope: 'battle',
-          limit: 1,
-          triggerRevision: 2,
-          conditions: [],
-          target: 'self',
-          effects: [
-            { type: 'buff', buff: 'haste', value: 1 },
-            { type: 'mana', value: scaledMpValue(2, scale) },
-          ],
-        },
-      ];
-    },
-  }),
-  Object.freeze({
-    id: 'dragonheart',
-    code: 'S19',
-    name: '龙气炼化',
-    jewelPrefix: '龙气',
-    slotSize: 3,
-    maxLevel: 3,
-    budgetCost: 17,
-    weightTier: 'very-high',
-    slotWeights: Object.freeze({ weapon: 4, armor: 5, pendant: 1 }),
-    summary: '血线压低时激发龙气，常驻高额力量与铁皮减伤。',
-    buildRules(level) {
-      const hpThresholds = [55, 65, 75];
-      return [
-        {
-          mode: 'continuous',
-          conditions: [{ type: 'hpBelow', value: hpThresholds[level - 1] }],
-          target: 'self',
-          effects: [
-            { type: 'buff', buff: 'strength', value: level + 1 },
-            { type: 'buff', buff: 'iron', value: level },
-          ],
-        },
-      ];
-    },
-  }),
-  Object.freeze({
-    id: 'overload-concerto',
-    code: 'S20',
-    name: '超载协奏',
-    jewelPrefix: '超载',
-    slotSize: 3,
-    maxLevel: 3,
-    budgetCost: 18,
-    weightTier: 'very-high',
-    slotWeights: Object.freeze({ weapon: 1, armor: 1, pendant: 7 }),
-    summary: '战局中段赋予自身超限双重行动，满级施法鼓舞全队。',
-    buildRules(level, scale) {
-      if (level === 1) {
-        return [
-          {
-            mode: 'event',
-            event: 'roundStart',
-            scope: 'expedition',
-            limit: 1,
-            triggerRevision: 2,
-            conditions: [
-              { type: 'roundAtLeast', value: 3 },
-              { type: 'mpAbove', value: 50 },
-            ],
-            target: 'self',
-            effects: [{ type: 'buff', buff: 'overload', value: 1 }],
-          },
-        ];
-      }
-      if (level === 2) {
-        return [
-          {
-            mode: 'event',
-            event: 'roundStart',
-            scope: 'battle',
-            limit: 1,
-            triggerRevision: 2,
-            conditions: [
-              { type: 'roundAtLeast', value: 2 },
-              { type: 'mpAbove', value: 40 },
-            ],
-            target: 'self',
-            effects: [{ type: 'buff', buff: 'overload', value: 1 }],
-          },
-        ];
-      }
-      return [
-        {
-          mode: 'event',
-          event: 'roundStart',
-          scope: 'battle',
-          limit: 1,
-          triggerRevision: 2,
-          conditions: [{ type: 'roundAtLeast', value: 2 }],
-          target: 'self',
-          effects: [{ type: 'buff', buff: 'overload', value: 1 }],
-        },
         {
           mode: 'event',
           event: 'skillCast',
-          scope: 'battle',
-          limit: 1,
+          scope: level >= 3 ? 'round' : 'battle',
+          limit: level === 2 ? 2 : 1,
           triggerRevision: 2,
           conditions: [],
-          target: 'allAllies',
-          effects: [
-            { type: 'buff', buff: 'strength', value: 1 },
-            { type: 'shield', value: scaledValue(6, scale) },
-          ],
+          target: 'lowestEnemy',
+          effects: [{ type: 'damage', value: scaledValue(baseDmg, scale), flat: true }],
         },
       ];
     },
@@ -781,7 +491,10 @@ export function normalizeSkillGrants(list = []) {
     const grant = normalizeSkillGrant(item);
     if (!grant) continue;
     const skill = EQUIPMENT_SKILLS[grant.skillId];
-    merged.set(grant.skillId, Math.min(skill.maxLevel, (merged.get(grant.skillId) || 0) + grant.points));
+    merged.set(
+      grant.skillId,
+      Math.min(skill.maxLevel, (merged.get(grant.skillId) || 0) + grant.points),
+    );
   }
   return [...merged.entries()].map(([skillId, points]) => ({ skillId, points }));
 }
@@ -799,7 +512,13 @@ export function compileEquipmentSkillRules(skillId, rawLevel = 1, scaleLevel = 1
   if (!skill) return [];
   const activeLevel = Math.max(1, Math.min(skill.maxLevel, Math.trunc(Number(rawLevel) || 1)));
   const scale = combatScale(clampEquipmentLevel(scaleLevel));
-  return normalizeRules(skill.buildRules(activeLevel, scale));
+  return normalizeRules(skill.buildRules(activeLevel, scale)).map((rule) => ({
+    ...rule,
+    skillId: skill.id,
+    skillName: skill.name,
+    skillLevel: activeLevel,
+    maxLevel: skill.maxLevel,
+  }));
 }
 
 /**
@@ -862,6 +581,7 @@ export function compileCharacterEquipmentSkills(equipmentList = [], fallbackLeve
   }
 
   return compiled.sort(
-    (a, b) => b.activeLevel - a.activeLevel || b.slotSize - a.slotSize || a.code.localeCompare(b.code),
+    (a, b) =>
+      b.activeLevel - a.activeLevel || b.slotSize - a.slotSize || a.code.localeCompare(b.code),
   );
 }

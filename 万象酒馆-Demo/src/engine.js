@@ -103,7 +103,9 @@ export function newBattle(
     revealedWeaknesses: mergeRevealedWeaknessMap({}, revealedWeaknesses),
     phase: 'opening',
     round: 0,
-    contribution: Object.fromEntries(heroes.map(({ id }) => [id, { damage: 0, healing: 0, shield: 0, kills: 0 }])),
+    contribution: Object.fromEntries(
+      heroes.map(({ id }) => [id, { damage: 0, healing: 0, shield: 0, kills: 0 }]),
+    ),
     enemyIds: [...enemyIds],
     formation: HEROES.map((h) => (heroes.some((hero) => hero.id === h.id) ? h.id : null)),
     units: Object.fromEntries(
@@ -224,7 +226,9 @@ function simulate(s, plan) {
     attackHits = null,
     attackInjuries = null;
   work.procUses ||= {};
-  work.contribution ||= Object.fromEntries(heroes.map(({ id }) => [id, { damage: 0, healing: 0, shield: 0, kills: 0 }]));
+  work.contribution ||= Object.fromEntries(
+    heroes.map(({ id }) => [id, { damage: 0, healing: 0, shield: 0, kills: 0 }]),
+  );
   const contribute = (source, kind, amount = 0) => {
     if (work.units[source]?.side !== 'hero' || amount <= 0) return;
     const entry = (work.contribution[source] ||= { damage: 0, healing: 0, shield: 0, kills: 0 });
@@ -242,6 +246,7 @@ function simulate(s, plan) {
           (rule.event !== event && rule.event !== 'conditionStart') ||
           !conditionsMet(work, hero.id, rule.conditions, {
             target: detail.targets?.[0],
+            buff: detail.buff,
             allowDefeatedTarget: event === 'kill',
           }) ||
           (!ruleHasUnlimitedUses(rule) && (work.procUses[key] || 0) >= rule.limit)
@@ -256,6 +261,13 @@ function simulate(s, plan) {
           key: rule.key,
           name: rule.name,
           equipment: rule.key.startsWith('equipment:'),
+          ...(rule.skillId
+            ? {
+                skillId: rule.skillId,
+                skillName: rule.skillName,
+                skillLevel: rule.skillLevel,
+              }
+            : {}),
         });
         const previousSource = procSource;
         procSource = rule.name;
@@ -337,7 +349,15 @@ function simulate(s, plan) {
       }
     }
   }
-  function applyBuff(actor, id, key, value, generated = false, source = procSource) {
+  function applyBuff(
+    actor,
+    id,
+    key,
+    value,
+    generated = false,
+    source = procSource,
+    temporary = false,
+  ) {
     const unit = work.units[id];
     if (!unit || unit.hp <= 0 || mechanics.reflect(actor, id, key, value)) return;
     if (
@@ -354,11 +374,30 @@ function simulate(s, plan) {
       );
       return;
     }
-    const before = unit.buffs[key] || 0;
-    unit.buffs[key] = statusStacks(key, before + value);
-    if (POSITIVE_BUFFS.includes(key) && unit.buffs[key] > before)
-      companions.gain(id, { type: 'buff', buff: key, value: unit.buffs[key] - before });
-    const gained = unit.buffs[key] - before;
+    let gained;
+    if (temporary && POSITIVE_BUFFS.includes(key)) {
+      const perm = unit.buffs[key] || 0;
+      const prevTemp = unit.tempBuffs?.[key] || 0;
+      const nextTotal = statusStacks(key, perm + prevTemp + value);
+      const nextTemp = Math.max(0, nextTotal - perm);
+      if (nextTemp > 0) {
+        unit.tempBuffs ||= {};
+        unit.tempBuffs[key] = nextTemp;
+      }
+      gained = Math.max(0, nextTotal - (perm + prevTemp));
+      if (gained > 0) {
+        companions.gain(id, { type: 'buff', buff: key, value: gained });
+        currentLogs.push(
+          `${definitions[id]?.name || id} · 本回合${BUFFS[key]?.name || key}+${gained}`,
+        );
+      }
+    } else {
+      const before = unit.buffs[key] || 0;
+      unit.buffs[key] = statusStacks(key, before + value);
+      if (POSITIVE_BUFFS.includes(key) && unit.buffs[key] > before)
+        companions.gain(id, { type: 'buff', buff: key, value: unit.buffs[key] - before });
+      gained = unit.buffs[key] - before;
+    }
     if (gained > 0 && NEGATIVE_STATUSES.includes(key) && !negativeImmune(work, id)) {
       currentStatusApplications.push({ actor, target: id, buff: key, value: gained, source });
       overlords.onNegative(id);
@@ -380,20 +419,36 @@ function simulate(s, plan) {
       }
     }
     if (gained && !generated) {
-      trigger('gainBuff', id, { targets: [id] });
+      trigger('gainBuff', id, { targets: [id], buff: key });
       trigger(POSITIVE_BUFFS.includes(key) ? 'gainPositive' : 'gainNegative', id, {
         targets: [id],
+        buff: key,
       });
     }
   }
-  function cleanse(id, buffs = NEGATIVE_STATUSES) {
+  function cleanse(id, buffs = NEGATIVE_STATUSES, maxStacks = Infinity) {
     const unit = work.units[id];
-    const removed = buffs.filter((key) => unit.buffs[key] > 0);
-    for (const key of removed) delete unit.buffs[key];
-    if (removed.length)
-      currentLogs.push(
-        `${definitions[id].name} · 净化：移除${removed.map((key) => BUFFS[key].name).join('、')}`,
-      );
+    if (!unit) return;
+    let remaining = Number.isInteger(maxStacks) && maxStacks > 0 ? maxStacks : Infinity;
+    const removed = [];
+    const reduced = [];
+    for (const key of buffs) {
+      if (remaining <= 0) break;
+      const before = unit.buffs[key] || 0;
+      if (!before) continue;
+      const drop = Math.min(before, remaining);
+      const after = before - drop;
+      if (after > 0) unit.buffs[key] = after;
+      else delete unit.buffs[key];
+      if (remaining !== Infinity) remaining -= drop;
+      if (after > 0) reduced.push(`${BUFFS[key].name}-${drop}（剩${after}）`);
+      else removed.push(BUFFS[key].name);
+    }
+    const summary = [
+      ...(removed.length ? [`移除${removed.join('、')}`] : []),
+      ...(reduced.length ? [`削减${reduced.join('、')}`] : []),
+    ];
+    if (summary.length) currentLogs.push(`${definitions[id].name} · 净化：${summary.join('，')}`);
   }
   function confusionFor(actor, actionIndex = 0) {
     if (!effectiveBuff(work, actor, 'confusion')) return {};
@@ -689,8 +744,9 @@ function simulate(s, plan) {
           const recovery = eff.maxMpPercent ? Math.round(u.maxMp * eff.maxMpPercent) : value;
           restoreMana(id, recovery, generated);
         }
-        if (eff.type === 'cleanse') cleanse(id, eff.buffs);
-        if (eff.type === 'buff') applyBuff(actor, id, eff.buff, value, generated);
+        if (eff.type === 'cleanse') cleanse(id, eff.buffs, eff.maxStacks);
+        if (eff.type === 'buff')
+          applyBuff(actor, id, eff.buff, value, generated, procSource, Boolean(eff.temporary));
       }
       if (applied && eff.consumeMark) consumedMark = true;
     }
@@ -1845,6 +1901,10 @@ export function newEncounter(spec, prior = null, index = 0, heroDefinitions = {}
       : s.units[h.id];
     if (spec.environment?.bonusMp) units[h.id].maxMp = s.units[h.id].maxMp;
     for (const [key, value] of Object.entries(spec.initialHeroDebuffs?.[h.id] || {})) {
+      const stacks = statusStacks(key, units[h.id].buffs[key]) + statusStacks(key, value);
+      units[h.id].buffs[key] = statusStacks(key, stacks);
+    }
+    for (const [key, value] of Object.entries(spec.initialHeroBuffs?.[h.id] || {})) {
       const stacks = statusStacks(key, units[h.id].buffs[key]) + statusStacks(key, value);
       units[h.id].buffs[key] = statusStacks(key, stacks);
     }

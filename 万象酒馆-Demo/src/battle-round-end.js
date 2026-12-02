@@ -1,4 +1,5 @@
 import { front, rear, effectiveBuff } from './battle-state-readers.js';
+import { BUFFS } from './buffs.js';
 import { decayStatuses, regenHealAmount } from './status-rules.js';
 import { endOverloadEngageForUnit } from './emblem-mechanics.js';
 import { sinkingPlagueFrontDamage } from './overlord-mechanics.js';
@@ -113,6 +114,15 @@ export function resolveBattleRoundEnd(
       `${definitions[change.id].name}的${change.buff}从${change.before}层衰减至${change.after}层`,
     );
   if (decay.length) record('decay', null, '回合末 · 状态衰减', [], null, null, { decay });
+  for (const unit of Object.values(work.units)) {
+    if (!unit?.tempBuffs) continue;
+    for (const [key, before] of Object.entries(unit.tempBuffs)) {
+      if (before > 0) {
+        log(`${definitions[unit.id]?.name || unit.id}的本回合${BUFFS[key]?.name || key}已结束`);
+      }
+    }
+    delete unit.tempBuffs;
+  }
   for (const unit of Object.values(work.units)) {
     if (unit.combined) {
       unit.combined--;

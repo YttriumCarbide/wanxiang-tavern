@@ -143,11 +143,16 @@ export function createDestinations(context) {
   castPicker.hidden = true;
   $('#destination-sites').after(castPicker);
   let castDraft = null;
-  const usesReservation = (node) => Boolean(node && !node.replay && !node.quickTestBoss &&
-    (!session.ai.library.campaign || session.ai.library.campaign.tutorial === 'complete'));
+  const usesReservation = (node) =>
+    Boolean(
+      node &&
+      !node.replay &&
+      !node.quickTestBoss &&
+      (!session.ai.library.campaign || session.ai.library.campaign.tutorial === 'complete'),
+    );
   function renderStoryCast() {
     const node = session.journey.selectedNode;
-    const { characters, party, scripts } = session.ai.library;
+    const { characters, party, storyParty, scripts } = session.ai.library;
     const reservation = session.ai.backgroundScriptReservation;
     const pending = reservation?.status === 'pending' && reservation.node.id === node?.id;
     const prepared = context.generation.preparedFor(node);
@@ -156,20 +161,49 @@ export function createDestinations(context) {
       return;
     }
     const last = scripts.findLast((entry) => entry.party?.length)?.party.map(({ id }) => id);
-    const selected = (pending ? reservation.partyIds : prepared?.party?.map(({ id }) => id) ||
-      castDraft || session.ai.storyCastIds || last || party)
-      .filter((id) => characters.some((entry) => entry.id === id)).slice(0, 6);
+    const selected = (
+      pending
+        ? reservation.partyIds
+        : prepared?.party?.map(({ id }) => id) ||
+          castDraft ||
+          session.ai.storyCastIds ||
+          (storyParty?.length ? storyParty : null) ||
+          last ||
+          party
+    )
+      .filter((id) => characters.some((entry) => entry.id === id))
+      .slice(0, 6);
     castPicker.hidden = false;
     castPicker.disabled = Boolean(pending || prepared);
-    castPicker.innerHTML = '<legend>' + (castPicker.disabled ? '剧情主角团 · 已锁定' : '剧情主角团 · 选择 1～6 人') +
-      '</legend><div>' + characters.map((member) => '<label><input type="checkbox" data-story-cast="' +
-      escapeText(member.id) + '"' + (selected.includes(member.id) ? ' checked' : '') +
-      (!selected.includes(member.id) && selected.length >= 6 ? ' disabled' : '') + '><span>' +
-      escapeText(member.setting.name) + '</span></label>').join('') + '</div><small>' + selected.length + '/6</small>';
+    castPicker.innerHTML =
+      '<legend>' +
+      (castPicker.disabled ? '剧情主角团 · 已锁定' : '剧情主角团 · 选择 1～6 人') +
+      '</legend><div>' +
+      characters
+        .map(
+          (member) =>
+            '<label><input type="checkbox" data-story-cast="' +
+            escapeText(member.id) +
+            '"' +
+            (selected.includes(member.id) ? ' checked' : '') +
+            (!selected.includes(member.id) && selected.length >= 6 ? ' disabled' : '') +
+            '><span>' +
+            escapeText(member.setting.name) +
+            '</span></label>',
+        )
+        .join('') +
+      '</div><small>' +
+      selected.length +
+      '/6</small>';
   }
   events.on(castPicker, 'change', (event) => {
     if (!event.target.matches('[data-story-cast]')) return;
-    castDraft = [...castPicker.querySelectorAll('[data-story-cast]:checked')].map((input) => input.dataset.storyCast);
+    castDraft = [...castPicker.querySelectorAll('[data-story-cast]:checked')]
+      .map((input) => input.dataset.storyCast)
+      .slice(0, 6);
+    session.ai.library.storyParty = [...castDraft];
+    session.ai.storyCastIds = [...castDraft];
+    context.generation.save();
     renderStoryCast();
   });
   const actions = document.createElement('div');
@@ -313,9 +347,13 @@ export function createDestinations(context) {
     const result = await context.apiClient.request(
       'generate/map',
       {
-        brief: '承接前六关实际发生的故事，为后续旅途开拓至少三个可行动的新目标，并新增敌人和一位全新Boss。',
+        brief:
+          '承接前六关实际发生的故事，为后续旅途开拓至少三个可行动的新目标，并新增敌人和一位全新Boss。',
         existing,
-        knownEnemies: Object.assign({}, ...(original.worlds || []).map((world) => world.enemyDefinitions)),
+        knownEnemies: Object.assign(
+          {},
+          ...(original.worlds || []).map((world) => world.enemyDefinitions),
+        ),
         continuation: continuationInput(original, node.map),
       },
       { signal, background: true },
@@ -331,7 +369,8 @@ export function createDestinations(context) {
         Object.keys(world.enemyDefinitions).some(
           (id) =>
             entry.enemyDefinitions[id] &&
-            JSON.stringify(entry.enemyDefinitions[id]) !== JSON.stringify(world.enemyDefinitions[id]),
+            JSON.stringify(entry.enemyDefinitions[id]) !==
+              JSON.stringify(world.enemyDefinitions[id]),
         ),
     );
     if (hasConflictingEnemy) throw Error('世界或敌人ID与已有世界冲突，未覆盖资料');
@@ -451,7 +490,11 @@ export function createDestinations(context) {
     } else if (usesReservation(node)) {
       const reservation = session.ai.backgroundScriptReservation;
       const pending = reservation?.status === 'pending' && reservation.node.id === node.id;
-      $('#destination-start').textContent = pending ? '查看筹备进度 →' : '预约这趟旅程 →';
+      $('#destination-start').textContent = pending
+        ? '查看筹备进度 →'
+        : node.world || node.endless
+          ? '预约继续探索 →'
+          : '预约这趟旅程 →';
     }
     $('#destination-map')
       .querySelectorAll('[data-map-node]')
@@ -662,6 +705,7 @@ export function createDestinations(context) {
     $('#destination-world-screen').hidden = route;
     $('#destination-route-screen').hidden = !route;
     $('#destination-sites').hidden = !route;
+    if (!route) castPicker.hidden = true;
     $('#destination-status').hidden = route;
     $('#destination-region-confirm').hidden = route;
     $('#destination-start').hidden = !route;
@@ -962,7 +1006,8 @@ export function createDestinations(context) {
       return;
     }
     if (
-      castPicker.hidden && !session.journey.selectedNode.quickTestBoss &&
+      castPicker.hidden &&
+      !session.journey.selectedNode.quickTestBoss &&
       generationEnabled(session.ai.generationOptions) &&
       needsContinuationWorld(session.ai.library, session.journey.selectedNode)
     ) {
@@ -981,21 +1026,31 @@ export function createDestinations(context) {
       return;
     }
     if (!castPicker.hidden) {
-      const chosen = [...castPicker.querySelectorAll('[data-story-cast]:checked')]
-        .map((input) => input.dataset.storyCast);
+      const chosen = [...castPicker.querySelectorAll('[data-story-cast]:checked')].map(
+        (input) => input.dataset.storyCast,
+      );
       if (!chosen.length || chosen.length > 6) {
         context.shell.toast('剧情主角团需要选择 1～6 位角色。');
         return;
       }
       const { backgroundScriptReservation, library } = session.ai;
       const otherInvitation = context.daily?.invitationReservation?.();
-      const replacing = library.prepared || (backgroundScriptReservation &&
-        (backgroundScriptReservation.status !== 'failed' || backgroundScriptReservation.node.id !== node.id));
-      if ((replacing || otherInvitation) &&
-          !globalThis.confirm('已有副本或约见预约。确定取消并改为这次副本吗？')) return;
+      const replacing =
+        library.prepared ||
+        (backgroundScriptReservation &&
+          (backgroundScriptReservation.status !== 'failed' ||
+            backgroundScriptReservation.node.id !== node.id));
+      if (
+        (replacing || otherInvitation) &&
+        !globalThis.confirm('已有副本或约见预约。确定取消并改为这次副本吗？')
+      )
+        return;
       if (otherInvitation && !context.daily.cancelInvitationReservation()) return;
-      if ((library.prepared || backgroundScriptReservation) &&
-          !context.generation.cancelReservation({ clearPrepared: true })) return;
+      if (
+        (library.prepared || backgroundScriptReservation) &&
+        !context.generation.cancelReservation({ clearPrepared: true })
+      )
+        return;
       dialog.close();
       void context.generation.reserveScript(node, chosen);
       return;

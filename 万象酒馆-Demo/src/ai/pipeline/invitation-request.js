@@ -121,7 +121,7 @@ export function invitationRequest(input, preset, profile, countTokens, worldInfo
     throw Error('约见请求缺少人物或活动');
   const boundary = invitationCityBoundary(invite);
   const placeRule = boundary
-    ? `城内约见地点边界（city、startScene 与 allowedScenes 均为本次有效城区）：${JSON.stringify(boundary)}。只能在此白名单内选址，首幕必须使用 startScene；不得切换到酒馆、城外路线或其他城市。每幕 stages[].intro 和 finale.intro 均必须以“【环境】...【环境结束】”开头：标记之间只写对应 scene 的纯文本环境描写，结束标记后再写 Gal 正文；即使连续两幕在同一地点，也要为新一幕提供场景开头。`
+    ? `城内约见地点边界（city、startScene 与 allowedScenes 均为本次有效城区）：${JSON.stringify(boundary)}。只能在此白名单内选址，首幕必须使用 startScene；不得切换到酒馆、城外路线或其他城市。`
     : `地点白名单：${JSON.stringify(INVITATION_SCENES)}。小地点从parent对应的街区进入：${JSON.stringify(sideLocations)}。`;
   const instructions = `【约见剧本创作与JSON结构要求】
 1. 整体结构：一次写完一件从头到尾成立的 Gal 事件，含 3～5 幕互动（stages）和单独一幕收尾（finale）。「${invitationActivityName(invite.activity)}」只是两人见面的由头，不能只靠吃饭、走路、闲聊撑满整个事件；topic 存在时以它为本次事件主题。

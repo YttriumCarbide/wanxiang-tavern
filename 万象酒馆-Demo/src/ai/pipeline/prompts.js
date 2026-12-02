@@ -2,7 +2,7 @@ import { isEndless } from '../../worlds.js';
 import { arcFor } from '../../story-arc.js';
 import { generationNumbers } from '../../growth.js';
 import { characterConstraintText } from '../../character-generation.js';
-import { ENCOUNTER_COUNT, FINAL_ENCOUNTER } from '../../content/journey-rules.js';
+import { ENCOUNTER_COUNT } from '../../content/journey-rules.js';
 import { OUTPUT_TAG } from './output-envelope.js';
 import { encounterSpec, DEFINITIONS } from '../../data.js';
 import { normalizePromptPreset, composePromptPreset, presetSampling } from '../presets.js';
@@ -32,7 +32,8 @@ import {
   hasGalReactionGuidance,
 } from '../gal-prompt.js';
 import { currentEncounterSpec } from '../../expedition.js';
-import { ADVENTURE_NODE_TYPES } from '../../adventure/definition.js';
+import { resolveNodeActs } from '../../adventure/definition.js';
+import { adventureScriptModeInstruction } from '../adventure-prompt.js';
 import { storyRingReward } from '../../emblem-progression.js';
 import { INVITATION_CONTEXT_LIMIT, journeyContinuityMessage } from '../../memory.js';
 import { buildTriggerIds } from '../worldbook-triggers.js';
@@ -192,26 +193,49 @@ export function generationInput(kind, input) {
             ? book.tags.slice(0, 12).map((tag) => String(tag).slice(0, 40))
             : [],
         })),
-      acts: [
-        { index: 0, type: 'battle', stage: 'normal' },
-        { index: 1, type: 'choice' },
-        { index: 2, type: 'battle', stage: 'elite' },
-        { index: 3, type: 'quest' },
-        {
-          index: 4,
-          type: 'battle',
-          stage: isEndless(input.exploration) ? 'endless-final' : 'boss',
-        },
-      ],
-      narrativeParts: [
-        '节点1：普通战斗前Gal正文',
-        '节点2：选择事件开场Gal正文，选项填data.adventure.event',
-        '节点3：精英战斗前Gal正文',
-        '节点4：自由任务开场Gal正文，任务与观察填data.adventure.quest',
-        isEndless(input.exploration)
-          ? '旅程第五段，继续推进人物与目标，不预写胜负'
-          : '节点5：最终Boss战前Gal正文，从commonState承接，不预写胜负',
-      ],
+      ...(input.storyNode || selected?.kind === 'story' ? { storyNode: true } : {}),
+      acts: (() => {
+        const resolved = resolveNodeActs(input);
+        const endless = isEndless(input.exploration);
+        return resolved.map((type, index) => {
+          if (type === 'battle') {
+            return {
+              index,
+              type: 'battle',
+              stage:
+                index === 0
+                  ? 'normal'
+                  : index >= resolved.length - 1
+                    ? endless
+                      ? 'endless-final'
+                      : 'boss'
+                    : 'elite',
+            };
+          }
+          if (type === 'boss') {
+            return { index, type: 'battle', stage: endless ? 'endless-final' : 'boss' };
+          }
+          return { index, type };
+        });
+      })(),
+      narrativeParts: resolveNodeActs(input).map((type, index, arr) => {
+        if (type === 'story') {
+          return `节点${index + 1}：纯故事Gal正文（无战斗、无检定；推进主线因果与势力/角色互动，禁止琐碎杂务）`;
+        }
+        if (type === 'choice') {
+          return `节点${index + 1}：选择事件开场Gal正文，选项填data.adventure.event`;
+        }
+        if (type === 'quest') {
+          return `节点${index + 1}：自由任务开场Gal正文，任务与观察填data.adventure.quest`;
+        }
+        if (type === 'boss' || index === arr.length - 1) {
+          if (isEndless(input.exploration)) return '旅程第五段，继续推进人物与目标，不预写胜负';
+          return arr[index - 1] === 'story' || input.node4Mode !== 'old'
+            ? `节点${index + 1}：最终Boss战前Gal正文，直接承接上一幕后的局面，不预写胜负`
+            : `节点${index + 1}：最终Boss战前Gal正文，从commonState承接，不预写胜负`;
+        }
+        return index === 0 ? '节点1：普通战斗前Gal正文' : `节点${index + 1}：精英战斗前Gal正文`;
+      }),
       ...(selected
         ? {
             region: {
@@ -242,43 +266,50 @@ export function generationInput(kind, input) {
         .map(({ role, content, speakerName }) => ({ role, content, speakerName })),
       confirmed: Array.isArray(input.history) ? input.history.slice(-3) : [],
     },
-    encounters: isEndless(input.exploration)
-      ? Array.from({ length: ENCOUNTER_COUNT }, (_, index) => ({
+    encounters: (() => {
+      const resolvedActs = resolveNodeActs(input);
+      if (isEndless(input.exploration)) {
+        return Array.from({ length: resolvedActs.length }, (_, index) => ({
           index,
-          bossRequired: index === FINAL_ENCOUNTER,
-        }))
-      : selected
-        ? Array.from({ length: ENCOUNTER_COUNT }, (_, index) => {
-            const spec = currentEncounterSpec(
-              {
-                exploration: input.exploration,
-                adventure: input.adventureVersion === 1 ? {} : null,
-              },
-              index,
-            );
-            const rp = input.adventureVersion === 1 && [1, 3].includes(index);
-            return {
-              index,
-              map: spec.map,
-              environment: REGIONS[spec.map].atmosphere,
-              enemies: rp ? [] : enemiesForSpec(spec),
-              encounterReason: spec.description,
-              enemyCount: rp ? 0 : spec.enemyIds.length,
-              ...(input.adventureVersion === 1 ? { nodeType: ADVENTURE_NODE_TYPES[index] } : {}),
-              boss: !!spec.boss,
-            };
-          })
-        : Array.from({ length: ENCOUNTER_COUNT }, (_, index) => {
-            const spec = encounterSpec(index, lockedBoss);
-            return {
-              index,
-              map: spec.map,
-              environment: EXPEDITION_PLACES[index],
-              enemies: encounterEnemies(index, lockedBoss),
-              enemyCount: spec.enemyIds.length,
-              boss: !!spec.boss,
-            };
-          }),
+          bossRequired: index === resolvedActs.length - 1 && resolvedActs[index] === 'boss',
+        }));
+      }
+      if (selected) {
+        return resolvedActs.map((actType, index) => {
+          const nonCombat = ['choice', 'quest', 'story'].includes(actType);
+          const spec = currentEncounterSpec(
+            {
+              exploration: input.exploration,
+              adventure: input.adventureVersion === 1 ? {} : null,
+            },
+            index,
+          );
+          return {
+            index,
+            map: spec.map,
+            environment: REGIONS[spec.map].atmosphere,
+            enemies: nonCombat ? [] : enemiesForSpec(spec),
+            encounterReason: actType === 'story' ? '纯故事幕（无战斗与检定）' : spec.description,
+            enemyCount: nonCombat ? 0 : spec.enemyIds.length,
+            ...(input.adventureVersion === 1
+              ? { nodeType: actType === 'choice' ? 'event' : actType }
+              : {}),
+            boss: !nonCombat && !!spec.boss,
+          };
+        });
+      }
+      return Array.from({ length: ENCOUNTER_COUNT }, (_, index) => {
+        const spec = encounterSpec(index, lockedBoss);
+        return {
+          index,
+          map: spec.map,
+          environment: EXPEDITION_PLACES[index],
+          enemies: encounterEnemies(index, lockedBoss),
+          enemyCount: spec.enemyIds.length,
+          boss: !!spec.boss,
+        };
+      });
+    })(),
   };
 }
 
@@ -287,11 +318,21 @@ export async function generationRequest(kind, input, source, options = {}) {
   const intentText = playerIntentText(input.playerIntent);
   const context = options.assetContext || generationInput(kind, input);
   if (options.worldInfo) context.world = '本次已激活的世界书条目';
+  const node2Mode = input.node2Mode === 'old' ? 'old' : 'new';
+  const node4Mode = input.node4Mode === 'old' ? 'old' : 'new';
+  const resolvedActs = resolveNodeActs(input);
+  const storyNode = Boolean(input.storyNode || input.exploration?.kind === 'story');
+  const hasCustomActs = storyNode || Array.isArray(input.acts || input.exploration?.acts);
   const schema = options.assetContext
     ? { type: 'object', description: '完整结构见当前API世界书格式条目，数据参考见本次输入' }
     : kind === 'character'
       ? characterOutputSchema({ plan: context.mechanics.generationNumbers })
-      : scriptOutputSchema(context.characters.greenLight.map((entry) => entry.id));
+      : scriptOutputSchema({
+          node2Mode,
+          node4Mode,
+          acts: hasCustomActs ? resolvedActs : null,
+          storyNode,
+        });
   const raw = source || JSON.parse(await readText(`framework/${kind}-default.json`));
   const { preset } = normalizePromptPreset(raw, raw.id);
   const outputTransport = presetOutputTransport(preset);
@@ -465,6 +506,43 @@ export async function generationRequest(kind, input, source, options = {}) {
           `Outlet ${entry.outletName}已激活，但预设没有引用{{outlet::${entry.outletName}}}，因此未发送。`,
         );
   }
+  const OUTPUT_SCHEMA_PATTERN =
+    /【固定输出协议 \/ (?:CHARACTER|SCRIPT|MAP|VARIABLE) v\d+】|(?:CHARACTER|SCRIPT|MAP|VARIABLE) v\d+ JSON Schema|本次(?:动态)?JSON Schema/;
+  const insertSystemBeforeTrailingContract = (entry) => {
+    let index = messages.length;
+    while (
+      index > 0 &&
+      (messages[index - 1].content.includes('【数据生成输出边界】') ||
+        OUTPUT_SCHEMA_PATTERN.test(messages[index - 1].content))
+    ) {
+      index -= 1;
+    }
+    while (index > 0 && messages[index - 1].role === 'assistant') {
+      index -= 1;
+    }
+    messages.splice(index, 0, entry);
+  };
+  if (kind === 'character')
+    insertSystemBeforeTrailingContract({
+      role: 'system',
+      content: input.protagonist
+        ? '玩家主角设定：' +
+          JSON.stringify(input.protagonist) +
+          '。输出 setting.protagonistBond 为3～5句短互动；self 指本次生成角色，player 指这位主角，不得写成第三人或其他队友。'
+        : '当前没有已设定的玩家主角，setting.protagonistBond 必须为 null。',
+    });
+  if (kind === 'character' && input.questCharacter)
+    insertSystemBeforeTrailingContract({
+      role: 'system',
+      content:
+        '本次是任务角色。保留标准角色JSON，省略arrivalDialogue，顶层增加quest对象，包含scene（给定可达地点ID）、story（约500中文字的到场小剧场）、level（1至99，优先尊重身份与世界观）、requirements（tavern 0至10、affection 0至30、partyLevel 1至99、difficulty 为none/low/medium/high、reason 为条件说明）。强大角色可以推迟招募。不要改变本轮人物生成格式的其余字段。',
+    });
+  if (kind === 'map' && input.discovery)
+    insertSystemBeforeTrailingContract({
+      role: 'system',
+      content:
+        '本次输出为泛生界中的实地地点。保留地图JSON的现有字段，并在同一JSON根对象额外写 linkId（路线中的连接地点ID）和 direction（八方位中文名称）。地点等级由程序依据连接点决定。战斗背景须符合当地气候。结合区域地理、文化和行路经历构思明确的探索吸引点。',
+    });
   // Live API generation receives its format from the visible @D worldbook entry.
   // Standalone callers without a worldbook retain a minimal legacy fallback.
   if (!options.worldInfo) {
@@ -494,7 +572,10 @@ export async function generationRequest(kind, input, source, options = {}) {
         (intentText ? '\n把玩家补充的意图用作可以尝试的行动或对话，保留玩家选择和实际结果。' : '');
     messages.splice(boundary < 0 ? messages.length : boundary, 0, {
       role: 'system',
-      content: baseText + '\n正文、尾声及选项说话人仅用本次剧情主角团与本关实际登场的 NPC。主角未入剧组时，禁止用 user 代其发言；data.npcs 只列极简占位。装备、下一章伏笔与总结均不在本轮输出。',
+      content:
+        baseText +
+        '\n正文、尾声及选项说话人仅用本次剧情主角团与本关实际登场的 NPC。主角未入剧组时，禁止用 user 代其发言；data.npcs 只列极简占位。装备、下一章伏笔与总结均不在本轮输出。\n' +
+        adventureScriptModeInstruction(node2Mode, node4Mode),
     });
     messages.splice(
       boundary < 0 ? messages.length : boundary + 1,
@@ -502,26 +583,6 @@ export async function generationRequest(kind, input, source, options = {}) {
       ...playerIntentMessages(intentText),
     );
   }
-  if (kind === 'character')
-    messages.push({
-      role: 'system',
-      content: input.protagonist
-        ? '玩家主角设定：' + JSON.stringify(input.protagonist) +
-          '。输出 setting.protagonistBond 为3～5句短互动；self 指本次生成角色，player 指这位主角，不得写成第三人或其他队友。'
-        : '当前没有已设定的玩家主角，setting.protagonistBond 必须为 null。',
-    });
-  if (kind === 'character' && input.questCharacter)
-    messages.push({
-      role: 'system',
-      content:
-        '本次是任务角色。保留标准角色JSON，省略arrivalDialogue，顶层增加quest对象，包含scene（给定可达地点ID）、story（约500中文字的到场小剧场）、level（1至99，优先尊重身份与世界观）、requirements（tavern 0至10、affection 0至30、partyLevel 1至99、difficulty 为none/low/medium/high、reason 为条件说明）。强大角色可以推迟招募。不要改变本轮人物生成格式的其余字段。',
-    });
-  if (kind === 'map' && input.discovery)
-    messages.push({
-      role: 'system',
-      content:
-        '本次输出为泛生界中的实地地点。保留地图JSON的现有字段，并在同一JSON根对象额外写 linkId（路线中的连接地点ID）和 direction（八方位中文名称）。地点等级由程序依据连接点决定。战斗背景须符合当地气候。结合区域地理、文化和行路经历构思明确的探索吸引点。',
-    });
   if (
     scan &&
     !scan.entries.some((entry) => entry.extensions?.wanxiang?.generationRule === `${kind}-output`)
@@ -541,18 +602,24 @@ export async function generationRequest(kind, input, source, options = {}) {
   const outputBoundary = messages.findLastIndex((message) =>
     message.content.includes('【数据生成输出边界】'),
   );
-  const outputSchema =
-    outputBoundary < 0
-      ? messages.findLastIndex((message) =>
-          /(?:CHARACTER|SCRIPT|MAP|VARIABLE) v\d+ JSON Schema|本次动态JSON Schema/.test(
-            message.content,
-          ),
-        )
-      : -1;
-  const finalOutputInstruction = outputBoundary >= 0 ? outputBoundary : outputSchema;
-  if (finalOutputInstruction >= 0 && finalOutputInstruction !== messages.length - 1) {
-    const [instruction] = messages.splice(finalOutputInstruction, 1);
-    messages.push(instruction);
+  const outputSchema = messages.findLastIndex((message) =>
+    OUTPUT_SCHEMA_PATTERN.test(message.content),
+  );
+  const finalInstructionIndexes = [...new Set([outputSchema, outputBoundary])].filter(
+    (index) => index >= 0,
+  );
+  if (finalInstructionIndexes.length) {
+    const boundaryInstruction = outputBoundary >= 0 ? messages[outputBoundary] : null;
+    const schemaInstruction = outputSchema >= 0 ? messages[outputSchema] : null;
+    const role = boundaryInstruction?.role || schemaInstruction.role;
+    const contentIndexes = [
+      ...(outputSchema >= 0 ? [outputSchema] : []),
+      ...(outputBoundary >= 0 && outputBoundary !== outputSchema ? [outputBoundary] : []),
+    ];
+    const content = contentIndexes.map((index) => messages[index].content).join('\n\n');
+    const removed = new Set(finalInstructionIndexes);
+    messages = messages.filter((_, index) => !removed.has(index));
+    messages.push({ role, content });
   }
   return {
     messages,

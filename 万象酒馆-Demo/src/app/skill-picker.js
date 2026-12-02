@@ -353,7 +353,11 @@ export function createSkillPicker(context) {
   });
 
   events.on(window, 'keydown', (event) => {
-    if (event.key === 'Escape' && panel.open) dismiss();
+    if (event.key === 'Escape' && panel.open) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      dismiss();
+    }
   });
 
   return {

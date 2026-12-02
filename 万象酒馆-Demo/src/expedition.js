@@ -1,14 +1,12 @@
-import { ENCOUNTERS, encounterSpec } from './data.js';
+import { ENCOUNTERS, HEROES, encounterSpec } from './data.js';
 import { newEncounter, campRest } from './engine.js';
 import { withoutDiningBonus } from './dining.js';
 import { explorationSpec } from './exploration.js';
 import { FINAL_ENCOUNTER, STORY_RING_CHARGE } from './content/journey-rules.js';
-import { ADVENTURE_NODE_TYPES } from './adventure/definition.js';
+import { expeditionActs, expeditionNodeType } from './adventure/definition.js';
 import { adventureReady } from './adventure/state.js';
 
-export function expeditionNodeType(expedition) {
-  return expedition.adventure ? ADVENTURE_NODE_TYPES[expedition.index] : 'battle';
-}
+export { expeditionActs, expeditionNodeType };
 export function newExpedition(boss = 'bossGate', heroDefinitions = {}, exploration = null) {
   const quickTestBoss = Boolean(exploration?.quickTestBoss);
   return {
@@ -25,6 +23,7 @@ export function newExpedition(boss = 'bossGate', heroDefinitions = {}, explorati
 export function currentEncounterSpec(expedition, index = expedition.index) {
   if (expedition.developerEncounter) return expedition.developerEncounter;
   if (expedition.overlandBattle) return expedition.overlandBattle.spec;
+  if (expedition.ambushBattle) return expedition.ambushBattle.spec;
   const spec = expedition.exploration
     ? explorationSpec(expedition.exploration, index)
     : encounterSpec(index, expedition.boss);
@@ -39,12 +38,16 @@ export function currentEncounterSpec(expedition, index = expedition.index) {
 export function beginEncounter(expedition) {
   if (expedition.status !== 'active') throw Error('Expedition already finished');
   if (expedition.restPending) throw Error('请先选择睡眠或用餐');
-  if (['event', 'quest'].includes(expeditionNodeType(expedition)))
+  if (
+    !expedition.ambushBattle &&
+    ['event', 'quest', 'story'].includes(expeditionNodeType(expedition))
+  )
     throw Error('当前是RP节点，不创建战斗');
   return newEncounter(
     {
       ...currentEncounterSpec(expedition),
       initialHeroDebuffs: expedition.nextBattleDebuffs,
+      initialHeroBuffs: expedition.nextBattleBuffs,
       ...(expedition.corridorRing?.actor && expedition.corridorRing.encounter === expedition.index
         ? { initialEmblemCharge: { [expedition.corridorRing.actor]: STORY_RING_CHARGE } }
         : {}),
@@ -60,29 +63,55 @@ export function beginEncounter(expedition) {
 
 export function completeAdventureNode(expedition, book) {
   const index = expedition.index;
-  if (!expedition.adventure || ![1, 3].includes(index)) throw Error('当前不是RP节点');
-  if (index === 1 && !expedition.adventure.event.resolved) throw Error('请先完成事件选择');
-  if (index === 3 && !adventureReady(book.adventure, expedition.adventure))
+  const acts = expeditionActs(expedition);
+  const nodeType = expeditionNodeType(expedition);
+  if (!expedition.adventure || !['event', 'quest', 'story'].includes(nodeType))
+    throw Error('当前不是RP节点');
+  if (nodeType === 'event' && !expedition.adventure.event.resolved) throw Error('请先完成事件选择');
+  if (nodeType === 'quest' && !adventureReady(book.adventure, expedition.adventure))
     throw Error('主要目标尚未完成');
   if (expedition.records.some((record) => record.index === index)) throw Error('此节点已完成');
+  const nodeName =
+    nodeType === 'event'
+      ? book.adventure.event.title
+      : nodeType === 'quest'
+        ? book.adventure.quest.title
+        : `${book?.title || '故事章节'} · 第 ${index + 1} 幕`;
   expedition.records.push({
     index,
-    name: index === 1 ? book.adventure.event.title : book.adventure.quest.title,
+    name: nodeName,
     map: expedition.exploration?.map || 'ruins',
-    type: index === 1 ? 'event' : 'quest',
+    type: nodeType,
     rounds: 0,
     rewards: {},
     rewardId: `${expedition.id}:node-${index}`,
     party: {},
   });
   expedition.index++;
+  if (expedition.index >= acts.length) expedition.status = 'complete';
 }
 export function completeEncounter(expedition, state) {
   if (state.phase !== 'victory') throw Error('Encounter has not been won');
+  delete expedition.nextBattleDebuffs;
+  delete expedition.nextBattleBuffs;
+  if (expedition.ambushBattle) {
+    const rest = campRest(withoutDiningBonus(state));
+    expedition.carried = rest.state;
+    const rewards = { summonContracts: 0, gold: 15 };
+    const rewardId = `${expedition.id}:ambush:${expedition.index}:${expedition.records.length}:${Date.now()}`;
+    delete expedition.ambushBattle;
+    expedition.ambushReturned = true;
+    return {
+      complete: false,
+      ambushCleared: true,
+      rewards,
+      rewardId,
+      changes: rest.changes,
+    };
+  }
   if (expedition.records.some((r) => r.index === state.encounter))
     throw Error('Encounter already recorded');
   if (state.encounter !== expedition.index) throw Error('Encounter does not match expedition');
-  delete expedition.nextBattleDebuffs;
   const spec = currentEncounterSpec(expedition, state.encounter);
   expedition.id ||= crypto.randomUUID();
   const rewardId = `${expedition.id}:${state.encounter}`;
@@ -141,4 +170,46 @@ export function chooseRest(expedition, choice) {
   expedition.restPending = false;
   expedition.restChoice = choice;
   return result.changes;
+}
+
+/** Accumulate per-battle contribution into the active expedition without double-counting encounters. */
+export function recordRunContribution(expedition, battle) {
+  if (!expedition || !battle?.contribution) return;
+  const encounterKey = Number.isInteger(battle.encounter) ? battle.encounter : 0;
+  const counted = (expedition.countedContributionEncounters ||= []);
+  if (counted.includes(encounterKey)) return;
+  counted.push(encounterKey);
+  const totals = (expedition.runContribution ||= {});
+  HEROES.forEach((slot, index) => {
+    const id = expedition.partyIds?.[index] || slot.id;
+    const contribution = battle.contribution?.[slot.id];
+    if (!id || !contribution) return;
+    const entry = (totals[id] ||= { damage: 0, healing: 0, shield: 0, kills: 0 });
+    entry.damage += contribution.damage || 0;
+    entry.healing += contribution.healing || 0;
+    entry.shield += contribution.shield || 0;
+    entry.kills += contribution.kills || 0;
+  });
+}
+
+/** Resolve the single dungeon MVP across accumulated expedition contributions (only when complete). */
+export function selectRunMvpId(battle, expedition) {
+  const runTotals = expedition?.runContribution || null;
+  const candidates = HEROES.map((slot, index) => {
+    const id = expedition?.partyIds?.[index] || slot.id;
+    const unit = battle?.units?.[slot.id];
+    const contribution = (runTotals && runTotals[id]) || battle?.contribution?.[slot.id] || {};
+    const score =
+      (contribution.damage || 0) +
+      (contribution.healing || 0) * 1.5 +
+      (contribution.shield || 0) +
+      (contribution.kills || 0) * 15;
+    if (!id) return null;
+    if (!runTotals && (unit?.side !== 'hero' || unit.hp <= 0)) return null;
+    return { id, score, alive: Boolean(unit?.side === 'hero' && unit.hp > 0) };
+  }).filter(Boolean);
+  candidates.sort(
+    (left, right) => right.score - left.score || Number(right.alive) - Number(left.alive),
+  );
+  return candidates[0]?.id || null;
 }

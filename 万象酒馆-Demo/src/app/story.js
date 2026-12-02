@@ -35,6 +35,11 @@ export function createStoryFeed(session, save, gal = null, chapterTheater = null
   const waiters = new Set();
   let galCompletion = null;
   let theaterPlaying = false;
+  const pageCount = (book = session.ai.activeScript) =>
+    Math.max(1, book?.story?.length || ENCOUNTER_COUNT);
+  const ensurePage = (index) => {
+    while (view().pages.length <= index) view().pages.push([]);
+  };
   function render() {
     const recollection = !!session.ai.activeScript?.recollection;
     document.body.classList.toggle('is-recollection', recollection);
@@ -75,19 +80,26 @@ export function createStoryFeed(session, save, gal = null, chapterTheater = null
       area.append(empty);
     }
     area.scrollTop = 0;
+    const total = pageCount();
+    const lastPage = total - 1;
     $('#story-pages').replaceChildren(
-      ...Array.from({ length: ENCOUNTER_COUNT }, (_, index) => {
+      ...Array.from({ length: total }, (_, index) => {
         const button = document.createElement('button');
-        button.textContent = index === FINAL_ENCOUNTER ? '最终战' : `第 ${index + 1} 战`;
+        const isStoryNode = Boolean(session.ai.activeScript?.storyNode);
+        button.textContent = isStoryNode
+          ? `第 ${index + 1} 幕`
+          : index === lastPage
+            ? '最终战'
+            : `第 ${index + 1} 战`;
         button.dataset.storyPage = index;
         button.setAttribute('aria-pressed', String(index === view().page));
-        if (view().pages[index].length) button.classList.add('recorded');
+        if (view().pages[index]?.length) button.classList.add('recorded');
         return button;
       }),
     );
-    $('#story-page-count').textContent = `${view().page + 1} / ${ENCOUNTER_COUNT}`;
+    $('#story-page-count').textContent = `${view().page + 1} / ${total}`;
     $('#story-prev').disabled = view().page === 0;
-    $('#story-next').disabled = view().page === FINAL_ENCOUNTER;
+    $('#story-next').disabled = view().page >= lastPage;
   }
   function releaseDialog() {
     toggle.setAttribute('aria-expanded', 'false');
@@ -103,6 +115,7 @@ export function createStoryFeed(session, save, gal = null, chapterTheater = null
     window.getSelection()?.removeAllRanges();
   }
   function append(speaker, text, stage, encounter) {
+    ensurePage(encounter);
     view().pages[encounter].push({ speaker, text, stage });
   }
   function reset() {
@@ -110,7 +123,7 @@ export function createStoryFeed(session, save, gal = null, chapterTheater = null
     session.ai.storyView = {
       page: 0,
       latest: 0,
-      pages: Array.from({ length: ENCOUNTER_COUNT }, () => []),
+      pages: Array.from({ length: pageCount() }, () => []),
     };
     const book = session.ai.activeScript;
     document.body.classList.toggle('is-recollection', !!book?.recollection);
@@ -139,7 +152,7 @@ export function createStoryFeed(session, save, gal = null, chapterTheater = null
       const part = stage === 'before' ? index : -1;
       if (part < 0) {
         record.played.push(key);
-        if (stage === 'after' && index === FINAL_ENCOUNTER)
+        if (stage === 'after' && index >= pageCount(book) - 1)
           completeStoryRecord(session.ai.library, book, record);
         save();
         return;

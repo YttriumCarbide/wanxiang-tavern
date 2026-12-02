@@ -435,9 +435,9 @@ export async function createTavernView() {
     visitors.update();
     await loading.finish(renderer, scene, camera);
     if (disposed) return { dispose };
-    parent.postMessage({ type: 'scene-ready', scene: 'tavern' }, location.origin);
     loaded = true;
     window.modelReady = true;
+    parent.postMessage({ type: 'scene-ready', scene: 'tavern' }, location.origin);
     window.assetPreview = {
       scene,
       camera,

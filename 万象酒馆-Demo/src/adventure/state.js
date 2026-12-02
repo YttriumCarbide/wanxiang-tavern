@@ -1,31 +1,35 @@
 import { bossLines, linesProse, applyBossPatches } from './patches.js';
 import { claimBattleRewards } from '../rewards.js';
 import { eventReward, rollEventReward } from './rewards.js';
+import { normalizeDcAttrKey } from '../dc.js';
+import { expeditionNodeType } from './definition.js';
 
 export function createAdventureState(book, episodeId = book.runId || book.id) {
-  const lines = bossLines(book.story[4]);
+  const finalStory = book.story[4] || book.story.at(-1) || '';
+  const lines = bossLines(finalStory);
+  const goals = book.adventure?.quest?.goals || [];
   return {
     version: 1,
     event: {
       choiceId: null,
       supplement: '',
-      resolved: false,
-      rewardClaimed: false,
-      reward: rollEventReward(`${episodeId}:event-2`),
+      resolved: !book.adventure?.event,
+      rewardClaimed: !book.adventure?.event,
+      ...(book.adventure?.event ? { reward: rollEventReward(`${episodeId}:event-2`) } : {}),
     },
-    goals: Object.fromEntries(
-      book.adventure.quest.goals.map((goal) => [goal.id, { status: 'pending', evidence: '' }]),
-    ),
+    goals: Object.fromEntries(goals.map((goal) => [goal.id, { status: 'pending', evidence: '' }])),
     boss: { original: structuredClone(lines), lines, revision: 0, patches: [], locked: false },
+    questSpots: { status: 'idle', items: [], investigated: {}, error: '' },
     responses: [],
     drafts: {},
     history: [],
     readyPrompted: false,
-    questRewardClaimed: false,
+    questRewardClaimed: !book.adventure?.quest,
   };
 }
 
 export function adventureReady(definition, state) {
+  if (!definition?.quest?.goals?.length) return true;
   return definition.quest.goals
     .filter((goal) => goal.required)
     .every((goal) => state.goals[goal.id]?.status === 'completed');
@@ -139,26 +143,39 @@ export function acceptAdventureReply(library, expedition, book, turn, reply, res
 
 export function adventureTurnContext(expedition, book, playerText = '', choiceCheck = null) {
   const state = expedition.adventure;
-  if (!state || ![1, 3].includes(expedition.index)) return null;
-  const event = book.adventure.event;
-  const choice = event.choices.find((item) => item.id === state.event.choiceId);
+  const nodeType = expeditionNodeType(expedition);
+  if (!state || !['event', 'quest', 'story'].includes(nodeType)) return null;
+  const event = book.adventure?.event || null;
+  const quest = book.adventure?.quest || null;
+  const choice = event?.choices?.find((item) => item.id === state.event?.choiceId) || null;
   const resolvedCheck =
-    expedition.index === 1 ? choiceCheck || state.event.choiceCheck || null : null;
+    nodeType === 'event' ? choiceCheck || state.event?.choiceCheck || null : null;
   return {
-    mode: expedition.index === 1 ? (state.event.resolved ? 'event-chat' : 'event') : 'quest',
+    mode:
+      nodeType === 'story'
+        ? 'story'
+        : nodeType === 'event'
+          ? state.event.resolved
+            ? 'event-chat'
+            : 'event'
+          : 'quest',
     episodeId: expedition.id,
     node: expedition.index,
     playerText,
-    event: {
-      title: event.title,
-      description: event.description,
-      choices: event.choices.map(({ id, label, detail, dcCheck }) => ({
-        id,
-        label,
-        detail,
-        ...(dcCheck ? { dcCheck } : {}),
-      })),
-    },
+    ...(event
+      ? {
+          event: {
+            title: event.title,
+            description: event.description,
+            choices: event.choices.map(({ id, label, detail, dcCheck }) => ({
+              id,
+              label,
+              detail,
+              ...(dcCheck ? { dcCheck } : {}),
+            })),
+          },
+        }
+      : {}),
     choice: choice
       ? {
           id: choice.id,
@@ -168,10 +185,10 @@ export function adventureTurnContext(expedition, book, playerText = '', choiceCh
         }
       : null,
     ...(resolvedCheck ? { choiceCheck: resolvedCheck } : {}),
-    goals: book.adventure.quest.goals.map((goal) => ({ ...goal, ...state.goals[goal.id] })),
-    scene: book.adventure.quest,
+    goals: quest ? quest.goals.map((goal) => ({ ...goal, ...state.goals[goal.id] })) : [],
+    scene: quest || { title: book.title || '纯故事节点', description: '' },
     boss: { revision: state.boss.revision, lines: structuredClone(state.boss.lines) },
-    fullScript: book.story.map((text, index) => ({
+    fullScript: (book.story || []).map((text, index) => ({
       node: index + 1,
       temporal:
         index < expedition.index
@@ -200,4 +217,137 @@ export function lockBoss(expedition, book) {
   expedition.adventure.boss.locked = true;
   if (!expedition.adventure.questRewardClaimed) return true;
   return false;
+}
+
+/** Locally settle Node 2 fixed choice without waiting on the chat API. */
+export function resolveLocalEventChoice(
+  library,
+  expedition,
+  book,
+  choiceId,
+  choiceCheck,
+  { narrative = '', dcReceipt = null, supplement = '' } = {},
+) {
+  const state = expedition.adventure;
+  if (!state) throw Error('当前无冒险状态');
+  const choice = confirmEventChoice(book.adventure, state, choiceId, supplement, choiceCheck);
+  if (!state.event.resolved) {
+    claimBattleRewards(library, `${expedition.id}:event-2`, eventReward(expedition));
+    state.event.rewardClaimed = true;
+    state.event.resolved = true;
+  }
+  state.event.choiceCheck = choiceCheck;
+  if (dcReceipt) state.event.dcReceipt = dcReceipt;
+  state.history.push(
+    {
+      id: `local-${expedition.index}-${choice.id}`,
+      node: expedition.index,
+      role: 'user',
+      content: choice.label,
+    },
+    {
+      id: `local-${expedition.index}-${choice.id}-reply`,
+      node: expedition.index,
+      role: 'assistant',
+      content: narrative,
+    },
+  );
+  return choice;
+}
+
+const SPOT_DEFAULT_ATTRS = Object.freeze(['wis', 'int', 'dex', 'cha']);
+const SPOT_DEFAULT_OFFSETS = Object.freeze([-1, 0, 1, 0]);
+
+/** Deterministic offline/skip fallback investigation spots derived from overview + goals. */
+export function synthesizeFallbackQuestSpots(quest) {
+  const overview = Array.isArray(quest?.overview) ? quest.overview : [];
+  const goals = Array.isArray(quest?.goals) ? quest.goals : [];
+  const reqGoals = goals.filter((g) => g.required);
+  const optGoals = goals.filter((g) => !g.required);
+  return overview.slice(0, 6).map((item, index) => {
+    const attr = normalizeDcAttrKey(quest?.dcHints?.[index]?.attr) || SPOT_DEFAULT_ATTRS[index % 4];
+    const matchedGoal =
+      reqGoals[index] || optGoals[index - reqGoals.length] || reqGoals[0] || goals[0];
+    const location = item?.location || `观察点 ${index + 1}`;
+    return {
+      index,
+      label: `勘查${location}`,
+      actionPrompt: `上前仔细查探「${location}」的异样`,
+      attr,
+      dcOffset: SPOT_DEFAULT_OFFSETS[index % 4],
+      successText: `【旁白】众人沿着「${location}」细细搜寻，从残迹间拼出了关键线索，原本含糊的前路顿时明朗了几分。`,
+      failText: `【旁白】试探「${location}」时触发了轻微暗绊，手忙脚乱间虽受了点波折，好在也摸清了此处的虚实。`,
+      clueReveal: `在「${location}」确认了与「${matchedGoal?.title || '前路机关'}」相关的实体痕迹。`,
+      goalId: matchedGoal?.id || '',
+    };
+  });
+}
+
+/** Record click-to-investigate outcome at Node 4 with Fail-Forward anti-softlock progress. */
+export function applyQuestSpotResult(
+  library,
+  expedition,
+  book,
+  spotIndex,
+  spot,
+  displayCheck,
+  dcReceipt,
+  narrative = '',
+) {
+  const state = expedition.adventure;
+  if (!state) throw Error('当前无冒险状态');
+  state.questSpots ||= { status: 'ready', items: [], investigated: {}, error: '' };
+  state.questSpots.investigated ||= {};
+  state.questSpots.investigated[spotIndex] = {
+    outcome: displayCheck?.outcome || 'success',
+    success: Boolean(displayCheck?.success),
+    clueReveal: displayCheck?.success ? spot?.clueReveal || '' : '',
+  };
+  if (dcReceipt) state.questLastDc = dcReceipt;
+
+  const goals = book?.adventure?.quest?.goals || [];
+  if (displayCheck?.success) {
+    const preferred =
+      spot?.goalId && state.goals[spot.goalId] && state.goals[spot.goalId].status !== 'completed'
+        ? goals.find((g) => g.id === spot.goalId)
+        : null;
+    const nextRequired = goals.find((g) => g.required && state.goals[g.id]?.status !== 'completed');
+    const nextOptional = goals.find((g) => state.goals[g.id]?.status !== 'completed');
+    const target = preferred || nextRequired || nextOptional;
+    if (target && state.goals[target.id]) {
+      state.goals[target.id] = {
+        status: 'completed',
+        evidence: spot?.clueReveal || spot?.label || '通过现场调查取得突破',
+      };
+    }
+  }
+
+  const exploredCount = Object.keys(state.questSpots.investigated).length;
+  const overviewCount = (book?.adventure?.quest?.overview || []).length || 4;
+  if (exploredCount >= Math.min(3, overviewCount)) {
+    for (const goal of goals) {
+      if (goal.required && state.goals[goal.id]?.status !== 'completed') {
+        state.goals[goal.id] = {
+          status: 'completed',
+          evidence: '综合多处现场勘查线索，历经波折后终将前行道路打通',
+        };
+      }
+    }
+  }
+
+  state.history.push(
+    {
+      id: `spot-${spotIndex}`,
+      node: expedition.index,
+      role: 'user',
+      content: spot?.actionPrompt || spot?.label || `调查点 ${spotIndex + 1}`,
+    },
+    {
+      id: `spot-${spotIndex}-reply`,
+      node: expedition.index,
+      role: 'assistant',
+      content: narrative || (displayCheck?.success ? spot?.successText : spot?.failText) || '',
+    },
+  );
+  return state.questSpots.investigated[spotIndex];
 }

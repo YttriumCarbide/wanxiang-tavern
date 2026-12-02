@@ -5,6 +5,8 @@ import { normalizeScript } from '../src/ai/contracts.js';
 import { scriptOutputSchema, scriptInputSchema } from '../src/ai/script-schema.js';
 import { checkOutputSchema } from '../src/ai/schema-check.js';
 import {
+  adventureDefinitionSchema,
+  fallbackChoiceOutcomeText,
   normalizeAdventureDefinition,
   normalizeSceneOverview,
 } from '../src/adventure/definition.js';
@@ -14,16 +16,28 @@ import {
   adventureTurnContext,
   acceptAdventureReply,
   adventureReady,
+  applyQuestSpotResult,
   lockBoss,
+  resolveLocalEventChoice,
+  synthesizeFallbackQuestSpots,
 } from '../src/adventure/state.js';
 import { applyBossPatches, linesProse } from '../src/adventure/patches.js';
+import { HEROES } from '../src/data.js';
 import { newLibrary, restoreLibrary, compileRoster } from '../src/ai/library.js';
-import { newExpedition, beginEncounter, completeAdventureNode } from '../src/expedition.js';
+import {
+  newExpedition,
+  beginEncounter,
+  completeAdventureNode,
+  completeEncounter,
+  expeditionActs,
+  expeditionNodeType,
+} from '../src/expedition.js';
+import { completeExploration } from '../src/exploration.js';
 import { journeyMemories } from '../src/memory.js';
 import { adventureSnapshot, validAdventureSnapshot } from '../src/adventure/snapshot.js';
 import { createCheckpoint } from '../src/storage/checkpoint.js';
 import { chatResponse } from '../src/ai/pipeline/chat-response.js';
-import { adventureChatRules } from '../src/ai/adventure-prompt.js';
+import { adventureChatRules, adventureScriptRules } from '../src/ai/adventure-prompt.js';
 import { tutorialCommitIssue } from '../src/tutorial-progress.js';
 import { chatRequest } from '../src/ai/pipeline/chat-request.js';
 import { normalizePromptPreset } from '../src/ai/presets.js';
@@ -131,9 +145,41 @@ test('v6 keeps prose and metadata, assigns stable IDs and preserves original thr
   checkOutputSchema(raw, scriptOutputSchema(), 'script');
   checkOutputSchema(raw, scriptInputSchema(), 'script');
   assert.equal(
-    readGenerationResult('script', JSON.stringify(raw), { party: [], adventureVersion: 1 }).entry
-      .schemaVersion,
+    readGenerationResult('script', JSON.stringify(raw), {
+      party: [{ id: '伊蒂丝', name: '伊蒂丝' }],
+      adventureVersion: 1,
+    }).entry.schemaVersion,
     6,
+  );
+  const compactNpcRaw = {
+    ...raw,
+    data: {
+      ...raw.data,
+      npcs: ['游学剑客·沈惊鸿|观礼席侧边冷眼旁观的东方武者|3', '寒门剑士·布伦|1'],
+    },
+  };
+  checkOutputSchema(compactNpcRaw, scriptOutputSchema(), 'script');
+  const parsedCompact = readGenerationResult('script', JSON.stringify(compactNpcRaw), {
+    party: [{ id: '伊蒂丝', name: '伊蒂丝' }],
+    adventureVersion: 1,
+  }).entry;
+  assert.deepEqual(parsedCompact.npcs, [
+    {
+      id: 'npc-1',
+      name: '游学剑客·沈惊鸿',
+      roleHint: '观礼席侧边冷眼旁观的东方武者',
+      encounter: 3,
+    },
+    { id: 'npc-2', name: '寒门剑士·布伦', roleHint: '寒门剑士·布伦', encounter: 1 },
+  ]);
+  assert.throws(
+    () =>
+      readGenerationResult(
+        'script',
+        JSON.stringify({ ...raw, data: { ...raw.data, npcs: ['错场NPC|身份|9'] } }),
+        { party: [{ id: '伊蒂丝', name: '伊蒂丝' }], adventureVersion: 1 },
+      ),
+    /NPC初次出现章节/,
   );
   assert.equal(f.book.adventure.quest.goals[0].id, 'goal-1');
   const original = structuredClone(f.book.original);
@@ -416,8 +462,14 @@ test('journey memories include completed records and exclude unfinished stories'
       lines: [{ speaker: '旁白', text: '真实经历' + index }],
     });
   const memories = journeyMemories(library);
-  assert.deepEqual(memories.map((item) => item.id), ['dungeon:r0', 'dungeon:r1', 'dungeon:r2']);
-  assert.deepEqual(memories.map((item) => item.text), ['旁白：真实经历0', '旁白：真实经历1', '旁白：真实经历2']);
+  assert.deepEqual(
+    memories.map((item) => item.id),
+    ['dungeon:r0', 'dungeon:r1', 'dungeon:r2'],
+  );
+  assert.deepEqual(
+    memories.map((item) => item.text),
+    ['旁白：真实经历0', '旁白：真实经历1', '旁白：真实经历2'],
+  );
 });
 
 test('RP protocol separates data from prose and rejects malformed task data without treating it as dialogue', async () => {
@@ -625,4 +677,242 @@ test('RP prompt carries task state and latest Boss IDs while sending actual conv
     ),
   );
   assert.match(boundary, /不能省略数据块/);
+});
+
+test('Node 2 pre-authored outcomes, v6 commonState removal, Node 4 click-to-investigate and ambush battles behave cleanly', () => {
+  const schemaV6 = scriptOutputSchema();
+  const v6QuestProps = schemaV6.properties.data.properties.adventure.properties.quest.properties;
+  assert.equal('commonState' in v6QuestProps, false);
+  assert.equal('commonState' in adventureDefinitionSchema().properties.quest.properties, false);
+  assert.equal(
+    'commonState' in
+      adventureDefinitionSchema({ allowCommonState: true }).properties.quest.properties,
+    true,
+  );
+
+  const normalized = normalizeAdventureDefinition({
+    event: {
+      title: '歧路机关',
+      description: '旧门前悬着三根拉索。',
+      choices: [
+        {
+          label: '稳妥拆解',
+          detail: '慢工拆下外锁。',
+          tier: 'steady',
+          successText: '【旁白】锁芯应声松脱。',
+          failText: '【旁白】指尖划破少许。',
+        },
+        { label: '强行撬开', detail: '用长剑抵开石闩。', tier: 'risky' },
+      ],
+    },
+    quest: {
+      title: '密室寻钥',
+      description: '四面石壁各藏线索。',
+      overview: [
+        { location: '石桌', detail: '散落半张账页' },
+        { location: '书架', detail: '少了一卷典籍' },
+        { location: '壁炉', detail: '灰烬尚未冷却' },
+        { location: '窗框', detail: '留着抓痕' },
+      ],
+      goals: [
+        { objective: '打开内门锁钥', required: true },
+        { objective: '收集石室笔记', required: false },
+      ],
+    },
+  });
+  assert.equal(normalized.event.choices[0].tier, 'steady');
+  assert.equal(normalized.event.choices[0].successText, '【旁白】锁芯应声松脱。');
+  assert.match(fallbackChoiceOutcomeText(normalized.event.choices[1], '青鸢', false), /强行撬开/);
+
+  const f = fixture();
+  f.expedition.index = 1;
+  const goldBefore = f.library.inventory.gold;
+  resolveLocalEventChoice(
+    f.library,
+    f.expedition,
+    f.book,
+    'choice-1',
+    { actorId: f.library.characters[0].id, outcome: 'success', success: true },
+    { narrative: '【旁白】本地秒结。' },
+  );
+  assert.equal(f.state.event.resolved, true);
+  assert.equal(f.library.inventory.gold, goldBefore + f.state.event.reward.gold);
+
+  // Node 2/4 ambush skirmish returns to same node without advancing expedition.index or adding records
+  f.expedition.ambushBattle = {
+    returnNode: 1,
+    spec: { name: '伏兵突袭', map: 'ruins', boss: false, elite: false, enemyIds: ['mossSlime'] },
+  };
+  const heroSlotId = HEROES[0].id;
+  f.expedition.nextBattleBuffs = { [heroSlotId]: { strength: 2 } };
+  const ambushState = beginEncounter(f.expedition);
+  assert.equal(ambushState.units[heroSlotId].buffs.strength, 2);
+  ambushState.phase = 'victory';
+  const recordsBefore = f.expedition.records.length;
+  const ambushDone = completeEncounter(f.expedition, ambushState);
+  assert.equal(ambushDone.ambushCleared, true);
+  assert.equal(f.expedition.index, 1);
+  assert.equal(f.expedition.records.length, recordsBefore);
+  assert.equal(f.expedition.ambushReturned, true);
+  assert.equal(f.expedition.nextBattleBuffs, undefined);
+
+  // Node 4 fallback spots & Fail Forward guarantees no softlock after repeated fails
+  f.expedition.index = 3;
+  const spots = synthesizeFallbackQuestSpots(f.book.adventure.quest);
+  assert.equal(spots.length, 4);
+  for (let i = 0; i < 3; i++) {
+    applyQuestSpotResult(
+      f.library,
+      f.expedition,
+      f.book,
+      i,
+      spots[i],
+      { outcome: 'fail', success: false },
+      null,
+    );
+  }
+  assert.equal(adventureReady(f.book.adventure, f.state), true);
+});
+
+test('Node 2 and Node 4 old modes preserve classic confirmation and commonState RP paths', () => {
+  const f = fixture();
+  f.book.nodeModes = { node2: 'old', node4: 'old' };
+  f.book.adventure.quest.commonState = '通道尽头的铁门仍半掩着，雾气自门缝渗出。';
+  f.expedition.index = 1;
+  confirmEventChoice(f.book.adventure, f.state, 'choice-1');
+  assert.equal(f.state.event.choiceId, 'choice-1');
+  const eventTurn = adventureTurnContext(f.expedition, f.book, '小心拆解外锁');
+  assert.equal(eventTurn.mode, 'event');
+  acceptAdventureReply(
+    f.library,
+    f.expedition,
+    f.book,
+    eventTurn,
+    { content: '队友稳妥拆开了旧锁。' },
+    'old-n2',
+  );
+  assert.equal(f.state.event.resolved, true);
+
+  f.expedition.index = 3;
+  const questTurn = adventureTurnContext(f.expedition, f.book, '观察铁门缝隙');
+  assert.equal(questTurn.mode, 'quest');
+  assert.equal(questTurn.scene.commonState, f.book.adventure.quest.commonState);
+  const old2New4 = adventureScriptRules({ node2Mode: 'old', node4Mode: 'new' });
+  const new2Old4 = adventureScriptRules({ node2Mode: 'new', node4Mode: 'old' });
+  assert.match(old2New4, /旧版实时对话判定/);
+  assert.match(new2Old4, /commonState/);
+});
+
+test('pure story acts (Form A) and whole story nodes (Form B) support zero-check RP progression and schema adaptation', async () => {
+  const mixedActs = ['battle', 'story', 'battle', 'story', 'boss'];
+  const mixedSchema = scriptOutputSchema({ acts: mixedActs });
+  assert.equal(mixedSchema.properties.story.minItems, 5);
+  assert.equal('adventure' in mixedSchema.properties.data.properties, false);
+  const partialSchema = scriptOutputSchema({
+    acts: ['battle', 'story', 'battle', 'quest', 'boss'],
+  });
+  assert.equal('event' in partialSchema.properties.data.properties.adventure.properties, false);
+  assert.equal('quest' in partialSchema.properties.data.properties.adventure.properties, true);
+
+  const mixedRaw = adventureTestScript('duel-arena', { acts: mixedActs });
+  checkOutputSchema(
+    { schemaVersion: mixedRaw.schemaVersion, story: mixedRaw.story, data: mixedRaw.data },
+    mixedSchema,
+    'script',
+  );
+  const mixedBook = normalizeScript(mixedRaw, 'story-mixed', [], {
+    map: 'duel-arena',
+    acts: mixedActs,
+  });
+  const library = newLibrary();
+  const arenaNode = library.exploration['duel-arena'].frontier[0];
+  const mixedExpedition = newExpedition('bossGate', compileRoster(library), {
+    ...arenaNode,
+    acts: mixedActs,
+  });
+  mixedExpedition.adventure = createAdventureState(mixedBook, mixedExpedition.id);
+  assert.deepEqual(expeditionActs(mixedExpedition), ['battle', 'story', 'battle', 'story', 'boss']);
+  assert.equal(adventureReady(mixedBook.adventure, mixedExpedition.adventure), true);
+
+  mixedExpedition.index = 1;
+  assert.equal(expeditionNodeType(mixedExpedition), 'story');
+  assert.throws(() => beginEncounter(mixedExpedition), /RP节点/);
+  const storyTurn = adventureTurnContext(mixedExpedition, mixedBook, '与同僚打听近况');
+  assert.equal(storyTurn.mode, 'story');
+  const storyReq = await chatRequest(
+    'quick-chat',
+    { text: '与同僚打听近况', characters: [], selected: [], history: [], adventure: storyTurn },
+    normalizePromptPreset(tavernPresetFixture()).preset,
+    {
+      profile: { maxTokens: 1000, contextSize: 131072, promptProcessing: 'none' },
+      worldInfo: { books: [], settings: normalizeWorldSettings({}), state: {} },
+      regexScripts: [],
+      countTokens: (text) => String(text).length,
+      runRegexTasks: async (_scripts, tasks) => tasks.map(({ text }) => ({ text })),
+    },
+  );
+  assert.match(storyReq.messages.map((m) => m.content).join('\n'), /严禁进行属性\/DC检定/);
+  acceptAdventureReply(
+    library,
+    mixedExpedition,
+    mixedBook,
+    storyTurn,
+    { content: '【旁白】同僚低声交换了几句眼下的风向。' },
+    'story-turn-1',
+  );
+  completeAdventureNode(mixedExpedition, mixedBook);
+  assert.equal(mixedExpedition.index, 2);
+
+  // Form B: Whole-node kind: 'story' (3 acts, zero battles)
+  const storyActs = ['story', 'story', 'story'];
+  const wholeSchema = scriptOutputSchema({ storyNode: true, acts: storyActs });
+  assert.equal(wholeSchema.properties.story.minItems, 3);
+  assert.equal('adventure' in wholeSchema.properties.data.properties, false);
+  assert.equal('battleLines' in wholeSchema.properties.data.properties, false);
+
+  const wholeRaw = adventureTestScript('duel-arena', { storyNode: true, acts: storyActs });
+  const wholeEnvelope = {
+    schemaVersion: wholeRaw.schemaVersion,
+    story: wholeRaw.story,
+    data: wholeRaw.data,
+  };
+  checkOutputSchema(wholeEnvelope, wholeSchema, 'script');
+  checkOutputSchema(wholeEnvelope, scriptInputSchema(), 'script');
+  const wholeBook = normalizeScript(wholeRaw, 'story-whole', [], {
+    map: 'duel-arena',
+    storyNode: true,
+    acts: storyActs,
+  });
+  assert.equal(wholeBook.story.length, 3);
+  assert.equal(wholeBook.storyNode, true);
+
+  const wholeNode = { ...arenaNode, kind: 'story', acts: storyActs };
+  const wholeExp = newExpedition('bossGate', compileRoster(library), wholeNode);
+  wholeExp.adventure = createAdventureState(wholeBook, wholeExp.id);
+  assert.equal(
+    validAdventureSnapshot({
+      version: 2,
+      state: null,
+      plan: [],
+      history: [],
+      journey: { expedition: wholeExp, selectedNode: wholeNode, bossChoice: 'bossGate' },
+      activeScript: { ...wholeBook, schemaVersion: 6 },
+      storyView: { page: 0, latest: 0, pages: [[], [], []] },
+      quick: [],
+    }),
+    true,
+  );
+  completeAdventureNode(wholeExp, wholeBook);
+  completeAdventureNode(wholeExp, wholeBook);
+  completeAdventureNode(wholeExp, wholeBook);
+  assert.equal(wholeExp.index, 3);
+  assert.equal(wholeExp.status, 'complete');
+
+  const clearedResult = completeExploration(library.exploration, wholeNode, {
+    title: wholeBook.title,
+    encounters: [],
+    lines: [],
+  });
+  assert.ok(clearedResult);
+  assert(library.exploration['duel-arena'].frontier.length > 0);
 });

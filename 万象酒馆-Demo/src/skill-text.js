@@ -55,7 +55,7 @@ const EQUIPMENT_STAT_FORMATTERS = Object.freeze({
   mp: (value) => `法力上限 +${value}`,
   attack: (value) => `普攻伤害 +${value}`,
   skillDamage: (value) => `技能伤害 +${value}`,
-  startingShield: (value) => `开场护盾 +${value}`, 
+  startingShield: (value) => `开场护盾 +${value}`,
   limit: (value) => `每回合行动次数 +${value}`,
   manaCost: (value) => `技能法力消耗 -${value}`,
 });
@@ -75,6 +75,12 @@ function conditionText(condition, markName = '标记', omitSelf = false) {
   if (condition.type === 'mark') return `${who}${markName}达到${condition.value}层`;
   if (condition.type === 'buff')
     return `${who}${BUFFS[condition.buff]?.name || condition.buff}达到${condition.value}层`;
+  if (condition.type === 'gainedBuff') {
+    const list = Array.isArray(condition.buffs)
+      ? condition.buffs.map((key) => BUFFS[key]?.name || key).join('、')
+      : BUFFS[condition.buff]?.name || condition.buff;
+    return `为${list}`;
+  }
   if (condition.type === 'roundAtLeast') return `第${condition.value}回合起`;
   const resource = condition.type.startsWith('hp') ? 'hp' : 'sp';
   return `${who}${resource}${condition.type.endsWith('Below') ? '不高于' : '不低于'}${condition.value}%`;
@@ -83,7 +89,7 @@ function conditionText(condition, markName = '标记', omitSelf = false) {
 function effectText(effect, target = '目标', markName = '标记', natural = false) {
   let description = '';
   if (effect.type === 'damage')
-    description = `对${target}造成${effect.value}${natural ? '点' : ''}伤害`;
+    description = `对${target}造成${effect.value}${natural ? '点' : ''}${effect.flat ? '固定' : ''}伤害`;
   else if (effect.type === 'heal')
     description = `为${target}回复${effect.maxHpPercent ? `最大hp的${Math.round(effect.maxHpPercent * 100)}%` : `${effect.value}${natural ? '点' : ''}hp`}`;
   else if (effect.type === 'selfHeal') description = `自身回复${effect.value}hp`;
@@ -93,17 +99,20 @@ function effectText(effect, target = '目标', markName = '标记', natural = fa
     description = `${effect.type === 'selfShield' ? '自身' : target}获得${effect.value}${natural ? '点' : ''}护盾`;
   else if (effect.type === 'buff') {
     const buffName = BUFFS[effect.buff]?.name || effect.buff;
+    const scopePrefix = effect.temporary ? '本回合' : '';
     if (natural && NEGATIVE_BUFF_KEYS.has(effect.buff)) {
       description =
         target === '自身'
           ? `自身承受${effect.value}层${buffName}`
           : `对${target}施加${effect.value}层${buffName}`;
     } else {
-      description = `${target}获得${effect.value}层${buffName}`;
+      description = `${target}${scopePrefix}获得${effect.value}层${buffName}`;
     }
-  } else if (effect.type === 'cleanse')
-    description = `净化${target}的${effect.buffs?.map((key) => BUFFS[key]?.name || key).join('、') || '所有负面状态'}`;
-  else if (effect.type === 'mark')
+  } else if (effect.type === 'cleanse') {
+    const limitPrefix = effect.maxStacks ? `至多${effect.maxStacks}层` : '';
+    const suffix = effect.buffs?.map((key) => BUFFS[key]?.name || key).join('、');
+    description = `净化${target}${limitPrefix ? limitPrefix : '的'}${suffix || (effect.maxStacks ? '负面状态' : '所有负面状态')}`;
+  } else if (effect.type === 'mark')
     description = `${target}获得${effect.value}层${markName}，最多3层`;
   if (effect.perMark)
     description += `，每层${markName}增加${effect.perMark}${effect.type === 'damage' ? '伤害' : effect.type === 'heal' ? 'hp回复' : '护盾'}${effect.consumeMark ? '并消耗全部标记' : ''}`;
@@ -185,7 +194,9 @@ export function equipmentDescription(equipment = {}) {
   const statText = formatEquipmentStats(equipment.stats || {});
   const ruleText = equipment.rules?.length ? finalPassiveText({ rules: equipment.rules }) : '';
   const skills = normalizeSkillGrants(equipment.skillGrants || [])
-    .map((grant) => `${findEquipmentSkill(grant.skillId)?.name || grant.skillId} Lv.${grant.points}`)
+    .map(
+      (grant) => `${findEquipmentSkill(grant.skillId)?.name || grant.skillId} Lv.${grant.points}`,
+    )
     .join('、');
   const skillText = skills ? `固有技能：${skills}` : '';
   const sockets = Array.isArray(equipment.sockets) ? equipment.sockets : [];
@@ -198,7 +209,8 @@ export function equipmentDescription(equipment = {}) {
           return `${socketSlotGlyph(size)}${skill ? ` ${skill.name}` : ' 空'}`;
         })
         .join(' · ')}`
-    : '';  return [dcText, statText, skillText, socketText, ruleText].filter(Boolean).join('；');
+    : '';
+  return [dcText, statText, skillText, socketText, ruleText].filter(Boolean).join('；');
 }
 
 /** Display the actual compiled effects, including growth, without explanatory growth suffixes. */

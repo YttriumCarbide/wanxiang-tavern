@@ -3,10 +3,15 @@ import { instantiateEquipmentFromDescriptor } from './equipment.js';
 import { normalizeInvitationTopics } from './invitation.js';
 import { dungeonMemoryText, memoryHash } from './memory.js';
 
-const nameKey = (name) => String(name || '').normalize('NFKC').trim().toLowerCase();
+const nameKey = (name) =>
+  String(name || '')
+    .normalize('NFKC')
+    .trim()
+    .toLowerCase();
 
 function storeSummary(record, text, original) {
-  if (record && text?.trim()) record.summary = { text: text.trim(), sourceHash: memoryHash(original) };
+  if (record && text?.trim())
+    record.summary = { text: text.trim(), sourceHash: memoryHash(original) };
 }
 
 /** A preview of victory is not a claim. Apply it only when the original run is settled. */

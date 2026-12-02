@@ -14,7 +14,9 @@ import { buildEnemyArchiveEntries } from '../src/archive-enemies.js';
 import { resolveEnemyBreakProfile } from '../src/octopath.js';
 import {
   advance,
+  effectiveBuff,
   enemyTimeline,
+  makeAction,
   newBattle,
   newEncounter,
   openBreakWindow,
@@ -23,7 +25,9 @@ import {
 } from '../src/engine.js';
 import { DEFINITIONS, HEROES } from '../src/data.js';
 import { LEARNABLE_SKILLS } from '../src/content/learnable-skills.js';
-import { enemyBreakBar, resourceBars } from '../src/ui.js';
+import { enemyBreakBar, resourceBars, statusIcons } from '../src/ui.js';
+import { normalizeRules } from '../src/triggers.js';
+import { finalPassiveText } from '../src/skill-text.js';
 import { characterOutputSchema } from '../src/ai/character-schema.js';
 import { characterConstraintText, characterGenerationPlan } from '../src/character-generation.js';
 import { normalizeCharacter } from '../src/ai/contracts.js';
@@ -194,9 +198,20 @@ test('conditional Break Window: stratified tiers, major (-2)/minor (-1) open wea
     ),
   );
   assert(
-    overlords.every(
-      (d) => resolveEnemyBreakProfile(d).hasBreak && resolveEnemyBreakProfile(d).mode === 'special',
-    ),
+    overlords.every((d) => {
+      const profile = resolveEnemyBreakProfile(d, 1);
+      if (d.id === 'silverCrownSyndicateArchon' || d.collectorMechanic) {
+        return profile.hasBreak && profile.mode === 'collector';
+      }
+      if (d.id === 'arenaQualifierIronCoach' || d.ironCoachMechanic) {
+        return (
+          profile.hasBreak &&
+          profile.mode === 'plain' &&
+          resolveEnemyBreakProfile(d, 2).mode === 'special'
+        );
+      }
+      return profile.hasBreak && profile.mode === 'special';
+    }),
   );
 
   // When a break window is not open, enemyBreakBar renders nothing (no permanent shield or ? pills).
@@ -471,6 +486,156 @@ test('archive-enemies places alchemicalPuppet in canonical overlord order when d
       'alchemicalPuppet',
       'darkscaleWarlord',
       'banditSyndicateKing',
+      'silverCrownSyndicateArchon',
+      'arenaQualifierIronCoach',
     ],
   );
+});
+
+test('engine extensions: temporary round-local buffs, capped gainedBuff cleanse, flat chase damage, and skill text', () => {
+  const heroId = HEROES[0].id;
+  const enemyId = 'mossSlime';
+  const rules = normalizeRules([
+    {
+      mode: 'event',
+      event: 'battleStart',
+      scope: 'battle',
+      limit: 1,
+      conditions: [],
+      target: 'self',
+      effects: [{ type: 'buff', buff: 'haste', value: 1, temporary: true }],
+    },
+    {
+      mode: 'event',
+      event: 'afterAttack',
+      scope: 'round',
+      limit: 1,
+      conditions: [],
+      target: 'lowestEnemy',
+      effects: [{ type: 'damage', value: 5, flat: true }],
+    },
+    {
+      mode: 'event',
+      event: 'gainNegative',
+      scope: 'round',
+      limit: 2,
+      conditions: [{ type: 'gainedBuff', buff: 'poison' }],
+      target: 'self',
+      effects: [{ type: 'cleanse', buffs: ['poison'], maxStacks: 2 }],
+    },
+  ]);
+
+  assert.throws(
+    () =>
+      normalizeRules([
+        {
+          mode: 'continuous',
+          conditions: [],
+          target: 'self',
+          effects: [{ type: 'buff', buff: 'haste', value: 1, temporary: true }],
+        },
+      ]),
+    /临时效果/,
+  );
+  assert.throws(
+    () =>
+      normalizeRules([
+        {
+          mode: 'event',
+          event: 'battleStart',
+          scope: 'battle',
+          limit: 1,
+          conditions: [],
+          target: 'self',
+          effects: [{ type: 'heal', value: 5, maxStacks: 2 }],
+        },
+      ]),
+    /净化层数上限/,
+  );
+  assert.throws(
+    () =>
+      normalizeRules([
+        {
+          mode: 'event',
+          event: 'battleStart',
+          scope: 'battle',
+          limit: 1,
+          conditions: [],
+          target: 'self',
+          effects: [{ type: 'heal', value: 5, flat: true }],
+        },
+      ]),
+    /固定数值/,
+  );
+
+  const text = finalPassiveText({ rules });
+  assert.match(text, /本回合获得1层敏捷/);
+  assert.match(text, /造成5点固定伤害/);
+  assert.match(text, /若为中毒，净化自身至多2层中毒/);
+
+  const customHero = {
+    ...HEROES[0],
+    skills: [{ id: 'temp-ext', name: '引擎扩展测试', passive: true, rules }],
+  };
+  const customEnemy = {
+    ...DEFINITIONS[enemyId],
+    hp: 200,
+    speed: 1,
+    intents: [
+      {
+        name: '毒蚀与撕裂',
+        slot: 0,
+        target: 'front',
+        effects: [
+          { type: 'buff', buff: 'poison', value: 5 },
+          { type: 'buff', buff: 'bleed', value: 4 },
+        ],
+      },
+    ],
+  };
+
+  let state = newBattle([enemyId], { [heroId]: customHero }, { [enemyId]: customEnemy });
+  state.units[heroId].buffs.strength = 4;
+  state.units[enemyId].buffs.vulnerable = 2;
+
+  const opening = preview(state, []);
+  assert.equal(opening.valid, true);
+  state = advance(opening);
+  assert.equal(state.round, 1);
+  assert.equal(effectiveBuff(state, heroId, 'haste'), 1);
+
+  const r1Plan = [
+    makeAction(state, heroId, 'attack', enemyId, 0),
+    makeAction(state, heroId, 'attack', enemyId, 2),
+  ];
+  const r1 = preview(state, r1Plan);
+  assert.equal(r1.valid, true, 'temporary haste permits second action in Round 1');
+  assert.equal(
+    r1.final.units[heroId].buffs.poison,
+    2,
+    'poison 5 capped-cleansed by 2 -> 3, then decays by 1 at round end -> 2',
+  );
+  assert.equal(
+    r1.final.units[heroId].buffs.bleed,
+    3,
+    'bleed 4 does not re-trigger poison ward rule; decays by 1 at round end -> 3',
+  );
+  // Flat chase damage stays 5 despite strength 4 & vulnerable 2.
+  const chaseLog = r1.events
+    .flatMap((e) => e.logs)
+    .find((line) => line.includes('→') && line.includes('5伤害'));
+  assert.ok(chaseLog, 'flat trigger damage ignores strength & vulnerable multipliers');
+
+  const icons = statusIcons(state, heroId, r1.final, r1.events);
+  assert.match(icons, /含本回合临时1层/);
+
+  state = advance(r1);
+  assert.equal(state.round, 2);
+  assert.equal(effectiveBuff(state, heroId, 'haste'), 0, 'temporary haste expires after Round 1');
+
+  const r2Invalid = preview(state, [
+    makeAction(state, heroId, 'attack', enemyId, 0),
+    makeAction(state, heroId, 'attack', enemyId, 2),
+  ]);
+  assert.equal(r2Invalid.valid, false);
 });

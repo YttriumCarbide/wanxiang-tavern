@@ -44,8 +44,7 @@ export function createApiClient({ fetchImpl = fetch, timeoutMs = REQUEST_TIMEOUT
         options.signal,
       );
     }
-    const route =
-      /^(generate|models)\/(character|script|chat|quick-chat|variable|map)$/.exec(path);
+    const route = /^(generate|models)\/(character|script|chat|quick-chat|variable|map)$/.exec(path);
     if (!route) return local(path, data, options);
     const controller = createRequestScope({ signal: options.signal, timeoutMs });
     controllers.add(controller);

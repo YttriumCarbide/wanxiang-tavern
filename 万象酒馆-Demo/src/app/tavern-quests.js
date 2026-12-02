@@ -1,4 +1,5 @@
 import {
+  buildMainlineArchiveEntries,
   normalizeQuestLead,
   normalizeQuestCharacter,
   normalizeSocialQuest,
@@ -299,7 +300,11 @@ export function createTavernQuests(context) {
   }
 
   function questLocation(quest) {
+    if (quest.type === 'mainline' && quest.mapId) {
+      return REGIONS[quest.mapId]?.name || '探索地域';
+    }
     if (quest.type === 'bounty') {
+      if (quest.spawnSkirmish?.label) return quest.spawnSkirmish.label;
       const names = (quest.targetMaps || []).map((id) => REGIONS[id]?.name || id).filter(Boolean);
       if (names.length) return names.join(' / ');
       return quest.targetKind === 'any-road' ? '大地图官道 / 断垣戍堡' : '帝国辖境';
@@ -368,6 +373,7 @@ export function createTavernQuests(context) {
 
   function questObjectives(quest) {
     if (!quest) return [];
+    if (quest.type === 'mainline' && Array.isArray(quest.objectives)) return quest.objectives;
     if (quest.isMiscAggregate) return quest.subObjectives || [];
     if (quest.type === 'bounty') {
       const label = GUILD_BOUNTIES.find((bounty) => bounty.id === quest.bountyId)?.objectiveLabel;
@@ -452,16 +458,39 @@ export function createTavernQuests(context) {
     const quests = journalQuests();
     const regularQuests = quests.filter((quest) => !isMiscQuest(quest));
     const entries = [...regularQuests].reverse();
+    const mainlineChapters = buildMainlineArchiveEntries(library());
     const miscEntry = buildMiscAggregate(quests);
     const tracked = current(quests);
+    const isCompanionQuest = (q) => ['character', 'social'].includes(q.type);
+    const isFactionQuest = (q) =>
+      q.status !== 'completed' && !isCompanionQuest(q) && q.type !== 'bounty';
+    const isCompanionOpen = (q) => q.status !== 'completed' && isCompanionQuest(q);
+    const isBountyOpen = (q) => q.status !== 'completed' && q.type === 'bounty';
     const groups = [
-      { label: '进行中', entries: entries.filter(({ status }) => status === 'active') },
-      { label: '待接取', entries: entries.filter(({ status }) => status === 'offered') },
-      ...(miscEntry ? [{ label: '杂项', isMisc: true, entries: [miscEntry] }] : []),
+      {
+        label: '主线与篇章',
+        entries: mainlineChapters.filter(({ status }) => status !== 'completed'),
+      },
+      {
+        label: '势力与城市支线',
+        entries: entries.filter(isFactionQuest),
+      },
+      {
+        label: '同伴与社交委托',
+        entries: entries.filter(isCompanionOpen),
+      },
+      {
+        label: '公会悬赏',
+        entries: entries.filter(isBountyOpen),
+      },
+      ...(miscEntry ? [{ label: '传闻杂项', isMisc: true, entries: [miscEntry] }] : []),
       {
         label: '已完成',
         archived: true,
-        entries: entries.filter(({ status }) => status === 'completed'),
+        entries: [
+          ...entries.filter(({ status }) => status === 'completed'),
+          ...mainlineChapters.filter(({ status }) => status === 'completed'),
+        ],
       },
     ];
     const ordered = groups.flatMap((group) => group.entries);
@@ -585,15 +614,16 @@ export function createTavernQuests(context) {
           'generate/script',
           {
             brief:
-              '生成一篇完整的五幕社交任务。沿已发生的故事承接人物与因果。每幕指定一个给定地点 ID，在该地点推进有意义的故事。不要代玩家决定。输出一组 <wanxiang_output>，JSON 为 {"acts":[{"scene":"地点ID","title":"幕名","story":"Gal正文"}],"reward":{"name":"不同名的新装备","description":"装备描述","value":12,"stat":"hp|mp|attack|skillDamage 四选一"}}。每篇恰好五幕，至少发放这一件新装备。',
+              '生成一篇以角色扮演与势力见闻为核心的 2～4 幕社交委托（不设战斗与属性检定）。沿已发生的故事承接人物与因果，每幕指定一个给定地点 ID。输出一组 <wanxiang_output>，JSON 为 {"acts":[{"scene":"地点ID","title":"幕名","story":"Gal正文"}],"reward":{"kind":"story|gold|affection|item","summary":"故事/羁绊收获说明","gold":60}}（仅当确有必要送礼时才填 kind:"item" 与 name/description/value/stat）。',
             socialQuest: {
               hook,
               scenes,
               archives: owner.archives.items.slice(-40).map(({ name }) => ({ name })),
               previous: continuing
                 ? {
-                    reward: quest.plan.reward.name,
-                    ending: quest.plan.acts.at(-1).story,
+                    reward:
+                      quest.plan?.reward?.name || quest.plan?.reward?.summary || '前次见闻记忆',
+                    ending: quest.plan?.acts?.at(-1)?.story || '',
                   }
                 : null,
             },
@@ -659,7 +689,17 @@ export function createTavernQuests(context) {
       save();
       showBanner('QUEST STARTED · 任务开始', quest.title, questLocation(quest));
     } catch (failure) {
-      if (failure.name !== 'AbortError') context.shell.toast(failure.message);
+      if (failure.name !== 'AbortError') {
+        context.shell.toast(failure.message);
+        if (['social', 'character'].includes(quest.type)) {
+          context.generation?.reportApiFailure?.('script', failure, {
+            input: { questId: quest.id, title: quest.title, type: quest.type },
+            retryLabel: '重试任务剧本',
+            disableLocalValidate: true,
+            onRetry: () => void accept(quest, continuing),
+          });
+        }
+      }
     } finally {
       if (pending === control) {
         pending = null;
@@ -769,49 +809,109 @@ export function createTavernQuests(context) {
         if (quest.type === 'character') {
           quest.met = true;
           archive(quest, [{ speaker: '旁白', text: story }]);
-            } else if (quest.index === 4) {
-          if (owner.equipment.owned.length >= 1000) throw Error('装备背包已满，清理后领取本幕奖励');
-          const runId = archive(
-            quest,
-            quest.plan.acts.map(({ story: text }) => ({ speaker: '旁白', text })),
+        } else {
+          // Renovated social RP: no DC checks; optional conversation with companions, or advance directly.
+          const currentIndex = quest.index || 0;
+          const totalActs = quest.plan?.acts?.length || 1;
+          const extraLines = [];
+          const replyText = await intent.ask(
+            `${act.title || quest.title}（${currentIndex + 1}/${totalActs}）`,
+            '要对在场同行者或地方人物说点什么吗？（无属性检定；直接确认留空即可推进）',
           );
-          const { reward } = quest.plan;
-          const [source] = archiveOverlandLoot(owner, {
-            runId,
-            title: quest.title,
-            leg: { id: 'social-quest', level: quest.level },
-            items: [{ ...reward, stageId: 'social-quest' }],
-          });
-          const record =
-            source || owner.archives.items.find((item) => item.source?.runId === runId);
-          const templateId = `social-quest-${runId}`;
-          let template = owner.equipment.catalog.find(({ id }) => id === templateId);
-          if (!template) {
-            ({ template } = instantiateEquipmentFromDescriptor({
-              id: templateId,
-              name: reward.name,
-              flavor: reward.description,
-              value: record?.value ?? reward.value ?? 25,
-              category: record?.category || reward.category,
-              level: quest.level,
-              quality: record?.quality,
-              source: { sourceName: quest.title, sourceDescription: reward.description },
-            }));
-            owner.equipment.catalog.push(template);
+          if (replyText === null || owner !== library()) return;
+          if (replyText.trim()) {
+            const chatInput = context.chat?.input?.('quick-chat', replyText.trim()) || {
+              text: replyText.trim(),
+              characters: [],
+              selected: [],
+              history: [],
+            };
+            const chatRes = await context.apiClient.request('generate/quick-chat', {
+              ...chatInput,
+              environment: `${quest.title} · ${act.title}\n${story}`,
+            });
+            if (owner !== library()) return;
+            extraLines.push({ speaker: '玩家', text: replyText.trim() });
+            if (chatRes?.content) {
+              extraLines.push({ speaker: '旁白', text: chatRes.content });
+              await context.gal.play(chatRes.content, {
+                owner: 'tavern-quest',
+                title: act.title || quest.title,
+                mandatory: false,
+                actors: owner.party.filter(Boolean),
+              });
+            }
           }
-          grantEquipment(owner, template.id, 'reward-' + runId);
-          record.converted = true;
-          quest.index++;
-          quest.status = 'completed';
-          showBanner('QUEST COMPLETED · 任务完结', quest.title, '获得装备 · ' + reward.name);
-          context.shell.toast('获得装备 · ' + reward.name);
+          quest.dialogueLog = [...(quest.dialogueLog || []), ...extraLines].slice(-40);
+          if (currentIndex >= totalActs - 1) {
+            const reward = quest.plan.reward || { kind: 'story', summary: '留下了一段旅途记忆' };
+            const allLines = [
+              ...quest.plan.acts.map(({ story: text }) => ({ speaker: '旁白', text })),
+              ...quest.dialogueLog,
+            ];
+            if (reward.kind === 'item' && reward.name) {
+              if (owner.equipment.owned.length >= 1000)
+                throw Error('装备背包已满，清理后领取本幕奖励');
+              const runId = archive(quest, allLines);
+              const [source] = archiveOverlandLoot(owner, {
+                runId,
+                title: quest.title,
+                leg: { id: 'social-quest', level: quest.level },
+                items: [{ ...reward, stageId: 'social-quest' }],
+              });
+              const record =
+                source || owner.archives.items.find((item) => item.source?.runId === runId);
+              const templateId = `social-quest-${runId}`;
+              let template = owner.equipment.catalog.find(({ id }) => id === templateId);
+              if (!template) {
+                ({ template } = instantiateEquipmentFromDescriptor({
+                  id: templateId,
+                  name: reward.name,
+                  flavor: reward.description,
+                  value: record?.value ?? reward.value ?? 25,
+                  category: record?.category || reward.category,
+                  level: quest.level,
+                  quality: record?.quality,
+                  source: { sourceName: quest.title, sourceDescription: reward.description },
+                }));
+                owner.equipment.catalog.push(template);
+              }
+              grantEquipment(owner, template.id, 'reward-' + runId);
+              if (record) record.converted = true;
+              showBanner('QUEST COMPLETED · 见闻完结', quest.title, '获得赠礼 · ' + reward.name);
+              context.shell.toast('获得赠礼 · ' + reward.name);
+            } else {
+              archive(quest, allLines);
+              if (reward.kind === 'gold' && reward.gold > 0) {
+                owner.inventory.gold = Math.min(
+                  999999999,
+                  (owner.inventory?.gold || 0) + reward.gold,
+                );
+                showBanner(
+                  'QUEST COMPLETED · 见闻完结',
+                  quest.title,
+                  `获得报酬 · ${reward.gold} 金币`,
+                );
+                context.shell.toast(`${quest.title} 完结：获得 ${reward.gold} 金币`);
               } else {
-          quest.index++;
-          showBanner(
-            'OBJECTIVE UPDATED · 进展推进',
-            quest.title,
-            `下一目标：第 ${quest.index + 1} 幕`,
-          );
+                showBanner(
+                  'QUEST COMPLETED · 见闻完结',
+                  quest.title,
+                  reward.summary || '已记入旅程手记',
+                );
+                context.shell.toast(`见闻完结：${reward.summary || quest.title}`);
+              }
+            }
+            quest.index = currentIndex + 1;
+            quest.status = 'completed';
+          } else {
+            quest.index = currentIndex + 1;
+            showBanner(
+              'OBJECTIVE UPDATED · 进展推进',
+              quest.title,
+              `下一目标：第 ${quest.index + 1}/${totalActs} 幕`,
+            );
+          }
         }
       }
       if (owner === library()) save();
@@ -851,9 +951,12 @@ export function createTavernQuests(context) {
   }
 
   function questAtlasTarget(quest) {
+    if (quest?.type === 'mainline' && quest.mapId) return quest.mapId;
     if (quest?.status !== 'active') return null;
     if (quest.type === 'bounty') {
-      if (quest.targetKind !== 'dungeon' || isBountyReadyToClaim(quest)) return null;
+      if (isBountyReadyToClaim(quest)) return null;
+      if (quest.spawnSkirmish?.nodeId) return quest.spawnSkirmish.nodeId;
+      if (quest.targetKind !== 'dungeon') return null;
       const maps = quest.targetMaps;
       return Array.isArray(maps) &&
         maps.length === 1 &&

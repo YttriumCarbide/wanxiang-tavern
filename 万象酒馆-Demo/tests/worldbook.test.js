@@ -110,7 +110,11 @@ test('ST books and embedded character books round-trip every field and unknown e
 test('worldbook targets use the current APIs and map legacy quick-chat to chat', () => {
   const normalized = normalizeWorldbook({
     entries: {
-      0: { uid: 0, apiTargets: ['script', 'quick-chat', 'chat', 'summary', 'creation', 'variable'], content: '怪物设定' },
+      0: {
+        uid: 0,
+        apiTargets: ['script', 'quick-chat', 'chat', 'summary', 'creation', 'variable'],
+        content: '怪物设定',
+      },
     },
   }).book;
   assert.deepEqual(normalized.entries[0].apiTargets, ['script', 'chat', 'variable']);
@@ -610,7 +614,8 @@ test('shared combat encyclopedia targets only design APIs, prunes obsolete EX en
     );
 
   for (const kind of ['character', 'map']) assert.equal(hasEncyclopedia(kind), true);
-  for (const kind of ['script', 'chat', 'variable', 'summary']) assert.equal(hasEncyclopedia(kind), false);
+  for (const kind of ['script', 'chat', 'variable', 'summary'])
+    assert.equal(hasEncyclopedia(kind), false);
 
   const refIds = characterGameReference().statuses.map((item) => item.id);
   for (const exclusive of ['meteor', 'balance', 'sacrifice']) assert(!refIds.includes(exclusive));
@@ -676,4 +681,71 @@ test('shared combat encyclopedia targets only design APIs, prunes obsolete EX en
     };
     assert.throws(() => normalizeEnemy(enemy), /敌人状态无效/);
   }
+});
+
+test('city, faction, story-act and story-node triggers bind semantic IDs and rewritten prompt rules', async () => {
+  const { buildTriggerIds } = await import('../src/ai/worldbook-triggers.js');
+  const { scanWorldbooks } = await import('../src/ai/worldbook-scan.js');
+  const builtin = JSON.parse(
+    await readFile(new URL('../assets/builtin-worldbook.json', import.meta.url), 'utf8'),
+  );
+
+  const arenaIds = buildTriggerIds('script', {
+    exploration: {
+      map: 'duel-arena',
+      nodeId: 'duel-arena-1-square',
+      sequence: 0,
+      seed: 1,
+    },
+    acts: ['battle', 'story', 'battle', 'story', 'boss'],
+  });
+  assert(arenaIds.includes('city:eternal'));
+  assert(arenaIds.includes('map:duel-arena'));
+  assert(arenaIds.includes('node:duel-arena-1-square'));
+  assert(arenaIds.includes('faction:royal-paladins'));
+  assert(arenaIds.includes('faction:knight-nobles'));
+  assert(arenaIds.includes('faction:ainoblin-border'));
+  assert(arenaIds.includes('script:act-story'));
+  assert(arenaIds.includes('script:act-battle'));
+  assert.equal(arenaIds.includes('script:act-choice'), false);
+  assert.equal(arenaIds.includes('script:act-quest'), false);
+
+  const storyNodeIds = buildTriggerIds('script', {
+    exploration: {
+      map: 'duel-arena',
+      nodeId: 'duel-arena-2-outer',
+      sequence: 1,
+      seed: 2,
+    },
+    storyNode: true,
+    acts: ['story', 'story', 'story'],
+  });
+  assert(storyNodeIds.includes('script:story-node'));
+  assert(storyNodeIds.includes('script:act-story'));
+  assert(storyNodeIds.includes('faction:all-saints'));
+  assert.equal(storyNodeIds.includes('script:act-battle'), false);
+
+  const chatTempleIds = buildTriggerIds('chat', { place: 'eternal-temple' });
+  assert(chatTempleIds.includes('scene:eternal-temple'));
+  assert(chatTempleIds.includes('city:eternal'));
+  assert(chatTempleIds.includes('faction:all-saints'));
+
+  const scan = scanWorldbooks({
+    books: [builtin],
+    settings: normalizeWorldSettings({ budget: 100, budgetCap: 20000, contextSize: 20000 }),
+    countTokens: (text) => String(text || '').length,
+    context: {
+      kind: 'script',
+      triggerIds: arenaIds,
+      messages: [{ role: 'user', content: '开幕' }],
+    },
+  });
+  const activeComments = scan.entries.map((entry) => entry.comment);
+  assert(activeComments.some((c) => /单幕纯故事写法模块/.test(c)));
+  assert(activeComments.some((c) => /艾尔德兰皇室与圣骑士团/.test(c)));
+  assert(activeComments.some((c) => /艾尔鲁斯帝都格局/.test(c)));
+  const choiceEntry = Object.values(builtin.entries).find(
+    (entry) => entry.extensions?.wanxiang?.generationRule === 'script-act-choice',
+  );
+  assert.match(choiceEntry.content, /鸡毛蒜皮/);
 });

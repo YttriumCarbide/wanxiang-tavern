@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { openCityFacility } from './city-facility.mjs';
-import { travelTownScene } from './town-navigation.mjs';
+import { openCityDirectory, travelTownScene } from './town-navigation.mjs';
 import { legacySession } from './legacy-session.mjs';
 import { newLibrary } from '../../src/ai/library.js';
 import { ITEMS } from '../../src/content/items.js';
 import { DEFINITIONS } from '../../src/data.js';
-import { normalizeEquipment } from '../../src/equipment.js';
+import { buyEquipment, normalizeEquipment } from '../../src/equipment.js';
 
 /** Send real touch input so browser panning, pointer cancellation and click suppression all run. */
 export async function swipeScroll(page, panel, { axis = 'y', rotated = false } = {}) {
@@ -24,12 +24,12 @@ export async function swipeScroll(page, panel, { axis = 'y', rotated = false } =
   const insetX = Math.min(18, Math.max(2, (box.width - 24) / 2));
   const insetY = Math.min(18, Math.max(2, (box.height - 24) / 2));
   const from = rotated
-    ? { x: box.x + 60, y: box.y + box.height / 2 }
+    ? { x: box.x + box.width * 0.62, y: box.y + box.height / 2 }
     : axis === 'x'
       ? { x: box.x + box.width - insetX, y: box.y + box.height / 2 }
       : { x: box.x + box.width / 2, y: box.y + box.height - insetY };
   const to = rotated
-    ? { x: box.x + box.width - 60, y: from.y }
+    ? { x: box.x + box.width - 18, y: from.y }
     : axis === 'x'
       ? { x: box.x + insetX, y: from.y }
       : { x: from.x, y: box.y + insetY };
@@ -95,20 +95,47 @@ async function checkTimeline(page, viewport) {
         const box = cell.getBoundingClientRect();
         return { x: box.x, right: box.right, height: box.height };
       });
-    const rail = document.querySelector('.right-rail').getBoundingClientRect();
+    const controls = document.querySelector('.command-controls').getBoundingClientRect();
     return {
       x: bounds.x,
       right: bounds.right,
-      center: (bounds.left + bounds.right) / 2,
       cells,
-      railLeft: rail.left,
+      controlsLeft: controls.left,
+      railDisplay: getComputedStyle(document.querySelector('.right-rail')).display,
+      headerDisplay: getComputedStyle(document.querySelector('.app-header')).display,
+      cornerDisplay: getComputedStyle(document.querySelector('#ledger-corner')).display,
+      reserveDisplay: getComputedStyle(document.querySelector('.rear-panel')).display,
     };
   });
-  assert(
-    Math.abs(geometry.center - viewport.width / 2) < 1,
-    'The complete battle timeline is centered on the screen',
+  assert.equal(geometry.headerDisplay, 'none', 'Mobile battle hides the full-width app header');
+  assert.equal(
+    geometry.cornerDisplay,
+    'none',
+    'The relocated desktop system buttons move into the battle menu',
   );
-  assert(geometry.right <= geometry.railLeft - 6, 'The timeline leaves space for reserve cards');
+  assert.equal(
+    geometry.railDisplay,
+    'contents',
+    'The desktop right rail no longer owns the mobile HUD',
+  );
+  assert.notEqual(
+    geometry.reserveDisplay,
+    'none',
+    'Reserve characters remain reachable as compact portraits',
+  );
+  assert(
+    geometry.x >= 0 && geometry.right <= viewport.width + 1,
+    'The timeline stays within the viewport',
+  );
+  assert(geometry.right <= geometry.controlsLeft - 12, 'The timeline leaves a clear command zone');
+  assert(
+    await page.locator('#mobile-battle-menu').isVisible(),
+    'The compact battle menu is available',
+  );
+  assert(
+    await page.locator('#mobile-battle-speed').isVisible(),
+    'Battle speed remains available in the compact HUD',
+  );
   for (const cell of geometry.cells) {
     assert(
       Math.abs(cell.height - 46) < 1,
@@ -199,6 +226,7 @@ export async function mobileChecks({ browser, baseURL, output }) {
   library.inventory.gold = 500;
   library.inventory.equipmentVouchers = 3;
   library.inventory.bagUnlocked = true;
+  library.inventory.items = Object.fromEntries(Object.keys(ITEMS).map((id) => [id, 2]));
   library.dining = {
     ...(library.dining || {}),
     inventory: { ...(library.dining?.inventory || {}), 'country-bread': 3 },
@@ -221,18 +249,74 @@ export async function mobileChecks({ browser, baseURL, output }) {
       name: '旅途装备' + index,
     });
   }
+  buyEquipment(library, 'mobile-equipment', 'mobile-owned-equipment');
   library.tavernChat = Array.from({ length: 24 }, (_, index) => ({
     id: 'mobile-message-' + index,
     role: index % 2 ? 'assistant' : 'user',
     content: '这是一条用于验证手机手指滑动的酒馆聊天记录。'.repeat(3),
   }));
+  const layoutPage = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+  try {
+    await legacySession(layoutPage);
+    await layoutPage.addInitScript(() => {
+      if (sessionStorage.getItem('layout-preference-seeded')) return;
+      localStorage.removeItem('wanxiang.game-layout.v1');
+      sessionStorage.setItem('layout-preference-seeded', 'true');
+    });
+    await layoutPage.goto(baseURL + '/?display=landscape&layout=desktop');
+    await layoutPage.waitForFunction(() => !!window.demo);
+    assert.equal(await layoutPage.locator('html').getAttribute('data-game-layout'), 'desktop');
+    await layoutPage.locator('#ai-open').click();
+    await layoutPage.locator('[data-ai-tab="general"]').click();
+    const layoutSelect = layoutPage.locator('#ai-layout-preference');
+    assert.equal(await layoutSelect.inputValue(), 'auto');
+    layoutPage.on('dialog', (dialog) => dialog.accept());
+    const firstReload = layoutPage.waitForNavigation();
+    await layoutSelect.selectOption('mobile');
+    await firstReload;
+    await layoutPage.waitForFunction(() => !!window.demo);
+    assert.equal(
+      await layoutPage.locator('html').getAttribute('data-game-layout'),
+      'desktop',
+      'An explicit URL layout overrides the stored preference',
+    );
+    await layoutPage.goto(baseURL + '/?display=landscape');
+    await layoutPage.waitForFunction(() => !!window.demo);
+    assert.equal(await layoutPage.locator('html').getAttribute('data-game-layout'), 'mobile');
+    await layoutPage.locator('#ai-open').click();
+    await layoutPage.locator('[data-ai-tab="general"]').click();
+    assert.equal(await layoutPage.locator('#ai-layout-preference').inputValue(), 'mobile');
+    const mobileNav = await layoutPage.locator('#ai-dialog .ai-tabs').evaluate((node) => ({
+      direction: getComputedStyle(node).flexDirection,
+      workspaceLeft: node.parentElement.querySelector('.ai-workspace').getBoundingClientRect().left,
+      editorTop: node.parentElement.querySelector('.ai-workspace').getBoundingClientRect().top,
+    }));
+    assert.equal(mobileNav.direction, 'column');
+    assert(mobileNav.workspaceLeft > 60, 'Mobile settings preserve the left navigation rail');
+    assert(mobileNav.editorTop >= 36, 'Mobile settings keep a compact top bar');
+    const secondReload = layoutPage.waitForNavigation();
+    await layoutSelect.selectOption('desktop');
+    await secondReload;
+    await layoutPage.waitForFunction(() => !!window.demo);
+    assert.equal(await layoutPage.locator('html').getAttribute('data-game-layout'), 'desktop');
+    await layoutPage.locator('#ai-open').click();
+    await layoutPage.locator('[data-ai-tab="general"]').click();
+    const autoReload = layoutPage.waitForNavigation();
+    await layoutPage.locator('#ai-layout-preference').selectOption('auto');
+    await autoReload;
+    await layoutPage.waitForFunction(() => !!window.demo);
+    assert.equal(await layoutPage.locator('html').getAttribute('data-game-layout'), 'desktop');
+  } finally {
+    await layoutPage.close();
+  }
+
   for (const viewport of [
     { width: 844, height: 390 },
     { width: 667, height: 375 },
   ]) {
     const page = await browser.newPage({ viewport, hasTouch: true, deviceScaleFactor: 3 });
     page.on('pageerror', (error) => errors.push(error.stack || error.message));
-    await legacySession(page);
+    await legacySession(page, { dismissJourneyPrompt: false, enableQuickTestOverlords: true });
     await page.addInitScript((value) => {
       if (location.origin === 'null') return;
       if (!sessionStorage.getItem('mobile-seeded')) {
@@ -273,6 +357,12 @@ export async function mobileChecks({ browser, baseURL, output }) {
         await page.screenshot({ path: path.join(output, label + '-' + viewport.width + '.png') });
         screens.push(label + '-' + viewport.width);
       };
+      const journeyPrompt = page.locator('#journey-reservation-dialog');
+      await journeyPrompt.waitFor({ state: 'visible' });
+      await measure('#journey-reservation-dialog', 'journey-reservation');
+      await journeyPrompt.locator('[data-journey-reserve=later]').tap();
+      await journeyPrompt.locator('[data-journey-reserve=confirm-later]').tap();
+      await journeyPrompt.waitFor({ state: 'hidden' });
       const stats = await frame
         .locator('canvas')
         .evaluate(() => window.assetPreview.getState().rendering);
@@ -310,11 +400,11 @@ export async function mobileChecks({ browser, baseURL, output }) {
       await page.keyboard.press('Escape');
       await page.locator('#audio-panel').waitFor({ state: 'hidden' });
       await page.locator('#ai-open').click();
-      for (const tab of ['settings', 'prompts', 'game']) {
+      for (const tab of ['settings', 'general', 'prompts', 'game']) {
         await page.locator('[data-ai-tab="' + tab + '"]').click();
         await measure('#ai-dialog', 'api-' + tab);
         if (tab === 'settings') {
-          await swipeScroll(page, page.locator('#ai-dialog'));
+          await swipeScroll(page, page.locator('#ai-dialog .ai-editor'));
           const tabs = page.locator('#ai-dialog .ai-tabs');
           const overflow = await tabs.evaluate((node) => node.scrollWidth - node.clientWidth);
           if (overflow > 20) await swipeScroll(page, tabs, { axis: 'x' });
@@ -332,6 +422,31 @@ export async function mobileChecks({ browser, baseURL, output }) {
         'Covered tavern stops rendering',
       );
       await page.locator('#ai-close').click();
+      await page.locator('#saves-open').tap();
+      await page.locator('#saves-dialog[open]').waitFor({ state: 'visible' });
+      await measure('#saves-dialog', 'saves');
+      const saveColumns = await page
+        .locator('#saves-slots-list')
+        .evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(' ').length);
+      assert.equal(saveColumns, 2, 'Mobile saves keep a compact two-column slot grid');
+      await page.locator('#saves-close').tap();
+      await page.locator('#saves-dialog').waitFor({ state: 'hidden' });
+      await page.locator('#ai-open').tap();
+      await page.locator('#ai-worldbooks').tap();
+      await page.locator('#world-dialog[open]').waitFor({ state: 'visible' });
+      await measure('#world-dialog', 'worldbook');
+      const worldColumns = await page.evaluate(() => {
+        const list = document.querySelector('#world-entry-list').getBoundingClientRect();
+        const detail = document.querySelector('#world-mobile-detail').getBoundingClientRect();
+        return { split: detail.left > list.left + 1, contained: detail.right <= innerWidth + 1 };
+      });
+      assert.deepEqual(worldColumns, { split: true, contained: true });
+      await page.locator('#world-entry-list .world-expand').first().tap();
+      await page.locator('#world-mobile-detail .world-editor [data-world-field]').first().waitFor();
+      assert(await page.locator('#world-mobile-detail .world-editor').isVisible());
+      await page.locator('#world-close').tap();
+      await page.locator('#world-dialog').waitFor({ state: 'hidden' });
+      await page.locator('#ai-close').tap();
       const handleBox = await visibleBox(page.locator('#ledger-handle'));
       await openLedgerByDrag(page, handleBox);
       const wallet = page.locator('#ledger-drawer #inn-resources');
@@ -410,6 +525,15 @@ export async function mobileChecks({ browser, baseURL, output }) {
       assert.match(await page.locator('#ledger-speed-toggle').textContent(), /×2/);
       await page.locator('#ledger-speed-toggle').click();
       assert.match(await page.locator('#ledger-speed-toggle').textContent(), /×1/);
+      await page.locator('#inn-backpack-open').tap();
+      await measure('#inn-backpack', 'inn-backpack');
+      assert(await page.locator('#inn-backpack .inn-bag-content').isVisible());
+      await page.locator('#inn-backpack .bag-close').tap();
+      const ledgerDrawer = page.locator('#ledger-drawer-host.is-open');
+      if (!(await ledgerDrawer.count())) {
+        await page.locator('#ledger-handle').click();
+        await ledgerDrawer.waitFor();
+      }
       await page.locator('#party-toggle').click();
       await measure('#party-panel', 'preparation');
       const prepareDone = page.locator('#party-panel > footer #prepare-done');
@@ -422,17 +546,42 @@ export async function mobileChecks({ browser, baseURL, output }) {
         2,
       );
       const slots = await page.locator('[data-prepare-slot]').evaluateAll((nodes) =>
-        nodes.map((n) => {
-          const b = n.getBoundingClientRect();
-          return { x: b.x, y: b.y, w: b.width, h: b.height };
+        nodes.map((node) => {
+          const box = node.getBoundingClientRect();
+          return { x: box.x, y: box.y, width: box.width, height: box.height };
         }),
       );
       assert.equal(slots.length, 6);
       for (const slot of slots)
-        if (slot.y + slot.h > viewport.height || slot.h < 30)
+        if (slot.y + slot.height > viewport.height || slot.height < 30)
           problems.push({ label: 'formation', viewport, slot });
       await page.locator('[data-prepare-slot="0"]').click();
       await page.locator('#prepare-detail .prepare-inspector-col').waitFor({ state: 'visible' });
+      const mobileActions = page.locator('#prepare-detail .prepare-mobile-actions');
+      const mobileActionLayout = await mobileActions.evaluate((node) => {
+        const container = node.getBoundingClientRect();
+        const buttons = [...node.querySelectorAll('button')].map((button) => {
+          const box = button.getBoundingClientRect();
+          return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+        });
+        return {
+          columns: getComputedStyle(node).gridTemplateColumns.split(' ').length,
+          container: { left: container.left, right: container.right },
+          buttons,
+        };
+      });
+      assert.equal(mobileActionLayout.buttons.length, 5);
+      assert.equal(mobileActionLayout.columns, 5);
+      assert(
+        mobileActionLayout.buttons.every(
+          (button) =>
+            button.bottom > button.top &&
+            Math.abs(button.top - mobileActionLayout.buttons[0].top) < 1 &&
+            button.left >= mobileActionLayout.container.left - 1 &&
+            button.right <= mobileActionLayout.container.right + 1,
+        ),
+        'All five mobile preparation actions fit in one row',
+      );
       await page
         .locator('#prepare-detail .prepare-mobile-actions [data-mobile-inspect="status"]')
         .tap();
@@ -456,12 +605,60 @@ export async function mobileChecks({ browser, baseURL, output }) {
       await measure('#ether-forge', 'forge');
       await measure('#forge-list', 'forge-list');
       const list = page.locator('#forge-list');
+      const activePlan = await list
+        .locator('[aria-pressed="true"]')
+        .getAttribute('data-forge-select');
       await swipeScroll(page, list);
+      assert.equal(
+        await list.locator('[aria-pressed="true"]').getAttribute('data-forge-select'),
+        activePlan,
+      );
       await list.locator('[data-forge-select="mobile-equipment"]').tap();
-      const buy = await page.locator('#forge-redeem').boundingBox();
-      const dock = await page.locator('#forge-category-tabs').boundingBox();
-      if (!buy || !dock || buy.y < dock.y || buy.y + buy.height > dock.y + dock.height + 1)
-        problems.push({ label: 'forge-buy', viewport, buy, dock });
+      const buyLocator = page.locator('#forge-redeem');
+      await buyLocator.waitFor({ state: 'visible' });
+      const [buy, listBounds, detailBounds, forgeBounds, viewportWidth] = await Promise.all([
+        buyLocator.boundingBox(),
+        page.locator('#forge-list').boundingBox(),
+        page.locator('#forge-catalog').boundingBox(),
+        page.locator('.forge-layout').boundingBox(),
+        page.evaluate(() => document.documentElement.clientWidth),
+      ]);
+      const listShare =
+        listBounds && detailBounds ? listBounds.width / (listBounds.width + detailBounds.width) : 0;
+      if (
+        !listBounds ||
+        !detailBounds ||
+        !forgeBounds ||
+        Math.abs(listBounds.y - detailBounds.y) > 1 ||
+        Math.abs(listBounds.x + listBounds.width - detailBounds.x) > 2 ||
+        listShare < 0.51 ||
+        listShare > 0.65
+      ) {
+        problems.push({
+          label: 'forge-split',
+          viewport,
+          listBounds,
+          detailBounds,
+          forgeBounds,
+          listShare,
+        });
+      }
+      const dock = await page.locator('.forge-casting-actions').boundingBox();
+      if (
+        !buy ||
+        !detailBounds ||
+        !dock ||
+        buy.x < detailBounds.x - 1 ||
+        buy.x + buy.width > detailBounds.x + detailBounds.width + 1 ||
+        buy.y < dock.y - 1 ||
+        buy.y + buy.height > dock.y + dock.height + 1 ||
+        buy.x + buy.width > viewportWidth + 1
+      )
+        problems.push({ label: 'forge-buy', viewport, buy, dock, detailBounds, viewportWidth });
+      const detailScroll = await page
+        .locator('#forge-catalog-content')
+        .evaluate((node) => node.scrollHeight - node.clientHeight);
+      if (detailScroll > 2) problems.push({ label: 'forge-detail-scroll', viewport, detailScroll });
       await measure('#forge-catalog', 'forge-details');
       const description = await page.locator('#forge-catalog .forge-effects').textContent();
       assert(description.includes('技能伤害'));
@@ -470,6 +667,28 @@ export async function mobileChecks({ browser, baseURL, output }) {
       await openCityFacility(page, 'market');
       await measure('#void-shop', 'shop');
       await page.locator('#shop-close').click();
+      await travelTownScene(page, 'tavern', async () => {
+        if (await journeyPrompt.isVisible()) {
+          await journeyPrompt.locator('[data-journey-reserve=later]').tap();
+          await journeyPrompt.locator('[data-journey-reserve=confirm-later]').tap();
+          await journeyPrompt.waitFor({ state: 'hidden' });
+        }
+      });
+      await travelTownScene(page, 'city-center');
+      const directory = await openCityDirectory(page);
+      await directory.locator('[data-city-facility="blacksmith"]').tap();
+      const smith = page.locator('#city-blacksmith[open]');
+      await measure('#city-blacksmith', 'blacksmith-rack');
+      assert.equal(await smith.getAttribute('data-mobile-view'), 'rack');
+      await smith.locator('[data-smith-pick]').first().tap();
+      await page.waitForFunction(
+        () => document.querySelector('#city-blacksmith').dataset.mobileView === 'workbench',
+      );
+      assert(await smith.locator('[data-smith-back]').isVisible());
+      await measure('#city-blacksmith', 'blacksmith-workbench');
+      await smith.locator('[data-smith-back]').tap();
+      assert.equal(await smith.getAttribute('data-mobile-view'), 'rack');
+      await smith.locator('form button[aria-label="离开铁匠铺"]').tap();
       await travelTownScene(page, 'tavern');
       await frame.locator('canvas').evaluate(() => window.assetPreview.placeNow('table'));
       const tavernDock = page.locator('#daily-hud .daily-dock');
@@ -507,6 +726,13 @@ export async function mobileChecks({ browser, baseURL, output }) {
         'The visible tavern actions evenly fill one row: ' +
           JSON.stringify({ viewport, dockLayout }),
       );
+      if (await journeyPrompt.isVisible()) {
+        await journeyPrompt.locator('[data-journey-reserve=later]').tap();
+        await journeyPrompt.locator('[data-journey-reserve=confirm-later]').tap();
+      }
+      const mobileWallet = page.locator('.ledger-corner-wallet');
+      assert(await mobileWallet.isVisible(), 'Tavern HUD shows the mobile currency capsules');
+      assert.match(await mobileWallet.innerText(), /以太[\s\S]*兑换券/);
       await tavernDock.locator('[data-daily="chat"]').tap();
       await measure('#gal-stage', 'chat');
       await page.locator('[data-gal="history"]').click();
@@ -518,6 +744,18 @@ export async function mobileChecks({ browser, baseURL, output }) {
       await measure('#archive-dialog', 'archives');
       for (const tab of ['enemies', 'records', 'memory', 'manual']) {
         await page.locator(`#archive-dialog [data-archive-tab="${tab}"]`).click();
+        if (tab === 'memory') {
+          assert.equal(
+            await page
+              .locator('#archive-dialog [data-archive-tab="memory"]')
+              .getAttribute('aria-pressed'),
+            'true',
+          );
+          assert(await page.locator('#records-text').isVisible());
+          const records = page.locator('#records-list .skyrim-archive-item');
+          if (await records.count()) assert(await page.locator('#records-list').isVisible());
+          else assert(await page.locator('#records-text .records-empty').isVisible());
+        }
         if (tab === 'enemies') {
           await page.locator('#archive-dialog [data-enemy-tier="minion"]').click();
           const index = page.locator('#archive-list');
@@ -615,6 +853,41 @@ export async function mobileChecks({ browser, baseURL, output }) {
         await measure('#archive-dialog', tab);
       }
       await page.locator('#archive-close').click();
+      for (const selector of [
+        '#destination-dialog',
+        '#daily-setup',
+        '#dining-dialog',
+        '#journey-reservation-dialog',
+      ]) {
+        const dialog = page.locator(selector);
+        await dialog.evaluate((node) => node.showModal());
+        const bounds = await dialog.evaluate((node) => {
+          const rect = node.getBoundingClientRect();
+          const probe = document.createElement('div');
+          probe.style.cssText =
+            'position:fixed;inset:0;width:100vw;height:100dvh;box-sizing:border-box;visibility:hidden;pointer-events:none';
+          document.body.append(probe);
+          const viewportRect = probe.getBoundingClientRect();
+          probe.remove();
+          return {
+            dialog: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+            viewport: {
+              x: viewportRect.x,
+              y: viewportRect.y,
+              width: viewportRect.width,
+              height: viewportRect.height,
+            },
+          };
+        });
+        assert(
+          Math.abs(bounds.dialog.x - bounds.viewport.x) <= 1 &&
+            Math.abs(bounds.dialog.y - bounds.viewport.y) <= 1 &&
+            Math.abs(bounds.dialog.width - bounds.viewport.width) <= 1 &&
+            Math.abs(bounds.dialog.height - bounds.viewport.height) <= 1,
+          `${selector} fills 100vw × 100dvh: ${JSON.stringify({ viewport, bounds })}`,
+        );
+        await dialog.evaluate((node) => node.close());
+      }
       // Exercise the workshop entry on the mobile request toolbar without an upstream request.
       await page.evaluate(async () => {
         const { createRequestControls } = await import('/src/app/request-controls.js');
@@ -643,7 +916,12 @@ export async function mobileChecks({ browser, baseURL, output }) {
           requests: kinds.map((k) => client.request('generate/' + k, {})),
         };
       });
-      assert.equal(await page.locator('[data-workshop-wait]').count(), 7);
+      assert.deepEqual(
+        await page
+          .locator('[data-workshop-wait]')
+          .evaluateAll((buttons) => buttons.map((button) => button.dataset.workshopWait)),
+        ['character', 'script', 'chat', 'quick-chat', 'variable', 'map'],
+      );
       await page.locator('[data-workshop-wait="map"]').click();
       await page.evaluate(async () => {
         const w = window.mobileWait;
@@ -655,7 +933,7 @@ export async function mobileChecks({ browser, baseURL, output }) {
           opens: window.mobileWait.workshop.opens,
           completed: window.mobileWait.workshop.outcomes.length,
         })),
-        { opens: 1, completed: 7 },
+        { opens: 1, completed: 6 },
       );
       await page.evaluate(() => window.mobileWait.client.dispose());
       await page.evaluate(() => demo.startBattle());
@@ -670,15 +948,15 @@ export async function mobileChecks({ browser, baseURL, output }) {
       await measure('#battle', 'battle');
       await measure('.command-controls', 'battle-controls');
       await checkTimeline(page, viewport);
-      const cornerBox = await visibleBox(page.locator('#ledger-corner'));
+      const menuBox = await visibleBox(page.locator('#mobile-battle-menu'));
       const battleHandle = await visibleBox(page.locator('#ledger-handle'));
       const roundBox = await visibleBox(page.locator('#round-label'));
       const overlaps = (a, b) =>
         a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
       assert.equal(
-        overlaps(cornerBox, roundBox) || overlaps(battleHandle, roundBox),
+        overlaps(menuBox, roundBox) || overlaps(battleHandle, roundBox),
         false,
-        'Corner bar and edge handle do not overlap round indicator',
+        'Battle menu and edge handle do not overlap round indicator',
       );
       assert(
         battleHandle.x >= 0 &&
@@ -720,10 +998,57 @@ export async function mobileChecks({ browser, baseURL, output }) {
       });
       await page.keyboard.press('Escape');
       await page.locator('#backpack-dialog').waitFor({ state: 'hidden' });
+      await page.locator('#mobile-battle-menu').tap();
+      assert.equal(await page.locator('#mobile-battle-menu').getAttribute('aria-expanded'), 'true');
+      assert(await page.locator('#mobile-battle-menu-panel').isVisible());
+      await page.locator('#mobile-battle-menu').tap();
+      assert.equal(
+        await page.locator('#mobile-battle-menu').getAttribute('aria-expanded'),
+        'false',
+      );
+      await page.locator('#mobile-battle-speed').tap();
+      assert.match(await page.locator('#mobile-battle-speed').textContent(), /×2/);
+      await page.locator('#mobile-battle-speed').tap();
+      assert.match(await page.locator('#mobile-battle-speed').textContent(), /×1/);
+      const reserveBoxes = await page.locator('#rear-cards [data-rear]').evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const box = node.getBoundingClientRect();
+          return {
+            x: box.x,
+            width: box.width,
+            height: box.height,
+            right: box.right,
+            bottom: box.bottom,
+          };
+        }),
+      );
+      for (const box of reserveBoxes) {
+        assert(
+          box.width >= 44 && box.height >= 44,
+          'Reserve character has a thumb-sized touch target',
+        );
+        assert(
+          box.x >= 0 && box.x <= 60 && box.right <= 60 && box.bottom <= viewport.height + 1,
+          'Reserve character stays in the left-side touch rail',
+        );
+      }
       const front = await page.evaluate(() => demo.getState().formation[0]);
       await page.locator(`[data-unit="${front}"]`).tap();
       await measure('#details', 'battle-details');
-      assert((await page.locator('#details').boundingBox()).height >= 180);
+      const detailsBox = await page.locator('#details').boundingBox();
+      assert(
+        detailsBox.height >= 100 && detailsBox.height <= 160,
+        'The selected character opens a compact bottom skill hand',
+      );
+      assert.equal(
+        await page.locator('#details .detail-buffs').count(),
+        1,
+        'The quick inspector keeps its status row',
+      );
+      assert(
+        await page.locator('#details .details-actions-scroll').isVisible(),
+        'The compact skill hand is visible',
+      );
       const selected = await page.evaluate(() => demo.getStatus().selected);
       await page.locator('#details .hero-heading').tap();
       assert.equal(
@@ -734,11 +1059,15 @@ export async function mobileChecks({ browser, baseURL, output }) {
       await page.locator('#details').evaluate((node) => {
         window.mobileDetailsOriginal = node.firstElementChild;
       });
-      await swipeScroll(page, page.locator('#details'));
+      const skillHandOverflow = await page
+        .locator('#details .details-actions-scroll')
+        .evaluate((node) => node.scrollWidth - node.clientWidth);
+      if (skillHandOverflow > 20)
+        await swipeScroll(page, page.locator('#details .details-actions-scroll'), { axis: 'x' });
       assert.equal(
         await page.evaluate(() => demo.getStatus().selected),
         selected,
-        'Scrolling skills keeps the selected actor',
+        'Scrolling the skill hand keeps the selected actor',
       );
       assert(
         await page
@@ -749,21 +1078,31 @@ export async function mobileChecks({ browser, baseURL, output }) {
       assert.equal(
         (await page.evaluate(() => demo.getPlan())).length,
         0,
-        'A swipe over skills never activates a skill',
+        'A swipe over the skill hand never activates a skill',
       );
       await page.screenshot({
         path: path.join(output, 'battle-scrolled-' + viewport.width + '.png'),
       });
       await page.locator('#details [data-skill="attack"]').tap();
-      assert(
-        await page.evaluate(
-          () =>
-            demo.getStatus().pending?.skill === 'attack' ||
-            demo.getPlan().some((action) => action.skill === 'attack'),
-        ),
-        'A deliberate tap still selects or queues the attack after scrolling',
+      assert.equal(await page.evaluate(() => demo.getStatus().pending?.skill), 'attack');
+      const emptySlot = page.locator('#timeline .time-cell:not(.enemy-cell)').first();
+      const chosenStart = Number(await emptySlot.getAttribute('data-start'));
+      await emptySlot.tap();
+      assert.equal(await page.evaluate(() => demo.getStatus().selectedCell), chosenStart);
+      assert.equal(await page.evaluate(() => demo.getStatus().interactionStep), 'target');
+      const firstTarget = await page.evaluate(() => demo.getStatus().eligibleTargets[0]);
+      assert(firstTarget, 'The selected skill exposes at least one eligible target');
+      await page.locator('[data-unit="' + firstTarget + '"]').tap();
+      const plannedFromHand = await page.evaluate(() => demo.getPlan());
+      assert.equal(
+        plannedFromHand.length,
+        1,
+        'A skill card, empty slot, and target queue the action',
       );
-      await page.locator('#stage').tap({ position: { x: 8, y: 170 } });
+      assert.equal(plannedFromHand[0].start, chosenStart);
+      await page.locator('#clear').click();
+      assert.equal((await page.evaluate(() => demo.getPlan())).length, 0);
+      await page.locator('#stage').tap({ position: { x: 72, y: 170 } });
       assert.equal(await page.evaluate(() => demo.getStatus().selected), null);
       if ((await page.evaluate(() => demo.getPlan())).length) await page.locator('#clear').click();
       await page.locator('#commit').click();
@@ -791,7 +1130,7 @@ export async function mobileChecks({ browser, baseURL, output }) {
         'Queued actions align with smaller cells',
       );
       await page.screenshot({
-        path: path.join(output, 'timeline-centered-' + viewport.width + '.png'),
+        path: path.join(output, 'timeline-mobile-' + viewport.width + '.png'),
       });
       const canvas = await page.locator('#battle canvas').evaluate((node) => ({
         width: node.width,
@@ -822,7 +1161,7 @@ export async function mobileChecks({ browser, baseURL, output }) {
     assert.deepEqual(size, { width: 844, height: 390 });
     assert.equal(await game.locator('html').getAttribute('data-game-layout'), 'mobile');
     await game.locator('#ai-open').click();
-    await swipeScroll(portrait, game.locator('#ai-dialog'), { rotated: true });
+    await swipeScroll(portrait, game.locator('#ai-dialog .ai-editor'), { rotated: true });
   } finally {
     await portrait.close();
   }
@@ -916,7 +1255,7 @@ export async function mobileChecks({ browser, baseURL, output }) {
       'rotated-host',
     ],
     preservesActorAndPanel: true,
-    centeredTimeline: { height: 46, phases: ['opening', 'plan'], alignedActions: true },
+    planningTimeline: { height: 46, phases: ['opening', 'plan'], alignedActions: true },
   };
 }
 

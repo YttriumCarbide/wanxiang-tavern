@@ -7,12 +7,16 @@ export const ENEMY_ARCHIVE_CATEGORIES = Object.freeze([
   { id: 'other', label: '其他', species: [] },
 ]);
 
-const CATEGORY_BY_SPECIES = new Map(
-  ENEMY_ARCHIVE_CATEGORIES.flatMap(({ id, species }) =>
-    species.map((baseSpecies) => [baseSpecies, id]),
+const CATEGORY_BY_SPECIES = Object.freeze(
+  Object.fromEntries(
+    ENEMY_ARCHIVE_CATEGORIES.flatMap(({ id, species }) =>
+      species.map((baseSpecies) => [baseSpecies, id]),
+    ),
   ),
 );
-const CATEGORY_IDS = new Set(ENEMY_ARCHIVE_CATEGORIES.map(({ id }) => id));
+const CATEGORY_IDS = Object.freeze(
+  Object.fromEntries(ENEMY_ARCHIVE_CATEGORIES.map(({ id }) => [id, true])),
+);
 
 // Only reviewed matches are mapped. Unmapped official IDs stay in 其他.
 const OFFICIAL_BASE_SPECIES = Object.freeze({
@@ -236,11 +240,13 @@ export const ENEMY_LEGACY_DISPLAY_NAME_OVERRIDES = Object.freeze({
 });
 
 export function enemyCategoryForSpecies(baseSpecies) {
-  return CATEGORY_BY_SPECIES.get(baseSpecies);
+  return Object.hasOwn(CATEGORY_BY_SPECIES, baseSpecies)
+    ? CATEGORY_BY_SPECIES[baseSpecies]
+    : undefined;
 }
 
 export function isEnemyCategory(category) {
-  return CATEGORY_IDS.has(category);
+  return Object.hasOwn(CATEGORY_IDS, category);
 }
 
 export function enemyTaxonomy({ id, baseSpecies, category }) {
@@ -248,20 +254,20 @@ export function enemyTaxonomy({ id, baseSpecies, category }) {
     ? OFFICIAL_BASE_SPECIES[id]
     : baseSpecies;
   const speciesCategory = enemyCategoryForSpecies(species);
-  if (speciesCategory) return { category: speciesCategory, baseSpecies: species };
   const officialCategory = OFFICIAL_CATEGORY_OVERRIDES[id];
-  return {
-    category: isEnemyCategory(officialCategory)
-      ? officialCategory
-      : isEnemyCategory(category)
-        ? category
-        : 'other',
-  };
+  return speciesCategory
+    ? { category: speciesCategory, baseSpecies: species }
+    : {
+        category: isEnemyCategory(officialCategory)
+          ? officialCategory
+          : isEnemyCategory(category)
+            ? category
+            : 'other',
+      };
 }
 
 export function applyEnemyTaxonomy(entry) {
   const taxonomy = enemyTaxonomy(entry);
-  const definition = { ...entry, ...taxonomy };
-  if (!taxonomy.baseSpecies) delete definition.baseSpecies;
-  return definition;
+  const { baseSpecies: _removed, ...rest } = entry;
+  return taxonomy.baseSpecies ? { ...entry, ...taxonomy } : { ...rest, ...taxonomy };
 }

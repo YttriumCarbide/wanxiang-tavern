@@ -122,8 +122,9 @@ export function normalizeInvitationEnvironment(scene, title) {
     placeId: scene.scene,
     title,
   });
-  if (!environment) throw Error('本幕缺少环境描写');
-  return { ...scene, environment: environment.text, intro: content };
+  return environment
+    ? { ...scene, environment: environment.text, intro: content }
+    : { ...scene, intro: content };
 }
 
 /** Gate the normalized response again in the client, before saving a playable plan. */

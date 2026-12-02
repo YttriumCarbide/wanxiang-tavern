@@ -250,6 +250,16 @@ export function restoreLibrary(value) {
     if (new Set(activeIds).size === activeIds.length && (campaign || activeIds.length === 6))
       library.party = cleanedParty;
   }
+  const restoredStory = Array.isArray(value.storyParty)
+    ? [
+        ...new Set(
+          value.storyParty.filter(
+            (id) => typeof id === 'string' && library.characters.some((entry) => entry.id === id),
+          ),
+        ),
+      ].slice(0, 6)
+    : [];
+  library.storyParty = restoredStory.length ? restoredStory : null;
   if (campaign) {
     const retiredSet = new Set(RETIRED_OFFICIAL_DRAFT_IDS);
     for (const id of RETIRED_OFFICIAL_DRAFT_IDS) delete library.relationships[id];
@@ -320,7 +330,9 @@ export function restoreLibrary(value) {
         boss: book.boss,
         chapter: book.chapter,
         ...(book.exploration ? { exploration: structuredClone(book.exploration) } : {}),
-        ...(Number.isInteger(book.reservationSteps) ? { reservationSteps: book.reservationSteps } : {}),
+        ...(Number.isInteger(book.reservationSteps)
+          ? { reservationSteps: book.reservationSteps }
+          : {}),
       });
     } catch {
       /* Ignore damaged scripts. */

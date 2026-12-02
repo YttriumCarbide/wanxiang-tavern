@@ -510,6 +510,14 @@ body.in-adventure #daily-hud {
   padding: 0;
   list-style: none;
 }
+#tavern-quests .ow-quest-group-label {
+  padding: 2px 16px 4px;
+  color: rgba(212, 206, 194, 0.56);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  user-select: none;
+}
 #tavern-quests .ow-quest-group + .ow-quest-group {
   margin-top: 12px;
 }
@@ -1379,15 +1387,19 @@ body.in-adventure #daily-hud {
 .guild-close {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   padding: 0;
-  border: 1px solid rgba(216, 178, 110, 0.36);
-  border-radius: 50%;
-  background: rgba(20, 18, 16, 0.88);
-  color: #e9d7b5;
-  font-size: 18px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #e2c078;
+  font-size: 20px;
   cursor: pointer;
+}
+.guild-close:hover {
+  background: rgba(226, 192, 120, 0.16);
+  color: #fff;
 }
 .guild-btn-gold {
   min-height: 34px;
@@ -3210,19 +3222,19 @@ body.in-adventure #daily-hud {
 
 /* Adventurer's Guild dialog */
 #guild-dialog {
-  width: min(940px, calc(100vw - 24px));
-  height: min(650px, calc(100dvh - 28px));
+  width: min(1020px, calc(100vw - 24px));
+  height: min(700px, calc(100dvh - 24px));
   max-width: none;
   max-height: calc(100dvh - 24px);
   padding: 0;
   overflow: hidden;
-  border: 1px solid rgba(226, 192, 120, 0.5);
-  border-radius: 4px;
+  border: 1px solid rgba(226, 192, 120, 0.22);
+  border-radius: 10px;
   color: var(--astral-text);
   background:
-    linear-gradient(165deg, rgba(16, 20, 48, 0.9), rgba(11, 13, 31, 0.96) 68%),
+    linear-gradient(165deg, rgba(16, 20, 48, 0.92), rgba(11, 13, 31, 0.97) 68%),
     var(--guild-scene, none) center 45% / cover #0b0d1f;
-  box-shadow: var(--astral-frame-shadow);
+  box-shadow: 0 24px 68px rgba(0, 0, 0, 0.78);
 }
 #guild-dialog[open] {
   display: grid;
@@ -3232,19 +3244,19 @@ body.in-adventure #daily-hud {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
-  padding: 16px 22px;
-  border-bottom: 1px solid var(--astral-line);
-  background: linear-gradient(180deg, rgba(24, 30, 74, 0.95), rgba(11, 14, 34, 0.96));
+  gap: 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid rgba(226, 192, 120, 0.14);
+  background: rgba(14, 18, 42, 0.94);
 }
 .guild-crest-badge {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  border: 1.5px solid var(--astral-gold-hi);
-  border-radius: 4px;
-  background: radial-gradient(circle at 35% 28%, rgba(226, 192, 120, 0.34), rgba(19, 24, 54, 0.95));
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: radial-gradient(circle at 35% 28%, rgba(226, 192, 120, 0.28), rgba(22, 29, 64, 0.95));
   color: var(--astral-gold-hi);
   line-height: 1;
 }
@@ -3315,36 +3327,35 @@ body.in-adventure #daily-hud {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 10px 22px;
-  border-bottom: 1px solid var(--astral-line);
-  background: rgba(11, 14, 34, 0.9);
+  padding: 8px 18px;
+  border-bottom: 1px solid rgba(226, 192, 120, 0.14);
+  background: rgba(11, 14, 34, 0.92);
 }
 .guild-tabs button {
   display: grid;
   justify-items: start;
   gap: 1px;
-  padding: 7px 14px;
-  border: 1px solid rgba(226, 192, 120, 0.3);
-  border-radius: 3px;
-  background: var(--astral-card-bg);
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(20, 27, 60, 0.72);
   color: var(--astral-sub);
   font-size: 12.5px;
   cursor: pointer;
 }
 .guild-tabs button[aria-selected='true'] {
-  border-color: var(--astral-gold-hi);
   background: linear-gradient(135deg, rgba(226, 192, 120, 0.24), rgba(32, 42, 92, 0.88));
   color: var(--astral-gold-hi);
 }
 .guild-body {
   min-height: 0;
   overflow: auto;
-  padding: 18px 22px;
+  padding: 14px 18px;
 }
 .guild-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
 }
 .guild-notice-board {
   align-content: start;
@@ -3388,7 +3399,11 @@ body.in-adventure #daily-hud {
   background: radial-gradient(circle at 34% 25%, #e5be71, #754222 67%);
   box-shadow: 1px 2px 2px #321c14aa;
 }
+.guild-notice .guild-card-meta h3 {
+  color: #372418;
+}
 .guild-notice .guild-card-obj,
+.guild-notice .guild-card-desc,
 .guild-notice .guild-card-meta small,
 .guild-notice .guild-reward-text {
   color: #482d1c;
@@ -3409,16 +3424,17 @@ body.in-adventure #daily-hud {
 }
 .guild-card {
   display: grid;
-  gap: 9px;
+  gap: 8px;
   align-content: start;
-  padding: 14px;
-  border: 1px solid var(--astral-line);
-  border-radius: 4px;
-  background: var(--astral-card-bg);
+  padding: 12px 14px;
+  border: 0;
+  border-left: 2px solid rgba(226, 192, 120, 0.32);
+  border-radius: 7px;
+  background: rgba(16, 22, 48, 0.8);
 }
 .guild-card.is-ready {
-  border-color: var(--astral-gold-hi);
-  background: linear-gradient(145deg, rgba(226, 192, 120, 0.14), rgba(24, 30, 74, 0.88));
+  border-left-color: var(--astral-gold-hi);
+  background: linear-gradient(145deg, rgba(226, 192, 120, 0.16), rgba(24, 30, 74, 0.9));
 }
 .guild-card-top {
   display: flex;
@@ -3808,18 +3824,68 @@ body.in-adventure #daily-hud {
   box-shadow: 0 1.5rem 5rem rgb(0 0 0 / 55%);
 }
 
+#journey-reservation-dialog [data-journey-reserve-main] header,
+#journey-reservation-dialog [data-journey-reserve-confirm] header {
+  padding-right: 2.6rem;
+}
+
+#journey-reservation-dialog .journey-reservation-settings {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  min-height: 0;
+  padding: 0;
+}
+
+#journey-reservation-dialog .journey-reservation-settings svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
 #journey-reservation-dialog::backdrop {
   background: rgb(8 10 14 / 72%);
   backdrop-filter: blur(5px);
+}
+
+:root[data-game-layout='mobile'] #journey-reservation-dialog:not([open]) {
+  display: none;
+}
+
+:root[data-game-layout='mobile'] #journey-reservation-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1rem;
+  padding: max(24px, var(--safe-top, 0px)) max(20px, var(--safe-right, 0px))
+    max(24px, var(--safe-bottom, 0px)) max(20px, var(--safe-left, 0px));
+  background: var(--astral-panel-bg, radial-gradient(ellipse at top, #2a3478, #0b0d1f 74%));
 }
 
 #journey-reservation-dialog h2 {
   margin: 0.35rem 0;
 }
 
-#journey-reservation-dialog > p {
+#journey-reservation-dialog [data-journey-reserve-main] > p,
+#journey-reservation-dialog .journey-reservation-warning {
   color: var(--muted, #c2b9aa);
   line-height: 1.6;
+}
+
+#journey-reservation-dialog .journey-reservation-warning {
+  color: #f4d68c;
+  background: rgba(226, 192, 120, 0.1);
+  border: 1px solid rgba(226, 192, 120, 0.32);
+  border-radius: 0.55rem;
+  padding: 0.75rem 0.9rem;
+}
+
+#journey-reservation-dialog [hidden] {
+  display: none !important;
 }
 
 #journey-reservation-dialog .journey-reservation-actions {

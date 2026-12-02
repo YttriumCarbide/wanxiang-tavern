@@ -7,6 +7,66 @@ import { ENCOUNTER_COUNT } from '../content/journey-rules.js';
 import { currentEncounterSpec } from '../expedition.js';
 import { DEFINITIONS, encounterSpec } from '../data.js';
 import { REGIONS } from '../content/regions.js';
+import { cityForScene, cityPlaceId } from '../city-directory.js';
+
+const CITY_BY_MAP = Object.freeze({
+  'black-market': 'starbell',
+  'silver-shield-exhibition': 'silver-crown',
+  'duel-arena': 'eternal',
+});
+
+const SCENE_FACTIONS = Object.freeze({
+  'eternal-temple': ['all-saints'],
+  'eternal-garden': ['all-saints'],
+  'eternal-academy': ['alchemy-academy'],
+  'eternal-archive': ['alchemy-academy'],
+  'eternal-garrison': ['ainoblin-border'],
+  'eternal-arena': ['royal-paladins', 'knight-nobles', 'foreign-envoys'],
+  'eternal-plaza': ['royal-paladins', 'knight-nobles', 'foreign-envoys'],
+  'crown-arcade': ['crow-conclave'],
+  'crown-canal': ['crow-conclave'],
+  'market-alley': ['crow-conclave'],
+});
+
+function addPrefixed(ids, prefix, list) {
+  for (const value of Array.isArray(list) ? list : []) {
+    const clean = String(value || '').trim();
+    if (!clean) continue;
+    addId(ids, clean.includes(':') ? clean : `${prefix}:${clean}`);
+  }
+}
+
+function collectLocationAndFactions(ids, input) {
+  const mapId = String(input.exploration?.map || input.map || '').trim();
+  const region = mapId ? REGIONS[mapId] : null;
+  const nodeId = String(input.exploration?.nodeId || input.nodeId || '').trim();
+  const selectedNode = (nodeId && region?.nodes?.find((node) => node.id === nodeId)) || null;
+  if (mapId) {
+    addId(ids, `map:${mapId}`);
+    const cityId = CITY_BY_MAP[mapId];
+    if (cityId) addId(ids, `city:${cityId}`);
+  }
+  if (nodeId) addId(ids, `node:${nodeId}`);
+  const factions = new Set([
+    ...(region?.factions || []),
+    ...(selectedNode?.factions || []),
+    ...(input.factions || []),
+  ]);
+  addPrefixed(ids, 'faction', [...factions]);
+  addPrefixed(ids, 'npc', selectedNode?.focusNpcs || region?.focusNpcs || []);
+  addPrefixed(ids, 'npc', input.focusNpcs || []);
+  const rawPlace = String(input.scene || input.place || '').trim();
+  if (rawPlace) {
+    const sceneId = cityPlaceId(rawPlace);
+    addId(ids, `scene:${sceneId}`);
+    const cityId = cityForScene(sceneId);
+    if (cityId) addId(ids, `city:${cityId}`);
+    addPrefixed(ids, 'faction', SCENE_FACTIONS[sceneId] || []);
+  }
+  if (input.quest?.id) addId(ids, `quest:${input.quest.id}`);
+  if (input.quest?.faction) addPrefixed(ids, 'faction', [input.quest.faction]);
+  return { selectedNode };
+}
 
 function addId(ids, value) {
   const normalized = String(value || '').trim();
@@ -80,6 +140,7 @@ export function buildTriggerIds(kind, input = {}) {
 
   collectCharacterIds(ids, kind, input);
   collectMemoryIds(ids, input);
+  const { selectedNode } = collectLocationAndFactions(ids, input);
 
   if (kind === 'script') {
     if (input.socialQuest) {
@@ -99,10 +160,35 @@ export function buildTriggerIds(kind, input = {}) {
       return [...ids];
     }
     ids.add('script:gal');
-    ids.add('script:dungeon');
-    ids.add('script:act-battle');
-    ids.add('script:act-choice');
-    ids.add('script:act-quest');
+    const isStoryNode = Boolean(input.storyNode || selectedNode?.kind === 'story');
+    const rawActs = Array.isArray(input.acts)
+      ? input.acts
+      : Array.isArray(selectedNode?.acts)
+        ? selectedNode.acts
+        : isStoryNode
+          ? ['story', 'story', 'story']
+          : ['battle', 'event', 'battle', 'quest', 'boss'];
+    const actTypes = new Set(
+      rawActs.map((entry) => (typeof entry === 'string' ? entry : entry?.type)).filter(Boolean),
+    );
+    if (isStoryNode) {
+      ids.add('script:story-node');
+      ids.add('script:act-story');
+    } else {
+      ids.add('script:dungeon');
+      if (actTypes.has('battle') || actTypes.has('elite') || actTypes.has('boss')) {
+        ids.add('script:act-battle');
+      }
+      if (actTypes.has('choice') || actTypes.has('event')) {
+        ids.add('script:act-choice');
+      }
+      if (actTypes.has('quest')) {
+        ids.add('script:act-quest');
+      }
+      if (actTypes.has('story')) {
+        ids.add('script:act-story');
+      }
+    }
     if (input.npcInteraction?.required || requireNpcInteraction(input)) {
       ids.add('script:npc-required');
     }
@@ -127,7 +213,7 @@ export function buildTriggerIds(kind, input = {}) {
     if (typeof input.playerIntent === 'string' && input.playerIntent.trim()) {
       ids.add('script:player-intent');
     }
-    collectDungeonEnemyIds(ids, input);
+    if (!isStoryNode) collectDungeonEnemyIds(ids, input);
     return [...ids];
   }
 

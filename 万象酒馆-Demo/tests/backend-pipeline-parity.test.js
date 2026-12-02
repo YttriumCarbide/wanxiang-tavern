@@ -51,7 +51,12 @@ const chatInput = {
   characters: [{ id: 'actor', name: 'fixture-actor', worldbook: 'fixture-setting' }],
   history: [],
 };
-const variableInput = { mode: 'dungeon', markedVictory: true, npcPlaceholders: [], brief: 'fixture' };
+const variableInput = {
+  mode: 'dungeon',
+  markedVictory: true,
+  npcPlaceholders: [],
+  brief: 'fixture',
+};
 
 function stable(value) {
   return JSON.parse(
@@ -179,7 +184,6 @@ test('chat-response supports both signatures, old/current body tags and rejects 
   assert.equal(optional.ok, true);
   assert.equal(optional.value.dialogue, undefined);
 });
-
 
 test('encounter-reference derives enemies, slots and custom opening actions from the actual spec', async () => {
   const normal = await compare('encounter-reference', (module) =>
@@ -526,7 +530,10 @@ test('runtime completion options and final TK use every real kind without alloca
     );
     const options = pipeline.completionOptions({ kind, input, prepared, models: false });
     assert.equal(options.outputEnvelope, true);
-    assert.equal(Boolean(options.responseSchema), ['character', 'script', 'variable'].includes(kind));
+    assert.equal(
+      Boolean(options.responseSchema),
+      ['character', 'script', 'variable'].includes(kind),
+    );
     assert.equal(options.outputProcessing !== null, ['chat', 'quick-chat'].includes(kind));
   }
   assert.equal(ports.commits.length, 0, 'build/preview must not commit');

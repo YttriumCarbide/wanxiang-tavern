@@ -49,7 +49,7 @@ export function claimEnemyDrops(library, expedition, state, result) {
     if (roll(`${claim}:primary`) < table.primaryChance) drops.push(table.primary);
     if (roll(`${claim}:extra`) < table.extraChance) drops.push(table.extra);
     const isBoss = enemy.boss || bossCards.has(enemy?.portrait);
-    const tier = isBoss ? "boss" : enemy.elite ? "elite" : "normal";
+    const tier = isBoss ? 'boss' : enemy.elite ? 'elite' : 'normal';
     const gem = rollGemDrop(`${claim}:gem`, isBoss ? 0.14 : 0.04);
     const decoration = rollDecorationDrop(`${claim}:decoration`, tier, {
       level: enemy.level || expedition.level || 1,
@@ -61,7 +61,8 @@ export function claimEnemyDrops(library, expedition, state, result) {
     const decorations = decoration
       ? [{ decorationId: decoration.id, instanceId: `decoration-${claim}` }]
       : [];
-    if (!claimBattleRewards(library, claim, { summonContracts: 0, items, gems, decorations })) continue;
+    if (!claimBattleRewards(library, claim, { summonContracts: 0, items, gems, decorations }))
+      continue;
     for (const id of drops) {
       if (INGREDIENTS[id]) {
         const dining = (library.dining ||= {});

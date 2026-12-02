@@ -9,6 +9,7 @@ import {
 } from '../ai/vertex-service-account.js';
 import { DEFINITIONS } from '../data.js';
 import { routeKey } from '../worlds.js';
+import { resolveNodeActs } from '../adventure/definition.js';
 import { nextArcPhase } from '../story-arc.js';
 import { adventureTestScript } from '../content/generation-mode.js';
 import {
@@ -21,6 +22,10 @@ import {
   GENERATION_OPTIONS_KEY,
   restoreGenerationOptions,
   generationEnabled,
+  isNodeModeLocked,
+  node2PlayMode,
+  node4PlayMode,
+  normalizePlayMode,
   quickTestOverlordsEnabled,
 } from '../generation-options.js';
 import { defaultProtagonist } from '../content/qingyuan.js';
@@ -102,6 +107,7 @@ export function createGeneration(context) {
   const {
     renderDeveloperOptions,
     render,
+    changeLayoutPreference,
     setTab,
     renderTransport,
     renderCredentialRetention,
@@ -111,14 +117,21 @@ export function createGeneration(context) {
     library,
     storage,
     getPendingPortal: () => pendingPortal,
+    getGenerationBusy: () => [...requests.keys()].some((key) => key !== 'background-script'),
   });
 
   renderDeveloperOptions();
   function setOption(key, value) {
     const optionKey = ['quickTest', 'quickTestApep'].includes(key) ? 'quickTestOverlords' : key;
+    const isNodeMode = ['node2PlayMode', 'node4PlayMode'].includes(optionKey);
+    if (isNodeMode && isNodeModeLocked(session)) {
+      renderDeveloperOptions();
+      status('当前已有剧本正在生成、已筹备或进行中，进入剧本后不可更换节点游玩方式。');
+      return false;
+    }
     const next = restoreGenerationOptions({
       ...session.ai.generationOptions,
-      [optionKey]: Boolean(value),
+      [optionKey]: isNodeMode ? normalizePlayMode(value) : Boolean(value),
     });
     try {
       storage.setItem(GENERATION_OPTIONS_KEY, JSON.stringify(next));
@@ -132,7 +145,7 @@ export function createGeneration(context) {
     context.onboarding?.generationModeChanged();
     context.onboarding?.refresh();
     context.shell.syncInnVisitors();
-    status('游戏选项已保存。');
+    status(isNodeMode ? '节点游玩方式已保存。' : '游戏选项已保存。');
     return true;
   }
   for (const checkbox of document.querySelectorAll('[data-generation-option]')) {
@@ -141,6 +154,15 @@ export function createGeneration(context) {
     events.on(checkbox, 'change', () => {
       if (!setOption(key, checkbox.checked)) {
         checkbox.checked = session.ai.generationOptions[key];
+      }
+    });
+  }
+  for (const select of document.querySelectorAll('[data-node-play-mode]')) {
+    const key = select.dataset.nodePlayMode;
+    select.value = normalizePlayMode(session.ai.generationOptions[key]);
+    events.on(select, 'change', () => {
+      if (!setOption(key, select.value)) {
+        select.value = normalizePlayMode(session.ai.generationOptions[key]);
       }
     });
   }
@@ -475,7 +497,10 @@ export function createGeneration(context) {
         : profile.hasApiKey)
     );
   }
-  function scriptInput({ node: selectedNode = session.journey.selectedNode, partyIds = null } = {}) {
+  function scriptInput({
+    node: selectedNode = session.journey.selectedNode,
+    partyIds = null,
+  } = {}) {
     const node = selectedNode;
     const route = node ? library().exploration[routeKey(node)] : null;
     return {
@@ -520,6 +545,10 @@ export function createGeneration(context) {
             (id) => (node.world?.enemyDefinitions[id] || DEFINITIONS[id])?.boss,
           ) || REGIONS[node.map].boss
         : session.journey.bossChoice,
+      ...(node && node.kind === 'story' ? { storyNode: true } : {}),
+      ...(node && (node.kind === 'story' || Array.isArray(node.acts))
+        ? { acts: resolveNodeActs(node) }
+        : {}),
       ...(node
         ? {
             enemyPool: (
@@ -529,8 +558,15 @@ export function createGeneration(context) {
         : {}),
       chapter: route ? route.completed + 1 : library().chapter,
       adventureVersion: 1,
+      node2Mode: node2PlayMode(session.ai.generationOptions),
+      node4Mode: node4PlayMode(session.ai.generationOptions),
       ownedEmblems: [...(library().emblems || [])],
-      party: (partyIds || session.ai.storyCastIds || party().map(({ id }) => id))
+      party: (
+        partyIds ||
+        session.ai.storyCastIds ||
+        (library().storyParty?.length ? library().storyParty : null) ||
+        party().map(({ id }) => id)
+      )
         .map((id) => library().characters.find((member) => member.id === id))
         .filter(Boolean)
         .slice(0, 6)
@@ -625,8 +661,16 @@ export function createGeneration(context) {
               generated,
               generated.id,
               input.party.map((item) => item.id),
-              { map: input.exploration?.map ?? null },
+              {
+                map: input.exploration?.map ?? null,
+                acts: input.storyNode || Array.isArray(input.acts) ? resolveNodeActs(input) : null,
+                storyNode: Boolean(input.storyNode || input.exploration?.kind === 'story'),
+              },
             ),
+            nodeModes: {
+              node2: input.node2Mode === 'old' ? 'old' : 'new',
+              node4: input.node4Mode === 'old' ? 'old' : 'new',
+            },
             generationInput: structuredClone(input),
             party: input.party,
             ...(generated.reservationSteps ? { reservationSteps: generated.reservationSteps } : {}),
@@ -670,7 +714,7 @@ export function createGeneration(context) {
       const equipment = equipmentPreparation || departure.equip();
       equipmentPreparation = null;
       equipment.ready();
-      if (await equipment.completion && !session.runtime.disposed)
+      if ((await equipment.completion) && !session.runtime.disposed)
         await context.journey.startBattle();
     }
   }
@@ -695,8 +739,12 @@ export function createGeneration(context) {
     const authoredBond = entry.setting.protagonistBond;
     if (protagonistId && authoredBond) {
       storeBondStory(library(), {
-        pair: [protagonistId, entry.id], tier: 'C', title: authoredBond.title,
-        lines: authoredBond.lines.map(({ speaker, text }) => `【对白：${speaker === 'player' ? 'user' : entry.id}】${text}`),
+        pair: [protagonistId, entry.id],
+        tier: 'C',
+        title: authoredBond.title,
+        lines: authoredBond.lines.map(
+          ({ speaker, text }) => `【对白：${speaker === 'player' ? 'user' : entry.id}】${text}`,
+        ),
       });
     }
     if (npcId) library().archives.npcs = library().archives.npcs.filter((npc) => npc.id !== npcId);
@@ -721,7 +769,6 @@ export function createGeneration(context) {
     const background = Boolean(signal);
     const requestKey = background ? 'background-script' : kind;
     if (requests.has(requestKey)) throw Error('同类生成任务正在进行');
-    if (!background) session.ai.busy = true;
     context.ledger?.sync();
     const controller = new AbortController();
     requests.set(requestKey, controller);
@@ -755,7 +802,6 @@ export function createGeneration(context) {
         diagnostics.record(failure.diagnostic, input);
       throw failure;
     } finally {
-      if (!background) session.ai.busy = false;
       if (!background) session.ai.departureParty = null;
       signal?.removeEventListener('abort', abort);
       if (requests.get(requestKey) === controller) requests.delete(requestKey);
@@ -822,7 +868,10 @@ export function createGeneration(context) {
         await accept(
           'script',
           {
-            ...adventureTestScript(input.exploration?.map),
+            ...adventureTestScript(input.exploration?.map, {
+              acts: input.storyNode || Array.isArray(input.acts) ? resolveNodeActs(input) : null,
+              storyNode: Boolean(input.storyNode),
+            }),
             testScript: true,
             id: 'script-' + crypto.randomUUID(),
           },
@@ -845,9 +894,10 @@ export function createGeneration(context) {
       pendingPortal = null;
       $('#ai-dialog').close();
       diagnostics.refreshButtons();
-      const generationInput = kind === 'character'
-        ? { ...inputFor(kind), ...(summonInput?.brief ? { brief: summonInput.brief } : {}) }
-        : undefined;
+      const generationInput =
+        kind === 'character'
+          ? { ...inputFor(kind), ...(summonInput?.brief ? { brief: summonInput.brief } : {}) }
+          : undefined;
       pendingSummon = null;
       if (summonInput?.npc)
         Object.assign(generationInput, { purpose: 'npc', npc: summonInput.npc });
@@ -957,6 +1007,7 @@ export function createGeneration(context) {
     pendingPortal = null;
   });
   events.on($('#ai-kind'), 'change', fillProfile);
+  events.on($('#ai-layout-preference'), 'change', changeLayoutPreference);
   events.on(
     $('#ai-profile-save'),
     'click',
@@ -979,13 +1030,17 @@ export function createGeneration(context) {
   );
   const modelPicker = createModelPicker({ events, api, saveProfile, status });
   const reservationId = 'script-reservation';
-  const setReservationStatus = (status) => context.apiClient.setBackgroundStatus(reservationId, status);
+  const setReservationStatus = (status) =>
+    context.apiClient.setBackgroundStatus(reservationId, status);
   const preparedBook = () => library().scripts.find(({ id }) => id === library().prepared);
   const preparedFor = (node) => {
     const book = preparedBook();
-    return book && (node
-      ? book.exploration?.id === node.id
-      : !book.exploration && book.boss === session.journey.bossChoice);
+    return (
+      book &&
+      (node
+        ? book.exploration?.id === node.id
+        : !book.exploration && book.boss === session.journey.bossChoice)
+    );
   };
 
   function departPrepared() {
@@ -995,7 +1050,8 @@ export function createGeneration(context) {
       context.shell.toast('先结束当前行动，再从界门出发。');
       return false;
     }
-    if (context.onboarding && !context.onboarding.allowPortal('script', { entering: true })) return false;
+    if (context.onboarding && !context.onboarding.allowPortal('script', { entering: true }))
+      return false;
     session.journey.selectedNode = book.exploration ? structuredClone(book.exploration) : null;
     session.journey.bossChoice = book.boss;
     void context.journey.startBattle();
@@ -1019,6 +1075,37 @@ export function createGeneration(context) {
     return true;
   }
 
+  function reportApiFailure(
+    kind,
+    failure,
+    { input = {}, onRetry = null, retryLabel = '', disableLocalValidate = false } = {},
+  ) {
+    if (session.runtime.disposed || failure?.name === 'AbortError') return;
+    const message = failure?.message || '请求失败';
+    context.shell.toast(`${kind === 'variable' ? '变量' : '剧本'} API 失败：${message}`);
+    const baseDiagnostic = failure?.diagnostic
+      ? { ...failure.diagnostic, kind }
+      : {
+          kind,
+          stage: 'transport',
+          issues: [{ path: kind, message }],
+          repairs: [],
+          rawText: failure?.rawText || '',
+          candidateText: failure?.rawText || '',
+        };
+    diagnostics.record(
+      {
+        ...baseDiagnostic,
+        ...(typeof onRetry === 'function' ? { onRetry } : {}),
+        ...(retryLabel ? { retryLabel } : {}),
+        ...(disableLocalValidate ? { disableLocalValidate: true } : {}),
+      },
+      input,
+      false,
+    );
+    diagnostics.show(kind);
+  }
+
   async function reserveScript(node, partyIds) {
     const owner = library();
     const controller = new AbortController();
@@ -1029,8 +1116,11 @@ export function createGeneration(context) {
       status: 'pending',
     };
     session.ai.backgroundScriptReservation = reservation;
-    const current = () => !controller.signal.aborted && !session.runtime.disposed &&
-      owner === library() && session.ai.backgroundScriptReservation === reservation;
+    const current = () =>
+      !controller.signal.aborted &&
+      !session.runtime.disposed &&
+      owner === library() &&
+      session.ai.backgroundScriptReservation === reservation;
     const cancel = () => cancelReservation();
     const progress = (text) => {
       reservation.progress = text;
@@ -1042,7 +1132,9 @@ export function createGeneration(context) {
       await context.journeyVariables?.pendingSettlement();
       if (!current()) return;
       const chosen = reservation.node;
-      const frontier = owner.exploration[routeKey(chosen)]?.frontier.find(({ id }) => id === chosen.id);
+      const frontier = owner.exploration[routeKey(chosen)]?.frontier.find(
+        ({ id }) => id === chosen.id,
+      );
       if (frontier?.continuation) chosen.continuation = frontier.continuation;
       const useModel = generationEnabled(session.ai.generationOptions, 'scriptApi');
       const needsMap = useModel && needsContinuationWorld(owner, chosen);
@@ -1062,9 +1154,22 @@ export function createGeneration(context) {
       if (!input.party.length) throw Error('剧情主角团中已没有可用角色。');
       const generated = useModel
         ? (await job('script', input, { signal: controller.signal })).entry
-        : { ...adventureTestScript(chosen.map), testScript: true, id: 'script-' + crypto.randomUUID() };
+        : {
+            ...adventureTestScript(chosen.map, {
+              acts: input.storyNode || Array.isArray(input.acts) ? resolveNodeActs(input) : null,
+              storyNode: Boolean(input.storyNode),
+            }),
+            testScript: true,
+            id: 'script-' + crypto.randomUUID(),
+          };
       if (!current()) return;
-      const book = await accept('script', { ...generated, reservationSteps: steps }, input, null, true);
+      const book = await accept(
+        'script',
+        { ...generated, reservationSteps: steps },
+        input,
+        null,
+        true,
+      );
       if (!current()) return;
       session.ai.backgroundScriptReservation = null;
       session.ai.storyCastIds = reservation.partyIds;
@@ -1073,10 +1178,6 @@ export function createGeneration(context) {
     } catch (failure) {
       if (!current()) return;
       reservation.status = 'failed';
-      if (!failure.diagnostic) diagnostics.record({
-        kind: 'script', stage: 'transport', issues: [{ path: 'script', message: failure.message }],
-        repairs: [], rawText: '', candidateText: '',
-      }, input, false);
       setReservationStatus({
         text: '筹备失败 · ' + failure.message,
         action: '调整剧组并重试',
@@ -1084,7 +1185,13 @@ export function createGeneration(context) {
         cancelLabel: '取消预约',
         onCancel: cancel,
       });
+      reportApiFailure('script', failure, {
+        input: input || { node: reservation.node, partyIds: reservation.partyIds },
+        retryLabel: '重试生成剧本',
+        onRetry: () => void reserveScript(reservation.node, reservation.partyIds),
+      });
     } finally {
+      renderDeveloperOptions();
       context.destinations?.refreshReservation?.();
     }
   }
@@ -1104,6 +1211,7 @@ export function createGeneration(context) {
     session.ai.backgroundScriptReservation = null;
     requests.delete('background-script');
     setReservationStatus(null);
+    renderDeveloperOptions();
     context.destinations?.refreshReservation?.();
     return true;
   }
@@ -1352,6 +1460,7 @@ export function createGeneration(context) {
     refreshReview: diagnostics.refreshButtons,
     openReview: () => diagnostics.show(undefined, context.latestResponse?.show),
     recordReview: diagnostics.record,
+    reportApiFailure,
     setOption,
     setSummonVisible(visible) {
       session.runtime.summonVisible = visible;
@@ -1370,8 +1479,17 @@ export function createGeneration(context) {
         const input = scriptInput();
         const book = {
           ...normalizeScript(
-            adventureTestScript(input.exploration?.map),
+            adventureTestScript(input.exploration?.map, {
+              acts: input.storyNode || Array.isArray(input.acts) ? resolveNodeActs(input) : null,
+              storyNode: Boolean(input.storyNode),
+            }),
             'script-' + crypto.randomUUID(),
+            input.party.map((item) => item.id),
+            {
+              map: input.exploration?.map ?? null,
+              acts: input.storyNode || Array.isArray(input.acts) ? resolveNodeActs(input) : null,
+              storyNode: Boolean(input.storyNode),
+            },
           ),
           testScript: true,
           generationInput: structuredClone(input),

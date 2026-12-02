@@ -21,8 +21,10 @@ function artworkFixture() {
     ['test-rare-sword', '精铸长剑', 'weapon', 'rare'],
     ['test-armor', '轻型护甲', 'armor', 'uncommon'],
     ['test-pendant', '护身挂坠', 'pendant', 'epic'],
-  ].map(([id, name, category, quality]) =>
-    instantiateEquipmentFromDescriptor({ id, name, category, quality, value: 20, flavor: '' }).template,
+  ].map(
+    ([id, name, category, quality]) =>
+      instantiateEquipmentFromDescriptor({ id, name, category, quality, value: 20, flavor: '' })
+        .template,
   );
   grantGem(library, 'gem-valor-shard', 'test-gem-1');
   grantGem(library, 'gem-wind-agate', 'test-gem-2');

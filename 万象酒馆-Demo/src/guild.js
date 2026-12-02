@@ -4,6 +4,7 @@ import { createRng } from './equipment-scale.js';
 import { createBountyQuest } from './tavern-quests.js';
 import { LEARNABLE_SKILLS, LEARNABLE_SKILL_CATEGORIES } from './content/learnable-skills.js';
 import { learnUniversalSkill, restoreLearnedSkills } from './learnable-skills.js';
+import { spawnBountySkirmish } from './skirmishes.js';
 
 export const GUILD_RANKS = Object.freeze([
   Object.freeze({ rank: 'E', title: '铁章新锐', minMerit: 0, discount: 0, bonusPct: 0 }),
@@ -20,7 +21,8 @@ export const GUILD_BOUNTIES = Object.freeze([
     rank: 'E',
     tier: '低阶',
     title: '绿蕨磨坊 · 水渠清鼠',
-    description: '星钟城外近郊绿蕨磨坊鼠患泛滥并频出齿轮响动，先清剿外围水渠与篱笆鼠巢。',
+    description:
+      '星钟城南门执政官签发｜奉帝国行省政务官之命张贴此告：凡身手尚可之佣兵或冒险者皆可揭榜。近日西南郊绿蕨磨坊干渠内巨鼠成群，夜间更有废弃齿轮自行咬合之异响。接榜后速往水渠外围清剿鼠巢并击退鼠王，持胜绩回公会账房兑银。',
     level: 2,
     targetKind: 'dungeon',
     targetMaps: Object.freeze(['mill']),
@@ -35,7 +37,8 @@ export const GUILD_BOUNTIES = Object.freeze([
     rank: 'E',
     tier: '低阶',
     title: '翠苔浅谷 · 兽害清剿',
-    description: '星钟城西南浅谷近期魔物滋生，协助驻防猎户清理游荡苔怪，打通新人历练通道。',
+    description:
+      '星钟城卫戍队委任｜西南牧道连日遭遇苔泥魔物滋扰，两辆载运干草的牛车被迫折返。执政署悬红招募新锐小队深入翠苔浅谷，逐杀盘踞浅滩的狂躁魔核，为过往商旅重开试炼通道。',
     level: 3,
     targetKind: 'dungeon',
     targetMaps: Object.freeze(['moss-hollow']),
@@ -49,38 +52,80 @@ export const GUILD_BOUNTIES = Object.freeze([
     id: 'bounty-road-patrol',
     rank: 'E',
     tier: '低阶',
-    title: '帝国官道 · 巡逻肃清',
-    description: '大地图驿路沿线时有徘徊魔物阻道，击败任意 1 支路上遭遇或巡逻敌群以安行旅。',
+    title: '出城草坡 · 官道肃清令',
+    description:
+      '帝国驿路总管悬赏｜凡过往旅人皆当留神：星钟城西南「出城草坡」一带近来频见游荡魔物伺机拦路。接下此帖即按线报标定敌踪——可直赴大地图「出城草坡」截杀游荡兽群，或顺路清扫断垣戍堡，事毕凭印信支领赏金。',
     level: 5,
     targetKind: 'any-road',
     targetMaps: Object.freeze(['border-watch']),
-    objectiveLabel: '击败大地图游荡敌群或通关断垣戍堡 1 次',
+    spawnSkirmish: Object.freeze({
+      nodeId: 'cross-meadow',
+      ecology: 'plains',
+      tier: 'elite',
+      level: 5,
+      label: '草坡劫道兽群 · 悬赏',
+    }),
+    objectiveLabel: '于大地图击败「出城草坡」等游荡敌群，或通关断垣戍堡 1 次',
     targetCount: 1,
     gold: 105,
     ether: 36,
     merit: 85,
   }),
   Object.freeze({
-    id: 'bounty-ruins-survey',
-    rank: 'B',
-    tier: '高阶',
-    title: '界隙遗迹 · 高地深勘',
-    description: '东境野果坡彼端的界隙遗迹地脉躁动加剧，须派老练队伍压制高阶守卫并取回读数。',
-    level: 22,
-    targetKind: 'dungeon',
-    targetMaps: Object.freeze(['ruins']),
-    objectiveLabel: '完成界隙遗迹任意路线节点，含首领战，共 1 次',
+    id: 'bounty-downs-raiders',
+    rank: 'D',
+    tier: '低阶',
+    title: '风草长坡 · 荒野狼群猎杀',
+    description:
+      '西境商会联名告示｜风草长坡昨夜又有驼队遭野群伏击，哨探已在古道丘脊处盯住它们的巢迹。接取委托后可直接前往大地图「风草长坡」巡敌开战；凡将作祟兽群击溃者，商会将按约加付以太碎晶与公会功勋。',
+    level: 9,
+    targetKind: 'any-road',
+    targetMaps: Object.freeze(['border-watch']),
+    spawnSkirmish: Object.freeze({
+      nodeId: 'cross-downs',
+      ecology: 'plains',
+      tier: 'boss',
+      level: 9,
+      label: '风草长坡 · 悬赏凶首',
+      exclusiveNode: true,
+    }),
+    objectiveLabel: '前往大地图「风草长坡」击败悬赏刷新敌群 1 次',
     targetCount: 1,
-    gold: 440,
-    ether: 180,
-    merit: 310,
+    gold: 155,
+    ether: 55,
+    merit: 120,
+  }),
+  Object.freeze({
+    id: 'bounty-pines-stalker',
+    rank: 'C',
+    tier: '中阶',
+    title: '松林古道 · 林缘异兽赏格',
+    description:
+      '月痕护林哨所密呈｜老松官道深处林影近来多有异兽徘徊，猎户不敢独行。公会特派资深旅人前去清缴，接单后敌群将在大地图「松林古道」即时现形。勿问源由，只需令林道重归宁静，赏格即刻兑现。',
+    level: 12,
+    targetKind: 'any-road',
+    targetMaps: Object.freeze(['whisper-grove', 'forest']),
+    spawnSkirmish: Object.freeze({
+      nodeId: 'cross-pines',
+      ecology: 'forest',
+      tier: 'boss',
+      level: 12,
+      label: '松林异兽群 · 悬赏',
+      exclusiveNode: true,
+    }),
+    objectiveLabel: '前往大地图「松林古道」击败悬赏刷新敌群 1 次',
+    targetCount: 1,
+    gold: 230,
+    ether: 85,
+    merit: 165,
   }),
   Object.freeze({
     id: 'bounty-whisper-spores',
     rank: 'C',
     tier: '中阶',
     title: '微光苔林 · 荧光毒瘴',
-    description: '微光苔林的菌群浓度异常攀升，深入西境林缘击散孢子簇与瘴泥魔核。',
+    description:
+      '炼金药师公契约｜微光苔林北麓菌群浓度异乎寻常，几名采药学徒被毒雾困在枯木外圈。悬红征召耐力过人之士深入林缘，击散荧光孢子簇并剖出核心魔晶交予管事查验。',
     level: 11,
     targetKind: 'dungeon',
     targetMaps: Object.freeze(['whisper-grove', 'forest']),
@@ -91,11 +136,36 @@ export const GUILD_BOUNTIES = Object.freeze([
     merit: 150,
   }),
   Object.freeze({
+    id: 'bounty-ridge-hunt',
+    rank: 'B',
+    tier: '中阶',
+    title: '白石山口 · 边军协防讨伐',
+    description:
+      '艾诺布林边军校尉批文｜通往白石山口的军粮补给道频频失联，疑似高阶霜原异怪借雪雾截击哨兵。揭榜即于大地图「白石山口」标出目标方位，直接前往迎战歼灭，以军功券换取公会厚酬。',
+    level: 17,
+    targetKind: 'any-road',
+    targetMaps: Object.freeze(['frost']),
+    spawnSkirmish: Object.freeze({
+      nodeId: 'cross-ridge',
+      ecology: 'highland',
+      tier: 'boss',
+      level: 17,
+      label: '白石山口 · 冰原恶兽',
+      exclusiveNode: true,
+    }),
+    objectiveLabel: '前往大地图「白石山口」击败悬赏刷新敌群 1 次',
+    targetCount: 1,
+    gold: 330,
+    ether: 125,
+    merit: 235,
+  }),
+  Object.freeze({
     id: 'bounty-cistern-check',
     rank: 'B',
     tier: '中阶',
     title: '旧都水窖 · 防线复核',
-    description: '银冠城北麓旧水窖与霜晶矿窟防卫机关双双报警，协理高阶探险队前往镇压。',
+    description:
+      '银冠水务署密札｜银冠城北麓旧水窖与霜晶矿窟的古老守卫核心双双失序。因恐民夫生乱，水务署不愿大张旗鼓，特经由公会私下聘请精锐队伍入窟镇压，事成另有高阶以太奉上。',
     level: 16,
     targetKind: 'dungeon',
     targetMaps: Object.freeze(['silver-cistern', 'frost']),
@@ -106,11 +176,52 @@ export const GUILD_BOUNTIES = Object.freeze([
     merit: 220,
   }),
   Object.freeze({
+    id: 'bounty-ruins-survey',
+    rank: 'B',
+    tier: '高阶',
+    title: '界隙遗迹 · 高地深勘',
+    description:
+      '炼金魔法学院外聘委托｜野果坡彼端的界隙遗迹地脉震颤愈发频密，学院学士急需实勘石室守卫强度与核心矿脉读数。凡敢深入古代回廊击破守门构造体者，公会照约批付重金。',
+    level: 22,
+    targetKind: 'dungeon',
+    targetMaps: Object.freeze(['ruins']),
+    objectiveLabel: '完成界隙遗迹任意路线节点，含首领战，共 1 次',
+    targetCount: 1,
+    gold: 440,
+    ether: 180,
+    merit: 310,
+  }),
+  Object.freeze({
+    id: 'bounty-aqueduct-warden',
+    rank: 'A',
+    tier: '高阶',
+    title: '旧渠拱道 · 古代构装截杀',
+    description:
+      '帝国工部高阶通缉｜东境「旧渠拱道」石桥下近来涌出失控古代金属造物，重型货车已停运七日。揭榜后将由线人实时标定桥下伏击点，赴大地图「旧渠拱道」迎战击毁者，赏金如数奉上。',
+    level: 22,
+    targetKind: 'any-road',
+    targetMaps: Object.freeze(['ash-foundry', 'forge']),
+    spawnSkirmish: Object.freeze({
+      nodeId: 'cross-aqueduct',
+      ecology: 'coast',
+      tier: 'boss',
+      level: 22,
+      label: '旧渠拱道 · 古代构装',
+      exclusiveNode: true,
+    }),
+    objectiveLabel: '前往大地图「旧渠拱道」击败悬赏刷新敌群 1 次',
+    targetCount: 1,
+    gold: 460,
+    ether: 190,
+    merit: 325,
+  }),
+  Object.freeze({
     id: 'bounty-ash-expedition',
     rank: 'A',
     tier: '高阶',
     title: '东境炽渊 · 古窑与星殿',
-    description: '应对灰烬古窑、余烬铸坊乃至星陨古坛的高烈度异动，确保帝国东境防线无虞。',
+    description:
+      '皇室枢密院加急文书｜灰烬古窑、余烬铸坊乃至星陨古坛相继传出高烈度魔力异常。兹以皇室印玺担保：凡能踏破指定高阶险境、清剿其中领主级隐患之勇者，必得丰厚封赏与传奇功勋。',
     level: 22,
     targetKind: 'dungeon',
     targetMaps: Object.freeze(['ash-foundry', 'forge', 'astral-sanctum', 'tide']),
@@ -259,7 +370,8 @@ export function acceptGuildBounty(library, bountyId) {
   } else {
     quests.push(quest);
   }
-  return { ok: true, quest };
+  const spawnedSkirmish = spawnBountySkirmish(library, spec);
+  return { ok: true, quest, spawnedSkirmish };
 }
 
 /** Read-only daily snapshot; only accepting a posted notice enqueues a bounty in the journal. */
@@ -301,7 +413,7 @@ export function isBountyReadyToClaim(quest) {
   );
 }
 
-export function recordGuildCombatProgress(library, { kind, map } = {}) {
+export function recordGuildCombatProgress(library, { kind, map, nodeId } = {}) {
   if (!library) return { updatedQuests: [], readyQuests: [], passiveMerit: 0 };
   library.guild = restoreGuildState(library.guild);
   const passiveMerit = kind === 'dungeon' ? 12 : kind === 'skirmish' ? 8 : 0;
@@ -311,11 +423,18 @@ export function recordGuildCombatProgress(library, { kind, map } = {}) {
   const readyQuests = [];
   for (const quest of library.tavernQuests || []) {
     if (quest.type !== 'bounty' || quest.status !== 'active') continue;
+    const exclusiveNode = Boolean(
+      quest.spawnSkirmish?.exclusiveNode && quest.spawnSkirmish?.nodeId,
+    );
     const matchesDungeon =
-      kind === 'dungeon' && (!quest.targetMaps?.length || quest.targetMaps.includes(map));
+      kind === 'dungeon' &&
+      !exclusiveNode &&
+      (!quest.targetMaps?.length || quest.targetMaps.includes(map));
     const matchesRoad =
       quest.targetKind === 'any-road' &&
-      (kind === 'skirmish' || (kind === 'dungeon' && quest.targetMaps?.includes(map)));
+      ((kind === 'skirmish' &&
+        (!exclusiveNode || !nodeId || nodeId === quest.spawnSkirmish.nodeId)) ||
+        (kind === 'dungeon' && !exclusiveNode && quest.targetMaps?.includes(map)));
     if (!matchesDungeon && !matchesRoad) continue;
     let changed = false;
     for (const obj of quest.objectives || []) {

@@ -33,7 +33,13 @@ test('variable API returns text-only equipment shells and rejects the retired cr
       };
       if (invalid) output.equipment[0].stats = { attack: 999 };
       return Response.json({
-        choices: [{ message: { content: '<wanxiang_output>' + JSON.stringify(output) + '</wanxiang_output>' } }],
+        choices: [
+          {
+            message: {
+              content: '<wanxiang_output>' + JSON.stringify(output) + '</wanxiang_output>',
+            },
+          },
+        ],
         usage: { prompt_tokens: 100, completion_tokens: 40 },
       });
     },
@@ -59,13 +65,22 @@ test('variable API returns text-only equipment shells and rejects the retired cr
       tokenField: 'max_tokens',
     });
     assert.equal(configured.status, 200);
-    const input = { mode: 'dungeon', markedVictory: true, npcPlaceholders: [], brief: '回廊通关摘要' };
+    const input = {
+      mode: 'dungeon',
+      markedVictory: true,
+      npcPlaceholders: [],
+      brief: '回廊通关摘要',
+    };
     const accepted = await post('generate/variable', input);
     assert.equal(accepted.status, 200, JSON.stringify(accepted.data));
     assert.equal(accepted.data.variable.equipment[0].name, '回廊短剑');
     assert(!JSON.stringify(accepted.data.variable.equipment[0]).match(/stats|rules|sockets/));
     assert.equal(calls[0].model, 'variable-model');
-    assert(calls[0].messages.some((message) => message.content.includes('不得输出数值、技能、规则或孔位')));
+    assert(
+      calls[0].messages.some((message) =>
+        message.content.includes('不得输出数值、技能、规则或孔位'),
+      ),
+    );
     assert.equal((await post('config', { kind: 'creation' })).status, 400);
     assert.equal((await post('generate/creation', input)).status, 404);
     invalid = true;

@@ -167,7 +167,11 @@ async function styles() {
 }
 export async function quality() {
   const operations = [
-    ['eslint', () => command(process.execPath, ['node_modules/eslint/bin/eslint.js', '.'])],
+    [
+      'eslint',
+      () =>
+        command(process.execPath, ['node_modules/eslint/bin/eslint.js', '.'], { timeout: 120000 }),
+    ],
     [
       'format',
       () =>

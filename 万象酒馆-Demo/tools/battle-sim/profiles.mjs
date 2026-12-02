@@ -6,13 +6,13 @@ import { buyItem, ITEMS } from '../../src/content/items.js';
 import { INGREDIENTS, MEAL_FOODS } from '../../src/content/dining.js';
 import { buyIngredient, diningState, finishMeal, mealCost, prepareMeal } from '../../src/dining.js';
 import { EMBLEM_ID, equipEmblem, OVERLOAD_EMBLEM_ID } from '../../src/emblems.js';
+import { equip, grantEquipment, hashSeed } from '../../src/equipment.js';
 import {
-  equip,
-  grantEquipment,
-  hashSeed,
-  materializeEquipment,
-  normalizeEquipment,
-} from '../../src/equipment.js';
+  grantDecoration,
+  instantiateEquipmentFromDescriptor,
+  socketDecoration,
+} from '../../src/equipment-v2.js';
+import { DECORATION_POOL } from '../../src/content/decorations.js';
 import { encounterLevel } from '../../src/enemy-growth.js';
 import { newExploration, unlockDungeonMap } from '../../src/exploration.js';
 import { restoreGrowth } from '../../src/growth.js';
@@ -64,105 +64,72 @@ export function fillRear(library, profile) {
   if (!library.party[5]) addOfficial(library, 'vesper', 5);
 }
 
-function equipmentDesign(profile, category, role) {
-  const support = role === 'aegis' || role === 'edith';
-  if (profile === 'standard') {
-    if (category === 'armor') return { statFocus: ['hp', 'mp'], rules: [] };
-    return { statFocus: support ? ['mp', 'attack'] : ['attack', 'skillDamage'], rules: [] };
-  }
-  if (category === 'armor') {
-    return {
-      statFocus: ['hp', 'mp'],
-      rules: [
-        {
-          mode: 'event',
-          event: 'battleStart',
-          target: 'self',
-          effects: [{ type: 'shield', power: 'high' }],
-        },
-      ],
-    };
-  }
-  if (category === 'pendant') {
-    return {
-      statFocus: ['manaCost', 'mp', 'hp'],
-      rules: [
-        {
-          mode: 'event',
-          event: 'manaSpent',
-          target: 'self',
-          effects: [{ type: 'mana', power: 'high' }],
-        },
-      ],
-    };
-  }
-  return {
-    statFocus: support ? ['limit', 'mp', 'attack'] : ['limit', 'attack', 'skillDamage'],
-    rules: [
-      {
-        mode: 'event',
-        event: 'afterAttack',
-        target: 'self',
-        effects: [{ type: 'buff', buff: 'strength', power: 'high' }],
-      },
-    ],
-  };
-}
-
-function bestRoll(design, level, quality, seed, count) {
+function bestRoll(category, level, quality, seed, count) {
   let best = null;
-  for (let index = 0; index < count; index++) {
-    const candidate = materializeEquipment({
-      design,
-      level,
-      quality,
-      seed: hashSeed(`${seed}:${index}`),
-    });
-    if (!best || candidate.rollPercent > best.rollPercent) best = candidate;
+  const defensive = category !== 'weapon';
+  for (let index = 0; index < count; index += 1) {
+    const { template } = instantiateEquipmentFromDescriptor(
+      {
+        id: `roll-${hashSeed(`${seed}:${index}`)}`,
+        name: `SIM ${category}`,
+        value: quality === 'legendary' ? 160 : quality === 'rare' ? 60 : 10,
+        category,
+      },
+      { level, quality, seed: hashSeed(`${seed}:${index}`) },
+    );
+    const score = defensive
+      ? (template.stats.hp || 0) + (template.stats.startingShield || 0) * 2
+      : (template.stats.attack || 0) * 2 + (template.stats.skillDamage || 0);
+    if (!best || score > best.score) best = { template, score };
   }
-  return best;
-}
-
-function normalizeSimulationEquipment(roll, raw, source) {
-  const candidate = { ...raw, stats: { ...(raw.stats || {}) } };
-  const trimOrder = ['hp', 'mp', 'skillDamage', 'attack'];
-  for (let attempt = 0; attempt < 256; attempt++) {
-    try {
-      return normalizeEquipment(candidate, source);
-    } catch (error) {
-      if (!String(error?.message || '').startsWith('装备超过原物品的以太强度预算')) throw error;
-      const key = trimOrder.find(
-        (stat) => Number.isInteger(candidate.stats[stat]) && candidate.stats[stat] > 1,
-      );
-      if (!key) throw error;
-      candidate.stats[key] -= 1;
-    }
-  }
-  throw Error(`仿真装备预算修剪未收敛：${roll?.quality || 'unknown'}`);
+  return best.template;
 }
 
 function furnishEquipment(library, profile, level, seed, early) {
   if (profile === 'novice') return;
   const enhanced = profile === 'high';
-  const quality = enhanced ? 'legendary' : early ? 'common' : 'rare';
-  const categories = enhanced ? ['weapon', 'armor', 'pendant'] : ['weapon', 'armor'];
+  const categories = ['weapon', 'armor', 'pendant'];
+  const decorations = [
+    'deco-bastion-grace',
+    'deco-recovery-up',
+    'deco-bleed-ward',
+    'deco-poison-resist',
+    'deco-mana-reflux',
+  ];
   for (const [position, memberId] of library.party.entries()) {
-    if (!memberId || (!enhanced && position >= 3)) continue;
-    const member = library.characters.find((entry) => entry.id === memberId);
+    if (!memberId || (!enhanced && level < 20 && position >= 3)) continue;
     for (const [slot, category] of categories.entries()) {
       const id = `sim-${profile}-${position}-${category}`;
-      const design = equipmentDesign(profile, category, member.archetype);
-      const roll = bestRoll(design, level, quality, `${seed}:${id}`, enhanced ? 4 : 1);
-      const name = `SIM ${position + 1} ${category}`;
-      library.equipment.catalog.push(
-        normalizeSimulationEquipment(
-          roll,
-          { ...roll, name, description: roll.description, category, design },
-          { id, value: 40, name, category },
-        ),
+      const quality = enhanced
+        ? 'legendary'
+        : early
+          ? 'common'
+          : level >= 20
+            ? category === 'pendant'
+              ? 'rare'
+              : 'epic'
+            : category === 'pendant'
+              ? 'common'
+              : 'rare';
+      const template = bestRoll(
+        category,
+        level,
+        quality,
+        `${seed}:${id}`,
+        category === 'weapon' ? 1 : 12,
       );
-      grantEquipment(library, id, id, { level, quality, seed: roll.seed });
+      library.equipment.catalog.push({ ...template, id });
+      grantEquipment(library, id, id, { level, quality, seed: template.seed });
       equip(library, memberId, slot, id);
+      const owned = library.equipment.owned.find((item) => item.id === id);
+      owned.sockets.forEach((size, index) => {
+        const decorationId = decorations[(position + slot + index) % decorations.length];
+        const definition = DECORATION_POOL.find((decoration) => decoration.id === decorationId);
+        if (definition.slotSize > size) return;
+        const decorationInstanceId = `${id}-deco-${index}`;
+        grantDecoration(library, decorationId, decorationInstanceId);
+        socketDecoration(library, id, index, decorationInstanceId, { confirmed: true });
+      });
     }
   }
 }
@@ -179,7 +146,11 @@ export function createCohort(seed, profile, entry, { heroLevel: requestedHeroLev
   if (entry.tutorial) {
     if (requestedHeroLevel !== undefined) {
       for (const member of library.characters) {
-        member.growth = restoreGrowth({ ...member.growth, level: requestedHeroLevel }, member.id);
+        member.growth = restoreGrowth(
+          { ...member.growth, level: requestedHeroLevel },
+          member.id,
+          member.combat,
+        );
       }
     }
     return library;
@@ -212,6 +183,7 @@ export function createCohort(seed, profile, entry, { heroLevel: requestedHeroLev
         rarity: profile === 'high' ? 'legendary' : member.growth.rarity,
       },
       member.id,
+      member.combat,
     );
   }
 
@@ -299,16 +271,7 @@ export function partySnapshot(library) {
 
 export function equipmentSnapshot(library) {
   const equipped = new Set(library.characters.flatMap((member) => member.equipment || []));
-  return library.equipment.owned
-    .filter((entry) => equipped.has(entry.id))
-    .map(({ id, level, quality, seed, stats, rules }) => ({
-      id,
-      level,
-      quality,
-      seed,
-      stats,
-      rules,
-    }));
+  return library.equipment.owned.filter((entry) => equipped.has(entry.id));
 }
 
 export { compileRoster };

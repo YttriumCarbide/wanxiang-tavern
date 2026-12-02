@@ -39,6 +39,18 @@ export async function workshopChecks({ browser, baseURL, output }) {
     await editor.locator('[data-we-status]').filter({ hasText: '已写入游戏配置' }).waitFor();
   }
   try {
+    await page.addInitScript(() => {
+      const showModal = HTMLDialogElement.prototype.showModal;
+      HTMLDialogElement.prototype.showModal = function (...args) {
+        const result = showModal.apply(this, args);
+        if (this.id === 'journey-reservation-dialog') {
+          this.querySelector('[data-journey-reserve="later"]')?.click();
+          this.querySelector('[data-journey-reserve="confirm-later"]')?.click();
+          if (this.open) this.close();
+        }
+        return result;
+      };
+    });
     await page.goto(baseURL);
     await page.waitForFunction(() => !!window.demo);
     const save = newLibrary();

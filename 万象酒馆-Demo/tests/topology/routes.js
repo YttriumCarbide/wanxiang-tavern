@@ -18,7 +18,6 @@ import {
 import { OVERLAND_ROAD } from '../../src/content/overland-road.js';
 import { SILVER_CROWN_PLACES, TAVERN_EXITS } from '../../src/content/silver-crown-scenes.js';
 import { STARBELL_SCENES } from '../../src/content/starbell-scenes.js';
-import { STARLAMP_STREET } from '../../src/content/starlamp-street.js';
 import { TOWN_SIDE_PLACES } from '../../src/content/town-side-places.js';
 import { explorationHref, explorationScene } from '../../src/exploration/scenes.js';
 import {
@@ -520,7 +519,7 @@ export function auditGraph({
 
 function sceneDeclarations() {
   return [
-    { id: 'street', source: 'STARLAMP_STREET', definition: STARLAMP_STREET },
+    { id: 'street', source: 'CITY_CENTER', definition: CITY_CENTER },
     { id: 'city-center', source: 'CITY_CENTER', definition: CITY_CENTER },
     ...Object.entries(STARBELL_SCENES).map(([id, definition]) => ({
       id,
@@ -1002,7 +1001,7 @@ function auditSceneExits(issues, declarations) {
       continue;
     }
 
-    const expectedId = entry.id === 'street' ? STARLAMP_STREET.id : entry.id;
+    const expectedId = entry.id === 'street' ? CITY_CENTER.id : entry.id;
 
     if (!scene || scene.id !== expectedId) {
       addIssue(
@@ -1014,7 +1013,9 @@ function auditSceneExits(issues, declarations) {
       continue;
     }
 
-    scenes.set(entry.id, scene);
+    if (scene.id === entry.id) {
+      scenes.set(entry.id, scene);
+    }
   }
 
   function addNavigation(from, to, id, location) {
@@ -1281,7 +1282,7 @@ function auditPlayableGraph(issues, sceneData, transport) {
   const { recoveryScenes, currentSceneIds, currentEdges } = partitionLegacyRoadGraph({
     roadIds: OVERLAND_ROAD.map(({ id }) => id),
     stopIds: destinations,
-    sceneIds: [...sceneData.ids],
+    sceneIds: [...sceneData.scenes.keys()],
     localEdges: validLocalEdges,
     edges: [...baseEdges.values()],
   });
@@ -1326,7 +1327,7 @@ function auditPlayableGraph(issues, sceneData, transport) {
     const scenarioIssues = auditGraph({
       nodes: [...currentSceneIds, 'tavern'],
       edges,
-      root: 'street',
+      root: 'city-center',
       requireReverse: false,
       location: 'playable-scenes',
     });

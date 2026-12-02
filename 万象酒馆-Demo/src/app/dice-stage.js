@@ -163,26 +163,26 @@ function freeCircleMarkup(actionText, attrIndex = 0) {
   </div>`;
 }
 
-function eventDiceMarkup(displayCheck) {
+function eventDiceMarkup(displayCheck, throwDelay = 700) {
   const [d0, d1] = displayCheck.dice || [3, 4];
-  return `<div class="ev-die d0" style="--dl:0ms">
+  return `<div class="ev-die d0" style="--dl:${throwDelay}ms">
       <div class="ev-shadow"></div>
-      <div class="ev-fall">${dieMarkup(d0, 'ivory', 0, [1260, -720, 360], '', 1500)}</div>
+      <div class="ev-fall">${dieMarkup(d0, 'ivory', throwDelay, [1260, -720, 360], '', 1500)}</div>
       <div class="ev-impact first"></div>
       <div class="ev-impact"></div>
       <div class="ev-pop">${d0}</div>
     </div>
-    <div class="ev-die d1" style="--dl:140ms">
+    <div class="ev-die d1" style="--dl:${throwDelay + 140}ms">
       <div class="ev-shadow"></div>
-      <div class="ev-fall">${dieMarkup(d1, 'ivory', 140, [-1080, 900, -360], '', 1500)}</div>
+      <div class="ev-fall">${dieMarkup(d1, 'ivory', throwDelay + 140, [-1080, 900, -360], '', 1500)}</div>
       <div class="ev-impact first"></div>
       <div class="ev-impact"></div>
       <div class="ev-pop">${d1}</div>
     </div>`;
 }
 
-function eventStageMarkup(displayCheck, modText) {
-  return `<div class="ev-arena"><div class="ev-ground"></div></div>
+function eventStageMarkup(displayCheck, modText, throwDelay = 700) {
+  return `<div class="ev-arena"><div class="ev-ground"></div>${eventDiceMarkup(displayCheck, throwDelay)}</div>
   <div class="ev-check-tag">2D6 ${escapeText(modText)} · 目标 DC ${displayCheck.dc}</div>`;
 }
 
@@ -202,8 +202,8 @@ function freeStageMarkup(displayCheck, actionText) {
       ${freeCircleMarkup(actionText, attrIdx)}
       <div class="fr-fx" aria-hidden="true"></div>
       <div class="fr-dice" hidden>
-        <div class="fr-die-pos"><div>${dieMarkup(d0, 'arcane', 0, [720, -540, -360], 'wire', 1950)}</div></div>
-        <div class="fr-die-pos"><div>${dieMarkup(d1, 'arcane', 80, [-720, 540, 360], 'wire', 1950)}</div></div>
+        <div class="fr-die-pos"><div>${dieMarkup(d0, 'arcane', 0, [720, -540, -360], 'wire', 1320)}</div></div>
+        <div class="fr-die-pos"><div>${dieMarkup(d1, 'arcane', 80, [-720, 540, 360], 'wire', 1320)}</div></div>
       </div>
     </div>`;
 }
@@ -275,11 +275,24 @@ function equationMarkup(style, displayCheck) {
   </div>`;
 }
 
-function verdictMarkup({ style, outcome, label, effectLine, passiveTag }) {
+function verdictMarkup({
+  style,
+  outcome,
+  label,
+  effectLine,
+  passiveTag,
+  rerollInfo = null,
+  hasReroll = false,
+}) {
+  const rerollBtn =
+    !displayWinOutcome(outcome) && rerollInfo?.remaining > 0 && hasReroll
+      ? `<button type="button" class="dc-reroll" data-dc-reroll>◆ ${escapeText(rerollInfo.gemName || '宝石')}重投（剩余 ${rerollInfo.remaining} 次）</button>`
+      : '';
+  const actionsHtml = `<div class="dc-verdict-actions">${rerollBtn}<button type="button" class="dc-continue" data-dc-continue>继续剧情 ›</button></div>`;
   if (style === 'gal') {
     return `${effectLine ? `<div class="dc-effect-note">${escapeText(effectLine)}</div>` : ''}
       ${passiveTag ? `<div class="dc-effect-note">${passiveTag}</div>` : ''}
-      <button type="button" class="dc-continue" data-dc-continue>继续剧情 ›</button>`;
+      ${actionsHtml}`;
   }
 
   const stampHtml =
@@ -295,7 +308,7 @@ function verdictMarkup({ style, outcome, label, effectLine, passiveTag }) {
           ${outcome === 'crit' ? '<small>双六 · 命运眷顾</small>' : outcome === 'fumble' ? '<small>双一 · 命运弄人</small>' : passiveTag}
         </div>${effectLine ? `<div class="dc-effect-note">${escapeText(effectLine)}</div>` : ''}`;
 
-  return `${stampHtml}<button type="button" class="dc-continue" data-dc-continue>继续剧情 ›</button>`;
+  return `${stampHtml}${actionsHtml}`;
 }
 
 function displayWinOutcome(outcome) {
@@ -312,6 +325,7 @@ export function createDiceStage(context) {
   document.body.append(overlay);
 
   let activeResolver = null;
+  let activeRerollHandler = null;
   let timers = [];
   let stageExitAnimation = null;
 
@@ -319,6 +333,11 @@ export function createDiceStage(context) {
     const id = setTimeout(fn, delay);
     timers.push(id);
     return id;
+  }
+
+  function clearScheduledTimers() {
+    for (const id of timers) clearTimeout(id);
+    timers = [];
   }
 
   function cancelStageExit() {
@@ -355,11 +374,11 @@ export function createDiceStage(context) {
 
   function closeStage(animate = true) {
     cancelStageExit();
-    for (const id of timers) clearTimeout(id);
-    timers = [];
+    clearScheduledTimers();
     overlay.dataset.ready = 'false';
     const resolve = activeResolver;
     activeResolver = null;
+    activeRerollHandler = null;
 
     const focused = document.activeElement;
     if (overlay.contains(focused)) focused.blur?.();
@@ -395,6 +414,10 @@ export function createDiceStage(context) {
 
   events.on(overlay, 'click', (event) => {
     if (overlay.dataset.ready !== 'true') return;
+    if (event.target.closest('[data-dc-reroll]') && activeRerollHandler) {
+      void activeRerollHandler();
+      return;
+    }
     if (event.target.closest('[data-dc-continue]')) {
       closeStage();
     }
@@ -418,30 +441,27 @@ export function createDiceStage(context) {
     actionText = '',
     reward = null,
     penalty = null,
+    rerollInfo = null,
+    onReroll = null,
     signal,
     onInscribed,
     waitForDialogueExit,
   }) {
-    if (!displayCheck || signal?.aborted) return Promise.resolve();
+    if (!displayCheck || signal?.aborted) return Promise.resolve(displayCheck);
     if (session.ai.generationOptions?.galMode === false) {
-      return Promise.resolve();
+      return Promise.resolve(displayCheck);
     }
     if (activeResolver || stageExitAnimation) closeStage(false);
     return new Promise((resolve) => {
+      let currentCheck = displayCheck;
+      let currentReroll = rerollInfo ? { ...rerollInfo } : null;
       const abort = () => closeStage(false);
       activeResolver = () => {
         signal?.removeEventListener('abort', abort);
-        resolve();
+        resolve(currentCheck);
       };
       signal?.addEventListener('abort', abort, { once: true });
-      overlay.dataset.ready = 'false';
-      overlay.dataset.style = style;
-      overlay.dataset.phase = style === 'free' ? 'inscribe' : 'focus';
-      const modText = formatMod(displayCheck.mod + (displayCheck.bonus || 0));
-      const outcome = displayCheck.outcome || 'success';
-      const label = displayCheck.label || dcOutcomeLabel(outcome);
-      const effectLine = formatDcEffectSummary(reward, penalty).text;
-      const passiveTag = displayCheck.passiveBypass ? '<small>高修正 · 从容直通</small>' : '';
+
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const frameEl = () => overlay.querySelector('.dc-frame');
       const triggerShake = (strong = false) => {
@@ -452,296 +472,368 @@ export function createDiceStage(context) {
         el.classList.add(strong ? 'dc-shake-strong' : 'dc-shake');
       };
 
-      const centerHtml =
-        style === 'free'
-          ? freeStageMarkup(displayCheck, actionText)
-          : style === 'gal'
-            ? galStageMarkup(displayCheck, modText)
-            : eventStageMarkup(displayCheck, modText);
+      const renderAndAnimate = (replaying = false) => {
+        clearScheduledTimers();
+        overlay.querySelector(':scope > .dc-continue')?.remove();
+        overlay.querySelector(':scope > .dc-reroll')?.remove();
+        overlay.dataset.ready = 'false';
+        overlay.dataset.style = style;
+        overlay.dataset.phase = style === 'free' ? (replaying ? 'summon' : 'inscribe') : 'focus';
+        const modText = formatMod((currentCheck.mod || 0) + (currentCheck.bonus || 0));
+        const outcome = currentCheck.outcome || 'success';
+        const label = currentCheck.label || dcOutcomeLabel(outcome);
+        const effectLine = replaying ? '' : formatDcEffectSummary(reward, penalty).text;
+        const passiveTag = currentCheck.passiveBypass ? '<small>高修正 · 从容直通</small>' : '';
 
-      const freePending = style === 'free';
-      const headerAttrText = freePending
-        ? '属性检定'
-        : `${escapeText(displayCheck.attrLabel || '属性')}检定`;
-      const headerMetaText = freePending
-        ? `${actionText ? `「${escapeText(actionText)}」 ` : ''}命运裁定中`
-        : `${actionText ? `「${escapeText(actionText)}」 ` : ''}2D6 ${escapeText(modText)} 对抗 难度 ${displayCheck.dc}`;
+        const centerHtml =
+          style === 'free'
+            ? freeStageMarkup(currentCheck, actionText)
+            : style === 'gal'
+              ? galStageMarkup(currentCheck, modText)
+              : eventStageMarkup(currentCheck, modText, reduced || replaying ? 0 : 700);
 
-      overlay.innerHTML = `<div class="dc-backdrop"></div>
-        <div class="dc-bar top"></div>
-        <div class="dc-frame">
-          <div class="dc-check-header">
-            <b>◆ ${escapeText(displayCheck.actorName || '执行者')} · <em class="dc-hdr-attr" data-dc-hdr-attr>${headerAttrText}</em> ◆</b>
-            <span data-dc-hdr-meta>${headerMetaText}</span>
+        const freePending = style === 'free' && !replaying;
+        const headerAttrText = freePending
+          ? '属性检定'
+          : `${escapeText(currentCheck.attrLabel || '属性')}检定`;
+        const headerMetaText = freePending
+          ? `${actionText ? `「${escapeText(actionText)}」 ` : ''}命运裁定中`
+          : `${actionText ? `「${escapeText(actionText)}」 ` : ''}2D6 ${escapeText(modText)} 对抗 难度 ${currentCheck.dc}`;
+
+        overlay.innerHTML = `<div class="dc-backdrop"></div>
+          <div class="dc-bar top"></div>
+          <div class="dc-frame">
+            <div class="dc-check-header">
+              <b>◆ ${escapeText(currentCheck.actorName || '执行者')} · <em class="dc-hdr-attr" data-dc-hdr-attr>${headerAttrText}</em> ◆</b>
+              <span data-dc-hdr-meta>${headerMetaText}</span>
+            </div>
+            ${centerHtml}
+            <div class="dc-reveal" hidden>
+              <div class="dc-eq-slot" hidden></div>
+              <div class="dc-verdict-slot" hidden></div>
+            </div>
           </div>
-          ${centerHtml}
-          <div class="dc-reveal" hidden>
-            <div class="dc-eq-slot" hidden></div>
-            <div class="dc-verdict-slot" hidden></div>
-          </div>
-        </div>
-        <div class="dc-bar bottom"></div>`;
-      (activeModal(document) || document.body).append(overlay);
-      overlay.hidden = false;
-      surface.show();
-      let freeFlightTime =
-        FREE_CIRCLE_LEAD +
-        (freeGlyphChars(actionText).length - 1) * FREE_GLYPH_STAGGER +
-        FREE_GLYPH_DURATION;
-      if (style === 'free') {
-        const stageEl = overlay.querySelector('.fr-stage');
-        const circleRect = stageEl?.getBoundingClientRect();
-        const galStage = document.querySelector('#gal-stage:not([hidden])');
-        const galText = galStage?.querySelector('.gal-text');
-        const rawText = galText?.textContent || '';
-        const glyphsBox = overlay.querySelector('.fr-glyphs');
+          <div class="dc-bar bottom"></div>`;
+        (activeModal(document) || document.body).append(overlay);
+        overlay.hidden = false;
+        surface.show();
 
-        if (circleRect && galStage && galText && rawText.trim() && !reduced && glyphsBox) {
-          const targetX = circleRect.left + circleRect.width / 2;
-          const targetY = circleRect.top + circleRect.height / 2;
-          const fragment = document.createDocumentFragment();
-          const charSpans = [];
-          for (const ch of [...rawText]) {
-            if (/\s/u.test(ch)) {
-              fragment.append(document.createTextNode(ch));
-            } else {
-              const span = document.createElement('span');
-              span.className = 'gal-fly-char';
-              span.textContent = ch;
-              charSpans.push(span);
-              fragment.append(span);
-            }
-          }
-          if (charSpans.length > 0) {
-            galText.replaceChildren(fragment);
-            galStage.dataset.dcInscribing = 'true';
-            const stagger = Math.min(
-              FREE_GLYPH_STAGGER,
-              Math.max(14, Math.round(780 / Math.max(1, charSpans.length))),
-            );
-            const rects = charSpans.map((span) => span.getBoundingClientRect());
-            charSpans.forEach((span, idx) => {
-              span.style.setProperty('--dl', `${FREE_CIRCLE_LEAD + idx * stagger}ms`);
-              span.classList.add('is-flying-out');
-            });
+        const revealEquation = () => {
+          const reveal = overlay.querySelector('.dc-reveal');
+          const eqSlot = overlay.querySelector('.dc-eq-slot');
+          if (!reveal || !eqSlot) return;
+          reveal.hidden = false;
+          if (style === 'gal') return;
+          eqSlot.hidden = false;
+          eqSlot.innerHTML = equationMarkup(style, currentCheck);
+        };
 
-            const sampleCount = Math.min(MAX_FLYING_GLYPHS, charSpans.length);
-            const items = [];
-            for (let s = 0; s < sampleCount; s += 1) {
-              const idx =
-                sampleCount === charSpans.length
-                  ? s
-                  : Math.round((s * (charSpans.length - 1)) / Math.max(1, sampleCount - 1));
-              const rect = rects[idx];
-              const sx = +(rect.left + rect.width / 2 - targetX).toFixed(1);
-              const sy = +(rect.top + rect.height / 2 - targetY).toFixed(1);
-              const angle = ((s * 360) / Math.max(1, sampleCount)) * (Math.PI / 180);
-              const mx = +(sx * 0.28 + Math.cos(angle + 0.85) * 46).toFixed(1);
-              const my = +(sy * 0.22 + Math.sin(angle + 0.85) * 32 - 18).toFixed(1);
-              const ex = +(Math.cos(angle) * 10).toFixed(1);
-              const ey = +(Math.sin(angle) * 10).toFixed(1);
-              items.push({
-                ch: charSpans[idx].textContent,
-                sx,
-                sy: `${sy}px`,
-                mx,
-                my,
-                ex,
-                ey,
-                delay: FREE_CIRCLE_LEAD + idx * stagger,
-              });
-            }
-            glyphsBox.innerHTML = buildGlyphMarkup(items, FREE_GLYPH_DURATION);
-            freeFlightTime =
-              FREE_CIRCLE_LEAD + (charSpans.length - 1) * stagger + FREE_GLYPH_DURATION;
-          }
-        } else if (circleRect) {
-          const dialogue = galText?.getBoundingClientRect();
-          const center = circleRect.top + circleRect.height / 2;
-          const limit = Math.max(36, innerHeight - center - 42);
-          const origin = dialogue ? dialogue.top + dialogue.height / 2 - center : limit;
-          overlay.style.setProperty(
-            '--dc-glyph-origin',
-            `${Math.min(limit, Math.max(36, origin))}px`,
-          );
-        }
-      }
-
-      const revealEquation = () => {
-        const reveal = overlay.querySelector('.dc-reveal');
-        const eqSlot = overlay.querySelector('.dc-eq-slot');
-        if (!reveal || !eqSlot) return;
-        reveal.hidden = false;
-        if (style === 'gal') return;
-        eqSlot.hidden = false;
-        eqSlot.innerHTML = equationMarkup(style, displayCheck);
-      };
-
-      const revealVerdict = () => {
-        const reveal = overlay.querySelector('.dc-reveal');
-        const verdictSlot = overlay.querySelector('.dc-verdict-slot');
-        if (!reveal || !verdictSlot) return;
-        reveal.hidden = false;
-        verdictSlot.hidden = false;
-        verdictSlot.innerHTML = verdictMarkup({
-          style,
-          outcome,
-          label,
-          effectLine,
-          passiveTag,
-        });
-        const continueButton = verdictSlot.querySelector('[data-dc-continue]');
-        if (
-          continueButton &&
-          (document.documentElement.dataset.gameLayout === 'mobile' ||
-            matchMedia('(max-height: 500px)').matches)
-        ) {
-          overlay.append(continueButton);
-        }
-        overlay.dataset.phase = 'result';
-        overlay.dataset.ready = 'true';
-        continueButton?.focus({ preventScroll: true });
-      };
-
-      if (style === 'free') {
-        const stageEl = overlay.querySelector('.fr-stage');
-        const fxEl = overlay.querySelector('.fr-fx');
-        const diceBox = overlay.querySelector('.fr-dice');
-        const kickerEl = overlay.querySelector('[data-fr-kicker]');
-        const verdictEl = overlay.querySelector('[data-fr-verdict]');
-        const beamEl = overlay.querySelector('.fr-beam');
-        const attrIdx = Math.max(
-          0,
-          DC_ATTR_NODES.findIndex(
-            (n) => n.key === displayCheck.attr || n.name === displayCheck.attrLabel,
-          ),
-        );
-        const setHot = (idx) => {
-          overlay.querySelectorAll('.fr-node').forEach((node, i) => {
-            node.classList.toggle('on', i === idx);
+        const revealVerdict = () => {
+          const reveal = overlay.querySelector('.dc-reveal');
+          const verdictSlot = overlay.querySelector('.dc-verdict-slot');
+          if (!reveal || !verdictSlot) return;
+          reveal.hidden = false;
+          verdictSlot.hidden = false;
+          verdictSlot.innerHTML = verdictMarkup({
+            style,
+            outcome,
+            label,
+            effectLine,
+            passiveTag,
+            rerollInfo: currentReroll,
+            hasReroll: typeof onReroll === 'function',
           });
-        };
-        const spawnFx = (className) => {
-          if (!fxEl) return;
-          const node = document.createElement('i');
-          node.className = className;
-          fxEl.append(node);
-        };
-
-        const resolver = activeResolver;
-        schedule(reduced ? 20 : freeFlightTime, async () => {
-          const glyphs = overlay.querySelector('.fr-glyphs');
-          const flights = reduced
-            ? []
-            : (glyphs?.getAnimations?.({ subtree: true }) || []).filter(
-                (animation) =>
-                  animation.playState === 'running' &&
-                  Number.isFinite(animation.effect?.getComputedTiming().endTime),
-              );
-          if (flights.length)
-            await Promise.race([
-              Promise.allSettled(flights.map((animation) => animation.finished)),
-              new Promise((finish) => schedule(360, finish)),
-            ]);
-          if (activeResolver !== resolver || signal?.aborted) return;
-          clearDialogueInscribe();
-          overlay.dataset.phase = 'withdraw';
-          onInscribed?.();
-          await waitForDialogueExit?.();
-          if (activeResolver !== resolver || signal?.aborted) return;
-          startDraw();
-        });
-
-        function startDraw() {
-          let t = 0;
-          overlay.dataset.phase = 'judge';
-          stageEl?.classList.add('active');
-          if (kickerEl) kickerEl.textContent = '命运裁定中';
-          const steps = reduced ? 1 : 10 + attrIdx;
-          for (let k = 0; k <= steps; k++) {
-            t += reduced ? 10 : 65 + k * 9;
-            const idx = k % 6;
-            schedule(t, () => {
-              setHot(idx);
-              if (verdictEl) verdictEl.textContent = `${DC_ATTR_NODES[idx].name}？`;
-            });
+          const rerollButton = verdictSlot.querySelector('[data-dc-reroll]');
+          const continueButton = verdictSlot.querySelector('[data-dc-continue]');
+          if (
+            continueButton &&
+            (document.documentElement.dataset.gameLayout === 'mobile' ||
+              matchMedia('(max-height: 500px)').matches)
+          ) {
+            if (rerollButton) overlay.append(rerollButton);
+            overlay.append(continueButton);
           }
-          t += reduced ? 10 : 260;
-          schedule(t, () => {
+          overlay.dataset.phase = 'result';
+          overlay.dataset.ready = 'true';
+          continueButton?.focus({ preventScroll: true });
+        };
+
+        if (style === 'free') {
+          const stageEl = overlay.querySelector('.fr-stage');
+          const fxEl = overlay.querySelector('.fr-fx');
+          const diceBox = overlay.querySelector('.fr-dice');
+          const kickerEl = overlay.querySelector('[data-fr-kicker]');
+          const verdictEl = overlay.querySelector('[data-fr-verdict]');
+          const beamEl = overlay.querySelector('.fr-beam');
+          const attrIdx = Math.max(
+            0,
+            DC_ATTR_NODES.findIndex(
+              (n) => n.key === currentCheck.attr || n.name === currentCheck.attrLabel,
+            ),
+          );
+          const setHot = (idx) => {
+            overlay.querySelectorAll('.fr-node').forEach((node, i) => {
+              node.classList.toggle('on', i === idx);
+            });
+          };
+          const spawnFx = (className) => {
+            if (!fxEl) return;
+            const node = document.createElement('i');
+            node.className = className;
+            fxEl.append(node);
+          };
+
+          if (replaying) {
+            stageEl?.classList.add('active');
             setHot(attrIdx);
-            if (kickerEl) kickerEl.textContent = '既定裁决';
+            if (kickerEl) kickerEl.textContent = '宝石重投';
             if (verdictEl) {
-              verdictEl.textContent = `${DC_ATTR_NODES[attrIdx].name}检定 · 难度 ${displayCheck.dc}`;
+              verdictEl.textContent = `${DC_ATTR_NODES[attrIdx].name}检定 · 难度 ${currentCheck.dc}`;
               verdictEl.classList.add('lock');
             }
-            const hdrAttr = overlay.querySelector('[data-dc-hdr-attr]');
-            const hdrMeta = overlay.querySelector('[data-dc-hdr-meta]');
-            if (hdrAttr) {
-              hdrAttr.textContent = `${DC_ATTR_NODES[attrIdx].name}检定`;
-              hdrAttr.classList.remove('is-popped');
-              void hdrAttr.offsetWidth;
-              hdrAttr.classList.add('is-popped');
-            }
-            if (hdrMeta) {
-              hdrMeta.textContent = `${actionText ? `「${actionText}」 ` : ''}2D6 ${modText} 对抗 难度 ${displayCheck.dc}`;
-              hdrMeta.classList.remove('is-popped');
-              void hdrMeta.offsetWidth;
-              hdrMeta.classList.add('is-popped');
-            }
             if (beamEl) beamEl.hidden = false;
-          });
-          t += reduced ? 10 : 600;
-          schedule(t, () => {
-            overlay.dataset.phase = 'summon';
             if (diceBox) diceBox.hidden = false;
-          });
-          schedule(t + (reduced ? 10 : 1280), () => {
-            overlay.dataset.phase = 'solid';
-            spawnFx('fr-pillar');
-            spawnFx('fr-flash');
-            for (const cube of overlay.querySelectorAll('.skin-arcane.wire')) {
-              cube.classList.remove('wire');
+            schedule(reduced ? 10 : 1280, () => {
+              overlay.dataset.phase = 'solid';
+              spawnFx('fr-pillar');
+              spawnFx('fr-flash');
+              for (const cube of overlay.querySelectorAll('.skin-arcane.wire')) {
+                cube.classList.remove('wire');
+              }
+            });
+            schedule(reduced ? 20 : 1780, () => {
+              overlay.dataset.phase = 'sum';
+              revealEquation();
+            });
+            schedule(reduced ? 30 : 2500, () => {
+              revealVerdict();
+              triggerShake(true);
+            });
+            return;
+          }
+
+          let freeFlightTime =
+            FREE_CIRCLE_LEAD +
+            (freeGlyphChars(actionText).length - 1) * FREE_GLYPH_STAGGER +
+            FREE_GLYPH_DURATION;
+          const circleRect = stageEl?.getBoundingClientRect();
+          const galStage = document.querySelector('#gal-stage:not([hidden])');
+          const galText = galStage?.querySelector('.gal-text');
+          const rawText = galText?.textContent || '';
+          const glyphsBox = overlay.querySelector('.fr-glyphs');
+
+          if (circleRect && galStage && galText && rawText.trim() && !reduced && glyphsBox) {
+            const targetX = circleRect.left + circleRect.width / 2;
+            const targetY = circleRect.top + circleRect.height / 2;
+            const fragment = document.createDocumentFragment();
+            const charSpans = [];
+            for (const ch of [...rawText]) {
+              if (/\s/u.test(ch)) {
+                fragment.append(document.createTextNode(ch));
+              } else {
+                const span = document.createElement('span');
+                span.className = 'gal-fly-char';
+                span.textContent = ch;
+                charSpans.push(span);
+                fragment.append(span);
+              }
             }
+            if (charSpans.length > 0) {
+              galText.replaceChildren(fragment);
+              galStage.dataset.dcInscribing = 'true';
+              const stagger = Math.min(
+                FREE_GLYPH_STAGGER,
+                Math.max(14, Math.round(780 / Math.max(1, charSpans.length))),
+              );
+              const rects = charSpans.map((span) => span.getBoundingClientRect());
+              charSpans.forEach((span, idx) => {
+                span.style.setProperty('--dl', `${FREE_CIRCLE_LEAD + idx * stagger}ms`);
+                span.classList.add('is-flying-out');
+              });
+
+              const sampleCount = Math.min(MAX_FLYING_GLYPHS, charSpans.length);
+              const items = [];
+              for (let s = 0; s < sampleCount; s += 1) {
+                const idx =
+                  sampleCount === charSpans.length
+                    ? s
+                    : Math.round((s * (charSpans.length - 1)) / Math.max(1, sampleCount - 1));
+                const rect = rects[idx];
+                const sx = +(rect.left + rect.width / 2 - targetX).toFixed(1);
+                const sy = +(rect.top + rect.height / 2 - targetY).toFixed(1);
+                const angle = ((s * 360) / Math.max(1, sampleCount)) * (Math.PI / 180);
+                const mx = +(sx * 0.28 + Math.cos(angle + 0.85) * 46).toFixed(1);
+                const my = +(sy * 0.22 + Math.sin(angle + 0.85) * 32 - 18).toFixed(1);
+                const ex = +(Math.cos(angle) * 10).toFixed(1);
+                const ey = +(Math.sin(angle) * 10).toFixed(1);
+                items.push({
+                  ch: charSpans[idx].textContent,
+                  sx,
+                  sy: `${sy}px`,
+                  mx,
+                  my,
+                  ex,
+                  ey,
+                  delay: FREE_CIRCLE_LEAD + idx * stagger,
+                });
+              }
+              glyphsBox.innerHTML = buildGlyphMarkup(items, FREE_GLYPH_DURATION);
+              freeFlightTime =
+                FREE_CIRCLE_LEAD + (charSpans.length - 1) * stagger + FREE_GLYPH_DURATION;
+            }
+          } else if (circleRect) {
+            const dialogue = galText?.getBoundingClientRect();
+            const center = circleRect.top + circleRect.height / 2;
+            const limit = Math.max(36, innerHeight - center - 42);
+            const origin = dialogue ? dialogue.top + dialogue.height / 2 - center : limit;
+            overlay.style.setProperty(
+              '--dc-glyph-origin',
+              `${Math.min(limit, Math.max(36, origin))}px`,
+            );
+          }
+
+          const resolver = activeResolver;
+          schedule(reduced ? 20 : freeFlightTime, async () => {
+            const glyphs = overlay.querySelector('.fr-glyphs');
+            const flights = reduced
+              ? []
+              : (glyphs?.getAnimations?.({ subtree: true }) || []).filter(
+                  (animation) =>
+                    animation.playState === 'running' &&
+                    Number.isFinite(animation.effect?.getComputedTiming().endTime),
+                );
+            if (flights.length)
+              await Promise.race([
+                Promise.allSettled(flights.map((animation) => animation.finished)),
+                new Promise((finish) => schedule(280, finish)),
+              ]);
+            if (activeResolver !== resolver || signal?.aborted) return;
+            clearDialogueInscribe();
+            overlay.dataset.phase = 'withdraw';
+            stageEl?.classList.add('active');
+            onInscribed?.();
+            await waitForDialogueExit?.();
+            if (activeResolver !== resolver || signal?.aborted) return;
+            startDraw();
           });
-          schedule(t + (reduced ? 20 : 2150), () => {
+
+          function startDraw() {
+            let t = 0;
+            overlay.dataset.phase = 'judge';
+            stageEl?.classList.add('active');
+            if (kickerEl) kickerEl.textContent = '命运裁定中';
+            const steps = reduced ? 1 : 9 + attrIdx;
+            for (let k = 0; k <= steps; k++) {
+              t += reduced ? 10 : 58 + k * 8;
+              const idx = k % 6;
+              schedule(t, () => {
+                setHot(idx);
+                if (verdictEl) verdictEl.textContent = `${DC_ATTR_NODES[idx].name}？`;
+              });
+            }
+            t += reduced ? 10 : 200;
+            schedule(t, () => {
+              setHot(attrIdx);
+              if (kickerEl) kickerEl.textContent = '既定裁决';
+              if (verdictEl) {
+                verdictEl.textContent = `${DC_ATTR_NODES[attrIdx].name}检定 · 难度 ${currentCheck.dc}`;
+                verdictEl.classList.add('lock');
+              }
+              const hdrAttr = overlay.querySelector('[data-dc-hdr-attr]');
+              const hdrMeta = overlay.querySelector('[data-dc-hdr-meta]');
+              if (hdrAttr) {
+                hdrAttr.textContent = `${DC_ATTR_NODES[attrIdx].name}检定`;
+                hdrAttr.classList.remove('is-popped');
+                void hdrAttr.offsetWidth;
+                hdrAttr.classList.add('is-popped');
+              }
+              if (hdrMeta) {
+                hdrMeta.textContent = `${actionText ? `「${actionText}」 ` : ''}2D6 ${modText} 对抗 难度 ${currentCheck.dc}`;
+                hdrMeta.classList.remove('is-popped');
+                void hdrMeta.offsetWidth;
+                hdrMeta.classList.add('is-popped');
+              }
+              if (beamEl) beamEl.hidden = false;
+            });
+            t += reduced ? 10 : 420;
+            schedule(t, () => {
+              overlay.dataset.phase = 'summon';
+              if (diceBox) diceBox.hidden = false;
+            });
+            schedule(t + (reduced ? 10 : 1280), () => {
+              overlay.dataset.phase = 'solid';
+              spawnFx('fr-pillar');
+              spawnFx('fr-flash');
+              for (const cube of overlay.querySelectorAll('.skin-arcane.wire')) {
+                cube.classList.remove('wire');
+              }
+            });
+            schedule(t + (reduced ? 20 : 1780), () => {
+              overlay.dataset.phase = 'sum';
+              revealEquation();
+            });
+            schedule(t + (reduced ? 30 : 2650), () => {
+              revealVerdict();
+              triggerShake(true);
+            });
+          }
+          return;
+        }
+
+        if (style === 'event') {
+          const groundShake = () => {
+            const ground = overlay.querySelector('.ev-ground');
+            if (!ground || reduced) return;
+            ground.classList.remove('dc-ground-shake');
+            void ground.offsetWidth;
+            ground.classList.add('dc-ground-shake');
+          };
+          const throwDelay = reduced ? 10 : replaying ? 120 : 700;
+          schedule(throwDelay, () => {
+            overlay.dataset.phase = 'throw';
+          });
+          schedule(throwDelay + (reduced ? 10 : 780), groundShake);
+          schedule(throwDelay + (reduced ? 15 : 1220), groundShake);
+          schedule(reduced ? 30 : replaying ? 1750 : 2350, () => {
+            overlay.dataset.phase = 'landed';
+          });
+          schedule(reduced ? 40 : replaying ? 2250 : 2900, () => {
             overlay.dataset.phase = 'sum';
             revealEquation();
           });
-          schedule(t + (reduced ? 30 : 3250), () => {
+          schedule(reduced ? 50 : replaying ? 3200 : 4100, () => {
             revealVerdict();
-            triggerShake(true);
+            triggerShake(outcome === 'crit' || outcome === 'fumble');
           });
+          return;
         }
-        return;
-      }
 
-      if (style === 'event') {
-        const throwDelay = reduced ? 10 : 700;
-        schedule(throwDelay, () => {
-          overlay.dataset.phase = 'throw';
-          const arena = overlay.querySelector('.ev-arena');
-          if (arena) arena.insertAdjacentHTML('beforeend', eventDiceMarkup(displayCheck));
-        });
-        schedule(throwDelay + (reduced ? 10 : 780), () => triggerShake(false));
-        schedule(throwDelay + (reduced ? 15 : 1220), () => triggerShake(false));
-        schedule(reduced ? 30 : 2350, () => {
-          overlay.dataset.phase = 'landed';
-        });
-        schedule(reduced ? 40 : 2900, () => {
-          overlay.dataset.phase = 'sum';
+        schedule(reduced ? 20 : 1650, () => {
           revealEquation();
-        });
-        schedule(reduced ? 50 : 4100, () => {
           revealVerdict();
-          triggerShake(outcome === 'crit' || outcome === 'fumble');
         });
-        return;
-      }
+      };
 
-      schedule(reduced ? 20 : 1650, () => {
-        revealEquation();
-        revealVerdict();
-      });
+      activeRerollHandler = async () => {
+        if (!onReroll || overlay.dataset.ready !== 'true') return;
+        overlay.dataset.ready = 'false';
+        const res = await onReroll(currentCheck);
+        if (!res || signal?.aborted) {
+          overlay.dataset.ready = 'true';
+          return;
+        }
+        currentCheck = res.displayCheck || res;
+        if (res.rerollInfo !== undefined) currentReroll = res.rerollInfo;
+        else if (currentReroll) {
+          currentReroll = {
+            ...currentReroll,
+            remaining: Math.max(0, (currentReroll.remaining || 1) - 1),
+          };
+        }
+        renderAndAnimate(true);
+      };
+
+      renderAndAnimate(false);
     });
   }
 

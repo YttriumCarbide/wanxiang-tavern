@@ -61,6 +61,7 @@ import {
   instantiateEquipmentFromDescriptor as instantiateEquipmentDescriptor,
   localEquipmentDescriptor,
   materializeV2Equipment,
+  reforgeEquipmentInstance,
   scaleGearBase,
   returnSocketedDecorations,
   upgradeToV2GearModel,
@@ -86,9 +87,9 @@ import {
  * @param {object} [options]
  */
 export function instantiateEquipmentFromDescriptor(descriptor, options = {}) {
-  const defaultLevel = options.defaultLevel ?? (
-    options.library ? maxUnlockedEquipmentLevel(options.library) : undefined
-  );
+  const defaultLevel =
+    options.defaultLevel ??
+    (options.library ? maxUnlockedEquipmentLevel(options.library) : undefined);
   return instantiateEquipmentDescriptor(descriptor, {
     ...options,
     ...(defaultLevel === undefined ? {} : { defaultLevel }),
@@ -148,21 +149,28 @@ export function migrateLegacyEquipmentArchives(library) {
   if (!library?.equipment || !Array.isArray(library.archives?.items)) return [];
   const migrated = [];
   for (const archived of library.archives.items) {
-    if (!archived || archived.refinedTemplateId || ['gem', 'decoration'].includes(archived.category)) continue;
+    if (
+      !archived ||
+      archived.refinedTemplateId ||
+      ['gem', 'decoration'].includes(archived.category)
+    )
+      continue;
     const sourceName = String(archived.name || '').trim();
     const sourceDescription = String(archived.description || '').trim();
     const value = Math.max(0, Math.trunc(Number(archived.value) || 0));
-    const existing = library.equipment.catalog.find((item) =>
-      item.sourceName === sourceName &&
-      item.sourceDescription === sourceDescription &&
-      item.price === value &&
-      item.map === (archived.map || archived.source?.map || 'ruins'),
+    const existing = library.equipment.catalog.find(
+      (item) =>
+        item.sourceName === sourceName &&
+        item.sourceDescription === sourceDescription &&
+        item.price === value &&
+        item.map === (archived.map || archived.source?.map || 'ruins'),
     );
     if (existing) {
       archived.refinedTemplateId = existing.id;
       continue;
     }
-    const category = normalizeEquipmentCategory(archived.category) ||
+    const category =
+      normalizeEquipmentCategory(archived.category) ||
       inferLegacyEquipmentCategory(sourceName, archived.id);
     const baseId = `archive-gear-${hashSeed(`${archived.id || sourceName}:${value}`)}`;
     let id = baseId;
@@ -195,7 +203,16 @@ export function temperCost(template, instance, targetLevel = (instance?.level ||
 
 export function dismantleEther(template, instance) {
   const invested = Math.max(0, Math.trunc(Number(instance?.investedEther) || 0));
-  return Math.floor(invested * 0.4);
+  const baseValue = Number(template?.value ?? template?.price ?? instance?.value ?? 0);
+  const qualityBase = { common: 2, uncommon: 3, rare: 4, epic: 8, legendary: 16 };
+  const quality = resolveEquipmentQuality(template?.quality ?? instance?.quality);
+  const base =
+    template || instance
+      ? baseValue > 0
+        ? Math.max(1, Math.floor(baseValue * 0.25))
+        : qualityBase[quality] || 2
+      : 0;
+  return base + Math.floor(invested * 0.4);
 }
 
 export function blacksmithSaleGold(template) {
@@ -227,16 +244,17 @@ function addEquipmentInstance(library, templateId, instanceId, options, purchase
     options.seed !== undefined
       ? Number(options.seed) >>> 0
       : hashSeed(`${instanceId}:${library.equipment.owned.length}:${Date.now()}`);
-  const rolled = template.skillGrants || template.sockets
-    ? materializeV2Equipment(template, { level, quality, seed, instanceId })
-    : materializeEquipment({
-        design: template.design,
-        stats: template.stats,
-        rules: template.rules,
-        level,
-        quality,
-        seed,
-      });
+  const rolled =
+    template.skillGrants || template.sockets
+      ? materializeV2Equipment(template, { level, quality, seed, instanceId })
+      : materializeEquipment({
+          design: template.design,
+          stats: template.stats,
+          rules: template.rules,
+          level,
+          quality,
+          seed,
+        });
   if (purchase) library.inventory.ether -= template.price;
   library.equipment.owned.push({
     id: instanceId,
@@ -276,7 +294,10 @@ export function rollVoucherEquipmentSpec(library, options = {}) {
       : options.seed !== undefined
         ? createSeededRandom(options.seed)
         : Math.random;
-  const qualityWeights = Object.entries(EQUIPMENT_QUALITIES).map(([id, quality]) => [id, quality.weight]);
+  const qualityWeights = Object.entries(EQUIPMENT_QUALITIES).map(([id, quality]) => [
+    id,
+    quality.weight,
+  ]);
   const totalWeight = qualityWeights.reduce((sum, [, weight]) => sum + weight, 0);
   let ticket = rand() * totalWeight;
   let quality = 'common';
@@ -288,14 +309,27 @@ export function rollVoucherEquipmentSpec(library, options = {}) {
     }
   }
   if (options.quality && EQUIPMENT_QUALITIES[options.quality]) quality = options.quality;
-  const category = options.category && EQUIPMENT_CRAFT_CATEGORIES.includes(options.category)
-    ? options.category
-    : EQUIPMENT_CRAFT_CATEGORIES[Math.floor(rand() * EQUIPMENT_CRAFT_CATEGORIES.length)];
-  const level = maxUnlockedEquipmentLevel(library);
-  const seed = options.seed === undefined ? Math.floor(rand() * 0xffffffff) : hashSeed(options.seed);
-  const id = options.id || `voucher-${Date.now().toString(36)}-${Math.floor(rand() * 0xffffff).toString(16)}`;
+  const category =
+    options.category && EQUIPMENT_CRAFT_CATEGORIES.includes(options.category)
+      ? options.category
+      : EQUIPMENT_CRAFT_CATEGORIES[Math.floor(rand() * EQUIPMENT_CRAFT_CATEGORIES.length)];
+  const heroLv = protagonistLevel(library);
+  const downSpread = Math.max(2, Math.round(heroLv * 0.25));
+  const upSpread = Math.max(2, Math.round(heroLv * 0.18));
+  const minLevel = clampEquipmentLevel(Math.max(1, heroLv - downSpread));
+  const maxLevel = clampEquipmentLevel(Math.min(99, heroLv + upSpread));
+  const u1 = Math.max(1e-7, Number(options.unitNormals?.[0] ?? rand()));
+  const u2 = Number(options.unitNormals?.[1] ?? rand());
+  const zNorm = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  const sigma = Math.max(1, (maxLevel - minLevel) / 3.6);
+  const level = Math.max(minLevel, Math.min(maxLevel, Math.round(heroLv + zNorm * sigma)));
+  const seed =
+    options.seed === undefined ? Math.floor(rand() * 0xffffffff) : hashSeed(options.seed);
+  const id =
+    options.id ||
+    `voucher-${Date.now().toString(36)}-${Math.floor(rand() * 0xffffff).toString(16)}`;
   const local = localEquipmentDescriptor(category, quality, `${id}:${seed}`);
-  return { ...local, id, level, seed };
+  return { ...local, id, level, seed, bounds: { minLevel, maxLevel }, voucherForged: true };
 }
 
 /** Grant a preset gem directly into inventory without going through ether crafting. */
@@ -330,30 +364,61 @@ function ownedWithTemplate(library, instanceId) {
   return { instance, template };
 }
 
+function reforgeShapeSnapshot(instance) {
+  return {
+    level: clampEquipmentLevel(instance.level || 1),
+    category: instance.category,
+    quality: instance.quality,
+    stats: structuredClone(instance.stats || {}),
+    skillGrants: structuredClone(instance.skillGrants || []),
+    sockets: structuredClone(instance.sockets || []),
+    statRanges: structuredClone(instance.statRanges || {}),
+    statBasis: structuredClone(
+      instance.statBasis || {
+        level: instance.level || 1,
+        stats: instance.stats || {},
+        statRanges: instance.statRanges || {},
+      },
+    ),
+    budget: structuredClone(instance.budget || {}),
+    rollPercent: instance.rollPercent,
+  };
+}
+
 export function prepareReforgeEquipment(library, instanceId, seed = null) {
   const { instance, template } = ownedWithTemplate(library, instanceId);
   if (template.category === 'gem') throw Error('宝石专注于 DC 检定加成，无需重铸');
-  const nextSeed = seed !== null && seed !== undefined
-    ? Number(seed) >>> 0
-    : hashSeed(`${instanceId}:reforge:${instance.seed ?? 1}:${Date.now()}:${Math.random()}`);
-  const generated = instantiateEquipmentFromDescriptor({
-    id: template.id,
-    name: template.name,
-    flavor: template.flavor || template.description || '',
-    value: template.price ?? template.value ?? 10,
-    category: template.category,
+  const nextSeed =
+    seed !== null && seed !== undefined
+      ? Number(seed) >>> 0
+      : hashSeed(
+          instanceId + ':reforge:' + (instance.seed ?? 1) + ':' + Date.now() + ':' + Math.random(),
+        );
+  const initialShape = structuredClone(instance.reforgeBase || reforgeShapeSnapshot(instance));
+  const { instance: localCandidate, changes } = reforgeEquipmentInstance(initialShape, {
+    seed: nextSeed,
     level: instance.level || template.level || 1,
     quality: instance.quality || template.quality || qualityFromValue(template.price),
-    seed: nextSeed,
-    source: template.source,
-  }, { mode: 'reforge', seed: nextSeed, instanceId });
+    category: template.category,
+  });
+  const after = {
+    ...structuredClone(instance),
+    ...structuredClone(localCandidate),
+    id: instance.id,
+    templateId: template.id,
+    category: template.category,
+    investedEther: instance.investedEther,
+    socketedDecorationIds: Array(localCandidate.sockets.length).fill(null),
+  };
   return {
     instanceId,
     templateId: template.id,
     cost: reforgeCost(template, instance),
     before: structuredClone(instance),
-    after: structuredClone(generated.instance),
-    template: structuredClone(generated.template),
+    after,
+    template: structuredClone(template),
+    initialShape,
+    changes,
     seed: nextSeed,
   };
 }
@@ -365,12 +430,16 @@ export function confirmReforgeEquipment(library, pending) {
   if (pending.before && JSON.stringify(instance) !== JSON.stringify(pending.before))
     throw Error('装备已变化，请重新生成重铸方案');
   const investedEther = instance.investedEther;
+  const initialShape = structuredClone(
+    instance.reforgeBase || pending.initialShape || reforgeShapeSnapshot(instance),
+  );
   returnSocketedDecorations(library, instance);
   Object.assign(instance, structuredClone(pending.after));
   delete instance.description;
   instance.investedEther = investedEther;
   instance.templateId = template.id;
   instance.category = template.category;
+  instance.reforgeBase = initialShape;
   instance.socketedDecorationIds = Array(instance.sockets?.length || 0).fill(null);
   delete instance.socketedDecorations;
   return instance;
@@ -503,7 +572,10 @@ export function equippedDefinitions(library, member) {
         skillGrants: structuredClone(instance.skillGrants || template.skillGrants || []),
         sockets: structuredClone(instance.sockets || template.sockets || []),
         socketedDecorationIds: structuredClone(
-          instance.socketedDecorationIds || instance.socketed || template.socketedDecorationIds || [],
+          instance.socketedDecorationIds ||
+            instance.socketed ||
+            template.socketedDecorationIds ||
+            [],
         ),
         ...(dcBonus ? { dcBonus: structuredClone(dcBonus) } : {}),
         ...(instance.statRanges ? { statRanges: structuredClone(instance.statRanges) } : {}),
@@ -512,7 +584,10 @@ export function equippedDefinitions(library, member) {
       };
     })
     .filter((item) => item && !names.has(item.name) && names.add(item.name));
-  const withSocketed = addSocketedDecorationDefinitions(definitions, library.equipment?.decorations || []);
+  const withSocketed = addSocketedDecorationDefinitions(
+    definitions,
+    library.equipment?.decorations || [],
+  );
   const skillRules = compileEquippedSkillRules(withSocketed);
   if (skillRules.length) {
     withSocketed.push({
@@ -525,4 +600,27 @@ export function equippedDefinitions(library, member) {
     });
   }
   return withSocketed;
+}
+
+/** Aggregate base stat bonuses and gem DC bonuses across a unit's equipped gear. */
+export function summarizeEquippedStats(equipmentList = []) {
+  const stats = {};
+  const dcBonus = {};
+  let manaCost = 0;
+  let limit = 0;
+  for (const item of equipmentList || []) {
+    if (!item || item.category === 'passive') continue;
+    for (const [key, value] of Object.entries(item.stats || {})) {
+      if (!value) continue;
+      if (key === 'manaCost') manaCost += value;
+      else if (key === 'limit') limit += value;
+      else stats[key] = (stats[key] || 0) + value;
+    }
+    for (const [attr, value] of Object.entries(item.dcBonus || {})) {
+      if (value) dcBonus[attr] = (dcBonus[attr] || 0) + value;
+    }
+  }
+  if (manaCost) stats.manaCost = Math.min(4, manaCost);
+  if (limit) stats.limit = limit;
+  return { stats, dcBonus };
 }

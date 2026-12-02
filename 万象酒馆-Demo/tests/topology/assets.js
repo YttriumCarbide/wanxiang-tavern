@@ -580,9 +580,9 @@ function reviewedRules() {
 
   add('src/exploration/scenes.js', 'scenes', [
     ['/var:sideScenes/var:art', '`./assets/exploration/town-side-places/${id}`'],
-    ['/var:sideScenes', '`${art}.png`', '`${art}-night.png`'],
+    ['/var:sideScenes', '`${art}.webp`', '`${art}-night.webp`'],
     ['/var:roadScenes/var:art', '`./assets/exploration/overland-road/${id}-wide`'],
-    ['/var:roadScenes', '`${art}.png`', '`${art}-night.png`'],
+    ['/var:roadScenes', '`${art}.webp`', '`${art}-night.webp`'],
     ['/var:eternalRoadScenes', '`./assets/exploration/eternal-city/${id}.webp`'],
     ['/var:crossroadArtScenes', '`./assets/exploration/overland-road/${imageId}-wide.webp`'],
     ['/var:imperialLandmarkScenes', '`./assets/exploration/overland-road/${artName}.webp`'],
@@ -671,7 +671,14 @@ function reviewedRules() {
   ]);
   add('src/artbook.js', 'creatures', [['/fn:creatureView/var:model', '`./assets/${id}.glb`']]);
   add('src/app/archive-model-stage.js', 'content', [
-    ['/fn:createArchiveModelStage/fn:mount', '`./assets/${file}`'],
+    ['/fn:createArchiveModelStage/fn:mount/var:gltf', '`./assets/${file}`'],
+  ]);
+  add('src/content/arena-adversaries.js', 'content', [['/fn:buildArenaEnemy', '`${slug}.glb`']]);
+  add('src/content/arena-qualifier-adversaries.js', 'content', [
+    ['/fn:buildQualifier/var:definition', '`${slug}.glb`'],
+  ]);
+  add('src/content/silver-crown-syndicate-adversaries.js', 'content', [
+    ['/fn:makeSyndicateEnemy/var:enemy', "config.slug + '.glb'"],
   ]);
   return rules;
 }
@@ -1308,7 +1315,10 @@ async function collectDomains(root, sources, runtime, previews, creatures, issue
       const location = `src/exploration/scenes.js:explorationScene(${id})`;
       try {
         const scene = scenes(id);
-        if (scene?.id === id || (id === 'street' && scene?.id === 'starlamp-street')) {
+        if (
+          scene?.id === id ||
+          (id === 'street' && (scene?.id === 'city-center' || scene?.id === 'starlamp-street'))
+        ) {
           collect(scene, location);
         } else if (known.has(id)) {
           complete = false;

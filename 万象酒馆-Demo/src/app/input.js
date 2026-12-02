@@ -1,4 +1,5 @@
 import { DEFINITIONS } from '../data.js';
+import { bondStoryDialogues } from '../bond-stories.js';
 import { query as $ } from './dom.js';
 import { mountBattleTextSelection } from './text-selection.js';
 import { mountPreparationTouch } from './preparation-touch.js';
@@ -131,10 +132,41 @@ export function mountInput(context) {
     context.planning.recompute();
     context.renderer.render();
   });
-  context.events.on($('#speed'), 'click', () => {
+  const updateSpeedLabels = () => {
+    const label = `演出 ×${session.battle.speed}`;
+    $('#speed').textContent = label;
+    $('#mobile-battle-speed').textContent = label;
+  };
+  const toggleBattleSpeed = () => {
     session.battle.speed = session.battle.speed === 1 ? 2 : 1;
-    $('#speed').textContent = `演出 ×${session.battle.speed}`;
+    updateSpeedLabels();
     context.ledger?.sync();
+  };
+  context.events.on($('#speed'), 'click', toggleBattleSpeed);
+  context.events.on($('#mobile-battle-speed'), 'click', toggleBattleSpeed);
+  const mobileBattleMenu = $('#mobile-battle-menu');
+  const mobileBattleMenuPanel = $('#mobile-battle-menu-panel');
+  const setMobileBattleMenuOpen = (open) => {
+    mobileBattleMenuPanel.hidden = !open;
+    mobileBattleMenu.setAttribute('aria-expanded', String(open));
+    mobileBattleMenuPanel.querySelectorAll('[data-battle-menu-action]').forEach((button) => {
+      const target = document.querySelector(button.dataset.battleMenuAction);
+      button.disabled = !target || target.hidden || target.disabled;
+    });
+  };
+  context.events.on(mobileBattleMenu, 'click', () => {
+    setMobileBattleMenuOpen(mobileBattleMenuPanel.hidden);
+  });
+  context.events.on(mobileBattleMenuPanel, 'click', (event) => {
+    const button = event.target.closest('[data-battle-menu-action]');
+    if (!button || button.disabled) return;
+    const target = document.querySelector(button.dataset.battleMenuAction);
+    setMobileBattleMenuOpen(false);
+    target.click();
+  });
+  context.events.on(document, 'click', (event) => {
+    if (!event.target.closest('.mobile-battle-hud') && !mobileBattleMenuPanel.hidden)
+      setMobileBattleMenuOpen(false);
   });
   context.events.on($('#back-inn'), 'click', () => {
     if (session.battle.playing) return context.shell.toast('请等待本轮结算完成。');
@@ -179,15 +211,31 @@ export function mountInput(context) {
       closePreparation();
       return;
     }
-    panel.dataset.mobileView = 'overview';
+    panel.classList.remove('left-expanded');
+    if (document.documentElement.dataset.gameLayout === 'mobile') {
+      panel.dataset.mobileView = 'overview';
+    } else {
+      delete panel.dataset.mobileView;
+    }
     context.shell.renderParty();
     panel.showModal();
   });
+
+  function closeMobileSocketSheet(panel) {
+    const openRow = panel.querySelector('.prepare-socket-row[data-socket-sheet-open="true"]');
+    if (!openRow) return false;
+    delete openRow.dataset.socketSheetOpen;
+    const list = openRow.querySelector('.prepare-decoration-picker');
+    if (list) list.hidden = true;
+    openRow.querySelector('[data-decoration-picker]')?.setAttribute('aria-expanded', 'false');
+    return true;
+  }
 
   context.events.on($('#party-panel'), 'click', (e) => {
     const panel = $('#party-panel');
     const mobileBack = e.target.closest('[data-mobile-back]');
     if (mobileBack) {
+      if (closeMobileSocketSheet(panel)) return;
       if (panel.dataset.mobileView === 'inspect') {
         panel.dataset.mobileView = 'overview';
         context.shell.renderParty();
@@ -199,7 +247,24 @@ export function mountInput(context) {
     const mobileInspect = e.target.closest('[data-mobile-inspect]');
     if (mobileInspect && document.documentElement.dataset.gameLayout === 'mobile') {
       session.ai.preparationTab = mobileInspect.dataset.mobileInspect;
+      if (mobileInspect.dataset.mobileStatusTarget) {
+        session.ai.preparationStatusSubtab = mobileInspect.dataset.mobileStatusTarget;
+      }
       panel.dataset.mobileView = 'inspect';
+      context.shell.renderParty();
+      panel.querySelector('.prepare-tabpanels')?.scrollTo({ top: 0, left: 0 });
+      return;
+    }
+    const statusSubtabBtn = e.target.closest('[data-mobile-status-subtab]');
+    if (statusSubtabBtn && statusSubtabBtn.tagName === 'BUTTON') {
+      session.ai.preparationStatusSubtab = statusSubtabBtn.dataset.mobileStatusSubtab;
+      context.shell.renderParty();
+      panel.querySelector('.prepare-tabpanels')?.scrollTo({ top: 0, left: 0 });
+      return;
+    }
+    const skillSubtabBtn = e.target.closest('[data-mobile-skill-subtab]');
+    if (skillSubtabBtn && skillSubtabBtn.tagName === 'BUTTON') {
+      session.ai.preparationSkillSubtab = skillSubtabBtn.dataset.mobileSkillSubtab;
       context.shell.renderParty();
       panel.querySelector('.prepare-tabpanels')?.scrollTo({ top: 0, left: 0 });
       return;
@@ -211,24 +276,69 @@ export function mountInput(context) {
       const slot = session.ai.library.party.indexOf(heroId);
       if (slot >= 0) session.ai.preparationSlot = slot;
       context.shell.renderParty();
+      panel.querySelector('.prepare-tabpanels')?.scrollTo({ top: 0, left: 0 });
       return;
     }
     const bondButton = e.target.closest('[data-bond-story]');
     if (bondButton) {
-      const story = session.ai.library.bondStories?.find((entry) => entry.id === bondButton.dataset.bondStory);
+      const story = session.ai.library.bondStories?.find(
+        (entry) => entry.id === bondButton.dataset.bondStory,
+      );
       if (!story) return;
       const members = new Map(session.ai.library.characters.map((member) => [member.id, member]));
       story.read = true;
       context.generation.save();
-      void context.gal.play(story.lines.map((text, index) => ({
-        speaker: members.get(story.pair[index % 2])?.setting.name || '旁白', text,
-      })), { owner: 'bond-preparation', title: story.title });
+      void context.gal.play(
+        bondStoryDialogues(story, members, session.ai.library.campaign?.protagonistId),
+        { owner: 'bond-preparation', title: story.title },
+      );
+      return;
+    }
+    const modeBtn = e.target.closest('[data-prepare-roster-mode]');
+    if (modeBtn) {
+      session.ai.preparationRosterMode =
+        modeBtn.dataset.prepareRosterMode === 'story' ? 'story' : 'combat';
+      context.shell.renderParty();
+      return;
+    }
+    const storyAddBtn = e.target.closest('[data-story-add]');
+    if (storyAddBtn) {
+      const library = session.ai.library;
+      const base =
+        Array.isArray(library.storyParty) && library.storyParty.length
+          ? library.storyParty
+          : library.party.filter(Boolean).slice(0, 6);
+      const next = [...new Set([...base, storyAddBtn.dataset.storyAdd])].slice(0, 6);
+      library.storyParty = next;
+      session.ai.storyCastIds = [...next];
+      session.ai.preparationCharacter = storyAddBtn.dataset.storyAdd;
+      context.generation.save();
+      context.shell.renderParty();
+      return;
+    }
+    const storyRemoveBtn = e.target.closest('[data-story-remove]');
+    if (storyRemoveBtn) {
+      const library = session.ai.library;
+      const base =
+        Array.isArray(library.storyParty) && library.storyParty.length
+          ? library.storyParty
+          : library.party.filter(Boolean).slice(0, 6);
+      if (base.length <= 1) {
+        context.shell.toast('剧情主角团至少保留 1 位角色');
+        return;
+      }
+      const next = base.filter((id) => id !== storyRemoveBtn.dataset.storyRemove);
+      library.storyParty = next;
+      session.ai.storyCastIds = [...next];
+      context.generation.save();
+      context.shell.renderParty();
       return;
     }
     const tabBtn = e.target.closest('[data-prepare-tab]');
     if (tabBtn) {
       session.ai.preparationTab = tabBtn.dataset.prepareTab;
       context.shell.renderParty();
+      panel.querySelector('.prepare-tabpanels')?.scrollTo({ top: 0, left: 0 });
       return;
     }
     if (e.target.closest('[data-prepare-buy]')) {
@@ -251,6 +361,12 @@ export function mountInput(context) {
       session.ai.preparationCharacter = inspect.dataset.prepareView;
       const empty = session.ai.library.party.findIndex((id) => !id);
       if (empty >= 0) session.ai.preparationSlot = empty;
+      context.shell.renderParty();
+      return;
+    }
+    const storyInspect = e.target.closest('[data-story-inspect]');
+    if (storyInspect) {
+      session.ai.preparationCharacter = storyInspect.dataset.storyInspect;
       context.shell.renderParty();
       return;
     }
@@ -283,6 +399,7 @@ export function mountInput(context) {
       document.documentElement.dataset.gameLayout === 'mobile' &&
       panel.dataset.mobileView === 'inspect'
     ) {
+      if (closeMobileSocketSheet(panel)) return;
       panel.dataset.mobileView = 'overview';
       context.shell.renderParty();
       return;

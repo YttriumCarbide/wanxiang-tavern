@@ -99,11 +99,17 @@ test('protagonistLevel and rollVoucherEquipmentSpec produce bounded Gaussian lev
 
 test('voucher exchange yields a locally named ready-to-use equipment instance', () => {
   const library = newLibrary();
-  const descriptor = rollVoucherEquipmentSpec(library, { seed: 'voucher-local-test', quality: 'rare' });
-  const compiled = instantiateEquipmentFromDescriptor({
-    ...descriptor,
-    flavor: '由兑换券在本地生成的装备。',
-  }, { instanceId: 'voucher-owned-test' });
+  const descriptor = rollVoucherEquipmentSpec(library, {
+    seed: 'voucher-local-test',
+    quality: 'rare',
+  });
+  const compiled = instantiateEquipmentFromDescriptor(
+    {
+      ...descriptor,
+      flavor: '由兑换券在本地生成的装备。',
+    },
+    { instanceId: 'voucher-owned-test' },
+  );
   assert.equal(compiled.template.category, descriptor.category);
   assert.equal(compiled.template.quality, descriptor.quality);
   assert.equal(compiled.instance.id, 'voucher-owned-test');

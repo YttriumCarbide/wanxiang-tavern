@@ -9,6 +9,7 @@ import {
   claimKillExperience,
   claimCompletionExperience,
   gainExperience,
+  GROWTH_REVISION,
   grownCombat,
   restoreGrowth,
   xpToNext,
@@ -39,8 +40,15 @@ test('SP discounts follow only their matching skill and never replace HP or zero
   const member = {
     ...edith,
     growth: restoreGrowth(
-      { revision: 6, level: 2, seed: 23, rarity: 'rare', rolls: [{ skill2: 20, skill2Sp: 1 }] },
+      {
+        revision: GROWTH_REVISION,
+        level: 2,
+        seed: 23,
+        rarity: 'rare',
+        rolls: [{ skill2: 20, skill2Sp: 1 }],
+      },
       edith.id,
+      edith.combat,
     ),
   };
   const trained = grownCombat(member).skills.find((skill) => skill.id === hpSkill.id);
@@ -52,8 +60,15 @@ test('SP discounts follow only their matching skill and never replace HP or zero
   pandora.combat.skills[0].mp = 8;
   pandora.combat.skills[1].mp = 8;
   pandora.growth = restoreGrowth(
-    { revision: 6, level: 2, seed: 23, rarity: 'rare', rolls: [{ skill1: 20, skill1Sp: 1 }] },
+    {
+      revision: GROWTH_REVISION,
+      level: 2,
+      seed: 23,
+      rarity: 'rare',
+      rolls: [{ skill1: 20, skill1Sp: 1 }],
+    },
     pandora.id,
+    pandora.combat,
   );
   const compiled = grownCombat(pandora);
   assert.equal(compiled.skills[0].mp, 7);

@@ -18,9 +18,29 @@ export async function openShelfPanel(page, action) {
 /** These suites exercise existing six-member saves; fresh creation has its own real API suite. */
 export async function legacySession(
   page,
-  { dismissJournals = true, worlds = [], unlockSilverCrownTavern = false, enableAi = false } = {},
+  {
+    dismissJournals = true,
+    dismissJourneyPrompt = true,
+    worlds = [],
+    unlockSilverCrownTavern = false,
+    enableAi = false,
+    enableQuickTestOverlords = false,
+  } = {},
 ) {
   if (dismissJournals) await dismissAutomaticJournals(page);
+  await page.addInitScript((dismissPrompt) => {
+    if (!dismissPrompt) return;
+    const showModal = HTMLDialogElement.prototype.showModal;
+    HTMLDialogElement.prototype.showModal = function (...args) {
+      const result = showModal.apply(this, args);
+      if (this.id === 'journey-reservation-dialog') {
+        this.querySelector('[data-journey-reserve=later]')?.click();
+        this.querySelector('[data-journey-reserve=confirm-later]')?.click();
+        if (this.open) this.close();
+      }
+      return result;
+    };
+  }, dismissJourneyPrompt);
   const values = new Map();
   applyGeneratedReset({
     getItem: (key) => values.get(key) || null,
@@ -33,20 +53,21 @@ export async function legacySession(
   for (const world of worlds) addWorldRoute(legacy.exploration, world, 17371);
   values.set('wanxiang.worldbooks.v1', JSON.stringify(legacy));
   await page.addInitScript(
-    ({ entries, enableAi }) => {
+    ({ entries, enableAi, enableQuickTestOverlords }) => {
       if (window.origin === 'null') return;
-      if (localStorage.getItem('wanxiang.worldbooks.v1')) return;
+      if (localStorage.getItem('wanxiang.worldbooks.v1') !== null) return;
       localStorage.setItem(
         'wanxiang.generation-options.v1',
         JSON.stringify({
           developerMode: true,
           allowRetreat: true,
           skipAiGeneration: !enableAi,
+          quickTestOverlords: enableQuickTestOverlords,
         }),
       );
       for (const [key, value] of entries) localStorage.setItem(key, value);
     },
-    { entries: [...values], enableAi },
+    { entries: [...values], enableAi, enableQuickTestOverlords },
   );
 }
 

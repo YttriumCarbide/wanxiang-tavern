@@ -2087,5 +2087,379 @@
         7
       ]
     ]
+  },
+  {
+    "id": "arenaQualifierStick",
+    "hp": 32,
+    "intents": [
+      [
+        8
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierWoodShield",
+    "hp": 40,
+    "intents": [
+      [
+        8
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierSlinger",
+    "hp": 32,
+    "intents": [
+      [
+        8
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierStaff",
+    "hp": 38,
+    "intents": [
+      [
+        8
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierKnives",
+    "hp": 32,
+    "intents": [
+      [
+        8
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierPitchfork",
+    "hp": 37,
+    "intents": [
+      [
+        8
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierNet",
+    "hp": 34,
+    "intents": [
+      [
+        7
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierSmith",
+    "hp": 40,
+    "intents": [
+      [
+        7
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierHound",
+    "hp": 32,
+    "intents": [
+      [
+        8
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierRam",
+    "hp": 40,
+    "intents": [
+      [
+        8
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierSpear",
+    "hp": 44,
+    "intents": [
+      [
+        8
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierAxes",
+    "hp": 52,
+    "intents": [
+      [
+        11
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierIronShield",
+    "hp": 45,
+    "intents": [
+      [
+        10
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierCrossbow",
+    "hp": 50,
+    "intents": [
+      [
+        8
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierBoxer",
+    "hp": 48,
+    "intents": [
+      [
+        9
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierPoleMaster",
+    "hp": 49,
+    "intents": [
+      [
+        9
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierFlail",
+    "hp": 49,
+    "intents": [
+      [
+        11
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierTrapper",
+    "hp": 47,
+    "intents": [
+      [
+        9
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierBoar",
+    "hp": 51,
+    "intents": [
+      [
+        11
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierSwordsman",
+    "hp": 51,
+    "intents": [
+      [
+        10
+      ],
+      []
+    ]
+  },
+  {
+    "id": "syndicateVelvetBlade",
+    "hp": 66,
+    "intents": [
+      [
+        8,
+        8
+      ],
+      [
+        10
+      ]
+    ]
+  },
+  {
+    "id": "syndicateRepeatingArbalest",
+    "hp": 62,
+    "intents": [
+      [
+        5,
+        5,
+        5
+      ],
+      [
+        11
+      ]
+    ]
+  },
+  {
+    "id": "syndicateMintChemist",
+    "hp": 67,
+    "intents": [
+      [
+        11
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "syndicateVaultEnforcer",
+    "hp": 86,
+    "intents": [
+      [
+        20
+      ],
+      [
+        11
+      ]
+    ]
+  },
+  {
+    "id": "syndicateBloodCroupier",
+    "hp": 128,
+    "intents": [
+      [
+        12
+      ],
+      [
+        23
+      ]
+    ]
+  },
+  {
+    "id": "syndicateGildedAutomaton",
+    "hp": 145,
+    "intents": [
+      [
+        12,
+        12
+      ],
+      [
+        14
+      ]
+    ]
+  },
+  {
+    "id": "arenaQualifierTowerCaptain",
+    "hp": 211,
+    "intents": [
+      [
+        24
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierPikeCaptain",
+    "hp": 218,
+    "intents": [
+      [
+        12
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierMaul",
+    "hp": 237,
+    "intents": [
+      [
+        24
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierBladeCaptain",
+    "hp": 201,
+    "intents": [
+      [
+        13
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierHoundCaptain",
+    "hp": 226,
+    "intents": [
+      [
+        24
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierVeteran",
+    "hp": 213,
+    "intents": [
+      [
+        14
+      ],
+      []
+    ]
+  },
+  {
+    "id": "arenaQualifierIronCoach",
+    "hp": 260,
+    "intents": [
+      [
+        16
+      ],
+      [],
+      [
+        14
+      ],
+      []
+    ]
+  },
+  {
+    "id": "silverCrownSyndicateArchon",
+    "hp": 250,
+    "intents": [
+      [
+        5
+      ],
+      [
+        7
+      ],
+      [
+        4
+      ],
+      [
+        6
+      ],
+      [
+        8
+      ],
+      [
+        5
+      ]
+    ]
   }
 ]

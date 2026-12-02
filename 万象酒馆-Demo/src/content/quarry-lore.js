@@ -2,7 +2,15 @@ export const QUARRY_WORLDBOOK_ENTRIES = Object.freeze([
   {
     id: 'quarry-setting',
     comment: '地点简介：灰岩旧采石场',
-    key: ['灰岩旧采石场', '灰岩采石场', '荒废哨塔', '露天矿坑', '深层矿道', '裂隙岩缝'],
+    key: [
+      'map:graystone-quarry',
+      '灰岩旧采石场',
+      '灰岩采石场',
+      '荒废哨塔',
+      '露天矿坑',
+      '深层矿道',
+      '裂隙岩缝',
+    ],
     order: 212,
     position: 1,
     apiTargets: ['script', 'chat', 'map'],
@@ -17,6 +25,7 @@ export const QUARRY_WORLDBOOK_ENTRIES = Object.freeze([
     id: 'quarry-ecology',
     comment: '地点详情：灰岩旧采石场',
     key: [
+      'map:graystone-quarry',
       '灰岩旧采石场',
       '灰岩采石场',
       '初生暗鳞督军',

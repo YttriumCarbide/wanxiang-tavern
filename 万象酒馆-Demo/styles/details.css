@@ -864,3 +864,79 @@
   align-items: center;
   gap: 6px;
 }
+
+#details .equipment-effect-skill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+#details .equipment-effect-skill .equipment-skill-dots {
+  gap: 2px;
+}
+#details .equipment-effect-skill .equipment-skill-dots i {
+  width: 4px;
+  height: 7px;
+}
+
+#details .equipment-effect-skills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.details-equipment-totals {
+  padding: 6px 8px;
+  border: 1px solid rgba(226, 192, 120, 0.28);
+  border-radius: 4px;
+  background: rgba(10, 20, 26, 0.72);
+  margin-bottom: 4px;
+}
+
+.details-equipment-totals small {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: #e2c078;
+}
+
+.details-equipment-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.details-equipment-pills span {
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid rgba(157, 243, 225, 0.25);
+  background: rgba(21, 54, 55, 0.52);
+  font-size: 11px;
+  color: #bcebd9;
+}
+
+.details-equipment-skill-card .passive-card-head strong em {
+  margin-left: 4px;
+  font-style: normal;
+  font-size: 11px;
+  color: #9df3e1;
+}
+
+.details-equipment-skill-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.details-equipment-skill-state {
+  margin-top: 2px;
+}
+
+.details-equipment-skill-state small {
+  float: none;
+  font-size: 10px;
+}

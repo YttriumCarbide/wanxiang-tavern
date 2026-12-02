@@ -181,7 +181,9 @@ test('map worldbook guidance and variable text-only responses use the imported p
       content:
         '<think>ignored</think><wanxiang_json>' + JSON.stringify(response) + '</wanxiang_json>',
     });
-    assert(kind === 'map' ? result.world.enemyIds.length > 0 : result.variable.equipment.length === 1);
+    assert(
+      kind === 'map' ? result.world.enemyIds.length > 0 : result.variable.equipment.length === 1,
+    );
     await assert.rejects(
       pipeline.acceptResult(job, { content: 'BROKEN RAW RESPONSE' }),
       (failure) => {

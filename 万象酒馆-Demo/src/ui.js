@@ -59,13 +59,14 @@ export function statusIcons(s, id, end = s, events = []) {
   for (const k of Object.keys(BUFFS)) {
     const now = effectiveBuff(s, id, k),
       after = effectiveBuff(end, id, k),
+      tempNow = s.units[id]?.tempBuffs?.[k] || 0,
       b = BUFFS[k];
     if (now > 0)
       markupString += chip(
         k,
         now,
         false,
-        `${b.name} ${now}${now !== after ? `\n预计结算后 ${after}` : ''}\n${b.text}`,
+        `${b.name} ${now}${tempNow > 0 ? `（含本回合临时${tempNow}层）` : ''}${now !== after ? `\n预计结算后 ${after}` : ''}\n${b.text}`,
         b.name,
         after < now,
       );
@@ -79,6 +80,17 @@ export function statusIcons(s, id, end = s, events = []) {
     // A round-local status can expire before final state, while its queued effect still matters.
     if (k === 'bind' && !now && !after && events.some((event) => event.after.units[id]?.buffs.bind))
       markupString += chip(k, 1, true, `预计禁锢：本回合生效，结束解除\n${b.text}`);
+    const peakTemp =
+      !now && !after
+        ? Math.max(0, ...events.map((event) => event.after.units[id]?.tempBuffs?.[k] || 0))
+        : 0;
+    if (peakTemp > 0)
+      markupString += chip(
+        k,
+        peakTemp,
+        true,
+        `预计本回合临时获得 ${b.name} ${peakTemp}（回合末失效）${statusSources(events, id, k)}\n${b.text}`,
+      );
   }
   const plagueField = s.sinkingPlague || end.sinkingPlague;
   const side = s.units[id]?.side;

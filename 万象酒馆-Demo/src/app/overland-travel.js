@@ -1,10 +1,6 @@
 import { actHistory, createOverlandWorkspace } from './overland-workspace.js';
 import { escapeText } from '../ui.js';
-import {
-  overlandOrigin,
-  overlandPlan,
-  overlandRunPlan,
-} from '../overland-travel.js';
+import { overlandOrigin, overlandPlan, overlandRunPlan } from '../overland-travel.js';
 import { archiveOverlandLoot, dungeonLoot, settleEther } from '../archives.js';
 
 import { gameTime, memoryChat } from '../memory.js';

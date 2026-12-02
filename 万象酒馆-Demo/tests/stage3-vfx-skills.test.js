@@ -24,7 +24,7 @@ import {
 } from '../src/learnable-skills.js';
 import { guildSkillCatalog, buyGuildSkillManual } from '../src/guild.js';
 import { newLibrary, restoreLibrary } from '../src/ai/library.js';
-import { grownCombat, gainExperience } from '../src/growth.js';
+import { grownCombat, gainExperience, GROWTH_REVISION, restoreGrowth } from '../src/growth.js';
 import { newBattle, preview, advance, makeAction } from '../src/engine.js';
 import { BUFFS, HEROES } from '../src/data.js';
 
@@ -136,7 +136,7 @@ test('Guild skill shop, equipping, and persistence keep special techniques level
   equipUniversalSkill(library, hero.id, 1, 'uni-feint-retreat');
   assert.deepEqual(hero.equippedSkills, [null, 'uni-feint-retreat']);
 
-  // Core saved skills stay intact; special techniques compile without level growth.
+  // Core saved skills stay intact; special techniques share only attack growth and ignore slot/SP rolls.
   assert.equal(hero.combat.skills.length, 2);
   const compiledBeforeGrowth = grownCombat(hero);
   const universalBefore = compiledBeforeGrowth.skills.find(
@@ -147,9 +147,35 @@ test('Guild skill shop, equipping, and persistence keep special techniques level
   assert.equal(compiled.skills.length, 3);
   const universalCompiled = compiled.skills.find((s) => s.id === 'uni-feint-retreat');
   assert.equal(universalCompiled.universal, true);
-  assert.deepEqual(universalCompiled.effects, universalBefore.effects);
+  const attackGain = compiled.attack - compiledBeforeGrowth.attack;
+  assert.deepEqual(
+    universalCompiled.effects,
+    universalBefore.effects.map((effect) =>
+      effect.type === 'damage' ? { ...effect, value: effect.value + attackGain } : effect,
+    ),
+  );
   assert.equal(universalCompiled.mp, universalBefore.mp);
   assert(universalCompiled.text.includes('后场'));
+
+  const slotOnlyMember = {
+    ...structuredClone(hero),
+    growth: restoreGrowth(
+      {
+        revision: GROWTH_REVISION,
+        level: 2,
+        seed: 7,
+        rarity: 'rare',
+        rolls: [{ skill1: 5, skill1Sp: 1, skill2: 5, skill2Sp: 1 }],
+      },
+      hero.id,
+      hero.combat,
+    ),
+  };
+  const universalSlotOnly = grownCombat(slotOnlyMember).skills.find(
+    (s) => s.id === 'uni-feint-retreat',
+  );
+  assert.deepEqual(universalSlotOnly.effects, universalBefore.effects);
+  assert.equal(universalSlotOnly.mp, universalBefore.mp);
 
   // Round-trip save restore preserves learnedSkills and equippedSkills.
   const restored = restoreLibrary(structuredClone(library));

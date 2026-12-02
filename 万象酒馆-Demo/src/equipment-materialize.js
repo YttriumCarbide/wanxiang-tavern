@@ -413,22 +413,46 @@ export function normalizeEquipment(raw, source) {
     rules: normalizeRules(raw.rules || []),
     ...(dcBonus ? { dcBonus } : {}),
     ...(raw.design ? { design: structuredClone(raw.design) } : {}),
-    ...(Array.isArray(raw.skillGrants) ? { skillGrants: normalizeSkillGrants(raw.skillGrants) } : {}),
-    ...(Array.isArray(raw.sockets) && category !== 'gem' ? { sockets: normalizeEquipmentSockets(raw.sockets) } : {}),
+    ...(Array.isArray(raw.skillGrants)
+      ? { skillGrants: normalizeSkillGrants(raw.skillGrants) }
+      : {}),
+    ...(Array.isArray(raw.sockets) && category !== 'gem'
+      ? { sockets: normalizeEquipmentSockets(raw.sockets) }
+      : {}),
     ...(Number.isInteger(raw.seed) ? { seed: raw.seed >>> 0 } : {}),
-    ...(raw.budget && typeof raw.budget === 'object' ? { budget: structuredClone(raw.budget) } : {}),
-    ...(raw.source && typeof raw.source === 'object' ? { source: structuredClone(raw.source) } : {}),
+    ...(raw.budget && typeof raw.budget === 'object'
+      ? { budget: structuredClone(raw.budget) }
+      : {}),
+    ...(raw.source && typeof raw.source === 'object'
+      ? { source: structuredClone(raw.source) }
+      : {}),
     ...(raw.statRanges ? { statRanges: structuredClone(raw.statRanges) } : {}),
     ...(raw.statBasis && typeof raw.statBasis === 'object'
       ? { statBasis: structuredClone(raw.statBasis) }
       : Array.isArray(raw.skillGrants) || Array.isArray(raw.sockets)
-        ? { statBasis: { level, stats: structuredClone(stats), statRanges: structuredClone(raw.statRanges || {}) } }
+        ? {
+            statBasis: {
+              level,
+              stats: structuredClone(stats),
+              statRanges: structuredClone(raw.statRanges || {}),
+            },
+          }
         : {}),
     ...(Number.isInteger(raw.rollPercent) ? { rollPercent: raw.rollPercent } : {}),
   };
-  if (!Object.keys(stats).length && !equipment.rules.length && !equipment.skillGrants?.length && !equipment.sockets?.length && !dcBonus)
+  if (
+    !Object.keys(stats).length &&
+    !equipment.rules.length &&
+    !equipment.skillGrants?.length &&
+    !equipment.sockets?.length &&
+    !dcBonus
+  )
     throw Error('装备至少需要一项属性或规则');
-  if (!equipment.skillGrants?.length && !equipment.sockets?.length && equipmentCost(equipment) > equipmentBudget(source, quality))
+  if (
+    !equipment.skillGrants?.length &&
+    !equipment.sockets?.length &&
+    equipmentCost(equipment) > equipmentBudget(source, quality)
+  )
     throw Error('装备超过原物品的以太强度预算：' + source.name);
   return equipment;
 }
@@ -467,20 +491,36 @@ function restoreOwnedInstance(item, template) {
     ...(item.seed !== undefined ? { seed: Number(item.seed) >>> 0 } : {}),
     ...(item.stats && typeof item.stats === 'object' ? { stats: structuredClone(item.stats) } : {}),
     ...(Array.isArray(item.rules) ? { rules: normalizeRules(item.rules) } : {}),
-    ...(item.statRanges && typeof item.statRanges === 'object' ? { statRanges: structuredClone(item.statRanges) } : {}),
-    ...(Array.isArray(item.skillGrants) ? { skillGrants: normalizeSkillGrants(item.skillGrants) } : {}),
+    ...(item.statRanges && typeof item.statRanges === 'object'
+      ? { statRanges: structuredClone(item.statRanges) }
+      : {}),
+    ...(Array.isArray(item.skillGrants)
+      ? { skillGrants: normalizeSkillGrants(item.skillGrants) }
+      : {}),
     ...(Array.isArray(item.sockets) ? { sockets: normalizeEquipmentSockets(item.sockets) } : {}),
-    ...(item.socketedDecorationIds || item.socketed ? { socketedDecorationIds: item.socketedDecorationIds || item.socketed } : {}),
-    ...(Array.isArray(item.socketedDecorations) ? { socketedDecorations: structuredClone(item.socketedDecorations) } : {}),
-    ...(item.budget && typeof item.budget === 'object' ? { budget: structuredClone(item.budget) } : {}),
-    ...(item.statBasis && typeof item.statBasis === 'object' ? { statBasis: structuredClone(item.statBasis) } : {}),
+    ...(item.socketedDecorationIds || item.socketed
+      ? { socketedDecorationIds: item.socketedDecorationIds || item.socketed }
+      : {}),
+    ...(Array.isArray(item.socketedDecorations)
+      ? { socketedDecorations: structuredClone(item.socketedDecorations) }
+      : {}),
+    ...(item.budget && typeof item.budget === 'object'
+      ? { budget: structuredClone(item.budget) }
+      : {}),
+    ...(item.statBasis && typeof item.statBasis === 'object'
+      ? { statBasis: structuredClone(item.statBasis) }
+      : {}),
   };
   if (!entry.stats || !entry.rules) {
     entry.stats ||= structuredClone(template.stats || {});
     entry.rules ||= structuredClone(template.rules || []);
     entry.description ||= equipmentDescription({ stats: entry.stats, rules: entry.rules });
   }
-  const upgraded = upgradeToV2GearModel(entry, { kind: 'owned', template, templateId: item.templateId });
+  const upgraded = upgradeToV2GearModel(entry, {
+    kind: 'owned',
+    template,
+    templateId: item.templateId,
+  });
   if (!Array.isArray(item.socketedDecorationIds) && !Array.isArray(item.socketed))
     delete upgraded.socketedDecorationIds;
   return upgraded;
@@ -523,7 +563,9 @@ export function restoreEquipment(value) {
   }
   const restoredOwned = owned.slice(0, 1000);
   const decorations = restoreDecorations(value?.decorations);
-  const decorationIds = new Map(decorations.map((entry) => [entry.id, findDecorationById(entry.decorationId)]));
+  const decorationIds = new Map(
+    decorations.map((entry) => [entry.id, findDecorationById(entry.decorationId)]),
+  );
   const mountedIds = new Set();
   for (const instance of restoredOwned) {
     if (instance.category === 'gem') continue;
@@ -532,7 +574,8 @@ export function restoreEquipment(value) {
     instance.sockets = sockets;
     instance.socketedDecorationIds = ids.map((id, index) => {
       if (id && mountedIds.has(id)) return null;
-      const hasExplicitSocketState = Array.isArray(instance.socketedDecorationIds) || Array.isArray(instance.socketed);
+      const hasExplicitSocketState =
+        Array.isArray(instance.socketedDecorationIds) || Array.isArray(instance.socketed);
       if (!id && hasExplicitSocketState) return null;
       if (id && decorationIds.has(id)) {
         if (decorationIds.get(id)?.slotSize > sockets[index]) return null;
@@ -541,7 +584,12 @@ export function restoreEquipment(value) {
       }
       const legacySkillId = instance.socketedDecorations?.[index]?.skillId;
       const legacyDecoration = findDecorationBySkill(legacySkillId);
-      if (!legacyDecoration || legacyDecoration.slotSize > sockets[index] || decorations.length >= 2000) return null;
+      if (
+        !legacyDecoration ||
+        legacyDecoration.slotSize > sockets[index] ||
+        decorations.length >= 2000
+      )
+        return null;
       const restoredId = String(instance.id) + ':decoration:' + index;
       if (decorationIds.has(restoredId)) return null;
       decorations.push({ id: restoredId, decorationId: legacyDecoration.id });

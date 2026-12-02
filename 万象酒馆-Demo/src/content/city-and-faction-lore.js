@@ -3,6 +3,7 @@ export const CITY_AND_FACTION_WORLDBOOK_ENTRIES = Object.freeze([
     id: 'city-silver-crown-setting',
     comment: '地点简介：银冠城',
     key: [
+      'city:silver-crown',
       '银冠城',
       '银盾镇',
       '银冠门庭',
@@ -28,6 +29,7 @@ export const CITY_AND_FACTION_WORLDBOOK_ENTRIES = Object.freeze([
     id: 'city-eternal-setting',
     comment: '地点简介：艾尔鲁斯',
     key: [
+      'city:eternal',
       '艾尔鲁斯',
       '永恒之城',
       '帝都',
@@ -55,7 +57,7 @@ export const CITY_AND_FACTION_WORLDBOOK_ENTRIES = Object.freeze([
   {
     id: 'city-starbell-detail',
     comment: '地点详情：星钟城',
-    key: ['星钟城', '星钟广场', '灯匠商业街', '城墙守备区', '商街后巷'],
+    key: ['city:starbell', '星钟城', '星钟广场', '灯匠商业街', '城墙守备区', '商街后巷'],
     order: 218,
     position: 1,
     apiTargets: ['script', 'chat'],
@@ -78,7 +80,16 @@ export const CITY_AND_FACTION_WORLDBOOK_ENTRIES = Object.freeze([
   {
     id: 'city-silver-crown-detail',
     comment: '地点详情：银冠城',
-    key: ['银冠城', '银冠门庭', '王仪大道', '银渠码头', '银工连廊', '银模工房', '过关账房'],
+    key: [
+      'city:silver-crown',
+      '银冠城',
+      '银冠门庭',
+      '王仪大道',
+      '银渠码头',
+      '银工连廊',
+      '银模工房',
+      '过关账房',
+    ],
     order: 219,
     position: 1,
     apiTargets: ['script', 'chat'],
@@ -102,6 +113,7 @@ export const CITY_AND_FACTION_WORLDBOOK_ENTRIES = Object.freeze([
     id: 'city-eternal-detail',
     comment: '地点详情：艾尔鲁斯',
     key: [
+      'city:eternal',
       '艾尔鲁斯',
       '永恒之城',
       '帝都',
@@ -133,9 +145,31 @@ export const CITY_AND_FACTION_WORLDBOOK_ENTRIES = Object.freeze([
 - 全城正为四年一度的大骑士竞技场海选沸腾，各国使节与各大势力齐聚银星广场与凯旋大道；只要前往大骑士竞技场外环报名广场，即可卷入海选风波（对应城内副本：艾尔鲁斯-大骑士竞技场（海选））。`,
   },
   {
+    id: 'city-eternal-factions-index',
+    comment: '势力总览索引：艾尔鲁斯帝都格局',
+    key: ['city:eternal', 'map:duel-arena', '艾尔鲁斯势力'],
+    order: 218,
+    position: 1,
+    apiTargets: ['script', 'chat'],
+    content: `帝都势力格局速览（供场景自然呼应；按当前焦点展开对应势力）：
+- 皇室与圣骑士团：82 级君主罗德里斯陛下掌中央集权，借大赛提拔寒门猛将制衡旧贵族。
+- 万圣殿：白金礼袍执掌誓约公证与赛场仲裁，反感赌盘暗算并紧盯古老星辉波动。
+- 炼金魔法学院：蓝袍学士掌控留影光镜与防护结界，傲慢看重实战魔导数据与奇物。
+- 艾诺布林边军：海伦与矮人托林随军观礼，重实战军功而厌恶门第假赛。
+- 世袭骑士贵族与外邦使节：贵族操纵外围赔率与狙击盘外招；天启、玫瑰、格里希等列强使节席观望风向。`,
+  },
+  {
     id: 'arena-qualifier-setting',
     comment: '地点简介：艾尔鲁斯-大骑士竞技场（海选）',
-    key: ['大骑士竞技场', '海选', '报名广场', '外环海选沙场', '中心主竞技场', '铁臂教头'],
+    key: [
+      'map:duel-arena',
+      '大骑士竞技场',
+      '海选',
+      '报名广场',
+      '外环海选沙场',
+      '中心主竞技场',
+      '铁臂教头',
+    ],
     order: 221,
     position: 1,
     apiTargets: ['script', 'chat', 'map'],
@@ -150,6 +184,7 @@ export const CITY_AND_FACTION_WORLDBOOK_ENTRIES = Object.freeze([
     id: 'arena-qualifier-detail',
     comment: '地点详情：艾尔鲁斯-大骑士竞技场（海选）',
     key: [
+      'map:duel-arena',
       '大骑士竞技场',
       '海选',
       '海选擂主·铁臂教头',
@@ -187,7 +222,15 @@ sq2.拼接铁甲的硬汉切磋（对应Boss：补甲老兵｜外环公开切磋
   {
     id: 'silver-crown-exhibition-setting',
     comment: '地点简介：银冠城-白鸦展览馆',
-    key: ['银冠城-白鸦展览馆', '银盾镇展览馆', '白鸦展览馆', '秘藏展台', '白鸦', '铜框展柜'],
+    key: [
+      'map:silver-shield-exhibition',
+      '银冠城-白鸦展览馆',
+      '银盾镇展览馆',
+      '白鸦展览馆',
+      '秘藏展台',
+      '白鸦',
+      '铜框展柜',
+    ],
     order: 223,
     position: 1,
     apiTargets: ['script', 'chat', 'map'],
@@ -201,6 +244,7 @@ sq2.拼接铁甲的硬汉切磋（对应Boss：补甲老兵｜外环公开切磋
     id: 'silver-crown-exhibition-detail',
     comment: '地点详情：银冠城-白鸦展览馆',
     key: [
+      'map:silver-shield-exhibition',
       '银冠城-白鸦展览馆',
       '白鸦展览馆',
       '秘藏馆主·白鸦',
@@ -238,7 +282,7 @@ sc4.秘藏馆主·白鸦的终局清算（对应Boss：秘藏馆主·白鸦｜�
   {
     id: 'faction-royal-paladins',
     comment: '势力详情：艾尔德兰皇室与圣骑士团',
-    key: ['艾尔德兰皇室', '圣骑士团', '罗德里斯'],
+    key: ['faction:royal-paladins', 'npc:king-rodris', '艾尔德兰皇室', '圣骑士团', '罗德里斯'],
     order: 225,
     position: 1,
     apiTargets: ['script', 'chat', 'character'],
@@ -251,7 +295,14 @@ sc4.秘藏馆主·白鸦的终局清算（对应Boss：秘藏馆主·白鸦｜�
   {
     id: 'faction-all-saints',
     comment: '势力详情：万圣殿',
-    key: ['万圣殿', '圣殿回廊', '荣誉仲裁'],
+    key: [
+      'faction:all-saints',
+      'scene:eternal-temple',
+      'scene:eternal-garden',
+      '万圣殿',
+      '圣殿回廊',
+      '荣誉仲裁',
+    ],
     order: 226,
     position: 1,
     apiTargets: ['script', 'chat', 'character'],
@@ -264,7 +315,14 @@ sc4.秘藏馆主·白鸦的终局清算（对应Boss：秘藏馆主·白鸦｜�
   {
     id: 'faction-alchemy-academy',
     comment: '势力详情：炼金魔法学院',
-    key: ['炼金魔法学院', '典籍庭', '留影光镜'],
+    key: [
+      'faction:alchemy-academy',
+      'scene:eternal-academy',
+      'scene:eternal-archive',
+      '炼金魔法学院',
+      '典籍庭',
+      '留影光镜',
+    ],
     order: 227,
     position: 1,
     apiTargets: ['script', 'chat', 'character'],
@@ -277,7 +335,16 @@ sc4.秘藏馆主·白鸦的终局清算（对应Boss：秘藏馆主·白鸦｜�
   {
     id: 'faction-ainoblin-border',
     comment: '势力详情：艾诺布林北境边军',
-    key: ['艾诺布林边军', '黑曜之墙', '海伦', '托林'],
+    key: [
+      'faction:ainoblin-border',
+      'scene:eternal-garrison',
+      'npc:tolin',
+      'npc:helen',
+      '艾诺布林边军',
+      '黑曜之墙',
+      '海伦',
+      '托林',
+    ],
     order: 228,
     position: 1,
     apiTargets: ['script', 'chat', 'character'],
@@ -290,7 +357,7 @@ sc4.秘藏馆主·白鸦的终局清算（对应Boss：秘藏馆主·白鸦｜�
   {
     id: 'faction-knight-nobles',
     comment: '势力详情：帝国世袭骑士贵族议会',
-    key: ['世袭贵族', '骑士家族', '赌盘'],
+    key: ['faction:knight-nobles', '世袭贵族', '骑士家族', '赌盘'],
     order: 229,
     position: 1,
     apiTargets: ['script', 'chat', 'character'],
@@ -303,7 +370,14 @@ sc4.秘藏馆主·白鸦的终局清算（对应Boss：秘藏馆主·白鸦｜�
   {
     id: 'faction-foreign-envoys',
     comment: '势力详情：帝都异邦观礼使节团',
-    key: ['观礼使节团', '沈惊鸿', '路易斯'],
+    key: [
+      'faction:foreign-envoys',
+      'npc:shen-jinghong',
+      'npc:louis',
+      '观礼使节团',
+      '沈惊鸿',
+      '路易斯',
+    ],
     order: 230,
     position: 1,
     apiTargets: ['script', 'chat', 'character'],
@@ -318,7 +392,14 @@ sc4.秘藏馆主·白鸦的终局清算（对应Boss：秘藏馆主·白鸦｜�
   {
     id: 'faction-crow-conclave',
     comment: '势力详情：乌羽秘会',
-    key: ['乌羽秘会', '乌羽财团', '乌羽火漆', '暗巷匪王·黑鸦', '秘藏馆主·白鸦'],
+    key: [
+      'faction:crow-conclave',
+      '乌羽秘会',
+      '乌羽财团',
+      '乌羽火漆',
+      '暗巷匪王·黑鸦',
+      '秘藏馆主·白鸦',
+    ],
     order: 231,
     position: 1,
     apiTargets: ['script', 'chat', 'character'],

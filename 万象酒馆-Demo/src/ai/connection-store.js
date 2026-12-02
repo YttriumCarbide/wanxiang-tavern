@@ -7,14 +7,7 @@ const randomUUID = () => crypto.randomUUID();
 
 export const DEFAULT_OUTPUT_TOKENS = 32768;
 export const MAX_OUTPUT_TOKENS = 131072;
-export const API_KINDS = [
-  'character',
-  'script',
-  'chat',
-  'quick-chat',
-  'variable',
-  'map',
-];
+export const API_KINDS = ['character', 'script', 'chat', 'quick-chat', 'variable', 'map'];
 const kinds = API_KINDS;
 export const connectionKind = (kind) => (kind === 'quick-chat' ? 'chat' : kind);
 const publicProfile = ({ apiKey, ...profile }) => ({ ...profile, hasApiKey: !!apiKey });
@@ -126,17 +119,7 @@ export function createConnectionStore({ snapshot = {}, initial = {}, save = asyn
   let writes = Promise.resolve();
   let antiRoute = routeSettings(snapshot.antiRoute);
   let promptOptions = normalizePromptOptions(snapshot.promptOptions);
-  const legacyVariable = snapshot.profiles?.creation || snapshot.creation;
-  const configuredVariable = snapshot.profiles?.variable || snapshot.variable;
-  if (legacyVariable && !configuredVariable) {
-    profiles.variable = {
-      ...profiles.variable,
-      ...legacyVariable,
-      promptPresetId: String(legacyVariable.promptPresetId || '').startsWith('creation-')
-        ? 'variable-default'
-        : legacyVariable.promptPresetId || 'variable-default',
-    };
-  }  for (const kind of kinds) {
+  for (const kind of kinds) {
     const value = snapshot.profiles?.[kind] || snapshot[kind];
     if (value)
       profiles[kind] = {
@@ -157,9 +140,6 @@ export function createConnectionStore({ snapshot = {}, initial = {}, save = asyn
     ...profiles[connectionKind(kind)],
     promptPresetId: profiles[kind].promptPresetId,
   });
-  for (const kind of ['map', 'variable'])
-    if (!profiles[kind].promptPresetId)
-      profiles[kind].promptPresetId = profiles.chat.promptPresetId || `${kind}-default`;
   function persist() {
     const stored = (profile) => ({ ...profile, apiKey: profile.rememberKey ? profile.apiKey : '' });
     const value = {

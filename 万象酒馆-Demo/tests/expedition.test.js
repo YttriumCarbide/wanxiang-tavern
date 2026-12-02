@@ -5,7 +5,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BOSSES, DEFINITIONS, HEROES, encounterSpec } from '../src/data.js';
 import { preview, advance, intent, newEncounter, campRest, makeAction } from '../src/engine.js';
-import { newExpedition, beginEncounter, completeEncounter, chooseRest } from '../src/expedition.js';
+import {
+  newExpedition,
+  beginEncounter,
+  completeEncounter,
+  chooseRest,
+  recordRunContribution,
+  selectRunMvpId,
+} from '../src/expedition.js';
 import { buildPlan } from './planner.js';
 import { choosePlan } from '../tools/battle-sim/policy.mjs';
 
@@ -103,17 +110,14 @@ for (const boss of BOSSES)
         'crystalDevourer',
         'repairOverseer',
         'settlementLeader',
+        'moonCrown',
+        'moonEye',
+        'moonRoot',
       ].includes(boss.id)
         ? 19
-        : [
-              'bossBloom',
-              'bogElemental',
-              'moonQueen',
-              'scaleCaptain',
-              'moonCrown',
-              'moonEye',
-              'moonRoot',
-            ].includes(boss.id)
+        : ['bossBloom', 'bogElemental', 'moonQueen', 'scaleCaptain', 'returningCore'].includes(
+              boss.id,
+            )
           ? 11
           : 0;
     if (veteranLevels > 0)
@@ -135,7 +139,7 @@ for (const boss of BOSSES)
       if (room === 0) s.items = structuredClone(supplies.inventory.items);
       for (let turn = 0; turn < 35 && !['victory', 'defeat'].includes(s.phase); turn++) {
         const r =
-          boss.id === 'alchemicalPuppet' && room === 4
+          ['alchemicalPuppet', 'moonCrown', 'moonEye', 'moonRoot'].includes(boss.id) && room === 4
             ? choosePlan(s, {
                 seed: 20261121,
                 policy: 'balanced',
@@ -166,3 +170,31 @@ for (const boss of BOSSES)
     assert.equal(trip.status, 'complete');
     assert.equal(trip.records.length, 5);
   });
+
+test('run MVP accumulates contributions across all encounters rather than per battle', () => {
+  const trip = newExpedition('bossGate');
+  trip.partyIds = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5'];
+  recordRunContribution(trip, {
+    encounter: 0,
+    contribution: { [HEROES[0].id]: { damage: 80, healing: 0, shield: 0, kills: 2 } },
+  });
+  recordRunContribution(trip, {
+    encounter: 0,
+    contribution: { [HEROES[0].id]: { damage: 80, healing: 0, shield: 0, kills: 2 } },
+  });
+  recordRunContribution(trip, {
+    encounter: 4,
+    contribution: { [HEROES[1].id]: { damage: 30, healing: 10, shield: 0, kills: 0 } },
+  });
+  assert.equal(
+    selectRunMvpId(
+      {
+        encounter: 4,
+        units: Object.fromEntries(HEROES.map((slot) => [slot.id, { side: 'hero', hp: 20 }])),
+        contribution: { [HEROES[1].id]: { damage: 30, healing: 10, shield: 0, kills: 0 } },
+      },
+      trip,
+    ),
+    'p0',
+  );
+});

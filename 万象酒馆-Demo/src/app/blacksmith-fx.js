@@ -39,6 +39,8 @@ export function createBlacksmithFx(stage) {
     canvas.setAttribute('aria-hidden', 'true');
     stage.appendChild(canvas);
   }
+  const rig = stage.querySelector('.blacksmith-anvil-rig');
+  const contact = rig.querySelector('.blacksmith-impact-point');
   const ctx = canvas.getContext('2d');
   const reduceMotion = win?.matchMedia?.('(prefers-reduced-motion: reduce)');
 
@@ -79,9 +81,9 @@ export function createBlacksmithFx(stage) {
   }
 
   function anchorMetrics() {
-    const cx = width * 0.5;
-    const cy = height * 0.56;
-    const floorY = height * 0.88;
+    const cx = rig.offsetLeft - rig.offsetWidth / 2 + contact.offsetLeft;
+    const cy = rig.offsetTop + contact.offsetTop;
+    const floorY = rig.offsetTop + rig.offsetHeight * 0.9;
     return { cx, cy, floorY };
   }
 
@@ -180,8 +182,6 @@ export function createBlacksmithFx(stage) {
       });
     }
   }
-
-
 
   function advanceSequence(dt) {
     if (!sequence) return;

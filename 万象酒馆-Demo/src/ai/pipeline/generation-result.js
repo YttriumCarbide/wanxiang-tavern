@@ -8,6 +8,7 @@ import { stripRetiredFields } from '../retired-abilities.js';
 import { normalizeCharacter, normalizeScript, parseCharacterOutput } from '../contracts.js';
 import { characterOutputSchema, characterInputSchema } from '../character-schema.js';
 import { parseGalText } from '../../gal.js';
+import { resolveNodeActs } from '../../adventure/definition.js';
 import { officialDungeonFor } from '../../content/official-dungeons.js';
 import { scriptInputSchema, scriptOutputSchema } from '../script-schema.js';
 import { scriptProseReport } from '../script-prose.js';
@@ -29,8 +30,36 @@ function validateScriptCast(entry, input, ids) {
       throw Error(`剧本发言人不在本次剧组：${speaker}`);
     }
   }
-  if (entry.adventure.event.choices.some((choice) => choice.actors?.some((id) => !ids.includes(id))))
-    throw Error('旅途选项指定了本次剧组以外的角色');
+  const actorIdsByRef = new Map();
+  for (const member of input.party || []) {
+    if (!member?.id) continue;
+    actorIdsByRef.set(member.id, member.id);
+    const normalizedName = String(member.name || '')
+      .normalize('NFKC')
+      .trim();
+    if (normalizedName && !actorIdsByRef.has(normalizedName)) {
+      actorIdsByRef.set(normalizedName, member.id);
+    }
+  }
+  if (ids.includes(input.protagonistId)) actorIdsByRef.set('user', input.protagonistId);
+  const resolveChoiceActorId = (ref) => {
+    const key = String(ref || '')
+      .normalize('NFKC')
+      .trim();
+    if (!key) return null;
+    if (actorIdsByRef.has(key)) return actorIdsByRef.get(key);
+    return actorIdsByRef.get(key.replace(/^@+/u, '').trim()) || null;
+  };
+  for (const choice of entry.adventure?.event?.choices || []) {
+    if (!choice.actors?.length) continue;
+    const resolved = [];
+    for (const ref of choice.actors) {
+      const actorId = resolveChoiceActorId(ref);
+      if (!actorId) throw Error('旅途选项指定了本次剧组以外的角色');
+      if (!resolved.includes(actorId)) resolved.push(actorId);
+    }
+    choice.actors = resolved;
+  }
 }
 
 function location(text, offset) {
@@ -138,12 +167,20 @@ export function readGenerationResult(kind, rawText, input, readCharacter = parse
     )
       diagnostic.candidateText = JSON.stringify(raw, null, 2);
     const ids = (input.party || []).map((item) => item.id);
+    const resolvedActs = resolveNodeActs(input);
+    const storyNode = Boolean(input.storyNode || input.exploration?.kind === 'story');
+    const hasCustomActs = storyNode || Array.isArray(input.acts || input.exploration?.acts);
     diagnostic.issues = outputSchemaIssues(
       kind === 'character' ? stripRetiredFields(raw) : raw,
       kind === 'character'
         ? characterInputSchema(raw.schemaVersion)
         : input.adventureVersion === 1
-          ? scriptOutputSchema()
+          ? scriptOutputSchema({
+              node2Mode: input.node2Mode === 'old' ? 'old' : 'new',
+              node4Mode: input.node4Mode === 'old' ? 'old' : 'new',
+              acts: hasCustomActs ? resolvedActs : null,
+              storyNode,
+            })
           : scriptInputSchema(ids),
       kind,
     );
@@ -164,7 +201,12 @@ export function readGenerationResult(kind, rawText, input, readCharacter = parse
     const entry =
       kind === 'character'
         ? normalizeCharacter(readCharacter(diagnostic.candidateText), id, input)
-        : normalizeScript(raw, id, ids);
+        : normalizeScript(raw, id, ids, {
+            encounterCount: resolvedActs.length,
+            map: input.exploration?.map ?? null,
+            acts: hasCustomActs ? resolvedActs : null,
+            storyNode,
+          });
     if (kind === 'character') {
       const seed = restoreGrowth(null, input.rollId || input.brief || entry.setting.name).seed;
       const requestedLevel = Number(

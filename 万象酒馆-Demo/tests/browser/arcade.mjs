@@ -137,7 +137,8 @@ export async function arcadeChecks({ browser, baseURL, output }) {
         110,
       );
       await page.locator('[data-arcade-close]').click();
-      assert.equal(await page.locator('#arcade-dialog').isVisible(), false);
+      assert.equal(await page.locator('#arcade-dialog').evaluate((el) => el.open), false);
+      await page.locator('#arcade-dialog').waitFor({ state: 'hidden' });
       const closed = await page.evaluate(() =>
         structuredClone(window.arcadeFixture.context.session.ai.library),
       );
@@ -163,7 +164,8 @@ export async function arcadeChecks({ browser, baseURL, output }) {
       await page.evaluate(() => window.arcadeFixture.arcade.completed('剧本生成'));
       await page.locator('#arcade-completion').waitFor({ state: 'visible' });
       await page.locator('[data-arcade-return]').click();
-      assert.equal(await page.locator('#arcade-dialog').isVisible(), false);
+      assert.equal(await page.locator('#arcade-dialog').evaluate((el) => el.open), false);
+      await page.locator('#arcade-dialog').waitFor({ state: 'hidden' });
     } finally {
       await page.close();
     }

@@ -59,7 +59,7 @@ export function finalizeRequest(prepared, profile, countTokens, names = []) {
   const dynamicSchema =
     generationBoundary < 0
       ? messages.findLastIndex((message) =>
-          /(?:CHARACTER|SCRIPT|MAP|VARIABLE) v\d+ JSON Schema|本次动态JSON Schema/.test(
+          /【固定输出协议 \/ (?:CHARACTER|SCRIPT|MAP|VARIABLE) v\d+】|(?:CHARACTER|SCRIPT|MAP|VARIABLE) v\d+ JSON Schema|本次(?:动态)?JSON Schema/.test(
             message.content,
           ),
         )

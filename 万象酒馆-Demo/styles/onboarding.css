@@ -11,6 +11,9 @@
 #start-screen {
   position: fixed;
   inset: 0;
+  translate: none;
+  scale: 1;
+  transition: none;
   width: 100vw;
   max-width: none;
   height: 100dvh;

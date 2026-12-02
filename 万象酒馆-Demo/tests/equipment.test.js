@@ -26,7 +26,10 @@ import {
   restoreEquipment,
   rollEquipmentQuality,
   materializeEquipment,
+  summarizeEquippedStats,
 } from '../src/equipment.js';
+import { rulesFor } from '../src/triggers.js';
+import { compileEquipmentSkillRules } from '../src/content/equipment-skills.js';
 import { equipmentDescription } from '../src/skill-text.js';
 import { instantiateEquipmentFromDescriptor } from '../src/equipment.js';
 import { EQUIPMENT_SKILL_LIST } from '../src/content/equipment-skills.js';
@@ -212,14 +215,17 @@ test('variable equipment shells stay text-only while local blueprints build lega
         assert.equal(template.flavor, descriptor.flavor);
         assert.ok(Object.keys(template.stats).length > 0);
         assert.ok(template.skillGrants.length > 0);
-        assert.ok(template.sockets.length <= 3);
+        const tier = EQUIPMENT_QUALITIES[quality].tier;
+        assert.ok(template.skillGrants.length <= (tier <= 3 ? 1 : 2));
+        assert.ok(template.sockets.length <= (tier <= 2 ? 1 : tier === 3 ? 2 : 3));
         assert.ok(template.budget.used <= template.budget.total + 1e-8);
         assert.deepEqual(instance.statBasis.stats, instance.stats);
       }
     }
   }
   assert.equal(descriptors.length, 180);
-  assert.equal(EQUIPMENT_SKILL_LIST.length, 20);
+  assert.equal(EQUIPMENT_SKILL_LIST.length, 14);
+  assert.ok(EQUIPMENT_SKILL_LIST.every((skill) => skill.slotSize <= 2));
   assert.equal(DECORATION_POOL.length, EQUIPMENT_SKILL_LIST.length);
   const input = { mode: 'dungeon', markedVictory: true, npcPlaceholders: [], bondCandidate: null };
   const shell = {
@@ -232,12 +238,17 @@ test('variable equipment shells stay text-only while local blueprints build lega
     topics: { unrelated: '', weak: [], strong: '' },
     bond: null,
   };
-  const parsed = readVariableResponse(`<wanxiang_output>${JSON.stringify(shell)}</wanxiang_output>`, input);
-  assert.equal(parsed.equipment[0].name, '长夜短剑');
-  assert.throws(() => readVariableResponse(
-    `<wanxiang_output>${JSON.stringify({ ...shell, equipment: [{ ...shell.equipment[0], stats: { attack: 1 } }] })}</wanxiang_output>`,
+  const parsed = readVariableResponse(
+    `<wanxiang_output>${JSON.stringify(shell)}</wanxiang_output>`,
     input,
-  ));
+  );
+  assert.equal(parsed.equipment[0].name, '长夜短剑');
+  assert.throws(() =>
+    readVariableResponse(
+      `<wanxiang_output>${JSON.stringify({ ...shell, equipment: [{ ...shell.equipment[0], stats: { attack: 1 } }] })}</wanxiang_output>`,
+      input,
+    ),
+  );
 });
 
 test('Pandora is excluded from all official draws and only joins once after two distinct settlements', () => {
@@ -576,4 +587,33 @@ test('legacy equipment blueprints keep their pre-scope materialization and budge
   assert.equal(legacy.rules[0].limit, 3);
   assert.equal(legacy.rules[0].triggerRevision, undefined);
   assert.equal(legacy.rules[0].effects[0].value, 30);
+});
+
+test('equipment skill procs display skill name + level and summarizeEquippedStats totals gear stats', () => {
+  const compiledRules = compileEquipmentSkillRules('provoke-ironwall', 2, 10);
+  assert(compiledRules.length > 0);
+  assert.equal(compiledRules[0].skillName, '挑衅铁壁');
+  assert.equal(compiledRules[0].skillLevel, 2);
+
+  const unitRules = rulesFor({
+    skills: [],
+    equipment: [
+      {
+        id: 'equipment-skills:hero',
+        name: '装备技能汇总',
+        category: 'passive',
+        rules: compiledRules,
+      },
+    ],
+  });
+  assert.equal(unitRules[0].name, '挑衅铁壁 Lv.2');
+
+  const totals = summarizeEquippedStats([
+    { category: 'weapon', stats: { attack: 6, hp: 10 } },
+    { category: 'armor', stats: { hp: 14, startingShield: 8, manaCost: 1 } },
+    { category: 'gem', stats: { hp: 5 }, dcBonus: { str: 2 } },
+    { category: 'passive', name: '装备技能汇总', stats: { attack: 999 } },
+  ]);
+  assert.deepEqual(totals.stats, { attack: 6, hp: 29, startingShield: 8, manaCost: 1 });
+  assert.deepEqual(totals.dcBonus, { str: 2 });
 });

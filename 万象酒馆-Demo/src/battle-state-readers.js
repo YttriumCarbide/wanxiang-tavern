@@ -10,6 +10,7 @@ export function effectiveBuff(s, id, key) {
   if (NEGATIVE_STATUSES.includes(key) && negativeImmune(s, id)) return 0;
   const value =
     (s.units[id]?.buffs[key] || 0) +
+    (s.units[id]?.tempBuffs?.[key] || 0) +
     positionBuff(s, id, key) +
     (s.units[id]?.hp > 0 ? auraValue(s, heroesFor(s), id, key) : 0);
   if (key === 'haste') {

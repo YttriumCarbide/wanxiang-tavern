@@ -176,14 +176,7 @@ export async function battleControlChecks({ browser, baseURL, output }) {
           }),
         dispose() {},
       });
-      for (const kind of [
-        'character',
-        'script',
-        'chat',
-        'quick-chat',
-        'variable',
-        'map',
-      ]) {
+      for (const kind of ['character', 'script', 'chat', 'quick-chat', 'variable', 'map']) {
         for (const operation of ['generate', 'models']) {
           const pending = client.request(`${operation}/${kind}`, {}).catch((error) => error.name);
           // Wait for the preset preparation step before testing an in-flight transport abort.

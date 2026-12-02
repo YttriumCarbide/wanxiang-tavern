@@ -1,30 +1,48 @@
 import {
   adventureReady,
-  confirmEventChoice,
   adventureTurnContext,
   acceptAdventureReply,
+  confirmEventChoice,
+  resolveLocalEventChoice,
+  applyQuestSpotResult,
 } from '../adventure/state.js';
 import { bossLines } from '../adventure/patches.js';
 import { applyFutureDialogue, dungeonDialogueScenes } from './future-dialogue.js';
 import { rpBackground } from '../content/rp-backgrounds.js';
 import { claimedEventRewardText, eventReward, eventRewardText } from '../adventure/rewards.js';
-import { skippingAi } from '../generation-options.js';
+import { node2PlayMode, node4PlayMode, skippingAi } from '../generation-options.js';
 import { escapeText } from '../ui.js';
 import { memoryHash } from '../memory.js';
 import { archiveMilestone } from '../archives.js';
 import { galIconMarkup } from './gal-icons.js';
-import { normalizeSceneOverview } from '../adventure/definition.js';
+import { fallbackChoiceOutcomeText, normalizeSceneOverview } from '../adventure/definition.js';
+import { expeditionActs, expeditionNodeType } from '../expedition.js';
 import { portraitUrl } from '../portraits.js';
 import {
   DC_DEFAULT_DIFFICULTY,
+  adjustDcForProtagonist,
   computeMapDc,
-  computeProtagonistMapDc,
+  consumeGemReroll,
   dcAttrLabel,
-  dcSuccessProbability,
+  dcRiskTag,
   effectiveDcAttrs,
   formatMod,
+  remainingGemRerolls,
 } from '../dc.js';
-import { formatDcEffectSummary, prepareFreeDcContext, resolveFixedChoiceCheck } from '../dc-rp.js';
+import {
+  CHOICE_TIER_DC_OFFSET,
+  DC_ITEM_AID_RULES,
+  applyDcPenalty,
+  availableDcAidItems,
+  consumeDcAidItem,
+  formatDcEffectSummary,
+  prepareFreeDcContext,
+  rerollLocalCheck,
+  resolveFixedChoiceCheck,
+  settleDcReward,
+  settleNode2ChoiceTier,
+} from '../dc-rp.js';
+import { ITEMS } from '../content/items.js';
 
 /** One scene controller: rules, rewards and patches belong to the pure adventure modules. */
 export function createAdventure(context) {
@@ -36,7 +54,7 @@ export function createAdventure(context) {
   const tool = (id, icon, label) =>
     `<button data-rp="${id}" title="${label}" aria-label="${label}">${galIconMarkup(icon, label)}<span>${label}</span></button>`;
   root.innerHTML = `<div class="rp-background" aria-hidden="true"></div><div class="rp-vignette"></div><div class="rp-rays" aria-hidden="true"></div><div class="rp-tilt top" aria-hidden="true"></div><div class="rp-tilt bottom" aria-hidden="true"></div><header class="rp-header"><span data-rp="chapter"></span></header>
-    <main class="rp-content"><div class="rp-kicker"></div><h1></h1><p class="rp-description"></p><div class="rp-options"></div><div class="rp-goals"></div><section class="rp-environment"><h2>周围</h2><dl></dl></section>
+    <main class="rp-content"><div class="rp-kicker"></div><h1></h1><p class="rp-description"></p><div class="rp-options"></div><div class="rp-item-aid" hidden></div><div class="rp-confirm-bar" hidden><button type="button" data-rp="confirm-choice">确认此抉择（0 等待判定）</button></div><div class="rp-goals"></div><section class="rp-environment"><h2>周围</h2><div class="rp-spot-actors" hidden></div><p class="rp-spot-notice" hidden></p><div class="rp-spots-grid"></div><dl></dl></section>
     <form class="rp-form" hidden><label for="rp-input">说些什么，或描述你的行动</label><p class="rp-locked-choice" aria-label="已选行动，不可编辑" hidden></p><div><textarea id="rp-input" rows="2" maxlength="10000" placeholder="输入你想说的话，或想做的事……"></textarea><button type="submit" data-rp="send">确认选择</button></div></form>
     <p class="rp-status" role="status"></p></main>
     <div class="rp-left-dock">
@@ -50,6 +68,10 @@ export function createAdventure(context) {
   const bossReady = root.querySelector('.rp-boss-ready');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const sceneActive = () => !root.hidden && !root.inert && !session.runtime.disposed;
+  const isOldNode2 = () =>
+    (book()?.nodeModes?.node2 || node2PlayMode(session.ai.generationOptions)) === 'old';
+  const isOldNode4 = () =>
+    (book()?.nodeModes?.node4 || node4PlayMode(session.ai.generationOptions)) === 'old';
   function centerBackground() {
     background.style.removeProperty('--rp-x');
     background.style.removeProperty('--rp-y');
@@ -79,6 +101,9 @@ export function createAdventure(context) {
   const content = root.querySelector('.rp-content');
   const form = root.querySelector('.rp-form');
   const choiceActorMap = new Map();
+  let selectedAidItemId = '';
+  let questActorId = '';
+  let resolvingSpotIndex = -1;
   let request = null;
   let replyPlayback = null;
   let selected = null;
@@ -87,6 +112,11 @@ export function createAdventure(context) {
   let bossReadyExitAnimation = null;
   let draftTimer = null;
   let workspaceOpen = false;
+  const TIER_META = Object.freeze({
+    steady: Object.freeze({ label: '稳妥', hint: '必付轻代价' }),
+    standard: Object.freeze({ label: '常规', hint: '同伴好感' }),
+    risky: Object.freeze({ label: '险招', hint: '高回报/伏兵风险' }),
+  });
   const find = (selector) =>
     root.querySelector(selector) ||
     content.querySelector(selector) ||
@@ -129,16 +159,39 @@ export function createAdventure(context) {
         (effectiveDcAttrs(session.ai.library, b).mods[attr]?.mod ?? 0) -
         (effectiveDcAttrs(session.ai.library, a).mods[attr]?.mod ?? 0),
     );
-    if (sorted.length < 2) return sorted;
-    const topMod = effectiveDcAttrs(session.ai.library, sorted[0]).mods[attr]?.mod ?? 0;
-    const secondMod = effectiveDcAttrs(session.ai.library, sorted[1]).mods[attr]?.mod ?? 0;
-    return topMod > secondMod ? [sorted[0]] : [sorted[0], sorted[1]];
+    return sorted.slice(0, Math.min(2, sorted.length));
   }
-  function resolveChoiceActor(choice, members, spec) {
+  function resolveChoiceActor(choice, members, spec, choiceIndex = 0) {
     const allowed = allowedActorsForChoice(choice, members, spec);
     if (!allowed.length) return null;
     const storedId = choice?.id ? choiceActorMap.get(choice.id) : null;
-    return allowed.find((m) => m.id === storedId) || allowed[0];
+    if (storedId) {
+      const stored = allowed.find((m) => m.id === storedId);
+      if (stored) return stored;
+    }
+    if (choice?.actors?.length === 1) return allowed[0];
+    return allowed[choiceIndex % allowed.length] || allowed[0];
+  }
+  function allOwnedAidItems(library) {
+    const bag = library?.inventory?.items || {};
+    const list = [];
+    for (const [id, rule] of Object.entries(DC_ITEM_AID_RULES)) {
+      const count = Number(bag[id]) || 0;
+      const item = ITEMS[id];
+      if (count <= 0 || !item) continue;
+      const scope =
+        rule.attrs === 'all' ? '全属性' : rule.attrs.map((k) => dcAttrLabel(k)).join('/');
+      list.push({ id, name: item.name, count, bonus: rule.bonus, attrs: rule.attrs, scope });
+    }
+    return list.sort((a, b) => b.bonus - a.bonus || b.count - a.count);
+  }
+  function aidItemAppliesToAttr(itemId, attr) {
+    if (!itemId) return null;
+    const rule = DC_ITEM_AID_RULES[itemId];
+    if (!rule) return null;
+    if (rule.attrs !== 'all' && !rule.attrs.includes(attr)) return null;
+    const count = Number(session.ai.library?.inventory?.items?.[itemId]) || 0;
+    return count > 0 ? { id: itemId, bonus: rule.bonus } : null;
   }
   function save() {
     const index = session.ai.library.scripts.findIndex((entry) => entry.id === book()?.id);
@@ -209,19 +262,38 @@ export function createAdventure(context) {
   }
   function render() {
     if (!sceneActive() || !state()) return;
-    const event = trip().index === 1;
-    const definition = book().adventure;
-    const scene = event ? definition.event : definition.quest;
-    const kicker = event ? '旅途片刻 / ENCOUNTER' : '歧路之间 / EXPLORE';
-    find('[data-rp="chapter"]').textContent = `${book().title} · ${trip().index + 1} / 5`;
+    const nodeType = expeditionNodeType(trip());
+    const storyOnly = nodeType === 'story';
+    const event = nodeType === 'event';
+    const acts = expeditionActs(trip());
+    const totalActs = acts.length;
+    const definition = book().adventure || {};
+    const scene = storyOnly
+      ? {
+          title: book().title || '旅途见闻',
+          description:
+            totalActs > 1
+              ? `第 ${trip().index + 1} / ${totalActs} 幕 · 本幕为纯故事与人物互动，没有战斗与属性检定。你可以先用下方「发言」与同伴交流，也可以直接继续推进。`
+              : '纯故事与人物互动章节：没有战斗与属性检定。你可以与同伴交流，或直接结束本幕。',
+        }
+      : event
+        ? definition.event
+        : definition.quest;
+    const kicker = storyOnly
+      ? '纯故事幕 / STORY'
+      : event
+        ? '旅途片刻 / ENCOUNTER'
+        : '歧路之间 / EXPLORE';
+    find('[data-rp="chapter"]').textContent =
+      `${book().title} · ${trip().index + 1} / ${totalActs}`;
     find('.rp-kicker').textContent = kicker;
     find('h1').textContent = scene.title;
     find('.rp-description').textContent = scene.description;
     find('.rp-description').hidden = false;
     find('.rp-description').classList.toggle('rp-event-introduction', !event);
-    find('.rp-options').hidden = !event;
+    find('.rp-options').hidden = storyOnly || !event;
     const receipt = find('.rp-reward-receipt');
-    const dcReceipt = event ? state().event.dcReceipt : state().questLastDc;
+    const dcReceipt = storyOnly ? null : event ? state().event.dcReceipt : state().questLastDc;
     const baseRewardText = event ? claimedEventRewardText(trip()) : '';
     const dcSummary = dcReceipt ? formatDcEffectSummary(dcReceipt.reward, dcReceipt.penalty) : null;
     const receiptParts = [];
@@ -237,49 +309,65 @@ export function createAdventure(context) {
     }
     receipt.hidden = receiptParts.length === 0;
     receipt.innerHTML = receiptParts.join('');
-    find('.rp-goals').hidden = event;
-    find('.rp-environment').hidden = event;
-    if (!event)
-      find('.rp-environment dl').innerHTML = normalizeSceneOverview(
-        scene.overview,
-        scene.description,
-      )
-        .map(
-          (item) =>
-            `<div><dt>${escapeText(item.location)}</dt><dd>${escapeText(item.detail)}</dd></div>`,
-        )
-        .join('');
-    const resolved = event && state().event.resolved;
+    find('.rp-goals').hidden = storyOnly || event;
+    find('.rp-environment').hidden = storyOnly || event;
+    const aidBox = find('.rp-item-aid');
+    const confirmBar = find('.rp-confirm-bar');
+    if (storyOnly) {
+      aidBox.hidden = true;
+      confirmBar.hidden = true;
+    }
+
+    const resolved = storyOnly ? true : event && state().event.resolved;
     const members = partyMembers();
     const pickedChoice = event ? scene.choices.find((item) => item.id === selected) : null;
     const mapOrLevel = trip()?.exploration?.map || trip()?.exploration?.level || null;
+    const replyBusy = !!(request || replyPlayback || resolvingSpotIndex >= 0);
+
+    const spotsActorsBox = find('.rp-spot-actors');
+    const spotsNoticeEl = find('.rp-spot-notice');
+    const spotsGrid = find('.rp-spots-grid');
+
     if (event) {
+      const oldNode2 = isOldNode2();
+      let pickedAttr = null;
       find('.rp-options').innerHTML = scene.choices
         .filter((choice) => !state().event.resolved || choice.id === selected)
         .map((choice) => {
           const index = scene.choices.indexOf(choice);
+          const tier = choice.tier || ['steady', 'standard', 'risky', 'standard'][index % 4];
+          const tierMeta = TIER_META[tier] || TIER_META.standard;
+          const tierOffset = oldNode2 ? 0 : CHOICE_TIER_DC_OFFSET[tier] || 0;
           const rawSpec =
             choice.dcCheck ||
             (choice.attr ? { attr: choice.attr, dc: choice.dc ?? DC_DEFAULT_DIFFICULTY } : null);
           const attr = rawSpec?.attr || ['str', 'wis', 'dex', 'cha'][index % 4];
-          const dc = computeProtagonistMapDc(
-            session.ai.library,
+          if (choice.id === selected) pickedAttr = attr;
+          const baseDc = computeMapDc(
             mapOrLevel,
-            index,
+            Math.max(0, index),
             rawSpec?.dc ?? DC_DEFAULT_DIFFICULTY,
           );
+          const dc = adjustDcForProtagonist(session.ai.library, baseDc + tierOffset);
           const spec = { ...rawSpec, attr, dc };
           const allowed = allowedActorsForChoice(choice, members, spec);
           const activeActor =
             (resolved && state().event.choiceCheck?.actorId
               ? members.find((m) => m.id === state().event.choiceCheck.actorId)
-              : null) || resolveChoiceActor(choice, members, spec);
+              : null) || resolveChoiceActor(choice, members, spec, index);
           if (activeActor) choiceActorMap.set(choice.id, activeActor.id);
           const mod = activeActor
             ? (effectiveDcAttrs(session.ai.library, activeActor).mods[attr]?.mod ?? 0)
             : 0;
-          const pct = dcSuccessProbability(mod, dc);
-          const dcTag = `<b class="rp-dc-tag">DC ${dc} · ${escapeText(dcAttrLabel(attr))} (${escapeText(formatMod(mod))} / ${pct}%)</b>`;
+          const aidApplied =
+            choice.id === selected && !resolved
+              ? aidItemAppliesToAttr(selectedAidItemId, attr)
+              : null;
+          const risk = dcRiskTag(mod + (aidApplied?.bonus || 0), dc);
+          const tierBadge = oldNode2
+            ? ''
+            : `<span class="rp-tier-badge" data-tier="${escapeText(tier)}">${escapeText(tierMeta.label)} · ${escapeText(tierMeta.hint)}</span>`;
+          const dcTag = `<b class="rp-dc-tag" data-risk="${escapeText(risk.key)}">DC ${dc} · ${escapeText(dcAttrLabel(attr))} (${escapeText(formatMod(mod + (aidApplied?.bonus || 0)))}) · ${escapeText(risk.label)}</b>`;
           const actorsMarkup = allowed.length
             ? `<div class="rp-choice-actors" aria-label="适配角色">${allowed
                 .map((member) => {
@@ -288,38 +376,180 @@ export function createAdventure(context) {
                   const thumb = portraitUrl(member.combat || member) || '';
                   const isCurrent = member.id === activeActor?.id;
                   const inner = `${thumb ? `<img src="${thumb}" alt="" onerror="this.remove()">` : ''}<span>${escapeText(actorName)}</span><small>${escapeText(formatMod(mMod))}</small>`;
-                  return allowed.length > 1 && !resolved && !request
+                  return allowed.length > 1 && !resolved && !replyBusy
                     ? `<button type="button" class="rp-choice-actor-pill" data-rp-actor="${escapeText(member.id)}" data-rp-actor-choice="${escapeText(choice.id)}" aria-pressed="${isCurrent}">${inner}</button>`
                     : `<span class="rp-choice-actor-pill is-locked" data-active="${isCurrent}">${inner}</span>`;
                 })
                 .join('')}</div>`
             : '';
-          return `<div class="rp-choice-row" data-selected="${selected === choice.id}">${actorsMarkup}<button type="button" data-rp-choice="${choice.id}" aria-pressed="${selected === choice.id}" ${(state().event.choiceId && state().event.choiceId !== choice.id) || request || state().event.resolved ? 'disabled' : ''}><span class="ev-ch-mark" aria-hidden="true">◆</span><span class="rp-choice-number">0${index + 1}</span><span class="ev-ch-body"><strong>${escapeText(choice.label)}</strong><small>${escapeText(choice.detail)}</small></span>${dcTag}</button></div>`;
+          return `<div class="rp-choice-row" data-selected="${selected === choice.id}">${actorsMarkup}<button type="button" data-rp-choice="${choice.id}" aria-pressed="${selected === choice.id}" ${(state().event.choiceId && state().event.choiceId !== choice.id) || replyBusy || state().event.resolved ? 'disabled' : ''}><span class="ev-ch-mark" aria-hidden="true">◆</span><span class="rp-choice-number">0${index + 1}</span><span class="ev-ch-body"><strong>${escapeText(choice.label)}${tierBadge}</strong><small>${escapeText(choice.detail)}</small></span>${dcTag}</button></div>`;
         })
         .join('');
-    } else
+
+      const aidItems =
+        !resolved && pickedChoice && pickedAttr
+          ? availableDcAidItems(session.ai.library, pickedAttr)
+          : [];
+      if (selectedAidItemId && !aidItems.some((item) => item.id === selectedAidItemId)) {
+        selectedAidItemId = '';
+      }
+      aidBox.hidden = resolved || !pickedChoice || !aidItems.length;
+      aidBox.innerHTML = aidBox.hidden
+        ? ''
+        : `<span class="rp-aid-label">行囊辅助（限 1 件）：</span>${aidItems
+            .map(
+              (item) =>
+                `<button type="button" class="rp-aid-pill" data-rp-aid="${escapeText(item.id)}" aria-pressed="${selectedAidItemId === item.id}" ${replyBusy ? 'disabled' : ''}>${escapeText(item.name)} <b>+${item.bonus}</b> <small>×${item.count}</small></button>`,
+            )
+            .join('')}`;
+      confirmBar.hidden = resolved || !pickedChoice;
+      const confirmBtn = confirmBar.querySelector('[data-rp="confirm-choice"]');
+      if (confirmBtn) {
+        confirmBtn.disabled = replyBusy || !pickedChoice;
+        confirmBtn.textContent = oldNode2
+          ? '确认此抉择（实时对话判定）'
+          : '确认此抉择（0 等待判定）';
+      }
+      spotsActorsBox.hidden = true;
+      spotsNoticeEl.hidden = true;
+      spotsGrid.replaceChildren();
+    } else if (!storyOnly) {
+      const oldNode4 = isOldNode4();
+      confirmBar.hidden = true;
       find('.rp-goals').innerHTML = scene.goals
         .map((goal) => {
           const progress = state().goals[goal.id];
           return `<article data-status="${progress.status}"><span>${progress.status === 'completed' ? '✓' : progress.status === 'failed' ? '—' : '◇'}</span><h2>${escapeText(goal.title)}${goal.required ? '' : '<small>可选</small>'}</h2></article>`;
         })
         .join('');
+
+      const overview = normalizeSceneOverview(scene.overview, scene.description);
+      const overviewList = find('.rp-environment dl');
+      if (oldNode4) {
+        spotsActorsBox.hidden = true;
+        spotsActorsBox.replaceChildren();
+        aidBox.hidden = true;
+        aidBox.replaceChildren();
+        spotsNoticeEl.hidden = true;
+        spotsGrid.replaceChildren();
+        find('.rp-environment h2').textContent = '周围';
+        overviewList.hidden = false;
+        overviewList.innerHTML = overview
+          .map(
+            (item) =>
+              `<div><dt>${escapeText(item.location)}</dt><dd>${escapeText(item.detail)}</dd></div>`,
+          )
+          .join('');
+      } else {
+        const spotsState = (state().questSpots ||= {
+          status: 'idle',
+          items: [],
+          investigated: {},
+          error: '',
+        });
+        if (!questActorId || !members.some((m) => m.id === questActorId)) {
+          questActorId = members[0]?.id || '';
+        }
+        spotsActorsBox.hidden = !members.length;
+        spotsActorsBox.innerHTML = members.length
+          ? `<span class="rp-aid-label">调查人选：</span>${members
+              .map((member) => {
+                const actorName = member.setting?.name || member.name || member.id;
+                const thumb = portraitUrl(member.combat || member) || '';
+                const active = member.id === questActorId;
+                return `<button type="button" class="rp-choice-actor-pill" data-rp-quest-actor="${escapeText(member.id)}" aria-pressed="${active}" ${replyBusy ? 'disabled' : ''}>${thumb ? `<img src="${thumb}" alt="" onerror="this.remove()">` : ''}<span>${escapeText(actorName)}</span></button>`;
+              })
+              .join('')}`
+          : '';
+
+        const ownedAid = allOwnedAidItems(session.ai.library);
+        if (selectedAidItemId && !ownedAid.some((item) => item.id === selectedAidItemId)) {
+          selectedAidItemId = '';
+        }
+        aidBox.hidden = !ownedAid.length;
+        aidBox.innerHTML = aidBox.hidden
+          ? ''
+          : `<span class="rp-aid-label">行囊辅助：</span>${ownedAid
+              .map(
+                (item) =>
+                  `<button type="button" class="rp-aid-pill" data-rp-aid="${escapeText(item.id)}" aria-pressed="${selectedAidItemId === item.id}" ${replyBusy ? 'disabled' : ''}>${escapeText(item.name)} <b>+${item.bonus}${escapeText(item.scope)}</b> <small>×${item.count}</small></button>`,
+              )
+              .join('')}`;
+
+        find('.rp-environment h2').textContent = '点击一处线索展开调查';
+        overviewList.hidden = true;
+        overviewList.replaceChildren();
+
+        if (resolvingSpotIndex >= 0 || spotsState.status === 'loading') {
+          spotsNoticeEl.hidden = false;
+          spotsNoticeEl.className = 'rp-spot-notice is-loading';
+          spotsNoticeEl.textContent = '调查内容正在生成中，请稍候…（就绪后将自动展开调查）';
+        } else if (spotsState.status === 'error') {
+          spotsNoticeEl.hidden = false;
+          spotsNoticeEl.className = 'rp-spot-notice is-error';
+          spotsNoticeEl.innerHTML = `<span>调查生成失败：${escapeText(spotsState.error || '请重试')}</span><button type="button" data-rp="retry-spots">重新生成</button>`;
+        } else {
+          spotsNoticeEl.hidden = true;
+        }
+
+        const activeMember = members.find((m) => m.id === questActorId) || members[0] || null;
+        spotsGrid.innerHTML = overview
+          .map((item, idx) => {
+            const spot = spotsState.items?.[idx] || null;
+            const recordEntry = spotsState.investigated?.[idx] || null;
+            const done = Boolean(recordEntry);
+            const attr = spot?.attr || ['wis', 'int', 'dex', 'cha'][idx % 4];
+            const baseDc = computeMapDc(mapOrLevel, idx, 8);
+            const dc = adjustDcForProtagonist(session.ai.library, baseDc + (spot?.dcOffset || 0));
+            const mod = activeMember
+              ? (effectiveDcAttrs(session.ai.library, activeMember).mods[attr]?.mod ?? 0)
+              : 0;
+            const aidApplied = !done ? aidItemAppliesToAttr(selectedAidItemId, attr) : null;
+            const risk = dcRiskTag(mod + (aidApplied?.bonus || 0), dc);
+            const metaBadge = spot
+              ? `<b class="rp-dc-tag" data-risk="${escapeText(risk.key)}">DC ${dc} · ${escapeText(dcAttrLabel(attr))} · ${escapeText(risk.label)}</b>`
+              : '<b class="rp-dc-tag" data-risk="even">生成就绪后检定</b>';
+            const stateBadge = done
+              ? `<span class="rp-spot-done" data-success="${Boolean(recordEntry.success)}">${recordEntry.success ? '✓ 已查明' : '△ 已探查'}</span>`
+              : '';
+            const clueLine =
+              done && recordEntry.clueReveal
+                ? `<p class="rp-spot-clue">线索：${escapeText(recordEntry.clueReveal)}</p>`
+                : '';
+            return `<button type="button" class="rp-spot-card" data-rp-spot="${idx}" data-done="${done}" ${done || replyBusy ? 'disabled' : ''}><div class="rp-spot-head"><strong>${escapeText(spot?.label || item.location)}</strong>${stateBadge}${metaBadge}</div><small>${escapeText(spot?.actionPrompt || item.detail)}</small>${clueLine}</button>`;
+          })
+          .join('');
+      }
+    }
     const choice = event && !resolved ? pickedChoice : null;
     find('.rp-locked-choice').hidden = !choice;
     find('.rp-locked-choice').textContent = choice ? `已选：${choice.label}` : '';
     find('[data-rp="send"]').setAttribute('aria-label', event && !resolved ? '确认选择' : '发送');
-    const replyBusy = !!(request || replyPlayback);
     find('[data-rp="send"]').disabled = replyBusy || (event && !resolved && !selected);
     find('#rp-input').disabled = replyBusy;
-    find('[data-rp="next"]').hidden = event ? !resolved : !adventureReady(definition, state());
+    const nextReady = storyOnly ? true : event ? resolved : adventureReady(definition, state());
+    find('[data-rp="next"]').hidden = !nextReady;
     find('[data-rp="next"]').disabled = replyBusy;
-    find('[data-rp="next"]').textContent = event ? '继续冒险 →' : '进入Boss战 →';
+    const nextActType = acts[trip().index + 1];
+    find('[data-rp="next"]').textContent = storyOnly
+      ? trip().index + 1 >= totalActs
+        ? '结束本章节 →'
+        : nextActType === 'battle' || nextActType === 'boss'
+          ? '进入下一幕战斗 →'
+          : '继续下一幕剧情 →'
+      : event
+        ? '继续冒险 →'
+        : '进入Boss战 →';
     find('[data-rp="skip"]').hidden =
       book().recollection === true || !skippingAi(session.ai.generationOptions);
     find('[data-rp="skip"]').disabled = replyBusy;
   }
   function ready() {
-    if (trip()?.index !== 3 || !adventureReady(book().adventure, state()) || state().readyPrompted)
+    if (
+      expeditionNodeType(trip()) !== 'quest' ||
+      !adventureReady(book().adventure, state()) ||
+      state().readyPrompted
+    )
       return;
     state().readyPrompted = true;
     cancelBossReadyExitAnimation();
@@ -362,49 +592,327 @@ export function createAdventure(context) {
     };
     void animation.finished.then(finish, finish);
   }
-  async function send(retry = false, local = false) {
-    if (request || replyPlayback || !sceneActive()) return;
+  async function investigateSpot(spotIndex) {
+    if (request || replyPlayback || resolvingSpotIndex >= 0 || !sceneActive()) return;
     const epoch = introEpoch;
     const expedition = trip();
     const source = book();
     const adventure = state();
-    let turn;
+    if (!expedition || !source || !adventure || expedition.index !== 3) return;
+    const spotsState = (adventure.questSpots ||= {
+      status: 'idle',
+      items: [],
+      investigated: {},
+      error: '',
+    });
+    if (spotsState.investigated?.[spotIndex]) return;
+
+    const controller = new AbortController();
+    const isSpotScene = () =>
+      epoch === introEpoch &&
+      trip() === expedition &&
+      book() === source &&
+      expedition.index === 3 &&
+      sceneActive() &&
+      !controller.signal.aborted;
+
+    if (spotsState.status !== 'ready' || !spotsState.items?.[spotIndex]) {
+      resolvingSpotIndex = spotIndex;
+      status('调查内容正在生成中，请稍候…');
+      render();
+      const loaded = await context.journeyVariables?.ensureQuestSpots?.(source, expedition, {
+        force: spotsState.status === 'error',
+      });
+      resolvingSpotIndex = -1;
+      if (!isSpotScene() || !loaded?.length) {
+        if (sceneActive()) render();
+        return;
+      }
+    }
+
+    const spot = spotsState.items[spotIndex] || spotsState.items[0];
+    if (!spot) return;
+    const members = partyMembers();
+    const actor =
+      members.find((m) => m.id === questActorId) ||
+      members[spotIndex % members.length] ||
+      members[0] ||
+      null;
+    const mapOrLevel = expedition.exploration?.map || expedition.exploration?.level || null;
+    const spec = {
+      attr: spot.attr || ['wis', 'int', 'dex', 'cha'][spotIndex % 4],
+      dc: computeMapDc(mapOrLevel, spotIndex, 8),
+    };
+    const aidItem = selectedAidItemId
+      ? consumeDcAidItem(session.ai.library, selectedAidItemId, spec.attr)
+      : null;
+    selectedAidItemId = '';
+    let check = resolveFixedChoiceCheck({
+      library: session.ai.library,
+      member: actor,
+      choice: { id: `spot-${spotIndex}`, label: spot.label, dcCheck: spec },
+      itemAid: aidItem,
+      dcOffset: spot.dcOffset || 0,
+      seed: `${expedition.id}:spot:${spotIndex}:${actor?.id || ''}`,
+    });
+
+    replyPlayback = controller;
+    render();
     try {
-      if (retry) turn = adventure.pendingTurn;
-      else {
-        const text = find('#rp-input').value.trim();
-        let choiceCheck = null;
-        if (expedition.index === 1 && !adventure.event.resolved) {
-          const pickedIndex = source.adventure.event.choices.findIndex((c) => c.id === selected);
-          const pickedChoice = source.adventure.event.choices[pickedIndex];
-          const mapOrLevel = expedition.exploration?.map || expedition.exploration?.level || null;
-          const rawSpec =
-            pickedChoice?.dcCheck ||
-            (pickedChoice?.attr
-              ? { attr: pickedChoice.attr, dc: pickedChoice.dc ?? DC_DEFAULT_DIFFICULTY }
-              : {
-                  attr: ['str', 'wis', 'dex', 'cha'][Math.max(0, pickedIndex) % 4],
-                  dc: DC_DEFAULT_DIFFICULTY,
-                });
-          const spec = {
-            ...rawSpec,
-            dc: computeMapDc(mapOrLevel, Math.max(0, pickedIndex), rawSpec.dc),
-          };
-          const members = partyMembers();
-          const actor = resolveChoiceActor(pickedChoice, members, spec) || members[0] || null;
-          choiceCheck = resolveFixedChoiceCheck({
-            library: session.ai.library,
-            member: actor,
-            choice: { ...pickedChoice, dcCheck: spec },
-            seed: `${expedition.id}:event:${pickedChoice.id}:${actor?.id || ''}`,
-          });
+      const buildRerollInfo = () => {
+        const info = remainingGemRerolls(session.ai.library, actor, expedition);
+        return info.remaining > 0 ? info : null;
+      };
+      if (context.dice?.playCheck) {
+        const finalCheck = await context.dice.playCheck({
+          style: 'event',
+          displayCheck: check,
+          actionText: spot.actionPrompt || spot.label,
+          rerollInfo: buildRerollInfo(),
+          onReroll: () => {
+            if (!consumeGemReroll(expedition, actor?.id)) return null;
+            check = rerollLocalCheck(check);
+            save();
+            return { displayCheck: check, rerollInfo: buildRerollInfo() };
+          },
+          signal: controller.signal,
+        });
+        if (finalCheck) check = finalCheck;
+      }
+      if (!isSpotScene()) return;
+
+      const claimId = `${expedition.id}:spot:${spotIndex}`;
+      const reward = check.success
+        ? settleDcReward(
+            session.ai.library,
+            `dc:${claimId}`,
+            { tier: check.outcome === 'crit' ? 'high' : 'small', kind: 'item' },
+            claimId,
+          )
+        : null;
+      const penalty = !check.success
+        ? applyDcPenalty(
+            session.ai.library,
+            {
+              hpLoss: check.outcome === 'fumble' ? 8 : 4,
+              mpLoss: 0,
+              debuff: 'none',
+              goldLoss: 4,
+              ambush: false,
+              summary: `查探「${spot.label}」时触发轻微波折`,
+            },
+            check.actorId,
+            expedition,
+          )
+        : null;
+      const dcReceipt = { reward, penalty, ambush: false };
+      const narrative =
+        (check.success ? spot.successText : spot.failText) ||
+        fallbackChoiceOutcomeText({ label: spot.label }, check.actorName, check.success);
+      applyQuestSpotResult(
+        session.ai.library,
+        expedition,
+        source,
+        spotIndex,
+        spot,
+        check,
+        dcReceipt,
+        narrative,
+      );
+      record('调查行动', `${spot.label}（${check.actorName}）`, 'rp-action', claimId);
+      const { lossesText, gainsText } = formatDcEffectSummary(reward, penalty);
+      record('检定收获', gainsText, 'dc-reward', `${claimId}:reward`);
+      record('检定代价', lossesText, 'dc-penalty', `${claimId}:penalty`);
+      if (adventureReady(source.adventure, adventure)) {
+        const hist = session.ai.library.history.find((entry) => entry.runId === source.runId);
+        if (hist && !source.recollection) {
+          archiveMilestone(session.ai.library, source, hist, expedition.index);
+        }
+      }
+      save();
+      render();
+      await play(narrative, claimId);
+      if (isSpotScene()) ready();
+    } finally {
+      if (replyPlayback === controller) replyPlayback = null;
+      if (sceneActive()) {
+        context.gal.settled('adventure');
+        render();
+      }
+    }
+  }
+
+  async function send(retry = false, local = false) {
+    if (request || replyPlayback || resolvingSpotIndex >= 0 || !sceneActive()) return;
+    const epoch = introEpoch;
+    const expedition = trip();
+    const source = book();
+    const adventure = state();
+    let turn = null;
+
+    const currentType = expeditionNodeType(expedition);
+    if (!retry && currentType === 'event' && !adventure.event.resolved) {
+      if (!selected && local) selected = source.adventure.event.choices[0]?.id;
+      const pickedIndex = source.adventure.event.choices.findIndex((c) => c.id === selected);
+      if (pickedIndex < 0) {
+        status('请先选择一个事件选项');
+        return;
+      }
+      const oldNode2 = isOldNode2();
+      const pickedChoice = source.adventure.event.choices[pickedIndex];
+      const text = find('#rp-input').value.trim();
+      const mapOrLevel = expedition.exploration?.map || expedition.exploration?.level || null;
+      const rawSpec =
+        pickedChoice?.dcCheck ||
+        (pickedChoice?.attr
+          ? { attr: pickedChoice.attr, dc: pickedChoice.dc ?? DC_DEFAULT_DIFFICULTY }
+          : {
+              attr: ['str', 'wis', 'dex', 'cha'][Math.max(0, pickedIndex) % 4],
+              dc: DC_DEFAULT_DIFFICULTY,
+            });
+      const tierOffset = oldNode2
+        ? 0
+        : CHOICE_TIER_DC_OFFSET[pickedChoice?.tier || 'standard'] || 0;
+      const spec = {
+        ...rawSpec,
+        dc: computeMapDc(mapOrLevel, Math.max(0, pickedIndex), rawSpec.dc),
+      };
+      const members = partyMembers();
+      const actor =
+        resolveChoiceActor(pickedChoice, members, spec, pickedIndex) || members[0] || null;
+      const aidItem = selectedAidItemId
+        ? consumeDcAidItem(session.ai.library, selectedAidItemId, spec.attr)
+        : null;
+      selectedAidItemId = '';
+      let choiceCheck = resolveFixedChoiceCheck({
+        library: session.ai.library,
+        member: actor,
+        choice: { ...pickedChoice, dcCheck: spec },
+        itemAid: aidItem,
+        dcOffset: tierOffset,
+        seed: `${expedition.id}:event:${pickedChoice.id}:${actor?.id || ''}`,
+      });
+      if (oldNode2) {
+        try {
           confirmEventChoice(source.adventure, adventure, selected, text, choiceCheck);
-        } else if (!text && !local) throw Error('写下一句话或一个行动，再发送');
-        turn = {
-          ...adventureTurnContext(expedition, source, text, choiceCheck),
-          responseId: crypto.randomUUID(),
-        };
-        adventure.pendingTurn = turn;
+          turn = {
+            ...adventureTurnContext(expedition, source, text, choiceCheck),
+            responseId: crypto.randomUUID(),
+          };
+          adventure.pendingTurn = turn;
+        } catch (failure) {
+          status(failure.message);
+          return;
+        }
+      } else {
+        const controller = new AbortController();
+        const isLocalActive = () =>
+          epoch === introEpoch &&
+          trip() === expedition &&
+          book() === source &&
+          expedition.index === 1 &&
+          sceneActive() &&
+          !controller.signal.aborted;
+        replyPlayback = controller;
+        render();
+        try {
+          const buildRerollInfo = () => {
+            const info = remainingGemRerolls(session.ai.library, actor, expedition);
+            return info.remaining > 0 ? info : null;
+          };
+          if (!local && context.dice?.playCheck) {
+            const finalCheck = await context.dice.playCheck({
+              style: 'event',
+              displayCheck: choiceCheck,
+              actionText: pickedChoice.label,
+              rerollInfo: buildRerollInfo(),
+              onReroll: () => {
+                if (!consumeGemReroll(expedition, actor?.id)) return null;
+                choiceCheck = rerollLocalCheck(choiceCheck);
+                save();
+                return { displayCheck: choiceCheck, rerollInfo: buildRerollInfo() };
+              },
+              signal: controller.signal,
+            });
+            if (finalCheck) choiceCheck = finalCheck;
+          }
+          if (!isLocalActive()) return;
+          const claimId = `${expedition.id}:event-2`;
+          const tierResult = settleNode2ChoiceTier({
+            library: session.ai.library,
+            expedition,
+            choice: pickedChoice,
+            displayCheck: choiceCheck,
+            actorMember: actor,
+            claimId,
+          });
+          const narrative = local
+            ? '【旁白】同行者与你确认了接下来的方向。'
+            : fallbackChoiceOutcomeText(pickedChoice, choiceCheck.actorName, choiceCheck.success);
+          const dcReceipt = {
+            reward: tierResult.reward,
+            penalty: tierResult.penalty,
+            ambush: tierResult.ambush && !local,
+          };
+          resolveLocalEventChoice(
+            session.ai.library,
+            expedition,
+            source,
+            pickedChoice.id,
+            choiceCheck,
+            {
+              narrative,
+              dcReceipt,
+              supplement: text,
+            },
+          );
+          const hist = session.ai.library.history.find((entry) => entry.runId === source.runId);
+          if (hist && !source.recollection) {
+            archiveMilestone(session.ai.library, source, hist, expedition.index);
+          }
+          record('事件选择', `正式选择：${pickedChoice.label}`, 'event-choice', claimId);
+          const reward = eventRewardText(eventReward(expedition));
+          record('事件收获', reward || '没有额外的数值奖励。', 'event-reward', `${claimId}:reward`);
+          const { lossesText, gainsText } = formatDcEffectSummary(
+            tierResult.reward,
+            tierResult.penalty,
+          );
+          record('检定收获', gainsText, 'dc-reward', `${claimId}:dc-reward`);
+          record('检定代价', lossesText, 'dc-penalty', `${claimId}:dc-penalty`);
+          (adventure.drafts ||= {})[expedition.index] = '';
+          find('#rp-input').value = '';
+          save();
+          render();
+          await play(narrative, claimId);
+          if (!local && tierResult.ambush && isLocalActive()) {
+            context.shell?.toast?.('惊动了附近伏兵，准备迎战！');
+            replyPlayback = null;
+            await context.journey.startAmbushBattle('惊动伏兵');
+            return;
+          }
+        } finally {
+          if (replyPlayback === controller) replyPlayback = null;
+          if (sceneActive()) {
+            context.gal.settled('adventure');
+            render();
+          }
+        }
+        return;
+      }
+    }
+
+    try {
+      if (!turn) {
+        if (retry) turn = adventure.pendingTurn;
+        else {
+          const text = find('#rp-input').value.trim();
+          if (!text && !local) throw Error('写下一句话或一个行动，再发送');
+          turn = {
+            ...adventureTurnContext(expedition, source, text, null),
+            responseId: crypto.randomUUID(),
+          };
+          adventure.pendingTurn = turn;
+        }
       }
       if (!turn || turn.node !== expedition.index) throw Error('没有可重试的本次发言');
       selected = adventure.event.choiceId || selected;
@@ -467,7 +975,13 @@ export function createAdventure(context) {
                   },
                 }
               : {}),
-            environment: `${source.title} · 第${expedition.index + 1}节点\n${expedition.index === 1 ? source.adventure.event.description : source.adventure.quest.description}`,
+            environment: `${source.title} · 第${expedition.index + 1}幕\n${
+              turn.mode === 'story'
+                ? source.story?.[expedition.index] || ''
+                : turn.mode === 'quest'
+                  ? source.adventure?.quest?.description || ''
+                  : source.adventure?.event?.description || ''
+            }`,
             adventure: turn,
             history: adventure.history.map(({ role, content }) => ({ role, content })),
           },
@@ -655,12 +1169,15 @@ export function createAdventure(context) {
     document.querySelector('#inn-frame').replaceChildren();
     document.querySelector('#speed').hidden = true;
     document.querySelector('#back-inn').hidden = true;
+    const actsCount = expeditionActs(trip()).length;
     document.querySelector('#mode-label').textContent =
-      `${book().title} · 第${trip().index + 1}/5节点`;
+      `${book().title} · 第${trip().index + 1}/${actsCount}幕`;
     document.querySelector('#ai-open').hidden = false;
     centerBackground();
     background.style.backgroundImage = `url("${rpBackground(trip().exploration?.map || 'ruins', trip().index)}")`;
     selected = state().event.choiceId;
+    selectedAidItemId = '';
+    resolvingSpotIndex = -1;
     if (state().event.choiceId && state().event.choiceCheck?.actorId) {
       choiceActorMap.set(state().event.choiceId, state().event.choiceCheck.actorId);
     }
@@ -675,12 +1192,18 @@ export function createAdventure(context) {
     root.dataset.intro = 'true';
     find('#rp-input').value =
       state().drafts?.[trip().index] ||
-      (trip().index === 1 && !state().event.resolved ? state().event.supplement : '') ||
+      (expeditionNodeType(trip()) === 'event' && !state().event.resolved
+        ? state().event.supplement
+        : '') ||
       '';
     if (state().pendingTurn && state().responses.includes(state().pendingTurn.responseId))
       delete state().pendingTurn;
-    if (trip().index === 3 && !state().boss.patches.length && !state().boss.locked)
-      state().boss.lines = bossLines(book().story[4]);
+    if (
+      expeditionNodeType(trip()) === 'quest' &&
+      !state().boss.patches.length &&
+      !state().boss.locked
+    )
+      state().boss.lines = bossLines(book().story[4] || book().story.at(-1) || '');
     render();
     status(state().pendingTurn ? '上次回应尚未完成，可以重试。' : '');
     find('[data-rp="retry"]').hidden = !state().pendingTurn;
@@ -690,8 +1213,9 @@ export function createAdventure(context) {
       if (epoch !== introEpoch || !sceneActive()) return;
       await play(book().story[trip().index], `intro-${trip().index}`);
       if (epoch !== introEpoch || !sceneActive()) return;
-      if (context.chapterTheater?.playOpening) {
-        const isEventNode = trip().index === 1;
+      const enterType = expeditionNodeType(trip());
+      if (enterType !== 'story' && context.chapterTheater?.playOpening) {
+        const isEventNode = enterType === 'event';
         const nodeData = isEventNode ? book().adventure?.event : book().adventure?.quest;
         await context.chapterTheater.playOpening({
           mode: isEventNode ? 'event-opening' : 'quest-opening',
@@ -704,7 +1228,6 @@ export function createAdventure(context) {
     }
     if (epoch === introEpoch && sceneActive()) {
       root.dataset.intro = 'false';
-      if (!book().recollection) compose();
       ready();
     }
   }
@@ -731,6 +1254,24 @@ export function createAdventure(context) {
   }
   function click(event) {
     if (!sceneActive()) return;
+    const aid = event.target.closest('[data-rp-aid]');
+    if (aid && !request && !replyPlayback && resolvingSpotIndex < 0) {
+      const aidId = aid.dataset.rpAid;
+      selectedAidItemId = selectedAidItemId === aidId ? '' : aidId;
+      render();
+      return;
+    }
+    const qActor = event.target.closest('[data-rp-quest-actor]');
+    if (qActor && !request && !replyPlayback && resolvingSpotIndex < 0) {
+      questActorId = qActor.dataset.rpQuestActor;
+      render();
+      return;
+    }
+    const spotBtn = event.target.closest('[data-rp-spot]');
+    if (spotBtn && trip()?.index === 3) {
+      void investigateSpot(Number(spotBtn.dataset.rpSpot));
+      return;
+    }
     const actor = event.target.closest('[data-rp-actor]');
     if (actor && !state().event.choiceId && !state().event.resolved && !request) {
       event.stopPropagation();
@@ -739,7 +1280,6 @@ export function createAdventure(context) {
         selected = targetChoice;
         choiceActorMap.set(targetChoice, actor.dataset.rpActor);
         render();
-        if (!workspaceOpen && !book().recollection) compose();
       }
       return;
     }
@@ -747,7 +1287,6 @@ export function createAdventure(context) {
     if (choice && !state().event.choiceId) {
       selected = choice.dataset.rpChoice;
       render();
-      if (!workspaceOpen && !book().recollection) compose();
       return;
     }
     const action = event.target.closest('[data-rp]')?.dataset.rp;
@@ -755,9 +1294,20 @@ export function createAdventure(context) {
       if (workspaceOpen) context.gal.collapseComposer(root.dataset.composer !== 'collapsed');
       else compose();
     }
+    if (action === 'confirm-choice') void send(false, false);
+    if (action === 'retry-spots') {
+      void context.journeyVariables?.ensureQuestSpots?.(book(), trip(), { force: true });
+      render();
+    }
     if (action === 'retry') void send(true);
     if (action === 'skip') {
-      if (trip().index === 1 && !selected) selected = book().adventure.event.choices[0].id;
+      if (
+        expeditionNodeType(trip()) === 'event' &&
+        !selected &&
+        book().adventure?.event?.choices?.length
+      ) {
+        selected = book().adventure.event.choices[0].id;
+      }
       void send(false, true);
     }
     if (action === 'next' || action === 'boss') void context.journey.continueAdventure();

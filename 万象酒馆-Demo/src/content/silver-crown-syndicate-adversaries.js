@@ -24,10 +24,8 @@ function makeSyndicateEnemy(config) {
     limit: 1,
     tactic: { target: 'fixed' },
     intents: config.intents,
+    ...(config.elite ? { elite: true } : {}),
   };
-  if (config.elite) {
-    enemy.elite = true;
-  }
   return applyEnemyTaxonomy(enemy);
 }
 

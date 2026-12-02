@@ -57,6 +57,7 @@ export function createSession(storage = globalThis.localStorage) {
       activeScript: null,
       storyView: { page: 0, latest: 0, pages: Array.from({ length: ENCOUNTER_COUNT }, () => []) },
       preparationSlot: 0,
+      preparationRosterMode: 'combat',
       preparationCharacter: null,
       busy: false,
       chat: { selected: [], quick: [], lastRequest: null },

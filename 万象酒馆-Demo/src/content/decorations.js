@@ -7,19 +7,28 @@ const SLOT_BADGES = Object.freeze({
   3: '【3】',
 });
 
+export const DECORATION_RARITIES = Object.freeze({
+  common: Object.freeze({ id: 'common', name: '普通', order: 1 }),
+  uncommon: Object.freeze({ id: 'uncommon', name: '精良', order: 2 }),
+  rare: Object.freeze({ id: 'rare', name: '稀有', order: 3 }),
+});
+
 export const DECORATION_POOL = Object.freeze(
-  EQUIPMENT_SKILL_LIST.map((skill) =>
-    Object.freeze({
+  EQUIPMENT_SKILL_LIST.map((skill) => {
+    const rarity = Object.hasOwn(DECORATION_RARITIES, skill.rarity) ? skill.rarity : 'common';
+    return Object.freeze({
       id: `deco-${skill.id}`,
       code: skill.code,
       skillId: skill.id,
       skillName: skill.name,
       slotSize: skill.slotSize,
+      rarity,
+      rarityName: DECORATION_RARITIES[rarity].name,
       points: 1,
       name: `${skill.jewelPrefix}珠${SLOT_BADGES[skill.slotSize] || '【1】'}`,
       summary: skill.summary,
-    }),
-  ),
+    });
+  }),
 );
 
 const DECORATION_MAP = Object.freeze(
@@ -76,59 +85,88 @@ export function restoreDecorations(rawList) {
   return result;
 }
 
+function pickWeighted(seedKey, weights, fallback) {
+  const total = weights.reduce((sum, [, w]) => sum + w, 0);
+  if (total <= 0) return fallback;
+  let ticket = hashSeed(seedKey) % total;
+  for (const [value, w] of weights) {
+    ticket -= w;
+    if (ticket < 0) return value;
+  }
+  return fallback;
+}
+
 /**
- * Deterministic local decoration drop roll for encounters & dungeon completions.
- * - normal: ~45% chance (mostly [1], occasional [2])
- * - elite: ~75% chance ([1] & [2], rare [3])
- * - boss: 100% guaranteed ([2] & [3], boosted [3] at mid/high level)
+ * Deterministic local decoration drop roll gated by enemy tier and level rarity weights.
+ * Normal encounters drop common/uncommon jewels only; rare jewels drop from elites and bosses.
  */
-export function rollDecorationDrop(seed, tier = 'normal', { level = 1, chanceOverride = null } = {}) {
+export function rollDecorationDrop(
+  seed,
+  tier = 'normal',
+  { level = 1, chanceOverride = null } = {},
+) {
   const baseChance =
-    chanceOverride !== null
-      ? chanceOverride
-      : tier === 'boss'
-        ? 1
-        : tier === 'elite'
-          ? 0.75
-          : 0.45;
+    chanceOverride !== null ? chanceOverride : tier === 'boss' ? 1 : tier === 'elite' ? 0.55 : 0.25;
   const roll = (hashSeed(`${seed}:deco-drop`) % 10000) / 10000;
   if (roll >= baseChance) return null;
 
-  const weights =
+  const rarityWeights =
     tier === 'boss'
       ? level >= 15
         ? [
-            [1, 10],
-            [2, 55],
-            [3, 35],
+            ['common', 15],
+            ['uncommon', 45],
+            ['rare', 40],
           ]
         : [
-            [1, 20],
-            [2, 62],
-            [3, 18],
+            ['common', 30],
+            ['uncommon', 45],
+            ['rare', 25],
           ]
       : tier === 'elite'
+        ? level >= 10
+          ? [
+              ['common', 45],
+              ['uncommon', 40],
+              ['rare', 15],
+            ]
+          : [
+              ['common', 60],
+              ['uncommon', 35],
+              ['rare', 5],
+            ]
+        : level >= 8
+          ? [
+              ['common', 85],
+              ['uncommon', 15],
+            ]
+          : [['common', 100]];
+
+  const pickedRarity = pickWeighted(`${seed}:deco-rarity`, rarityWeights, 'common');
+  const rarityCandidates = DECORATION_POOL.filter((item) => item.rarity === pickedRarity);
+  const pool = rarityCandidates.length ? rarityCandidates : DECORATION_POOL;
+
+  const slotWeights =
+    tier === 'boss'
+      ? [
+          [1, 40],
+          [2, 60],
+        ]
+      : tier === 'elite'
         ? [
-            [1, 54],
-            [2, 38],
-            [3, 8],
+            [1, 60],
+            [2, 40],
           ]
         : [
             [1, 86],
             [2, 14],
-            [3, 0],
           ];
-
-  const total = weights.reduce((sum, [, w]) => sum + w, 0);
-  let ticket = hashSeed(`${seed}:deco-slot`) % total;
-  let pickedSize = 1;
-  for (const [size, w] of weights) {
-    ticket -= w;
-    if (ticket < 0) {
-      pickedSize = size;
-      break;
-    }
-  }
-  const candidates = DECORATION_POOL.filter((item) => item.slotSize === pickedSize);
-  return candidates[hashSeed(`${seed}:deco-pick`) % candidates.length] || DECORATION_POOL[0];
+  const availableSizes = new Set(pool.map((item) => item.slotSize));
+  const filteredSlots = slotWeights.filter(([size]) => availableSizes.has(size));
+  const pickedSize = filteredSlots.length
+    ? pickWeighted(`${seed}:deco-slot`, filteredSlots, pool[0].slotSize)
+    : pool[0].slotSize;
+  const candidates = pool.filter((item) => item.slotSize === pickedSize);
+  const finalPool = candidates.length ? candidates : pool;
+  return finalPool[hashSeed(`${seed}:deco-pick`) % finalPool.length] || DECORATION_POOL[0];
 }

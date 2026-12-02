@@ -12,6 +12,7 @@ export function createOverlordReloadWatch({
   const { session } = context;
   let markedUnloadThisPage = false;
   let reloadBarkTimer = null;
+  let bootChecked = false;
 
   function cancelReloadBark() {
     clearTimeout(reloadBarkTimer);
@@ -108,6 +109,7 @@ export function createOverlordReloadWatch({
   }
 
   function checkReloadFourthWall() {
+    bootChecked = true;
     if (isDisposed()) return false;
     const saved = readReloadWatch();
     if (!saved) return false;
@@ -136,7 +138,7 @@ export function createOverlordReloadWatch({
       if (
         isDisposed() ||
         session.runtime.token !== token ||
-        session.journey.expedition !== expedition
+        (expedition && session.journey.expedition !== expedition)
       ) {
         return;
       }
@@ -157,5 +159,6 @@ export function createOverlordReloadWatch({
     markReloadOnUnload,
     checkReloadFourthWall,
     cancelReloadBark,
+    isBootChecked: () => bootChecked,
   };
 }

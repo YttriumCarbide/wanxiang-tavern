@@ -375,7 +375,7 @@ export async function destinationPagerChecks({ browser, baseURL, output }) {
       );
       assert(
         (await page.locator('#destination-start').textContent()).includes(
-          cleared ? '回忆' : `第 ${label} 处`,
+          cleared ? '回忆' : '预约这趟旅程',
         ),
       );
       assert((await page.locator('.destination-trail.selected-trail').count()) >= 0);

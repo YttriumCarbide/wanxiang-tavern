@@ -12,7 +12,10 @@
       --dialog-motion-scale: 0.97;
     }
 
-    :is(dialog:not(#new-game):not(.ws-inspector), :root:not([data-android-web-view]) #new-game) {
+    :is(
+      dialog:not(#new-game):not(#start-screen):not(.ws-inspector),
+      :root:not([data-android-web-view]) #new-game
+    ) {
       opacity: 0;
       translate: 0 var(--dialog-motion-travel, 12px);
       scale: var(--dialog-motion-scale, 0.97);
@@ -25,7 +28,7 @@
     }
 
     :is(
-      dialog:not(#new-game):not(.ws-inspector),
+      dialog:not(#new-game):not(#start-screen):not(.ws-inspector),
       :root:not([data-android-web-view]) #new-game
     )[open] {
       animation: none;
@@ -38,7 +41,7 @@
 
     @starting-style {
       :is(
-        dialog:not(#new-game):not(.ws-inspector),
+        dialog:not(#new-game):not(#start-screen):not(.ws-inspector),
         :root:not([data-android-web-view]) #new-game
       )[open] {
         opacity: 0;
@@ -48,7 +51,7 @@
     }
 
     :is(
-      dialog:not(#new-game):not(.ws-inspector),
+      dialog:not(#new-game):not(#start-screen):not(.ws-inspector),
       :root:not([data-android-web-view]) #new-game
     )::backdrop {
       opacity: 0;
@@ -59,7 +62,7 @@
     }
 
     :is(
-        dialog:not(#new-game):not(.ws-inspector),
+        dialog:not(#new-game):not(#start-screen):not(.ws-inspector),
         :root:not([data-android-web-view]) #new-game
       )[open]::backdrop {
       opacity: 1;
@@ -67,28 +70,31 @@
 
     @starting-style {
       :is(
-          dialog:not(#new-game):not(.ws-inspector),
+          dialog:not(#new-game):not(#start-screen):not(.ws-inspector),
           :root:not([data-android-web-view]) #new-game
         )[open]::backdrop {
         opacity: 0;
       }
     }
 
-    :is(dialog:not(#new-game):not(.ws-inspector), :root:not([data-android-web-view]) #new-game):not(
-      [open]
-    ) {
+    :is(
+      dialog:not(#new-game):not(#start-screen):not(.ws-inspector),
+      :root:not([data-android-web-view]) #new-game
+    ):not([open]) {
       /* A painted exit must not receive keyboard focus, even via its descendants. */
       interactivity: inert;
       pointer-events: none !important;
     }
 
-    :is(dialog:not(#new-game):not(.ws-inspector), :root:not([data-android-web-view]) #new-game):not(
-        [open]
-      )
+    :is(
+        dialog:not(#new-game):not(#start-screen):not(.ws-inspector),
+        :root:not([data-android-web-view]) #new-game
+      ):not([open])
       *,
-    :is(dialog:not(#new-game):not(.ws-inspector), :root:not([data-android-web-view]) #new-game):not(
-        [open]
-      )::backdrop {
+    :is(
+        dialog:not(#new-game):not(#start-screen):not(.ws-inspector),
+        :root:not([data-android-web-view]) #new-game
+      ):not([open])::backdrop {
       pointer-events: none !important;
     }
   }

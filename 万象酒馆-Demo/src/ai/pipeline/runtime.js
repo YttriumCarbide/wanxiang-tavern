@@ -1,5 +1,9 @@
 import { mapInput, mapResponse } from './map-request.js';
-import { buildVariableRequest, readVariableResponse, VARIABLE_OUTPUT_SCHEMA } from './variable-request.js';
+import {
+  buildVariableRequest,
+  readVariableResponse,
+  VARIABLE_OUTPUT_SCHEMA,
+} from './variable-request.js';
 import { normalizeQuestCharacter, normalizeSocialQuest } from '../../tavern-quests.js';
 import { generationRequest } from './prompts.js';
 import { chatInput, chatRequest } from './chat-request.js';
@@ -21,7 +25,11 @@ import { characterOutputSchema } from '../character-schema.js';
 import { scriptOutputSchema } from '../script-schema.js';
 import { parseCharacterOutput } from '../contracts.js';
 import { characterGenerationPlan } from '../../character-generation.js';
-import { buildInvitationRequest, invitationRequest, invitationResponse } from './invitation-request.js';
+import {
+  buildInvitationRequest,
+  invitationRequest,
+  invitationResponse,
+} from './invitation-request.js';
 import { requestMemoryBooks, scanScenarioWorldbooks } from '../journey-memory-worldbook.js';
 import { buildSubScriptRequest } from './script-preset.js';
 import {
@@ -245,9 +253,21 @@ export function createAiPipeline({
       try {
         const variable = readVariableResponse(result.content, input);
         await commit();
-        return { variable, request: requestReport, usage: result.usage };
+        return {
+          variable,
+          rawText: result.content,
+          diagnostic: redactDiagnostic(
+            generationDiagnostic(kind, result.content, '已通过校验', 'accepted'),
+            profile?.apiKey,
+          ),
+          request: requestReport,
+          usage: result.usage,
+        };
       } catch (failure) {
-        failure.diagnostic = generationDiagnostic(kind, result.content, failure.message, 'variable-response');
+        failure.diagnostic = redactDiagnostic(
+          generationDiagnostic(kind, result.content, failure.message, 'variable-response'),
+          profile?.apiKey,
+        );
         failure.diagnostic.request = requestReport;
         throw failure;
       }

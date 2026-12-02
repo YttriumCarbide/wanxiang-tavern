@@ -26,11 +26,7 @@ import { enemyBreakBar } from '../src/ui.js';
 import { MUSIC, OVERLORD_MUSIC } from '../src/audio/config.js';
 import { DAMAGE_TYPE_IDS } from '../src/damage-types.js';
 import { BIOMES } from '../src/content/biomes.js';
-import {
-  isTestScriptRecord,
-  journeyMemories,
-  purgeScriptFromLibrary,
-} from '../src/memory.js';
+import { isTestScriptRecord, journeyMemories, purgeScriptFromLibrary } from '../src/memory.js';
 import { validateGameData } from '../src/validation.js';
 
 function freeSlots(s) {

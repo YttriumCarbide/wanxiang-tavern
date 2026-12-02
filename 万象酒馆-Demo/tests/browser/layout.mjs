@@ -319,13 +319,7 @@ export async function layout({ browser, baseURL, fixture, output, update = false
           Math.abs(
             value.rect[key] -
               previous.rect[key] +
-              // The requested status row sits 33px above its former position.
-              // Compare every other coordinate and style against the original baseline.
-              (key === 'y' && value.raisedStatus
-                ? 33
-                : value.key === '#details[0]' && key === 'height'
-                  ? detailHeightChange
-                  : 0),
+              (value.key === '#details[0]' && key === 'height' ? detailHeightChange : 0),
           ) > 1
         )
           differences.push(

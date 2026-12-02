@@ -18,7 +18,7 @@ import {
   invitationTranscript,
   invitationTrust,
 } from '../invitation.js';
-import { relationship } from '../relationships.js';
+import { addPairAffection, relationship } from '../relationships.js';
 import { recruitmentPassed, recruitmentStatus } from '../recruitment.js';
 import { prepareFreeDcContext } from '../dc-rp.js';
 import { resolveGalBackdrop } from './gal-backdrop.js';
@@ -128,8 +128,12 @@ export function createDailyInvitation(
     delete library().daily.memory.invitationReservation;
     if (!save()) {
       library().daily.memory.invitationReservation = currentReservation;
-      setReservationStatus('约见取消未能保存，预约仍保留。', '重试取消',
-        () => cancelReservation(currentReservation), () => {});
+      setReservationStatus(
+        '约见取消未能保存，预约仍保留。',
+        '重试取消',
+        () => cancelReservation(currentReservation),
+        () => {},
+      );
       return false;
     }
     reservationController?.abort();
@@ -145,7 +149,8 @@ export function createDailyInvitation(
     reservationController = controller;
     const ownerLibrary = library();
     const currentReservation = () =>
-      !context.session.runtime.disposed && ownerLibrary === library() &&
+      !context.session.runtime.disposed &&
+      ownerLibrary === library() &&
       library().daily.memory.invitationReservation === reservation;
     const retry = () => {
       if (!currentReservation()) return;
@@ -155,17 +160,21 @@ export function createDailyInvitation(
     };
     void (async () => {
       try {
-        setReservationStatus('约见筹备中 0/1（等待旅途见闻收录）', null, null,
-          () => cancelReservation(reservation));
+        setReservationStatus('约见筹备中 0/1（等待旅途见闻收录）', null, null, () =>
+          cancelReservation(reservation),
+        );
         await context.journeyVariables?.pendingSettlement();
         if (!currentReservation() || controller.signal.aborted) return;
-        setReservationStatus('约见筹备中 0/1（正在撰写）', null, null,
-          () => cancelReservation(reservation));
+        setReservationStatus('约见筹备中 0/1（正在撰写）', null, null, () =>
+          cancelReservation(reservation),
+        );
         const input = withInvitationMemories('script', reservation.input, library());
-        const result = reservation.run.plan ? null : await context.apiClient.request('generate/script', input, {
-          signal: controller.signal,
-          background: true,
-        });
+        const result = reservation.run.plan
+          ? null
+          : await context.apiClient.request('generate/script', input, {
+              signal: controller.signal,
+              background: true,
+            });
         if (!currentReservation() || controller.signal.aborted) return;
         const run = reservation.run;
         const startScene = reservation.input.invitation.startScene;
@@ -182,16 +191,26 @@ export function createDailyInvitation(
         run.arriving = true;
         reservation.status = 'ready';
         if (!save()) throw Error('约见剧本已生成，但尚未保存；请重试写入。');
-        setReservationStatus('约见筹备 1/1（已就绪）', '开始约见',
+        setReservationStatus(
+          '约见筹备 1/1（已就绪）',
+          '开始约见',
           () => context.daily?.resumeInvitationReservation?.(),
-          () => cancelReservation(reservation));
+          () => cancelReservation(reservation),
+        );
       } catch (failure) {
         if (!currentReservation() || controller.signal.aborted) return;
         reservation.status = 'failed';
         reservation.error = failure.message;
         save();
-        setReservationStatus('约见筹备失败 · ' + failure.message,
-          '重试约见', retry, () => cancelReservation(reservation));
+        setReservationStatus('约见筹备失败 · ' + failure.message, '重试约见', retry, () =>
+          cancelReservation(reservation),
+        );
+        context.generation?.reportApiFailure?.('script', failure, {
+          input: reservation.input,
+          retryLabel: '重试约见剧本',
+          disableLocalValidate: true,
+          onRetry: retry,
+        });
       } finally {
         if (reservationController === controller) reservationController = null;
       }
@@ -294,9 +313,6 @@ export function createDailyInvitation(
   function finish(run, ended, { animateWorkspaceExit = false } = {}) {
     if (current() !== run) return;
     const member = target(run.member);
-    const state = (library().relationships[run.member] ||= {
-      ...relationship(library(), run.member),
-    });
     const flags = (library().daily.unlocks[run.member] ||= {});
     const completed =
       ended &&
@@ -307,8 +323,13 @@ export function createDailyInvitation(
       );
     const bonus = completed && run.personal && !flags.personal ? 20 : 0;
     if (bonus) flags.personal = true;
-    const gain = Math.min(Number.MAX_SAFE_INTEGER - state.affection, invitationTrust(run) + bonus);
-    state.affection += gain;
+    const change = addPairAffection(
+      library(),
+      library().campaign?.protagonistId,
+      run.member,
+      invitationTrust(run) + bonus,
+    );
+    const gain = change?.delta || 0;
     const record = invitationRecord(run, ended ? 'completed' : 'ended');
     const text = invitationTranscript(run).join('\n\n');
     if (text) {
@@ -642,9 +663,12 @@ export function createDailyInvitation(
 
   const restoredReservation = library().daily.memory.invitationReservation;
   if (restoredReservation?.status === 'ready')
-    setReservationStatus('约见筹备 1/1（已就绪）', '开始约见',
+    setReservationStatus(
+      '约见筹备 1/1（已就绪）',
+      '开始约见',
       () => context.daily?.resumeInvitationReservation?.(),
-      () => cancelReservation(restoredReservation));
+      () => cancelReservation(restoredReservation),
+    );
   else if (restoredReservation) queueMicrotask(() => requestReservation(restoredReservation));
 
   return {
@@ -655,7 +679,10 @@ export function createDailyInvitation(
       const reservation = library().daily.memory.invitationReservation;
       if (!reservation || context.session.runtime.mode !== 'inn') return false;
       if (reservation.status !== 'ready') {
-        const text = reservation.status === 'failed' ? '约见筹备失败，请从角落重试。' : '约见仍在筹备，请留意角落进度。';
+        const text =
+          reservation.status === 'failed'
+            ? '约见筹备失败，请从角落重试。'
+            : '约见仍在筹备，请留意角落进度。';
         context.shell.toast(text);
         return false;
       }
@@ -671,9 +698,12 @@ export function createDailyInvitation(
       if (!save()) {
         library().daily.active = null;
         library().daily.memory.invitationReservation = reservation;
-        setReservationStatus('约见已就绪 · 存档失败，请重试开始', '开始约见',
+        setReservationStatus(
+          '约见已就绪 · 存档失败，请重试开始',
+          '开始约见',
           () => context.daily?.resumeInvitationReservation?.(),
-          () => cancelReservation(reservation));
+          () => cancelReservation(reservation),
+        );
         return false;
       }
       context.apiClient.setBackgroundStatus('script-reservation', null);
@@ -721,7 +751,8 @@ export function createDailyInvitation(
       return run?.plan ? invitationBrief(run) : null;
     },
     start({ member, activity, topic, playerIntent, city, startScene }) {
-      if (request || !invitationCandidates(library(), city).some(({ id }) => id === member)) return false;
+      if (request || !invitationCandidates(library(), city).some(({ id }) => id === member))
+        return false;
       const entry = active();
       if (entry?.kind !== 'invitation') return false;
       if (entry.run?.plan) return this.resume();
@@ -733,8 +764,11 @@ export function createDailyInvitation(
       if (!Object.hasOwn(allowedScenes, startScene)) throw Error('请选择可用的约见地点');
       const savedReservation = library().daily.memory.invitationReservation;
       const replacingScript = library().prepared || context.session.ai.backgroundScriptReservation;
-      if ((savedReservation || replacingScript) &&
-          !globalThis.confirm('已有旅程或约见预约。确定取消并改为这次约见吗？')) return false;
+      if (
+        (savedReservation || replacingScript) &&
+        !globalThis.confirm('已有旅程或约见预约。确定取消并改为这次约见吗？')
+      )
+        return false;
       if (savedReservation && !cancelReservation(savedReservation))
         throw Error('已有约见预约未能取消，请稍后重试。');
       if (replacingScript && !context.generation.cancelReservation?.({ clearPrepared: true }))
@@ -759,21 +793,21 @@ export function createDailyInvitation(
         played: [],
       };
       const input = {
-          party: party(run),
-          playerIntent,
-          invitation: {
-            activity,
-            topic,
-            member,
-            city,
-            startScene,
-            allowedScenes,
-            stageCount: 3 + Math.floor(Math.random() * 3),
-            timeOfDay: dailySceneTime(entry),
-            protagonistId: library().campaign?.protagonistId,
-            trust: relationship(library(), member).affection,
-            personal,
-          },
+        party: party(run),
+        playerIntent,
+        invitation: {
+          activity,
+          topic,
+          member,
+          city,
+          startScene,
+          allowedScenes,
+          stageCount: 3 + Math.floor(Math.random() * 3),
+          timeOfDay: dailySceneTime(entry),
+          protagonistId: library().campaign?.protagonistId,
+          trust: relationship(library(), member).affection,
+          personal,
+        },
       };
       const reservation = { id: run.id, run, input, status: 'pending' };
       const daily = library().daily;

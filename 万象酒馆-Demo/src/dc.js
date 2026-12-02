@@ -422,6 +422,65 @@ export function dcSuccessProbability(totalMod = 0, dc = DC_DEFAULT_DIFFICULTY) {
   return Math.round((wins / 36) * 100);
 }
 
+/** Qualitative risk tier shown to players without exposing raw percentages. */
+export function dcRiskTag(totalMod = 0, dc = DC_DEFAULT_DIFFICULTY) {
+  const pct = dcSuccessProbability(totalMod, dc);
+  if (pct >= 83) return { key: 'easy', label: '从容' };
+  if (pct >= 67) return { key: 'steady', label: '稳妥' };
+  if (pct >= 45) return { key: 'even', label: '均势' };
+  if (pct >= 25) return { key: 'risky', label: '险招' };
+  return { key: 'desperate', label: '绝境' };
+}
+
+/** Resolve equipped 4th-slot gem metadata for a party member. */
+export function memberEquippedGem(library, member) {
+  if (!library?.equipment || !member?.equipment) return null;
+  for (const instanceId of member.equipment) {
+    if (!instanceId) continue;
+    const instance = library.equipment.owned?.find((item) => item.id === instanceId);
+    const template =
+      library.equipment.catalog?.find((item) => item.id === instance?.templateId) ||
+      findGemById(instance?.templateId);
+    if (!template || template.category !== 'gem') continue;
+    return {
+      instance,
+      template,
+      quality: instance?.quality || template.quality || 'common',
+      name: instance?.name || template.name || '宝石',
+    };
+  }
+  return null;
+}
+
+/** Per-dungeon local 2D6 reroll allowance granted by 4th-slot gems (rare/epic: 1, legendary: 2). */
+export function gemRerollMax(quality) {
+  if (quality === 'legendary') return 2;
+  if (quality === 'rare' || quality === 'epic') return 1;
+  return 0;
+}
+
+/** Remaining per-dungeon local DC rerolls for a party member. */
+export function remainingGemRerolls(library, member, expedition) {
+  const gem = memberEquippedGem(library, member);
+  const max = gemRerollMax(gem?.quality);
+  const used = Math.max(0, Number(expedition?.gemRerollsUsed?.[member?.id]) || 0);
+  return {
+    max,
+    used,
+    remaining: Math.max(0, max - used),
+    gemName: gem?.name || '',
+    quality: gem?.quality || 'common',
+  };
+}
+
+/** Spend one per-dungeon local DC reroll for a party member. */
+export function consumeGemReroll(expedition, memberId) {
+  if (!expedition || !memberId) return false;
+  expedition.gemRerollsUsed ||= {};
+  expedition.gemRerollsUsed[memberId] = (Number(expedition.gemRerollsUsed[memberId]) || 0) + 1;
+  return true;
+}
+
 /**
  * Calibrate display dice and DC when reconciling pre-rolled values with AI narrative outcomes
  * or synthesizing display dice for fixed-choice outcomes without lying to the player.

@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gainExperience, xpToNext, grownCombat, restoreGrowth } from '../src/growth.js';
-import { combatScale } from '../src/combat-scale.js';
+import {
+  gainExperience,
+  GROWTH_REVISION,
+  xpToNext,
+  grownCombat,
+  restoreGrowth,
+} from '../src/growth.js';
 import { newCampaign } from '../src/campaign.js';
 import { defaultProtagonist } from '../src/content/qingyuan.js';
 import { newExpedition, beginEncounter, completeEncounter, chooseRest } from '../src/expedition.js';
@@ -27,17 +32,21 @@ test('growth preserves legacy XP progress and reconciles reproducible curve gain
   ]) {
     const legacy = { level, xp: oldXp, revision: 1, seed: 7, rarity: 'common' };
     const migrated = restoreGrowth(legacy, id);
-    assert.deepEqual([migrated.level, migrated.xp, migrated.revision], [level, newXp, 8]);
+    assert.deepEqual(
+      [migrated.level, migrated.xp, migrated.revision],
+      [level, newXp, GROWTH_REVISION],
+    );
     assert.equal(migrated.rolls.length, level - 1);
     assert.deepEqual(restoreGrowth(migrated, id), migrated);
     assert.deepEqual(legacy, { level, xp: oldXp, revision: 1, seed: 7, rarity: 'common' });
   }
   const stats = (combat) => ({
     hp: combat.hp,
+    startingShield: combat.startingShield || 0,
     mp: combat.mp,
     attack: combat.attack,
+    limit: combat.limit,
   });
-  const scale = combatScale(2);
   for (let seed = 1; seed < 801; seed++) {
     const member = defaultProtagonist();
     member.growth = { level: 1, xp: 0, revision: 2, seed, rarity: 'common' };
@@ -50,30 +59,35 @@ test('growth preserves legacy XP progress and reconciles reproducible curve gain
     assert.deepEqual(award.before, { level: 1, xp: 0 });
     assert.deepEqual(award.after, { level: 2, xp: 0 });
     const combat = grownCombat(member);
+    const roll = member.growth.rolls[0];
     const expected = {
-      hp: Math.round(authored.hp * scale),
-      mp: Math.round(authored.mp * Math.sqrt(scale)),
-      attack: Math.round(authored.attack * (1 + (member.growth.rolls[0]?.attack || 0) / 100)),
+      hp: Math.round(authored.hp) + (roll.hp || 0),
+      startingShield: (authored.startingShield || 0) + (roll.startingShield || 0),
+      mp: Math.round(authored.mp) + (roll.mp || 0),
+      attack: Math.round(authored.attack) + (roll.attack || 0),
+      limit: Math.min(6, (authored.limit || 1) + (roll.limit || 0)),
     };
     assert.deepEqual(stats(combat), expected);
-    const roll = member.growth.rolls[0];
     const gains = Object.fromEntries(
-      ['hp', 'mp']
-        .map((key) => [key, expected[key] - baseline[key]])
+      ['hp', 'startingShield', 'mp', 'attack', 'limit']
+        .map((key) => [key, expected[key] - (baseline[key] || 0)])
         .filter(([, delta]) => delta > 0),
     );
-    if (roll.attack) gains.attack = roll.attack;
-    const power = (skill) => JSON.stringify([skill.effects, skill.rules, skill.endHeal]);
-    for (const [target, oldSkill, newSkill] of [
-      ['entrySkill', baseline.entrySkill, combat.entrySkill],
-      ['skill1', baseline.skills[0], combat.skills[0]],
-      ['skill2', baseline.skills[1], combat.skills[1]],
+    for (const [target, newSkill] of [
+      ['entrySkill', combat.entrySkill],
+      ['skill1', combat.skills[0]],
+      ['skill2', combat.skills[1]],
     ]) {
-      if (roll[target] && power(oldSkill) !== power(newSkill)) gains[target] = roll[target];
-      if (roll[`${target}Sp`] && oldSkill.mp > newSkill.mp)
-        gains[`${target}Sp`] = oldSkill.mp - newSkill.mp;
+      if (roll[target]) gains[target] = roll[target];
+      if (roll[`${target}Sp`] && baseline.skills[target === 'skill1' ? 0 : 1].mp > newSkill.mp) {
+        gains[`${target}Sp`] = baseline.skills[target === 'skill1' ? 0 : 1].mp - newSkill.mp;
+      }
     }
-    assert.deepEqual(award.levels, [{ level: 2, gains }]);
+    assert.equal(award.levels.length, 1);
+    assert.equal(award.levels[0].level, 2);
+    assert.equal(award.levels[0].previousLevel, 1);
+    assert.deepEqual(award.levels[0].gains, gains);
+    assert(Array.isArray(award.levels[0].rows) && award.levels[0].rows.length >= 4);
     assert.deepEqual([member.growth.level, member.growth.xp], [2, 0]);
     assert.deepEqual(copy, member);
     assert.deepEqual(grownCombat(copy), combat);

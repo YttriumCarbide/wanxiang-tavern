@@ -130,6 +130,8 @@ test('normal play always generates; the combined developer switch migrates both 
     quickTestApep: false,
     protagonistApi: true,
     scriptApi: true,
+    node2PlayMode: 'new',
+    node4PlayMode: 'new',
   };
   assert.deepEqual(restoreGenerationOptions(null), defaults);
   assert.deepEqual(restoreGenerationOptions({ tavernVisitors: false }), defaults);
@@ -387,14 +389,11 @@ test('city appointment prompts and response normalization stay inside the curren
     ),
   );
   assert(!boundaryPrompt.content.includes('road-bridge'));
-  assert.match(
-    boundaryPrompt.content,
-    /每幕 stages\[\]\.intro 和 finale\.intro 均必须以“【环境】\.\.\.【环境结束】”开头/,
-  );
+  assert(!boundaryPrompt.content.includes('【环境】'));
   const makeScene = (scene, name) => ({
     title: name,
     scene,
-    intro: '【环境】A。【环境结束】' + String.fromCharCode(10) + '【对白:official-edith|hop】A。',
+    intro: '【对白:official-edith|hop】A。',
     tasks: ['A'],
     choices: ['A', 'B'],
   });
@@ -407,16 +406,21 @@ test('city appointment prompts and response normalization stay inside the curren
   const tagged = (plan) => `<wanxiang_output>${JSON.stringify(plan)}</wanxiang_output>`;
   const result = invitationResponse(tagged(rawPlan), invitation);
   assert.equal(result.stages[0].scene, invitation.startScene);
-  assert.equal(result.stages[0].environment, 'A。');
+  assert.equal(result.stages[0].environment, undefined);
   assert.equal(result.stages[0].intro, '【对白:official-edith|hop】A。');
-  const missingLead = {
+  const legacyWithLead = {
     ...rawPlan,
     stages: [
-      { ...makeScene('city-center', 'S1'), intro: '【对白:official-edith】我们走进广场。' },
+      {
+        ...makeScene('city-center', 'S1'),
+        intro: '【环境】A。【环境结束】\n【对白:official-edith|hop】A。',
+      },
       ...rawPlan.stages.slice(1),
     ],
   };
-  assert.throws(() => invitationResponse(tagged(missingLead), invitation), /缺少环境描写/);
+  const legacyResult = invitationResponse(tagged(legacyWithLead), invitation);
+  assert.equal(legacyResult.stages[0].environment, 'A。');
+  assert.equal(legacyResult.stages[0].intro, '【对白:official-edith|hop】A。');
   for (const invalid of [
     { ...rawPlan, stages: [makeScene('road-bridge', 'S1'), ...rawPlan.stages.slice(1)] },
     { ...rawPlan, stages: [makeScene('market', 'S1'), ...rawPlan.stages.slice(1)] },
@@ -565,7 +569,7 @@ test('chat API assembles world, green-light mentions, prose-only history and exa
     assert.equal(taggedQuick.content, '你好，来客。');
     await post('prompts/save', {
       id: saved.preset.id,
-      preset: { ...saved.preset, contextSize: 4096, maxTokens: 512, stream: true },
+      preset: { ...saved.preset, contextSize: 4608, maxTokens: 512, stream: true },
     });
     const longInput = {
       ...input,
@@ -575,10 +579,10 @@ test('chat API assembles world, green-light mentions, prose-only history and exa
       })),
     };
     const shortened = await post('prompts/preview', { kind: 'chat', input: longInput });
-    assert(shortened.tokens.totalBudgetEstimate <= 4096);
+    assert(shortened.tokens.totalBudgetEstimate <= 4608);
     const shortenedPrompt = shortened.messages.map(({ content }) => content).join('\n');
     assert.equal(shortenedPrompt.split('按情绪条件使用，不强制每句触发').length - 1, 1);
-    assert(shortenedPrompt.includes('【对白:npc:姓名|立绘编号|hop】'));
+    assert(shortenedPrompt.includes('【@npc:姓名|立绘编号|hop】'));
     assert(shortened.warnings.some((warning) => warning.includes('本地记录保留')));
     assert(!shortened.messages.some((message) => message.content.includes('往事0：')));
     assert.equal(longInput.history.length, 8);
@@ -684,11 +688,11 @@ test('chat API assembles world, green-light mentions, prose-only history and exa
       /满编也只让最契合局势的 2～3 名同伴或现场 NPC 开口，同屏最多 2～3 人/,
     );
     assert.match(questPrompt, /非焦点不开口、不新登场/);
-    assert.match(questPrompt, /一句【旁白】交代分工/);
-    assert.match(questPrompt, /已在场则用【退场:角色ID】切出/);
+    assert.match(questPrompt, /一句【旁】交代分工/);
+    assert.match(questPrompt, /已在场则用【退:角色ID】切出/);
     assert.match(questPrompt, /跨幕轮换焦点，各有高光/);
     assert.match(questPrompt, /围绕一件事深谈 3～5 个来回/);
-    assert.match(questPrompt, /同一角色连写 2～3 条/);
+    assert.match(questPrompt, /不必重复写说话人标签/);
 
     const fixtureDialogue = questFixture.story[0];
     const lead = {

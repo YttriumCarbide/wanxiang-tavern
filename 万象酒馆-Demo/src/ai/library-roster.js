@@ -92,6 +92,7 @@ export function createLibrary(customPortraits) {
       };
     }),
     party: HEROES.map((hero) => `official-${hero.id}`),
+    storyParty: null,
     scripts: [],
   };
 }

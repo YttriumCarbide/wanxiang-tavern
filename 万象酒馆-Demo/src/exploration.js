@@ -18,6 +18,7 @@ import { tutorialSpec } from './content/tutorial.js';
 import { encounterLevel } from './enemy-growth.js';
 import { quickTestOverlordsEnabled } from './generation-options.js';
 import { quickTestOverlordPreview } from './developer-quick-test.js';
+import { resolveNodeActs } from './adventure/definition.js';
 
 const ALL_ROUTE_MAP_IDS = Object.freeze([
   ...new Set([...MAP_IDS, ...EMPIRE_TRANSITION_DUNGEONS, ...CITY_DUNGEONS]),
@@ -40,11 +41,18 @@ function nextSeed(seed, offset) {
 }
 
 function makeMainlineNode(map, bp, seed, parentId = null, depth = bp.step, continuation = null) {
+  const storyActs = Array.isArray(bp.acts)
+    ? [...bp.acts]
+    : bp.kind === 'story'
+      ? ['story', 'story', 'story']
+      : null;
   return {
     id: `${map}-${bp.id}-${seed >>> 0}`,
     map,
     nodeId: bp.id,
     label: bp.label,
+    ...(bp.kind ? { kind: bp.kind } : {}),
+    ...(storyActs ? { acts: storyActs } : {}),
     branch: bp.kind === 'branch',
     step: bp.step,
     authored: true,
@@ -378,6 +386,17 @@ export function restoreExploration(value, seed = 17371, worlds = []) {
           !Number.isSafeInteger(entry.seed)
         )
           throw Error('探索地点无效');
+        const blueprintNode = entry.nodeId
+          ? REGIONS[map]?.nodes?.find((bp) => bp.id === entry.nodeId)
+          : null;
+        const kind = blueprintNode?.kind || entry.kind;
+        const acts = Array.isArray(blueprintNode?.acts)
+          ? [...blueprintNode.acts]
+          : Array.isArray(entry.acts)
+            ? [...entry.acts]
+            : kind === 'story'
+              ? ['story', 'story', 'story']
+              : null;
         const restored = {
           id: String(entry.id || `${key}-${entry.sequence}-${entry.seed}`),
           map,
@@ -385,6 +404,8 @@ export function restoreExploration(value, seed = 17371, worlds = []) {
             ? { nodeId: entry.nodeId ? String(entry.nodeId) : null }
             : {}),
           ...(entry.label ? { label: String(entry.label) } : {}),
+          ...(kind ? { kind: String(kind) } : {}),
+          ...(acts ? { acts } : {}),
           ...(typeof entry.branch === 'boolean' ? { branch: entry.branch } : {}),
           ...(Number.isInteger(entry.step) ? { step: entry.step } : {}),
           ...(typeof entry.authored === 'boolean' ? { authored: entry.authored } : {}),
@@ -542,6 +563,22 @@ export function explorationSpec(entry, index = 0) {
   const endlessEntry = isEndless(entry);
   const bp =
     !entry.world && !endlessEntry ? region.nodes?.find((item) => item.id === entry.nodeId) : null;
+  const resolvedActs = resolveNodeActs(
+    bp ? { ...entry, kind: bp.kind || entry.kind, acts: bp.acts || entry.acts } : entry,
+  );
+  if (entry.kind === 'story' || bp?.kind === 'story' || resolvedActs[index] === 'story') {
+    return {
+      id: `${entry.map}-story-${index}`,
+      name: bp?.subtitle || hook?.title || region.name,
+      ...(bp?.subtitle || hook?.title ? { subtitle: bp?.subtitle || hook?.title } : {}),
+      description: hook?.brief || region.atmosphere,
+      map: entry.map,
+      enemyIds: [],
+      boss: false,
+      storyOnly: true,
+      level: resolvedLevel,
+    };
+  }
 
   const authoredSpec =
     entry.tutorial === true && (entry.map === 'mill' || entry.map === 'ruins')
@@ -609,7 +646,11 @@ export function explorationSpec(entry, index = 0) {
       const rest = fallbackPool.filter((id) => id !== elitePool[0]);
       return rest.length ? [elitePool[0], rest[0]] : [elitePool[0]];
     }
-    if (index === 0) return [fallbackPool[0]];
+    if (index === 0) {
+      return entry.tutorial
+        ? [fallbackPool[0]]
+        : fallbackPool.slice(0, Math.min(2, fallbackPool.length));
+    }
     const count =
       index === 3
         ? fallbackPool.length >= 3

@@ -130,6 +130,20 @@ export function createLedgerSidebar(context) {
     btn.dataset.cornerGroup = 'system';
     moveWithAnchor(btn, corner);
   }
+  const mobileWallet = document.createElement('div');
+  mobileWallet.className = 'ledger-corner-wallet';
+  mobileWallet.setAttribute('aria-label', '以太与装备兑换券');
+  mobileWallet.hidden = document.documentElement.dataset.gameLayout !== 'mobile';
+  mobileWallet.innerHTML = html`<span
+      ><img src="${new URL('../../assets/icons/ether.svg', import.meta.url).href}" alt="" /><b
+        >以太</b
+      ><strong data-wallet-ether></strong></span
+    ><span
+      ><img
+        src="${new URL('../../assets/icons/equipment-voucher.svg', import.meta.url).href}"
+        alt="" /><b>兑换券</b><strong data-wallet-vouchers></strong
+    ></span>`;
+  corner.prepend(mobileWallet);
   document.body.append(corner);
   const cornerSurface = createPopoverSurface(corner);
 
@@ -209,6 +223,7 @@ export function createLedgerSidebar(context) {
           <h3 class="ledger-section-title">眼下事务</h3>
           <div class="ledger-live-slot" data-ledger-live-slot>
             <div class="ledger-foreground-api" data-ledger-fg-api hidden></div>
+            <div class="ledger-variable-status" data-ledger-variable-status hidden></div>
           </div>
           <div class="ledger-quest-slot" data-ledger-quest-slot></div>
           <div class="ledger-invitation-slot" data-ledger-invitation-slot></div>
@@ -247,12 +262,13 @@ export function createLedgerSidebar(context) {
 
   const liveSlot = host.querySelector('[data-ledger-live-slot]');
   const fgApiBanner = host.querySelector('[data-ledger-fg-api]');
+  const varStatusBanner = host.querySelector('[data-ledger-variable-status]');
   const questSlot = host.querySelector('[data-ledger-quest-slot]');
   const invitationSlot = host.querySelector('[data-ledger-invitation-slot]');
   const liveEmpty = host.querySelector('[data-ledger-live-empty]');
   if (dailyEls.questHud) questSlot.append(dailyEls.questHud);
   if (dailyEls.invitationRecord) invitationSlot.append(dailyEls.invitationRecord);
-  context.apiClient?.setBackgroundHost?.(liveSlot, () => sync());
+  context.apiClient?.setBackgroundHost?.(document.body, () => sync());
   context.memory?.setNoticeHost?.(document.body, () => sync());
 
   const mainGrid = host.querySelector('[data-ledger-main-grid]');
@@ -320,8 +336,7 @@ export function createLedgerSidebar(context) {
       mode === 'battle' || mode === 'loading' || document.body.classList.contains('in-battle');
     const inEvent = mode === 'event' || document.body.classList.contains('in-adventure');
     const playingBattle = session.battle?.playing === true;
-    const foregroundApiBusy =
-      session.ai?.busy === true || (context.apiClient?.foregroundCount?.() || 0) > 0;
+    const foregroundApiBusy = (context.apiClient?.foregroundCount?.() || 0) > 0;
     const anyApiBusy = foregroundApiBusy || (context.apiClient?.activeCount?.() || 0) > 0;
     const needsStart = session.runtime.needsStart === true;
     const scene = context.daily?.scene?.() || 'tavern';
@@ -523,6 +538,12 @@ export function createLedgerSidebar(context) {
 
   function sync(forcePromote = false) {
     if (disposed) return;
+    mobileWallet.hidden = document.documentElement.dataset.gameLayout !== 'mobile';
+    const inventory = session.ai.library.inventory;
+    mobileWallet.querySelector('[data-wallet-ether]').textContent = String(inventory.ether || 0);
+    mobileWallet.querySelector('[data-wallet-vouchers]').textContent = String(
+      inventory.equipmentVouchers || 0,
+    );
     const state = computeState();
     const dateText = context.daily?.dateTimeText?.() || '1463年8月24日 · 上午';
     const rankInfo = context.daily?.promotionStatus?.();
@@ -565,9 +586,7 @@ export function createLedgerSidebar(context) {
       battleOrEventReason || apiReason || (state.dailyLocked ? '行动中暂不可用' : '');
     setTileAvailability(mainTiles.dining, Boolean(mealReason), mealReason);
 
-    const partyReason =
-      battleOrEventReason ||
-      '';
+    const partyReason = battleOrEventReason || '';
     setTileAvailability(mainTiles.party, Boolean(partyReason), partyReason);
 
     setTileAvailability(mainTiles.bag, false, state.inBattle ? '战斗中只读' : '');
@@ -623,7 +642,56 @@ export function createLedgerSidebar(context) {
       }
     }
 
-    const bgCount = context.apiClient?.backgroundCount?.() || 0;
+    const varStatus = context.journeyVariables?.status?.() || {
+      entries: [],
+      hasPending: false,
+      hasError: false,
+      canRetry: false,
+      hasResponse: false,
+      hasAny: false,
+    };
+    const hasVariableStatus = Boolean(varStatus.hasAny);
+    if (varStatusBanner) {
+      varStatusBanner.hidden = !hasVariableStatus;
+      varStatusBanner.dataset.state = varStatus.hasError
+        ? 'error'
+        : varStatus.hasPending
+          ? 'loading'
+          : 'ready';
+      if (hasVariableStatus) {
+        const title = varStatus.hasError
+          ? '变量 API 异常'
+          : varStatus.hasPending
+            ? '变量 API 正在请求'
+            : '变量 API 已就绪';
+        const rows = varStatus.entries
+          .map(
+            (entry) =>
+              `<li data-var-state="${escapeText(entry.status)}"><b>${escapeText(entry.label)}</b><span>${escapeText(entry.detail)}</span></li>`,
+          )
+          .join('');
+        const actions = [
+          varStatus.canRetry
+            ? '<button type="button" data-ledger-retry-variables>重新请求变量</button>'
+            : '',
+          varStatus.hasResponse
+            ? '<button type="button" data-ledger-view-variable>查看返回</button>'
+            : '',
+        ]
+          .filter(Boolean)
+          .join('');
+        varStatusBanner.innerHTML = html`<strong>${escapeText(title)}</strong>
+          <ul>
+            ${rows}
+          </ul>
+          ${actions ? `<div class="ledger-var-actions">${actions}</div>` : ''}`;
+      } else {
+        varStatusBanner.replaceChildren();
+      }
+    }
+
+    context.apiClient?.setBackgroundHost?.(isOpen ? liveSlot : document.body, () => sync());
+    const bgCount = isOpen ? context.apiClient?.backgroundCount?.() || 0 : 0;
     const hasMemoryNotice = context.memory?.hasNotice?.() === true;
     context.memory?.setNoticeHost?.(isOpen ? liveSlot : document.body, () => sync());
     const hasQuest = Boolean(dailyEls.questHud && !dailyEls.questHud.hidden);
@@ -634,7 +702,8 @@ export function createLedgerSidebar(context) {
     );
     questSlot.hidden = !hasQuest;
     invitationSlot.hidden = !hasInvitation;
-    liveSlot.hidden = !state.foregroundApiBusy && !bgCount && !hasMemoryNotice;
+    liveSlot.hidden =
+      !state.foregroundApiBusy && !bgCount && !hasMemoryNotice && !hasVariableStatus;
     liveEmpty.hidden = !questSlot.hidden || !invitationSlot.hidden || !liveSlot.hidden;
 
     if (speedToggle) {
@@ -970,6 +1039,19 @@ export function createLedgerSidebar(context) {
     close();
     context.generation?.openReview?.();
   });
+  if (varStatusBanner) {
+    events.on(varStatusBanner, 'click', (event) => {
+      if (event.target.closest('[data-ledger-retry-variables]')) {
+        context.journeyVariables?.retryCurrent?.();
+        sync();
+        return;
+      }
+      if (event.target.closest('[data-ledger-view-variable]')) {
+        close();
+        context.latestResponse?.show?.('variable');
+      }
+    });
+  }
   events.on(retreatBtn, 'click', () => {
     close();
     context.journey?.returnInn?.();

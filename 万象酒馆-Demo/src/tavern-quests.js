@@ -1,10 +1,14 @@
 import { affectionRank } from './relationships.js';
 import { EQUIPMENT_STATS } from './equipment.js';
+import { REGIONS, regionTaskHookFor } from './content/regions.js';
+import { officialDungeonFor } from './content/official-dungeons.js';
 
 export const QUEST_TYPES = Object.freeze({
-  social: '社交',
-  character: '角色',
-  battle: '战斗',
+  mainline: '主线篇章',
+  faction: '势力支线',
+  social: '同伴见闻',
+  character: '同伴寻访',
+  battle: '秘境委托',
   bounty: '公会悬赏',
   misc: '杂项',
 });
@@ -23,6 +27,7 @@ export function createBountyQuest(spec) {
     origin: 'outskirts',
     targetKind: spec.targetKind || 'dungeon',
     targetMaps: [...(spec.targetMaps || [])],
+    ...(spec.spawnSkirmish ? { spawnSkirmish: { ...spec.spawnSkirmish } } : {}),
     objectives: [
       {
         id: 'bounty-main',
@@ -66,24 +71,51 @@ export function normalizeQuestLead(raw) {
 
 export function normalizeSocialQuest(raw, scenes, archives = []) {
   const used = new Set(archives.map((entry) => entry.name.normalize('NFKC').trim()));
-  if (!Array.isArray(raw?.acts) || raw.acts.length !== 5) throw Error('社交任务需要五幕');
+  if (!Array.isArray(raw?.acts) || raw.acts.length < 2 || raw.acts.length > 5)
+    throw Error('社交见闻任务需要2～5幕');
   const acts = raw.acts.map((act) => {
     if (!Object.hasOwn(scenes, act.scene) || !text(act.title, 80) || !text(act.story, 5000))
       throw Error('社交任务缺少有效场景或正文');
     return { scene: act.scene, title: text(act.title, 80), story: text(act.story, 5000) };
   });
-  const name = text(raw.reward?.name, 24);
-  const description = text(raw.reward?.description, 80);
-  if (
-    !name ||
-    used.has(name.normalize('NFKC')) ||
-    !description ||
-    !validInteger(raw.reward.value, 4, 120)
-  )
-    throw Error('每篇社交任务需要一件不同名的新装备');
-  const stat = raw.reward.stat;
-  if (!Object.hasOwn(EQUIPMENT_STATS, stat)) throw Error('社交任务装备需要一个有效属性方向');
-  return { acts, reward: { name, description, value: raw.reward.value, stat } };
+  const rawReward = raw.reward || {};
+  const kind = ['gold', 'affection', 'story', 'item'].includes(rawReward.kind)
+    ? rawReward.kind
+    : rawReward.stat
+      ? 'item'
+      : 'story';
+  if (kind === 'item') {
+    const name = text(rawReward.name, 24);
+    const description = text(rawReward.description, 80);
+    if (
+      !name ||
+      used.has(name.normalize('NFKC')) ||
+      !description ||
+      !validInteger(rawReward.value, 4, 120)
+    )
+      throw Error('装备类任务赠礼需要不同名的新装备描述与以太价值');
+    const stat = rawReward.stat;
+    if (!Object.hasOwn(EQUIPMENT_STATS, stat)) throw Error('社交任务装备需要一个有效属性方向');
+    return {
+      acts,
+      reward: { kind: 'item', name, description, value: rawReward.value, stat },
+    };
+  }
+  const summary = text(rawReward.summary || rawReward.description, 120) || '一段值得铭记的同行往事';
+  const gold =
+    kind === 'gold' && validInteger(rawReward.gold, 10, 500)
+      ? rawReward.gold
+      : kind === 'gold'
+        ? 45
+        : 0;
+  return {
+    acts,
+    reward: {
+      kind,
+      summary,
+      ...(gold > 0 ? { gold } : {}),
+    },
+  };
 }
 
 export function normalizeQuestCharacter(raw, scenes) {
@@ -170,8 +202,100 @@ export function restoreTavernQuests(value) {
               target: Math.max(1, Number(obj?.target) || 1),
             }))
           : [];
+        if (entry.spawnSkirmish && typeof entry.spawnSkirmish.nodeId === 'string') {
+          copy.spawnSkirmish = {
+            nodeId: text(entry.spawnSkirmish.nodeId, 60),
+            ...(typeof entry.spawnSkirmish.ecology === 'string'
+              ? { ecology: text(entry.spawnSkirmish.ecology, 24) }
+              : {}),
+            ...(typeof entry.spawnSkirmish.tier === 'string'
+              ? { tier: text(entry.spawnSkirmish.tier, 16) }
+              : {}),
+            ...(Number.isInteger(entry.spawnSkirmish.level)
+              ? { level: Math.min(99, Math.max(1, entry.spawnSkirmish.level)) }
+              : {}),
+            ...(typeof entry.spawnSkirmish.label === 'string'
+              ? { label: text(entry.spawnSkirmish.label, 60) }
+              : {}),
+            ...(entry.spawnSkirmish.exclusiveNode === true ? { exclusiveNode: true } : {}),
+          };
+        }
         copy.claimed = copy.claimed === true;
       }
       return copy;
+    })
+    .filter(Boolean)
+    .map((x) => x);
+}
+
+/** Read-only projection of unlocked authored regions and official dungeon chapters for the quest journal. */
+export function buildMainlineArchiveEntries(library) {
+  const routes = library?.exploration || {};
+  const entries = [];
+  for (const [mapId, region] of Object.entries(REGIONS)) {
+    const route = routes[mapId];
+    if (!route || !Array.isArray(region?.nodes) || !region.nodes.length) continue;
+    const clearedIds = new Set((route.cleared || []).map((item) => item.nodeId).filter(Boolean));
+    const frontier = Array.isArray(route.frontier) ? route.frontier : [];
+    const currentNode = frontier.find((item) => item?.nodeId) || frontier[0] || null;
+    const currentBp =
+      (currentNode?.nodeId && region.nodes.find((bp) => bp.id === currentNode.nodeId)) || null;
+    const allMainCleared = region.nodes
+      .filter((bp) => bp.kind !== 'branch')
+      .every((bp) => clearedIds.has(bp.id));
+    const hook = currentNode ? regionTaskHookFor({ ...currentNode, map: mapId }) : null;
+    const official = currentNode
+      ? officialDungeonFor({
+          map: mapId,
+          sequence: currentNode.sequence,
+          nodeId: currentNode.nodeId,
+        })
+      : null;
+    const objectives = region.nodes.map((bp) => {
+      const nodeHook = regionTaskHookFor({ map: mapId, nodeId: bp.id, sequence: bp.authoredIndex });
+      const officialChapter = officialDungeonFor({
+        map: mapId,
+        sequence: bp.authoredIndex,
+        nodeId: bp.id,
+      });
+      const label =
+        nodeHook?.title ||
+        officialChapter?.name ||
+        bp.subtitle ||
+        bp.name ||
+        `${region.name} · 节点 ${bp.label}`;
+      return {
+        label,
+        done: clearedIds.has(bp.id),
+        detail:
+          bp.kind === 'story'
+            ? '纯故事章节'
+            : nodeHook?.bossName
+              ? `镇守：${nodeHook.bossName}`
+              : '',
+      };
     });
+    const descParts = [
+      region.description,
+      official ? `当前官设章节：「${official.name}」` : '',
+      hook?.description
+        ? `当前阶段：${hook.description}`
+        : currentBp?.subtitle
+          ? `当前目标：${currentBp.subtitle}`
+          : '',
+    ].filter(Boolean);
+    entries.push({
+      id: `__chapter:${mapId}`,
+      type: 'mainline',
+      isProjection: true,
+      faction: 'main',
+      mapId,
+      level: region.level || 1,
+      title: official ? `${region.name} · ${official.name}` : region.name,
+      description: descParts.join('\n\n'),
+      status: allMainCleared ? 'completed' : 'active',
+      objectives,
+    });
+  }
+  return entries;
 }

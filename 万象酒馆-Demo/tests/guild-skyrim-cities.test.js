@@ -21,6 +21,8 @@ import {
   unlockGuildIntel,
 } from '../src/guild.js';
 import { createTavernQuests } from '../src/app/tavern-quests.js';
+import { buildMainlineArchiveEntries, normalizeSocialQuest } from '../src/tavern-quests.js';
+import { refreshWorldSkirmishes } from '../src/skirmishes.js';
 
 test('each city directory provides the three facilities at in-city locations', () => {
   const entries = { street: 'starbell', 'road-capital': 'silver-crown', 'eternal-city': 'eternal' };
@@ -545,4 +547,59 @@ test('skyrim journal renders faction crests and tracks individual misc sub-objec
   assert.equal(restoredMisc.isMisc, true);
   assert.equal(restoredMisc.objectives[0].tracked, true);
   assert.equal(restoredMisc.objectives[0].location, '星钟城');
+});
+
+test('bounties spawn wild skirmishes on accept, preserve them across refreshes, project mainline/official chapters read-only, and support flexible social RP quests', () => {
+  const lib = newLibrary();
+  lib.daily.day = 4;
+  // Ensure one skirmish-linked bounty is acceptably posted on the board for verification
+  const roadBounty = GUILD_BOUNTIES.find((b) => b.spawnSkirmish?.nodeId === 'cross-downs');
+  assert.ok(roadBounty);
+  // Find day where roadBounty is on board
+  while (!guildBountyBoard(lib).some((b) => b.id === roadBounty.id)) {
+    lib.daily.day += 1;
+  }
+  const accepted = acceptGuildBounty(lib, roadBounty.id);
+  assert.equal(accepted.ok, true);
+  assert.ok(accepted.spawnedSkirmish);
+  assert.equal(lib.skirmishes.nodes['cross-downs']?.bountyId, roadBounty.id);
+
+  // Refreshing wild skirmishes must keep active bounty skirmish targets pinned on the atlas
+  refreshWorldSkirmishes(lib, 'preserve-check-seed');
+  assert.equal(lib.skirmishes.nodes['cross-downs']?.bountyId, roadBounty.id);
+
+  // Winning at an unrelated node does not advance exclusiveNode skirmish bounty
+  const wrongSkirmish = recordGuildCombatProgress(lib, {
+    kind: 'skirmish',
+    nodeId: 'cross-meadow',
+  });
+  assert.equal(wrongSkirmish.readyQuests.length, 0);
+
+  // Winning at the spawned node completes it
+  const rightSkirmish = recordGuildCombatProgress(lib, { kind: 'skirmish', nodeId: 'cross-downs' });
+  assert.equal(rightSkirmish.readyQuests.length, 1);
+  assert.equal(isBountyReadyToClaim(accepted.quest), true);
+
+  // Read-only projection surfaces authored region chapters & official dungeons without mutating official definitions
+  const chapters = buildMainlineArchiveEntries(lib);
+  assert(chapters.some((c) => c.mapId === 'ruins' && c.type === 'mainline' && c.isProjection));
+  const ruinsEntry = chapters.find((c) => c.mapId === 'ruins');
+  assert.match(ruinsEntry.title, /界隙遗迹/);
+  assert(ruinsEntry.objectives.length > 0);
+
+  // Renovated social quest allows 2-4 acts and non-gear rewards
+  const scenes = { tavern: '万象酒馆', street: '星钟广场' };
+  const socialPlan = normalizeSocialQuest(
+    {
+      acts: [
+        { scene: 'tavern', title: '酒馆叙话', story: '【旁白】夜色渐沉，众人围炉闲谈。' },
+        { scene: 'street', title: '钟下夜步', story: '【旁白】沿着石板街走回旅舍，互道珍重。' },
+      ],
+      reward: { kind: 'gold', gold: 65, summary: '商会管事私下酬谢的盘缠' },
+    },
+    scenes,
+  );
+  assert.equal(socialPlan.acts.length, 2);
+  assert.equal(socialPlan.reward.kind, 'gold');
+  assert.equal(socialPlan.reward.gold, 65);
 });

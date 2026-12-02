@@ -128,6 +128,33 @@ test('Gal reaction suffixes keep the speaker, NPC portrait and readable text ind
     { ...beat, speaker: npc, emotion: 'sweat' },
   ]);
   assert.deepEqual(parseGalText(`【对白:${npc}|unknown】A。`), [{ ...beat, speaker: npc }]);
+  const compact = parseGalText(
+    `先看看四周。\n再往前走两步。【@${id}|hop】你好！今天天气不错。【@|nod】那走吧。【@${npc}】等等我。【@|sweat】别走太快。【旁】风停了。【@旁】沙尘散去。【清】`,
+  );
+  assert.deepEqual(compact, [
+    { type: 'narration', speaker: '', text: '先看看四周。\n再往前走两步。' },
+    { type: 'dialogue', speaker: id, emotion: 'hop', text: '你好！今天天气不错。' },
+    { type: 'dialogue', speaker: id, emotion: 'nod', text: '那走吧。' },
+    { type: 'dialogue', speaker: npc, text: '等等我。' },
+    { type: 'dialogue', speaker: npc, emotion: 'sweat', text: '别走太快。' },
+    { type: 'narration', speaker: '', text: '风停了。' },
+    { type: 'narration', speaker: '', text: '沙尘散去。' },
+    { type: 'clear', speaker: '', text: '' },
+  ]);
+  assert.equal(
+    readableGalText(`【旁】风停了。【@${id}】你好。`, [{ id, name: setting.name }]),
+    `风停了。\n\n${setting.name}：你好。`,
+  );
+  const compactNpcCast = galActorsForBeats(
+    actors,
+    parseGalText(
+      '【登:npc:女守卫·玛莎|guardWoman】【@npc:女守卫·玛莎】请进。【退:npc:女守卫·玛莎】',
+    ),
+  );
+  assert.equal(
+    resolveGalActor('npc:女守卫·玛莎', compactNpcCast).sprite,
+    GAL_NPC_PORTRAITS.guardWoman,
+  );
   const tagged = `【对白:${id}|hop:alert】A。`;
   assert.equal(linesProse(galSceneLines(tagged, 'fixture')), tagged);
 });
@@ -141,15 +168,16 @@ test('script and chat worldbooks describe conditional reactions in the existing 
   ]) {
     const entry = book.entries[String(uid)];
     assert.ok(entry.extensions.wanxiang.apiTargets.includes(target));
-    assert.match(entry.content, /`【对白:角色ID】[^`\n]*`/u);
-    assert.match(entry.content, /`【对白:npc:姓名\|立绘编号】[^`\n]*`/u);
+    assert.match(entry.content, /`【@角色ID】[^`\n]*`/u);
+    assert.match(entry.content, /`【@npc:姓名\|立绘编号】[^`\n]*`/u);
     const rule = entry.content.split('\n').find((line) => line.startsWith('- 可选立绘反应后缀'));
     assert.ok(rule, `worldbook entry ${uid} defines its optional reaction suffix`);
     assert(rule.includes('按情绪条件使用，不强制每句触发'));
-    assert(rule.includes('`【对白:角色ID|hop】`'));
-    assert(rule.includes('`【对白:npc:姓名|立绘编号|hop】`'));
+    assert(rule.includes('`【@角色ID|hop】`'));
+    assert(rule.includes('`【@npc:姓名|立绘编号|hop】`'));
     for (const tag of GAL_REACTION_TAGS) assert(rule.includes('`' + tag + '`'), tag);
     assert(rule.includes('旁白、玩家对白、登退场/清场标记或 JSON 元数据'));
+    assert(entry.content.includes('禁止重复描写已知角色外貌（对环境描写不限制）'));
     assert(entry.content.includes('【多人队伍聚焦与反端水】'));
     assert.match(entry.content, /单幕焦点制（每幕限 2～3 人开口）/);
     assert.match(entry.content, /舞台同屏人数控制：同屏最多 2～3 人/);
@@ -358,8 +386,8 @@ function assertGalReactionInstruction(request, kind) {
   );
   assert(sections[0].includes('按情绪条件使用，不强制每句触发'));
   assert.match(sections[0], /普通交谈和连续接话(?:沿用无后缀写法|不加后缀)/u);
-  assert(sections[0].includes('【对白:角色ID|hop】'));
-  assert(sections[0].includes('【对白:npc:姓名|立绘编号|hop】'));
+  assert(sections[0].includes('【@角色ID|hop】'));
+  assert(sections[0].includes('【@npc:姓名|立绘编号|hop】'));
 }
 
 test('actual shared pipeline opts script and chat into Gal without changing the JSON or metadata contracts', async () => {
@@ -399,7 +427,7 @@ test('actual shared pipeline opts script and chat into Gal without changing the 
     assert(on.messages.some((message) => message.content.includes(headings[kind])));
     for (const request of [off, on]) {
       const finalText = request.messages.map((message) => message.content).join('\n');
-      assert(finalText.includes('【对白:npc:姓名|立绘编号】'));
+      assert(finalText.includes('【@npc:姓名|立绘编号】'));
       assert(finalText.includes('女守卫·玛莎'));
       assert.equal(finalText.split('【多人队伍聚焦与反端水】').length - 1, 1);
       assert.match(finalText, /满编也只让最契合局势的 2～3 名/u);
@@ -409,7 +437,8 @@ test('actual shared pipeline opts script and chat into Gal without changing the 
       assert.match(finalText, /同屏最多 2～3 人/u);
       assert.match(finalText, /跨幕轮换焦点/u);
       assert.match(finalText, /突发状况不写三人以上逐一惊叹/u);
-      assert.match(finalText, /同一角色连写 2～3 条/u);
+      assert.match(finalText, /不必重复写说话人标签/u);
+      assert(finalText.includes('禁止重复描写已知角色外貌（对环境描写不限制）'));
       assert(!finalText.includes('【对白:npc:城门女卫兵|guardWoman】'));
       assert(finalText.includes('老年男性学者'));
       assert(finalText.includes('不在剧本或聊天正文写戒指的具体游戏效果'));
@@ -449,4 +478,18 @@ test('actual shared pipeline opts script and chat into Gal without changing the 
     }
     assert(request.messages.some((message) => message.content.includes(headings[kind])));
   }
+});
+
+test('level-up dialogue keeps quoted speech unsplit into extra narration beats', () => {
+  const silica = officialCharacter('silica-laps');
+  const lineWithQuotes = '又品尝到一层崭新的力量层次，真好呀……请务必带我见识更奇特的“佳肴”哦。';
+  const result = authoredGalContent([
+    {
+      speaker: `${silica.setting.name} · Lv.2`,
+      text: lineWithQuotes,
+      levelUp: { name: silica.setting.name, level: 2 },
+    },
+  ]);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].text, lineWithQuotes);
 });

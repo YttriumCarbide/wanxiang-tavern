@@ -337,3 +337,17 @@ test('the modest qualifier overlord retains an articulated low-detail seven-acti
     }
   }
 });
+
+test('non-overlord arena bosses stay inside battle cards while true overlords stand on cards', async () => {
+  const { shouldStandOnCard } = await import('../src/overlord-registry.js');
+  for (const id of ['arenaQualifierVeteran', 'arenaChariotJuggernaut', 'arenaInquisitorCaptain']) {
+    const def = DEFINITIONS[id] || ARENA_ARCHIVE_DEFINITIONS[id];
+    assert.equal(Boolean(def?.overlord), false);
+    assert.equal(shouldStandOnCard(def), false, `${id} stays inside card`);
+  }
+  for (const id of ['arenaQualifierIronCoach', 'arenaGrandChampion']) {
+    const def = DEFINITIONS[id] || ARENA_ARCHIVE_DEFINITIONS[id];
+    assert.equal(def?.overlord, true);
+    assert.equal(shouldStandOnCard(def), true, `${id} stands on card`);
+  }
+});

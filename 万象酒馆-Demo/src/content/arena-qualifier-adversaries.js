@@ -30,7 +30,7 @@ function buildQualifier(config) {
     model: `${slug}.glb`,
     archiveSource: ARCHIVE_SOURCE,
     displayPlinth: false,
-    standOnCard: isBoss,
+    standOnCard: false,
     nonVoxel: false,
     elite: isElite,
     boss: isBoss,
@@ -38,6 +38,7 @@ function buildQualifier(config) {
     mp: 0,
     speed: 3,
     limit: 1,
+    ...(isBoss ? { actions: 2, enragedActions: 3 } : {}),
     buffs: {},
     tactic: { target: 'fixed' },
     hp: compiled.hp,
@@ -46,11 +47,8 @@ function buildQualifier(config) {
     toughness,
     attackStyle,
     attackType,
+    ...(isBoss ? { phaseMode: 'cycle' } : {}),
   };
-
-  if (isBoss) {
-    definition.phaseMode = 'cycle';
-  }
 
   return applyEnemyTaxonomy(definition);
 }
@@ -1058,10 +1056,10 @@ const ARENA_QUALIFIER_ARCHIVE_DEFINITIONS = Object.freeze(
 
 const ARENA_QUALIFIER_LIST = Object.values(ARENA_QUALIFIER_ARCHIVE_DEFINITIONS);
 export const ARENA_QUALIFIER_ENEMIES = Object.freeze(
-  ARENA_QUALIFIER_LIST.filter((entry) => !entry.boss),
+  ARENA_QUALIFIER_LIST.flatMap((entry) => (entry.boss ? [] : [entry])),
 );
 export const ARENA_QUALIFIER_BOSSES = Object.freeze(
-  ARENA_QUALIFIER_LIST.filter((entry) => entry.boss),
+  ARENA_QUALIFIER_LIST.flatMap((entry) => (entry.boss ? [entry] : [])),
 );
 
 export { ARENA_QUALIFIER_ARCHIVE_DEFINITIONS };

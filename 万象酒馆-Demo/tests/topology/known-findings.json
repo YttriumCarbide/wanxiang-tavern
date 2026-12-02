@@ -1,1 +1,20 @@
-[]
+[
+  {
+    "area": "routes",
+    "code": "reverse-adjacency-mismatch",
+    "location": "scene-navigation",
+    "detail": "\"road-capital\" -> \"crown-canal\" has no reverse adjacency."
+  },
+  {
+    "area": "routes",
+    "code": "reverse-adjacency-mismatch",
+    "location": "scene-navigation",
+    "detail": "\"road-capital\" -> \"crown-ledger\" has no reverse adjacency."
+  },
+  {
+    "area": "routes",
+    "code": "reverse-adjacency-mismatch",
+    "location": "scene-navigation",
+    "detail": "\"road-capital\" -> \"crown-promenade\" has no reverse adjacency."
+  }
+]

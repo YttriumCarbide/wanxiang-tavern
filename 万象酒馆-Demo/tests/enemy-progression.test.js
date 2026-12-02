@@ -4,7 +4,7 @@ import { readFile, mkdtemp } from 'node:fs/promises';
 import path from 'node:path';
 import { encounterLevel, enemyGrowth, leveledIntent } from '../src/enemy-growth.js';
 import { enemySlots } from '../src/data.js';
-import { grownCombat } from '../src/growth.js';
+import { GROWTH_REVISION, grownCombat, restoreGrowth } from '../src/growth.js';
 import { combatScale } from '../src/combat-scale.js';
 import {
   newExploration,
@@ -252,63 +252,72 @@ test('browser and service really inject the v40 identity rule into character req
 test('level growth scales hero health and mana pools independently of enemy intent growth', () => {
   const level = 15;
   const scale = combatScale(level);
+  const baseCombat = {
+    hp: 50,
+    mp: 20,
+    attack: 10,
+    limit: 1,
+    skills: [
+      {
+        id: 'dot-mana',
+        name: '毒泉',
+        ap: 1,
+        mp: 4,
+        target: 'enemy',
+        effects: [
+          { type: 'buff', buff: 'poison', value: 4 },
+          { type: 'buff', buff: 'bleed', value: 3 },
+          { type: 'buff', buff: 'weak', value: 2 },
+          { type: 'selfMana', value: 4 },
+        ],
+        text: '',
+      },
+      {
+        id: 'passive-heal',
+        name: '守望',
+        passive: true,
+        location: '全战斗',
+        endHeal: 3,
+        text: '',
+      },
+      {
+        id: 'passive-rules',
+        name: '反震',
+        passive: true,
+        rules: [
+          {
+            mode: 'event',
+            event: 'damageTaken',
+            conditions: [{ type: 'front' }],
+            target: 'self',
+            effects: [
+              { type: 'shield', value: 4 },
+              { type: 'buff', buff: 'bleed', value: 2, target: 'attacker' },
+            ],
+            limit: 2,
+            scope: 'round',
+          },
+        ],
+        text: '',
+      },
+    ],
+  };
+  const restored = restoreGrowth(
+    { revision: GROWTH_REVISION, level, xp: 0, rarity: 'common', seed: 1 },
+    'test-hero',
+    baseCombat,
+  );
   const member = {
     id: 'test-hero',
-    growth: { level, xp: 0, rarity: 'common', seed: 1, bonus: {} },
-    combat: {
-      hp: 50,
-      mp: 20,
-      attack: 10,
-      limit: 1,
-      skills: [
-        {
-          id: 'dot-mana',
-          name: '毒泉',
-          ap: 1,
-          mp: 4,
-          target: 'enemy',
-          effects: [
-            { type: 'buff', buff: 'poison', value: 4 },
-            { type: 'buff', buff: 'bleed', value: 3 },
-            { type: 'buff', buff: 'weak', value: 2 },
-            { type: 'selfMana', value: 4 },
-          ],
-          text: '',
-        },
-        {
-          id: 'passive-heal',
-          name: '守望',
-          passive: true,
-          location: '全战斗',
-          endHeal: 3,
-          text: '',
-        },
-        {
-          id: 'passive-rules',
-          name: '反震',
-          passive: true,
-          rules: [
-            {
-              mode: 'event',
-              event: 'damageTaken',
-              conditions: [{ type: 'front' }],
-              target: 'self',
-              effects: [
-                { type: 'shield', value: 4 },
-                { type: 'buff', buff: 'bleed', value: 2, target: 'attacker' },
-              ],
-              limit: 2,
-              scope: 'round',
-            },
-          ],
-          text: '',
-        },
-      ],
-    },
+    growth: restored,
+    combat: baseCombat,
   };
   const grown = grownCombat(member);
-  assert.equal(grown.hp, Math.round(member.combat.hp * scale));
-  assert.equal(grown.mp, Math.round(member.combat.mp * Math.sqrt(scale)));
+  const rollTotal = (key) => restored.rolls.reduce((sum, roll) => sum + (roll[key] || 0), 0);
+  assert.equal(grown.hp, member.combat.hp + rollTotal('hp'));
+  assert.equal(grown.mp, member.combat.mp + rollTotal('mp'));
+  assert.notEqual(grown.hp, Math.round(member.combat.hp * scale));
+  assert.notEqual(grown.mp, Math.round(member.combat.mp * Math.sqrt(scale)));
 
   const supportMove = {
     name: '毒雾护壳',
