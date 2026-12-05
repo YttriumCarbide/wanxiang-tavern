@@ -70,7 +70,7 @@ export function createDialogue(events, id = 'guide-dialogue', gal = null) {
     const callback = done;
     done = null;
     panel.close();
-    callback?.();
+    callback?.complete?.();
   }
   events.on(panel, 'click', advance);
   events.on(panel, 'cancel', (event) => {
@@ -81,18 +81,47 @@ export function createDialogue(events, id = 'guide-dialogue', gal = null) {
     get open() {
       return panel.open || gal?.owner === id;
     },
-    show(content, callback, opening = false) {
+    show(content, callback, options = false) {
+      const opening = typeof options === 'boolean' ? options : Boolean(options?.opening);
+      const backdrop = typeof options === 'object' && options ? options.backdrop : undefined;
+      const beforeExit = typeof options === 'object' && options ? options.beforeExit : undefined;
+      const skipExitAnimation = Boolean(
+        typeof options === 'object' && options ? options.skipExitAnimation : false,
+      );
+      const onCancel = typeof options === 'object' && options ? options.onCancel : undefined;
+      const title =
+        typeof options === 'object' && options && options.title
+          ? options.title
+          : opening
+            ? '白光之后 · 初至万象'
+            : '万象酒馆';
       if (gal?.enabled) {
         stop();
         if (panel.open) panel.close();
         gal.cancel(id);
-        void gal.play(authoredGalContent(content), {
-          owner: id,
-          onComplete: callback,
-          mandatory: true,
-          defaultSpeaker: '伊蒂丝',
-          title: opening ? '白光之后 · 初至万象' : '万象酒馆',
-        });
+        let settled = false;
+        const finishComplete = () => {
+          if (settled) return;
+          settled = true;
+          callback?.();
+        };
+        void gal
+          .play(authoredGalContent(content), {
+            owner: id,
+            onComplete: finishComplete,
+            mandatory: true,
+            defaultSpeaker: '伊蒂丝',
+            title,
+            ...(backdrop ? { backdrop } : {}),
+            ...(beforeExit ? { beforeExit } : {}),
+            ...(skipExitAnimation ? { skipExitAnimation } : {}),
+          })
+          .then(() => {
+            if (!settled) {
+              settled = true;
+              onCancel?.();
+            }
+          });
         return;
       }
       lines = content.map((line) =>
@@ -104,11 +133,13 @@ export function createDialogue(events, id = 'guide-dialogue', gal = null) {
                 ? { portrait: './assets/portraits/edith.png' }
                 : line.speaker === '长景月汐'
                   ? { portrait: './assets/portraits/changjing-yuexi.png' }
-                  : {}),
+                  : line.speaker === '檀虹羽'
+                    ? { portrait: './assets/gal-npc-cast/tan-hongyu.png' }
+                    : {}),
             },
       );
       index = 0;
-      done = callback;
+      done = { complete: callback, cancel: onCancel };
       panel.classList.toggle('opening-prose', opening);
       if (!panel.open) panel.showModal();
       render();
@@ -116,8 +147,10 @@ export function createDialogue(events, id = 'guide-dialogue', gal = null) {
     close() {
       gal?.cancel(id);
       stop();
+      const callback = done;
       done = null;
       panel.close();
+      callback?.cancel?.();
     },
     dispose() {
       gal?.cancel(id);

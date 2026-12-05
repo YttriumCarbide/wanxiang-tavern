@@ -655,7 +655,7 @@ function reviewedRules() {
   add('src/destination-preview.js', 'biomes', [
     [
       '/fn:createDestinationPreview/fn:loadModelWithFallback/var:candidates',
-      '`./assets/preview-${biome}.glb`',
+      '`./assets/preview-${previewAsset}.glb`',
       '`./assets/${assetName}.glb`',
     ],
     ['/fn:createDestinationPreview/fn:loadModelWithFallback', '`/${assetName}.glb`'],
@@ -1347,7 +1347,7 @@ async function collectDomains(root, sources, runtime, previews, creatures, issue
         const fallback = `assets/${model.endsWith('.glb') ? model : `${model}.glb`}`;
         add(fallback, `${location}.asset`, true);
         previews.push({
-          path: `assets/preview-${id}.glb`,
+          path: `assets/preview-${biomes[id].previewAsset || id}.glb`,
           location: `${location}.preview`,
           fallback,
           fragment: '',

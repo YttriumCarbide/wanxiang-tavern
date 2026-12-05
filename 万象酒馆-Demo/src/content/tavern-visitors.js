@@ -1,5 +1,4 @@
 import { expandedHallPosition } from './tavern-layout.js';
-import { TOWN_SIDE_PLACES } from './town-side-places.js';
 
 /** Scene positions are independent of camera seats and never change character ownership. */
 export const TAVERN_VISITOR_SPOTS = Object.freeze(
@@ -67,13 +66,6 @@ export function standingSprite(definition) {
 
 const spots = (rows) => rows.map(([id, x, z]) => ({ id, name: id, position: [x, 0, z] }));
 export const SCENE_VISITOR_SPOTS = Object.freeze({
-  ...Object.fromEntries(Object.keys(TOWN_SIDE_PLACES).map((id) => [id, spots([['center', 0, 0]])])),
-  market: [],
-  rampart: spots([['gate-paving', -1.3, -3.2]]),
-  outskirts: spots([
-    ['road-left-near', -1.15, -3.5],
-    ['road-right-far', 1.4, -4.65],
-  ]),
   tavern: TAVERN_VISITOR_SPOTS,
   corridor: spots([
     ['near-stairs', 0.45, 1.9],
@@ -83,12 +75,4 @@ export const SCENE_VISITOR_SPOTS = Object.freeze({
   'room-a': spots([['center', -1.5, 1.9]]),
   'room-b': spots([['center', -1.5, 1.9]]),
   'room-master': spots([['near-bed', 0.6, -2.1]]),
-  'starlamp-street': spots([
-    ['cobble-west', -1.4, -4.4],
-    ['cobble-center', 1.8, -3.2],
-  ]),
-  'city-center': spots([
-    ['square-center', 0.2, -3.5],
-    ['square-east', 1.8, -4.8],
-  ]),
 });

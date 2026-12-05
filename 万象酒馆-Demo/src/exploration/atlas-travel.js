@@ -36,6 +36,7 @@ const STOP_LABELS = Object.freeze({
   'silver-cistern': { dungeon: true },
   'ash-foundry': { dungeon: true },
   'astral-sanctum': { dungeon: true },
+  'clocktower-gallery': { dungeon: true },
 });
 const LEG_ANCHORS = Object.freeze({
   'bridge-patrol': { x: -15.5, y: -2.9, above: true },
@@ -120,6 +121,9 @@ export function createAtlasTravel({ dialog, events, scene, onTravel }) {
     forge: 'Lv.22-26',
     'astral-sanctum': 'Lv.25-28',
     tide: 'Lv.26-30',
+    'clocktower-gallery': 'Lv.12-18',
+    'clocktower-radiant': 'Lv.16-18',
+    'firmament-cascade': 'Lv.5-8',
   });
 
   const DUNGEON_ARCH_SVG =

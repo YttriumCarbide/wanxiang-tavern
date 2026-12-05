@@ -159,7 +159,7 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
   assert.equal(shouldStandOnCard(DEFINITIONS.mossSlime), false);
 
   const urls = overlordAssetUrls(DEFINITIONS);
-  assert.equal(urls.length, 9);
+  assert.equal(urls.length, 11);
   for (const modelName of [
     'apep-lamb.glb',
     'radiant-wyvern.glb',
@@ -170,6 +170,8 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
     'bandit-syndicate-king.glb',
     'silver-crown-syndicate-archon.glb',
     'arena-q-iron-coach.glb',
+    'reliclight-clock.glb',
+    'firmament-shark.glb',
   ]) {
     assert(urls.includes(`./assets/${modelName}`), `Missing overlord URL ${modelName}`);
   }
@@ -242,6 +244,7 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
     'moon-root.glb',
     'darkscale-warlord.glb',
     'bandit-syndicate-king.glb',
+    'firmament-shark.glb',
   ]) {
     const portraitSlug = modelName.replace(/\.glb$/, '');
     const portraitSvg = await readFile(
@@ -266,7 +269,7 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
   assert.equal(mobTris.length, 21);
   assert.equal(eliteTris.length, 9);
   assert.equal(bossTris.length, 8);
-  assert.equal(overlordTris.length, 10);
+  assert.equal(overlordTris.length, 11);
   assert(Math.max(...mobTris) < Math.min(...eliteTris), 'Mobs must have fewer tris than elites');
   assert(
     Math.max(...eliteTris) < Math.min(...bossTris),
@@ -316,6 +319,8 @@ test('buildEnemyArchiveEntries splits 4 enemy tiers and combines 3 Mother Tree p
       'banditSyndicateKing',
       'silverCrownSyndicateArchon',
       'arenaQualifierIronCoach',
+      'reliclightClock',
+      'firmamentSkyShark',
     ],
   );
   const moonTree = buckets.overlord.find((item) => item.id === 'moonTree');

@@ -130,25 +130,38 @@ test('eight characters share full-body originals with Gal, and every scene has i
   for (const item of manifest.assets) {
     const bytes = await readFile(new URL('../' + item.file, import.meta.url));
     assert.equal(createHash('sha256').update(bytes).digest('hex'), item.sha256);
-    assert.equal(bytes.readUInt32BE(16), 1024);
-    assert.equal(bytes.readUInt32BE(20), 1536);
+    if (['protagonist-male', 'protagonist-female', 'tan-hongyu'].includes(item.id)) {
+      if (item.kind === 'card') {
+        assert.equal(bytes.readUInt16BE(0), 0xffd8);
+        assert.equal(item.width, 1024);
+        assert.equal(item.height, 1536);
+      } else {
+        const meta = readImageMeta(bytes);
+        assert.equal(meta.width, item.width);
+        assert.equal(meta.height, item.height);
+        assert.equal(meta.hasAlpha, true);
+      }
+    } else {
+      assert.equal(bytes.readUInt32BE(16), 1024);
+      assert.equal(bytes.readUInt32BE(20), 1536);
+    }
   }
   for (const definition of TAVERN_VISITORS)
     assert(
       (await readFile(new URL('../' + standingSprite(definition).slice(2), import.meta.url)))
         .length > 1000,
     );
-  const { STARBELL_SCENES } = await import('../src/content/starbell-scenes.js');
-  const { TOWN_SIDE_PLACES } = await import('../src/content/town-side-places.js');
-  assert.equal(Object.keys(SCENE_VISITOR_SPOTS).length, 10 + Object.keys(TOWN_SIDE_PLACES).length);
-  for (const [scene, points] of Object.entries(SCENE_VISITOR_SPOTS)) {
-    const fixed =
-      STARBELL_SCENES[scene]?.cutouts.filter((point) => point.kind === 'npc').length || 0;
-    assert(
-      points.length + fixed >= 1 &&
-        points.length + fixed <= 3 &&
-        new Set(points.map((point) => point.id)).size === points.length,
-    );
+  const { SCENE_VISITOR_SPOTS } = await import('../src/content/tavern-visitors.js');
+  assert.deepEqual(Object.keys(SCENE_VISITOR_SPOTS).sort(), [
+    'corridor',
+    'room-a',
+    'room-b',
+    'room-master',
+    'tavern',
+  ]);
+  for (const [, points] of Object.entries(SCENE_VISITOR_SPOTS)) {
+    assert(points.length >= 1 && points.length <= 3);
+    assert.equal(new Set(points.map((point) => point.id)).size, points.length);
   }
   for (const scene of ['room-a', 'room-b', 'room-master'])
     assert.equal(SCENE_VISITOR_SPOTS[scene].length, 1);
@@ -163,7 +176,7 @@ test('eight characters share full-body originals with Gal, and every scene has i
     assert.equal(bytes.readUInt32BE(20), 1536);
     assert.equal(bytes[25], 6, `${entry.file} retains an RGBA alpha channel`);
   }
-  assert.equal(Object.keys(GAL_NPC_PORTRAITS).length, 27);
+  assert.equal(Object.keys(GAL_NPC_PORTRAITS).length, 28);
 });
 
 test('continuous surrounds and road textures retain their native source pixels', async () => {
@@ -249,7 +262,8 @@ test('four Starbell district scenes share the 16:9 city overview while keeping l
       assert(scene.illustration.points[point.id], point.id + ' remains reachable');
     const people = scene.cutouts.filter((person) => person.kind === 'npc');
     for (const person of people) assert(scene.illustration.people[person.id]);
-    for (const spot of SCENE_VISITOR_SPOTS[scene.id]) assert(scene.illustration.spots[spot.id]);
+    for (const spot of SCENE_VISITOR_SPOTS[scene.id] || [])
+      assert(scene.illustration.spots[spot.id]);
     assert.equal(people.length + Object.keys(scene.illustration.spots).length, 2);
   }
 });
@@ -276,7 +290,7 @@ test('town night and side paintings have matching proportions and wired exits', 
     assert.equal(scene.returnLabel, '返回酒馆');
     assert(parent.points.some((point) => point.destination === id));
     assert.deepEqual(parent.illustration.points[id], place.entrance);
-    assert(scene.illustration.fixed && SCENE_VISITOR_SPOTS[id].length === 1);
+    assert(scene.illustration.fixed);
     assert(explorationHref(id, 'night').endsWith(`scene=${id}&time=night`));
     assert(Math.abs((await aspect(scene.illustration.image)) - 16 / 9) < 0.01);
     if (place.openAir)

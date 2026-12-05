@@ -55,6 +55,35 @@ export function demonstrated(result, name) {
   return false;
 }
 
+export function prologueCommitIssue(campaign, stageIndex, state, forecast) {
+  if (!campaign) return '';
+  const tasks = tutorialTasks(campaign);
+  const victory = state.enemyIds.every((id) => forecast.final.units[id].hp <= 0);
+  if (stageIndex === 0) {
+    if (state.phase === 'opening' && !demonstrated(forecast, 'opening'))
+      return '先在◇先手格编排并执行一次行动。';
+    if (state.phase !== 'opening') {
+      if (!tasks.intent) return '先点击敌方时间格，查看敌人的意图。';
+      if (!tasks.dodge && !demonstrated(forecast, 'dodge'))
+        return '请在敌人行动前移到空位，让攻击落空后再结算。';
+    }
+    if (victory && !(tasks.intent && (tasks.dodge || demonstrated(forecast, 'dodge'))))
+      return '先完成查看意图和换位躲避的教学。';
+    return '';
+  }
+  if (stageIndex === 1) {
+    if (!tasks.crossfire) return '先点击上方敌人或敌方时间格，在回合开始前看清所有敌人的意图。';
+    if (
+      state.phase !== 'opening' &&
+      state.enemyIds.some((id) => state.units[id]?.hp > 0) &&
+      !tasks.slow &&
+      !demonstrated(forecast, 'slow')
+    )
+      return '打开背包，选择迟缓药水并点选一名尚未行动的遗光机械，排在它行动之前，再确认结算。';
+  }
+  return '';
+}
+
 export function tutorialCommitIssue(library, state, forecast) {
   const campaign = library.campaign;
   if (!campaign || campaign.completed) return '';

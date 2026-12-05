@@ -2,16 +2,33 @@ import assert from 'node:assert/strict';
 import { cityFacilities } from '../../src/city-directory.js';
 import { REGIONS } from '../../src/content/regions.js';
 import { guildBountyBoard } from '../../src/guild.js';
-import { openCityDirectory, travelTownScene } from './town-navigation.mjs';
+import { openCityDirectory } from './town-navigation.mjs';
 
-export async function openCityFacility(page, facility) {
+export async function openCityFacility(page, facility, options = {}) {
+  const { cityId = null, verify = facility === 'blacksmith', tap = false } = options;
   await page.waitForFunction(
     () => document.querySelector('#inn-frame iframe')?.contentWindow?.modelReady,
   );
-  await travelTownScene(page, 'city-center');
-  const directory = await openCityDirectory(page);
-  await directory.locator(`[data-city-facility="${facility}"]`).click();
-  if (facility === 'blacksmith') await verifyBlacksmithWorkspace(page);
+  const atlas = page.frameLocator('#daily-atlas-frame');
+  const map = atlas.locator('#street-map');
+  if (!(await map.isVisible())) {
+    const outingBtn = page.locator('[data-daily="outing"]');
+    await outingBtn.waitFor({ state: 'visible' });
+    if (tap) await outingBtn.tap();
+    else await outingBtn.click();
+    await map.waitFor({ state: 'visible', timeout: 20000 });
+  }
+  await page.waitForFunction(
+    () => document.querySelector('#daily-atlas-frame')?.dataset.loading !== 'true',
+  );
+  if (cityId) {
+    const citySelect = atlas.locator('#street-map-city');
+    if (await citySelect.isVisible()) await citySelect.selectOption(cityId);
+  }
+  const facilityButton = atlas.locator(`[data-atlas-facility="${facility}"]`);
+  if (tap) await facilityButton.tap();
+  else await facilityButton.click();
+  if (facility === 'blacksmith' && verify) await verifyBlacksmithWorkspace(page);
 }
 
 async function blacksmithLayout(smith) {

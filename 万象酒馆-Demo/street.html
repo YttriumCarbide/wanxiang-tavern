@@ -45,6 +45,31 @@
     </nav>
     <dialog id="street-map" aria-label="泛生界大地图">
       <form method="dialog" class="street-map-close">
+        <select id="street-map-city" aria-label="选择城市" hidden></select>
+        <button
+          id="street-map-blacksmith"
+          class="street-map-facility"
+          type="button"
+          data-atlas-facility="blacksmith"
+        >
+          铁匠铺
+        </button>
+        <button
+          id="street-map-market"
+          class="street-map-facility"
+          type="button"
+          data-atlas-facility="market"
+        >
+          市场
+        </button>
+        <button
+          id="street-map-guild"
+          class="street-map-facility"
+          type="button"
+          data-atlas-facility="guild"
+        >
+          冒险者公会
+        </button>
         <button id="street-map-workshop" type="button">工坊</button>
         <button id="street-map-companions" type="button" hidden>同行</button>
         <button id="street-map-step-out" type="button" hidden>出门</button>

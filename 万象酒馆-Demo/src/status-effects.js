@@ -92,10 +92,15 @@ export function createStatusEffects({ animate, ring, sparks }) {
       );
     }
   }
-  function shield(point, broken, delay) {
+  function shield(point, kind, delay) {
+    if (kind === 'absorb') {
+      ring(point, '#b9dbe0', 'shield-absorption', delay);
+      return;
+    }
+    const broken = kind === 'break';
     const element = document.createElement('div');
     element.className = 'shield-membrane';
-    element.dataset.effect = broken ? 'shield-break' : 'shield-absorb';
+    element.dataset.effect = broken ? 'shield-break' : 'shield-gain';
     element.style.cssText = `left:${point.x}px;top:${point.y}px`;
     element.innerHTML =
       '<svg viewBox="0 0 100 120"><path d="m50 7 36 18v41L50 109 14 66V25zM50 7v102M14 25l72 41M86 25 14 66" fill="#b9dbef14" stroke="#b8dfe7" stroke-width="2"/></svg>';
@@ -110,7 +115,7 @@ export function createStatusEffects({ animate, ring, sparks }) {
       delay,
     );
     if (broken) sparks(point, '#c0dce8', 12, delay);
-    else ring(point, '#b9dbe0', 'shield-absorption', delay);
+    else sparks(point, '#f1d092', 5, delay);
   }
   return { trigger, shield };
 }

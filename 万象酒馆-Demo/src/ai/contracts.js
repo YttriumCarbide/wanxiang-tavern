@@ -181,7 +181,7 @@ export function normalizeCharacter(raw, id, input = {}) {
   const setting =
     raw.schemaVersion === 3 ? normalizeCharacterSetting(sourceSetting) : sourceSetting;
   const shortLines = (value, label) =>
-    Array.isArray(value) && value.length >= 1 && value.length <= 2
+    Array.isArray(value) && value.length >= 1 && value.length <= 6
       ? value.map((line) => text(line, label, 120))
       : null;
   setting.nearDeathLines = shortLines(authoredBattleLines.nearDeathLines, '濒死台词') || [

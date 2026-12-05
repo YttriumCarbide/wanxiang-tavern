@@ -87,6 +87,9 @@ export function createLibrary(customPortraits) {
         setting: {
           name: hero.name,
           worldbook: formatCharacterSetting(OFFICIAL_SETTINGS[hero.id]),
+          ...(Array.isArray(OFFICIAL_SETTINGS[hero.id]?.mvpLines)
+            ? { mvpLines: structuredClone(OFFICIAL_SETTINGS[hero.id].mvpLines) }
+            : {}),
           formatVersion: 3,
         },
       };
@@ -114,6 +117,9 @@ export function officialCharacter(id, { level = 1 } = {}) {
         worldbook: formatCharacterSetting(visitor.setting, {
           skillCount: visitor.combat.skills.length,
         }),
+        ...(Array.isArray(visitor.setting.mvpLines)
+          ? { mvpLines: structuredClone(visitor.setting.mvpLines) }
+          : {}),
         formatVersion: 3,
       },
     };
@@ -133,6 +139,7 @@ export function officialCharacter(id, { level = 1 } = {}) {
       setting: {
         name: EDITH.name,
         worldbook: formatCharacterSetting(EDITH_SETTING),
+        mvpLines: structuredClone(EDITH_SETTING.mvpLines),
         formatVersion: 3,
       },
     };
@@ -154,6 +161,7 @@ export function officialCharacter(id, { level = 1 } = {}) {
         worldbook:
           formatCharacterSetting(PANDORA_SETTING) +
           '\n\n叙事提示：服装颜色只在首次出场或确有必要时简短交代，不反复强调裙子是黑白紫相间的。',
+        mvpLines: structuredClone(PANDORA_SETTING.mvpLines),
         formatVersion: 3,
       },
     };

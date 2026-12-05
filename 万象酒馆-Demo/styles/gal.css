@@ -154,6 +154,9 @@ dialog:has(> #gal-stage:not([hidden])) > :not(.gal-stage, #dc-stage) {
     filter 0.65s ease;
   pointer-events: none;
 }
+.gal-stage[data-workspace='daily-invitation'] .gal-bg {
+  filter: blur(9px) brightness(0.5) saturate(1);
+}
 .gal-fx-canvas,
 .gal-mood-wash {
   position: absolute;
@@ -381,7 +384,15 @@ dialog:has(> #gal-stage:not([hidden])) > :not(.gal-stage, #dc-stage) {
 }
 .gal-cast img[data-full='true'] {
   object-fit: cover;
+  object-position: 50% var(--gal-pos-y, 0%);
+  transform-origin: 50% 0%;
+  scale: var(--gal-scale, 1);
+}
+.gal-cast img[data-card-standin='true'] {
+  object-fit: cover;
   object-position: center top;
+  -webkit-mask-image: radial-gradient(ellipse farthest-side, #000 68%, transparent 100%);
+  mask-image: radial-gradient(ellipse farthest-side, #000 68%, transparent 100%);
 }
 .gal-cast img.speaking {
   filter: brightness(1) saturate(1);

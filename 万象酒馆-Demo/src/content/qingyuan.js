@@ -1,107 +1,173 @@
 import { OFFICIAL_DC_ATTRS, normalizeDcAttrs } from '../dc.js';
 
-/** Temporary default: existing saved Qingyuan takes precedence over this authored fallback. */
-const QING_YUAN = {
+export const DEFAULT_PROTAGONIST_NAME = '希尔';
+
+const SHARED_COMBAT = Object.freeze({
   id: 'character-qingyuan',
-  source: 'generated',
-  archetype: 'aegis',
-  dcAttrs: { ...OFFICIAL_DC_ATTRS['character-qingyuan'] },
-  setting: {
-    name: '青缘',
-    worldbook:
-      '姓名：青缘\n\n性别：男\n\n年龄：19\n\n外貌：青缘身形颀长挺拔，体态轻盈而内敛，黑发用一根素青色发带束在脑后，额前散落着几缕碎发，眉宇清秀明净，眼神平静清澈。他身着一袭便于行动的青灰双色交领窄袖劲装，外罩一层轻软透气的竹青色薄纱短氅，衣摆与袖口皆滚着素净的云纹暗边。腰间系着一条暗色皮质封腰，右侧斜挂着一枚未雕琢的青润玉佩，左侧则悬佩一柄无鞘、仅以青布密裹剑身的修长铁剑。手腕处绑有浅灰色的紧实布护腕，下身裤腿利落地扎入黑色软底轻靴中。他周身没有多余饰物，衣衫洁净整齐，行走时脚步轻稳无声，举止间带有一种山林修持者特有的素雅与宁静感。\n\n职业：灵枢行剑者\n行游于荒原与山谷之间的修真行者，受正统宗门气脉引导训练，擅长御使自身凝练的本源剑气。其修行重心不仅在于克敌制胜，更在于通过舒缓灵力来梳理生机、抚平异息。他既能将锋锐灵力凝聚于剑锋以撕开敌方护体硬甲，亦能引动柔和气劲护持同伴与自周身脉络，攻守兼备，以动静相宜的节奏掌控自身战局。\n\n性格：青缘性情温和谦逊，遇事沉着冷静，极少被突发状况扰乱心绪。他习惯在倾听与观察后再作决断，待人接物客气有礼，说话语气平缓舒缓，从不作夸大之言，也绝不恶语伤人。他秉持修身自律的生活习惯，每日拂晓即起调息行气，随身剑器与衣履始终打理得井井有条。在与同伴相处时，他有着清晰的个人边界感，不会主动探听他人的隐私往事，但只要同伴陷入险境，他便会毫不迟疑地提剑立于前列。面对危险与重压，他很少流露惧色，而是习惯微抿嘴角，将注意力纯粹集中于当下的呼吸与步伐之中。\n\n经历：青缘原为沧澜界行云剑宗的年轻内门行走。自及冠起，他便遵照山门历练之训，独自涉足荒原与古道，以一身灵枢剑术平定各地狂躁的灵兽异变，顺道采摘草木灵药接济流徙平民。某日薄暮，青缘正于荒山石窟深处凝神闭目调息，引导剑气运转大周天。体内气劲方运行至灵台关口，身周空气骤然泛起无声的震颤，视野瞬间被一片纯粹而浩瀚的无垢白芒完全吞没。待神识重新凝定，睁眼之时，他已握着本命佩剑，肃立在一座全然未知的石构门扉之前，门外传来杂沓的人语与酒器碰撞之声，正是万象酒馆的召唤之门门口。\n\n攻击方式｜清影破隙：青缘足尖轻点地面踏步前掠，左手捏剑指引动内劲，右手反手拔出缠布铁剑，在空中划出一道极薄的青芒剑痕，迅捷斩向目标身躯破绽处，剑风利落收敛，随即飘然回撤回防。\n\n技能动作描写｜素气还元：青缘横剑于胸前，垂眸调息，周身灵枢之气循经络化为温润流云，迅速顺抚自身脏腑损伤，并在体表凝起一层流转不息的柔和护体气罡，消弭逼临的攻势。\n\n技能动作描写｜疾风断脉：青缘身形微侧，铁剑自腰侧疾突而出，锋锐的气劲精准贯入敌方关节脉络，迫使其身法凝滞，并在撕裂其护体防御的同时留下持续溢散的创口。\n\n入场技动作描写｜破阵·清影：青缘足踏清风换入阵前，反手出鞘刺向正对位敌人造成8点破绽伤害，并引灵气护心为自身施加6点护盾。',
-    entrySkill: {
-      name: '破阵·清影',
-      description:
-        '青缘足踏清风换入阵前，反手出鞘刺向正对位敌人造成8点破绽伤害，并引灵气护心为自身施加6点护盾。',
-    },
-    formatVersion: 3,
-  },
-  combat: {
-    id: 'character-qingyuan',
-    name: '青缘',
-    portrait: 'guardian',
-    color: '#a9cfbb',
-    weapon: 'sword',
-    attackType: 'wind',
-    hp: 78,
-    mp: 28,
-    attack: 12,
-    attackName: '清影破隙',
-    limit: 2,
-    buffs: {},
-    skills: [
-      {
-        id: 'generated-1',
-        name: '素气还元',
-        text: '回复自身12生命，获得10护盾。',
-        ap: 1,
-        mp: 3,
-        target: 'self',
-        damageType: null,
-        effects: [
-          {
-            type: 'heal',
-            value: 12,
-          },
-          {
-            type: 'shield',
-            value: 10,
-          },
-        ],
-      },
-      {
-        id: 'generated-2',
-        name: '疾风断脉',
-        text: '造成19伤害，附加2流血和1迟缓。',
-        ap: 1,
-        mp: 3,
-        target: 'enemy',
-        damageType: 'wind',
-        effects: [
-          {
-            type: 'damage',
-            value: 19,
-          },
-          {
-            type: 'buff',
-            buff: 'bleed',
-            value: 2,
-          },
-          {
-            type: 'buff',
-            buff: 'slow',
-            value: 1,
-          },
-        ],
-      },
-    ],
-    entrySkill: {
-      id: 'entry-qingyuan',
-      name: '破阵·清影',
-      text: '换入时对正对位敌人造成12点伤害，并为自身施加8点护盾。',
-      target: 'opposite',
-      damageType: 'wind',
+  color: '#e8c474',
+  weapon: 'sword',
+  attackType: 'sword',
+  hp: 78,
+  mp: 28,
+  attack: 12,
+  attackName: '日芒断斩',
+  limit: 2,
+  buffs: {},
+  mechanicMark: { name: '日冕余辉', max: 3 },
+  basicAttackMark: 1,
+  skills: [
+    {
+      id: 'generated-1',
+      name: '悬灯照隙',
+      text: '对全体敌人造成8点光属性伤害并施加1层致盲；自身获得8点护盾与1层日冕余辉（最多3层）。',
+      ap: 1,
+      mp: 4,
+      target: 'allEnemies',
+      damageType: 'light',
       effects: [
-        { type: 'damage', value: 12 },
-        { type: 'shield', target: 'self', value: 8 },
+        { type: 'damage', value: 8 },
+        { type: 'buff', buff: 'blind', value: 1 },
+        { type: 'selfShield', value: 8 },
+        { type: 'mark', value: 1 },
       ],
     },
+    {
+      id: 'generated-2',
+      name: '星轨裁锋',
+      text: '对一名敌人造成14点光属性伤害（每层日冕余辉额外+6伤害并消耗全部标记）并施加1层易伤；若自身日冕余辉达到2层则回复3点法力，持有护盾时自身获得1层迅捷。',
+      ap: 1,
+      mp: 5,
+      target: 'enemy',
+      damageType: 'light',
+      effects: [
+        { type: 'damage', value: 14, perMark: 6, consumeMark: true },
+        { type: 'buff', buff: 'vulnerable', value: 1 },
+        { type: 'selfMana', value: 3, when: { type: 'mark', value: 2 } },
+        { type: 'buff', buff: 'haste', value: 1, target: 'self', when: { type: 'hasShield' } },
+      ],
+    },
+  ],
+  entrySkill: {
+    id: 'entry-qingyuan',
+    name: '提灯奇袭',
+    text: '换入前场时倾转日冕提灯强光晃目，以奇兵突袭正对位敌人造成12点伤害（固定削减1格破绽韧性），自身获得1层日冕余辉与8点护盾。',
+    target: 'opposite',
+    damageType: 'special-weapon',
+    effects: [
+      { type: 'damage', value: 12 },
+      { type: 'mark', value: 1 },
+      { type: 'selfShield', value: 8 },
+    ],
   },
-};
+});
 
-export function defaultProtagonist(library) {
-  const saved = library?.characters.find((entry) => entry.setting.name === '青缘');
+const SHARED_MVP_LINES = Object.freeze([
+  '灯还亮着，大伙也都好好的——走吧，收完战利品回星灯街加餐，今天这顿算我请客！',
+  '嘿，刚那一下配合得也太默契了吧？提灯和星剑都在发烫呢，果然把后背交给你们最踏实。',
+  '虽然还是想不起自己从哪片云海摔下来的，但只要灯火暖着、身边有你们在，迷路好像也没什么好怕的。',
+  '搞定收工！趁着热乎劲儿回酒馆喝杯热麦茶吧，顺便数数今天赚了多少金币。',
+]);
+
+export const PRESET_PROTAGONISTS = Object.freeze({
+  male: Object.freeze({
+    key: 'male',
+    label: '男主角',
+    title: '天穹坠光者 · 提灯星剑士',
+    gender: '男',
+    age: '19',
+    portrait: 'protagonist-male.jpg',
+    portraitSrc: './assets/portraits/protagonist-male.jpg',
+    summary:
+      '银发金瞳、温和克制的失忆青年。遇事冷静果决却因记忆缺失时常流露呆萌一面，左手提黄铜日冕提灯、右手持八芒星剑。',
+    appearance:
+      '身形挺拔修长的银白短发青年，碎发间透着冷冽星光，眼眸呈澄澈耀眼的金色。左颊、锁骨与左小臂浮现着金色星轨发光纹路，在举灯时与灯芯遥相呼应。身穿象牙白、曜石黑与鎏金星图刺绣相映的敞襟长风衣与黑金马甲，肩缀烈阳徽链，内摆绣有精密星盘暗纹，搭配白色束腿长裤、黑色双环腿带与星芒饰扣短靴。左手提着一盏燃有微缩烈阳核心的黄铜日冕提灯，右手握持一柄八芒星轮护手的白金长剑。',
+  }),
+  female: Object.freeze({
+    key: 'female',
+    label: '女主角',
+    title: '天穹坠光者 · 提灯星剑士',
+    gender: '女',
+    age: '19',
+    portrait: 'protagonist-female.jpg',
+    portraitSrc: './assets/portraits/protagonist-female.jpg',
+    summary:
+      '银发金瞳、温和克制的失忆少女。遇事冷静果决却因记忆缺失时常流露呆萌一面，左手提黄铜日冕提灯、右手持八芒星剑。',
+    appearance:
+      '身姿轻盈优雅的银白长发少女，垂落腰际的发丝间流转微光，左侧发间别着一枚耀金烈阳发饰，眼眸呈澄澈耀眼的金色。左颊、锁骨与左小臂浮现着金色星轨发光纹路，在举灯时与灯芯遥相呼应。身穿象牙白与曜石黑拼色的露肩荷叶袖星轨礼裙，黑金皮质束腰勾勒利落线条，不对称长尾裙摆绣满鎏金星盘纹样，脚踏白黑金星芒饰扣短靴。左手提着一盏燃有微缩烈阳核心的黄铜日冕提灯，右手握持一柄八芒星轮护手的白金长剑。',
+  }),
+});
+
+function buildWorldbook(preset, displayName) {
+  const nameText = displayName || '未命名旅人';
+  return [
+    `姓名：${nameText}`,
+    `性别：${preset.gender}`,
+    `年龄：${preset.age}`,
+    `外貌：${preset.appearance}`,
+    '性格：面对陌生的泛生界保持着温和克制的观察欲，既不轻信浮言，也愿平等善待不同种族与阵营的同行者。遇事冷静果决、尊重伙伴的独立意愿，对星盘天象、市井烟火与古老日冕遗物都有着敏锐的共鸣与好奇，因为记忆的缺失，时常表现出呆萌的一面。',
+    '经历：泛生界 1463 年某夜，艾尔特拉上空的混沌云幕罕见撕开一道澄澈光缝，伴随一缕纯净阳光坠落在星钟城郊，被恰巧路过的伊蒂丝救起并带回星灯街角的万象酒馆照料。醒来后失去了过往所有身世记忆，身旁仅留下一盏灯芯永燃微缩烈阳的黄铜日冕提灯与一柄八芒星轮护手的白金长剑，左颊与左臂更生有会随提灯共鸣的金色星轨纹路，一路延展到锁骨，再向上攀升至眼睛。在星灯街角暂作落脚后，决定与伙伴们一同踏遍泛生界诸城与古迹，追寻自身来历与日冕提灯背后的真相。',
+    '攻击方式｜日芒断斩：踏步前掠，右手八芒星剑划出一道清冽利落的炽金剑弧斩击目标，同时引动左臂金色星纹共鸣，为自身点亮1层「日冕余辉」（最多3层）。',
+    '技能动作描写｜悬灯照隙：左手高举黄铜日冕提灯，灯芯内的微缩烈阳骤然绽放炽金光潮横扫敌阵，刺目强光令全体敌人陷入致盲，同时沿左臂星纹在身周凝起光幕护盾并积蓄1层「日冕余辉」。',
+    '技能动作描写｜星轨裁锋：左颊、胸口与左臂的金色星纹齐齐炽亮，将积蓄的全部「日冕余辉」尽数灌注右手八芒星剑，以一道撕裂阵线的烈阳星芒直斩强敌并灼开易伤破绽；余辉充盈时回流法力，身披灯幕护盾时更借星辉骤然提速。',
+    '入场技动作描写｜提灯奇袭：自后场切入阵前一瞬，骤然倾转左手日冕提灯以烈光晃目，借星纹瞬步从死角以奇兵角度直刺正对位敌人，固定削减敌方1格破绽韧性，同时点亮1层「日冕余辉」并凝起日冕护盾。',
+  ].join('\n\n');
+}
+
+export function buildPresetProtagonist({ gender = 'male', name = '', dcAttrs = null } = {}) {
+  const key = gender === 'female' || gender === '女' ? 'female' : 'male';
+  const preset = PRESET_PROTAGONISTS[key];
+  const cleanName = String(name || '').trim();
+  const displayName = cleanName || DEFAULT_PROTAGONIST_NAME;
+  const entry = {
+    id: 'character-qingyuan',
+    source: 'generated',
+    presetGender: key,
+    archetype: 'aegis',
+    dcAttrs: normalizeDcAttrs(dcAttrs || OFFICIAL_DC_ATTRS['character-qingyuan']),
+    setting: {
+      name: displayName,
+      worldbook: buildWorldbook(preset, displayName),
+      entrySkill: {
+        name: SHARED_COMBAT.entrySkill.name,
+        description:
+          '自后场切入阵前一瞬，骤然倾转左手日冕提灯以烈光晃目，借星纹瞬步从死角以奇兵角度直刺正对位敌人，固定削减敌方1格破绽韧性，同时点亮1层「日冕余辉」并凝起日冕护盾。',
+      },
+      mvpLines: [...SHARED_MVP_LINES],
+      formatVersion: 3,
+    },
+    combat: {
+      ...structuredClone(SHARED_COMBAT),
+      name: displayName,
+      portrait: preset.portrait,
+    },
+  };
+  return entry;
+}
+
+export function defaultProtagonist(library, options = {}) {
+  if (options?.gender || options?.name) {
+    return buildPresetProtagonist(options);
+  }
+  const saved = library?.characters?.find(
+    (entry) => entry.id === 'character-qingyuan' || entry.setting?.name === '青缘',
+  );
   if (saved) {
     const cloned = structuredClone(saved);
     if (!cloned.combat?.entrySkill) {
-      cloned.combat.entrySkill = structuredClone(QING_YUAN.combat.entrySkill);
+      cloned.combat.entrySkill = structuredClone(SHARED_COMBAT.entrySkill);
     }
     if (!cloned.setting?.entrySkill) {
-      cloned.setting.entrySkill = structuredClone(QING_YUAN.setting.entrySkill);
+      cloned.setting.entrySkill = {
+        name: SHARED_COMBAT.entrySkill.name,
+        description:
+          '自后场切入阵前一瞬，骤然倾转左手日冕提灯以烈光晃目，借星纹瞬步从死角以奇兵角度直刺正对位敌人，固定削减敌方1格破绽韧性，同时点亮1层「日冕余辉」并凝起日冕护盾。',
+      };
+    }
+    if (!cloned.setting?.mvpLines?.length) {
+      cloned.setting.mvpLines = [...SHARED_MVP_LINES];
     }
     cloned.dcAttrs = normalizeDcAttrs(cloned.dcAttrs, cloned);
     return cloned;
   }
-  return structuredClone(QING_YUAN);
+  return buildPresetProtagonist({ gender: 'male', name: DEFAULT_PROTAGONIST_NAME });
 }

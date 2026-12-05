@@ -7,6 +7,8 @@ import { LADDER_ENEMIES, LADDER_BOSSES } from './content/ladder-adversaries.js';
 import { COMMON_ENEMIES, COMMON_BOSSES } from './content/common-adversaries.js';
 import { MILL_ENEMIES, MILL_BOSSES } from './content/mill-adversaries.js';
 import { QUARRY_ENEMIES, QUARRY_BOSSES } from './content/quarry-adversaries.js';
+import { RELICLIGHT_ENEMIES, RELICLIGHT_BOSSES } from './content/reliclight-adversaries.js';
+import { FIRMAMENT_ENEMIES, FIRMAMENT_BOSSES } from './content/firmament-adversaries.js';
 import {
   ARENA_QUALIFIER_ENEMIES,
   ARENA_QUALIFIER_BOSSES,
@@ -37,6 +39,8 @@ const OVERLORD_MODEL_OVERRIDES = Object.freeze({
   banditSyndicateKing: { model: 'bandit-syndicate-king.glb' },
   arenaQualifierIronCoach: { model: 'arena-q-iron-coach.glb' },
   silverCrownSyndicateArchon: { model: 'silver-crown-syndicate-archon.glb' },
+  reliclightClock: { model: 'reliclight-clock.glb' },
+  firmamentSkyShark: { model: 'firmament-shark.glb' },
 });
 
 function prepareEnemyDefinition(entry) {
@@ -450,6 +454,8 @@ export const ENEMIES = [
   ...QUARRY_ENEMIES,
   ...ARENA_QUALIFIER_ENEMIES,
   ...SILVER_CROWN_SYNDICATE_ENEMIES,
+  ...RELICLIGHT_ENEMIES,
+  ...FIRMAMENT_ENEMIES,
 ].map(prepareEnemyDefinition);
 export const BOSSES = [
   {
@@ -587,6 +593,8 @@ export const BOSSES = [
   ...QUARRY_BOSSES,
   ...ARENA_QUALIFIER_BOSSES,
   ...SILVER_CROWN_SYNDICATE_BOSSES,
+  ...RELICLIGHT_BOSSES,
+  ...FIRMAMENT_BOSSES,
 ].map(prepareEnemyDefinition);
 const additionalEnemies = [
   ...RUINS_ADVERSARIES,
@@ -659,6 +667,14 @@ const BOSS_MAP_OVERRIDES = Object.freeze({
   arenaQualifierVeteran: 'duel-arena',
   arenaQualifierIronCoach: 'duel-arena',
   silverCrownSyndicateArchon: 'silver-shield-exhibition',
+  reliclightSolarValkyrie: 'wilderness',
+  reliclightGrandOrrery: 'wilderness',
+  reliclightSovereignAutomaton: 'wilderness',
+  reliclightClock: 'clocktower-gallery',
+  firmamentLeviathanSerpent: 'firmament-cascade',
+  firmamentSkyRoc: 'firmament-cascade',
+  firmamentAetherUndine: 'firmament-cascade',
+  firmamentSkyShark: 'firmament-cascade',
 });
 
 const bossSquadFor = (boss) => {
@@ -695,6 +711,14 @@ const bossSquadFor = (boss) => {
     silverCrownSyndicateArchon: [boss],
     goblinKingGorg: ['goblinShaman', boss, 'goblinSapper'],
     erosionRiftTyrant: ['erosionSpitter', boss, 'erosionWing'],
+    reliclightSolarValkyrie: ['reliclightSparkDrone', boss, 'reliclightChimeMoth'],
+    reliclightGrandOrrery: ['reliclightPrismTurret', boss, 'reliclightScribeAutomaton'],
+    reliclightSovereignAutomaton: ['reliclightAegisPawn', boss, 'reliclightHalberdSentry'],
+    reliclightClock: [boss],
+    firmamentLeviathanSerpent: ['firmamentRippleFin', boss, 'firmamentGildedEel'],
+    firmamentSkyRoc: ['firmamentSkyGull', boss, 'firmamentHaloSwallow'],
+    firmamentAetherUndine: ['firmamentFoamSprite', boss, 'firmamentGaleWisp'],
+    firmamentSkyShark: [boss],
   };
   return squads[boss] || ['hound', boss, 'hexer'];
 };

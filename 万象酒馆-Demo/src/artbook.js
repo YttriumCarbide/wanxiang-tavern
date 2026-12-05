@@ -33,6 +33,17 @@ const CREATURES = [
     name: '辉光亚龙',
     description: '霸主雕塑 · 展开圣白辉翼盘踞天梯之巅的亚龙霸主。',
   },
+  {
+    id: 'reliclight-clock',
+    name: '遗光时钟',
+    description: '霸主雕塑 · 悬垂于遗光时计塔巨钟圣殿的超巨型白瓷鎏金吊钟霸主。',
+  },
+  {
+    id: 'firmament-shark',
+    name: '穹苍噬渊鲨',
+    description:
+      '霸主雕塑 · 潜伏于穹苍天瀑深池的渊海巨鲨霸主，常态露出上半身，攻击时整躯破水跃向目标后潜回原位。',
+  },
 ];
 const DESCRIPTIONS = {
   ruins: '断柱与旧刻痕之间，尘埃仍在缓缓落下。',
@@ -51,11 +62,18 @@ const DESCRIPTIONS = {
   'graystone-quarry':
     '木栅哨塔、起重吊架与挡风油布棚分列两翼，黑紫空间裂隙从北侧矿道深处透出微光。',
   'city-market': '石板商道两侧错落排开红瓦商铺、布篷货摊与锻铁星灯，北端钟亭拱门映着傍晚人声。',
+  wilderness: '牧草缓坡与旧碎石车辙铺开城外旷野，稀疏栎林、风化界碑与木牌路标迎着晴风而立。',
   'black-market':
     '暗渠石拱下挂满绿焰炼金灯与暗红帷幔，赃物铁笼、走私货栈与地下拍卖台藏于潮湿影中。',
   'duel-arena': '沙色铺石与八角地纹铺开决斗赛场，阶梯石看台高悬红旗，火盆与青铜铁闸环伺四方。',
   'silver-shield-exhibition':
     '象牙白石地与青色地毯铺展雅致展厅，彩窗微光洒向铜框展柜、秘藏展台与地下暗库。',
+  'clocktower-gallery':
+    '象牙白石砖与鎏金时序刻度铺满阶梯摆廊，巨型黄铜齿轮、悬垂钟摆与拱廊星灯在塔身深处缓缓运转。',
+  'clocktower-radiant':
+    '崭新洁净的象牙白大理石与抛光曜金饰带重现神圣钟庭，左右两侧齿轮、长摆、巨钟、编钟光环与配重金锤齐鸣运转。',
+  'firmament-cascade':
+    '白金大理石战台与蓝青阶梯水域并置，北侧双层三联天瀑与两翼浮空水台在星金环轮映照下奔涌而落。',
 };
 
 async function creatureView(stage, id, isCurrent) {

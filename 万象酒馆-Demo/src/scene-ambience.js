@@ -3,9 +3,11 @@ import { BIOMES } from './content/biomes.js';
 import { REGIONS } from './content/regions.js';
 
 /** Decorative motion owns no battle state, damage, timers or extra animation loop. */
-export function createSceneAmbience(scene, model, map, resources, reduced) {
-  const biomeKey = BIOMES[map] ? map : REGIONS[map]?.biome || 'ruins';
-  const theme = BIOMES[biomeKey] || BIOMES.ruins;
+export function createSceneAmbience(scene, initialModel, initialMap, resources, reduced) {
+  let model = initialModel;
+  let map = initialMap;
+  let biomeKey = BIOMES[map] ? map : REGIONS[map]?.biome || 'ruins';
+  let theme = BIOMES[biomeKey] || BIOMES.ruins;
   const group = new THREE.Group();
   group.name = 'Living_Environment';
   scene.add(group);
@@ -75,28 +77,46 @@ export function createSceneAmbience(scene, model, map, resources, reduced) {
       group.add(cloud);
     }
   }
-  model.traverse((node) => {
-    if (!node.name.startsWith('Motion_')) return;
-    const size = new THREE.Box3().setFromObject(node).getSize(new THREE.Vector3());
-    const axis =
-      node.name === 'Motion_Mill_Core' ||
-      node.name === 'Motion_Quarry_Rift_Crystal' ||
-      node.name === 'Motion_Market_Weathervane' ||
-      node.name === 'Motion_BlackMarket_Pulley'
-        ? 'y'
-        : node.name === 'Motion_Quarry_Crane_Load' ||
-            node.name === 'Motion_Market_Signboard' ||
-            node.name === 'Motion_BlackMarket_Cage'
-          ? 'z'
-          : size.x <= size.y && size.x <= size.z
+  function bindMechanisms(targetModel) {
+    mechanisms.length = 0;
+    targetModel.traverse((node) => {
+      if (!node.name.startsWith('Motion_')) return;
+      const size = new THREE.Box3().setFromObject(node).getSize(new THREE.Vector3());
+      const axis =
+        node.name === 'Motion_Mill_Core' ||
+        node.name === 'Motion_Quarry_Rift_Crystal' ||
+        node.name === 'Motion_Market_Weathervane' ||
+        node.name === 'Motion_Wilderness_Weathervane' ||
+        node.name === 'Motion_BlackMarket_Pulley' ||
+        node.name === 'Motion_Clocktower_Bench_Gear' ||
+        node.name === 'Motion_Belfry_Carillon_Halo'
+          ? 'y'
+          : node.name === 'Motion_Clocktower_Gear_B'
             ? 'x'
-            : size.z <= size.y && size.z <= size.x
+            : node.name === 'Motion_Quarry_Crane_Load' ||
+                node.name === 'Motion_Market_Signboard' ||
+                node.name === 'Motion_BlackMarket_Cage' ||
+                node.name === 'Motion_Clocktower_Gear_A' ||
+                node.name === 'Motion_Clocktower_Pendulum' ||
+                node.name === 'Motion_Belfry_Astrolabe' ||
+                node.name === 'Motion_Belfry_Great_Bell' ||
+                node.name === 'Motion_Belfry_Weight_L' ||
+                node.name === 'Motion_Belfry_Weight_R' ||
+                node.name === 'Motion_Firmament_Halo_C' ||
+                node.name === 'Motion_Firmament_Halo_L' ||
+                node.name === 'Motion_Firmament_Halo_R'
               ? 'z'
-              : 'y';
-    mechanisms.push({ node, home: node.position.clone(), phase: mechanisms.length * 0.79, axis });
-  });
+              : size.x <= size.y && size.x <= size.z
+                ? 'x'
+                : size.z <= size.y && size.z <= size.x
+                  ? 'z'
+                  : 'y';
+      mechanisms.push({ node, home: node.position.clone(), phase: mechanisms.length * 0.79, axis });
+    });
+  }
+  bindMechanisms(model);
   const water = [];
-  if (map === 'tide') {
+  if (map === 'tide' || map === 'firmament-cascade') {
     const geometry = new THREE.RingGeometry(0.85, 1, 40);
     for (let i = 0; i < 12; i++) {
       const mesh = new THREE.Mesh(
@@ -186,6 +206,35 @@ export function createSceneAmbience(scene, model, map, resources, reduced) {
         node.position.y = home.y + Math.sin(time * 1.3 + phase) * 0.04;
       } else if (node.name === 'Motion_BlackMarket_Pulley') {
         node.rotation.y = time * 0.32 + phase;
+      } else if (node.name === 'Motion_Wilderness_Weathervane') {
+        node.rotation.y = Math.sin(time * 0.65 + phase) * 0.72 + time * 0.14;
+      } else if (node.name === 'Motion_Wilderness_Banner') {
+        node.rotation.y = Math.sin(time * 2.1 + phase) * 0.24;
+        node.rotation.z = Math.sin(time * 1.45 + phase) * 0.05;
+      } else if (node.name === 'Motion_Clocktower_Gear_A') {
+        node.rotation.z = time * 0.42 + phase;
+      } else if (node.name === 'Motion_Clocktower_Gear_B') {
+        node.rotation.x = -time * 0.52 + phase;
+      } else if (node.name === 'Motion_Clocktower_Pendulum') {
+        node.rotation.z = Math.sin(time * 1.35 + phase) * 0.26;
+      } else if (node.name === 'Motion_Clocktower_Bench_Gear') {
+        node.rotation.y = time * 0.65 + phase;
+      } else if (node.name === 'Motion_Belfry_Astrolabe') {
+        node.rotation.z = time * 0.44 + phase;
+        node.rotation.y = Math.sin(time * 0.7 + phase) * 0.16;
+      } else if (node.name === 'Motion_Belfry_Great_Bell') {
+        node.rotation.z = Math.sin(time * 0.95 + phase) * 0.14;
+      } else if (node.name === 'Motion_Belfry_Carillon_Halo') {
+        node.rotation.y = -time * 0.58 + phase;
+        node.position.y = home.y + Math.sin(time * 1.65 + phase) * 0.14;
+      } else if (node.name === 'Motion_Belfry_Weight_L' || node.name === 'Motion_Belfry_Weight_R') {
+        const dir = node.name.endsWith('_R') ? -1 : 1;
+        node.rotation.z = Math.sin(time * 1.05 + phase) * 0.085 * dir;
+        node.position.y = home.y + Math.sin(time * 1.45 + phase) * 0.22 * dir;
+      } else if (node.name.startsWith('Motion_Firmament_Halo_')) {
+        const dir = node.name.endsWith('_R') ? -1 : 1;
+        node.rotation.z = time * 0.36 * dir + phase;
+        node.position.y = home.y + Math.sin(time * 1.15 + phase) * 0.05;
       } else node.rotation.y = time * (node.name.startsWith('Motion_Gear') ? 0.23 : 0.12) + phase;
     }
     water.forEach((mesh, index) => {
@@ -199,8 +248,18 @@ export function createSceneAmbience(scene, model, map, resources, reduced) {
     return !reduced;
   }
   resources.object(group);
+  function setEnvironment(nextModel, nextMap) {
+    model = nextModel;
+    map = nextMap;
+    biomeKey = BIOMES[map] ? map : REGIONS[map]?.biome || 'ruins';
+    theme = BIOMES[biomeKey] || BIOMES.ruins;
+    dust.material.color.set(theme.mote);
+    eye.color.set(theme.accent);
+    bindMechanisms(model);
+  }
   return {
     update,
+    setEnvironment,
     select(slot) {
       selectedSlot = slot;
     },
@@ -215,7 +274,7 @@ export function createSceneAmbience(scene, model, map, resources, reduced) {
       mechanismPoses: mechanisms.map(({ node }) => ({
         name: node.name,
         position: node.position.toArray(),
-        rotation: node.rotation.y,
+        rotation: [node.rotation.x, node.rotation.y, node.rotation.z],
       })),
       ripples: water.length,
       reduced,

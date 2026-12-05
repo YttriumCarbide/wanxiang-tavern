@@ -203,6 +203,7 @@ export function applySaveSnapshot(context, snapshot) {
     context.adventure?.leave();
     context.chat?.leave();
     void context.journey.resume({ ...snapshot.data.adventure, library: session.ai.library });
+    void context.generation?.syncCharacters();
     return;
   }
   discardUnfinishedTrip(session.ai.library);

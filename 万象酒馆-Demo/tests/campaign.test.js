@@ -117,7 +117,13 @@ test('tutorial descriptors, AI reference and five encounter progression share th
   assert.equal(context.characters.greenLight.length, 2);
   assert.deepEqual(
     context.encounters.map((item) => item.enemyCount),
-    Array.from({ length: 5 }, (_, index) => tutorialSpec(index).enemyIds.length),
+    [
+      tutorialSpec(0).enemyIds.length,
+      0,
+      tutorialSpec(2).enemyIds.length,
+      0,
+      tutorialSpec(4).enemyIds.length,
+    ],
   );
   assert.equal(
     generationInput('character', { brief: '主角名：旅人', purpose: 'protagonist' }).request.role,

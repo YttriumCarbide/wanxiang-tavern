@@ -38,11 +38,14 @@ export const EMPIRE_TRANSITION_DUNGEONS = Object.freeze([
   'silver-cistern',
   'ash-foundry',
   'astral-sanctum',
+  'clocktower-gallery',
+  'clocktower-radiant',
 ]);
 export const CITY_DUNGEONS = Object.freeze([
   'black-market',
   'silver-shield-exhibition',
   'duel-arena',
+  'firmament-cascade',
 ]);
 export const UNLOCKABLE_DUNGEONS = Object.freeze([
   ...MAINLINE_DUNGEONS,

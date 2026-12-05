@@ -65,21 +65,33 @@ export async function gameModifierChecks({ browser, baseURL, output }) {
     await status.filter({ hasText: '已恢复全部角色的修改器数值。' }).waitFor();
     assert.equal(Number(await attack.inputValue()), originalAttack);
     await modifier.locator('[data-modifier-close]').click();
-    await page.locator('#ai-node2-mode').selectOption('old');
-    await page.locator('#ai-node4-mode').selectOption('new');
+    await page.locator('#ai-node2-mode [data-mode-value="old"]').click();
+    await page.locator('#ai-node4-mode [data-mode-value="new"]').click();
     await page.locator('[data-ai-tab="game"]').click();
     await page.locator('[data-generation-option="developerMode"]').uncheck();
     await page.locator('[data-ai-tab="general"]').click();
     assert.equal(await page.locator('#game-modifier-open').isVisible(), true);
     assert.equal(await page.locator('#game-modifier-open').isEnabled(), true);
-    assert.equal(await page.locator('#ai-node2-mode').inputValue(), 'old');
-    assert.equal(await page.locator('#ai-node4-mode').inputValue(), 'new');
+    assert.equal(
+      await page.locator('#ai-node2-mode [data-mode-value="old"]').getAttribute('aria-pressed'),
+      'true',
+    );
+    assert.equal(
+      await page.locator('#ai-node4-mode [data-mode-value="new"]').getAttribute('aria-pressed'),
+      'true',
+    );
     await page.reload();
     await page.waitForFunction(() => window.demo?.getStatus().mode === 'inn');
     await openOptions();
-    assert.equal(await page.locator('#ai-node2-mode').inputValue(), 'old');
-    assert.equal(await page.locator('#ai-node4-mode').inputValue(), 'new');
-    await page.locator('#ai-node2-mode').selectOption('new');
+    assert.equal(
+      await page.locator('#ai-node2-mode [data-mode-value="old"]').getAttribute('aria-pressed'),
+      'true',
+    );
+    assert.equal(
+      await page.locator('#ai-node4-mode [data-mode-value="new"]').getAttribute('aria-pressed'),
+      'true',
+    );
+    await page.locator('#ai-node2-mode [data-mode-value="new"]').click();
     return { resourceUndo: true, characterRestore: true, skillRestore: true, mobile: true };
   } finally {
     await page.close();

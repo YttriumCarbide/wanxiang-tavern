@@ -19,6 +19,9 @@ const MAP_LEVELS = Object.freeze({
   forge: 21,
   'astral-sanctum': 25,
   tide: 26,
+  'clocktower-gallery': 12,
+  'clocktower-radiant': 16,
+  'firmament-cascade': 5,
 });
 const MAIN_OFFSETS = [0, 1, 1, 2, 2, 3];
 

@@ -273,7 +273,7 @@ export async function generationExperienceChecks({ browser, baseURL, output }) {
     await page.locator('[data-daily="chat"]').click();
     await page.locator('#chat-input').fill('我在这里等下一段故事。');
     await page.locator('#chat-send').click();
-    await page.locator('[data-request-stop="chat"]').waitFor();
+    await page.locator('#ledger-handle[data-request-state="pending"]').waitFor();
     await chatStarted;
     assert.equal(await page.locator('#saves-open').isDisabled(), true);
     const handleBox = await page.locator('#ledger-handle').boundingBox();
@@ -285,18 +285,18 @@ export async function generationExperienceChecks({ browser, baseURL, output }) {
     await page.mouse.up();
     await page.locator('#ledger-drawer-host.is-open').waitFor();
     await page.locator('[data-ledger-fg-api]').waitFor({ state: 'visible' });
+    await page.locator('[data-request-stop="chat"]').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#ledger-drawer #workshop-open').isDisabled(), false);
     await page.locator('#ledger-close').click();
     await page.locator('#ledger-drawer').waitFor({ state: 'hidden' });
-    const workshopButton = page.locator('[data-workshop-wait="chat"]');
-    assert.equal(await workshopButton.count(), 1);
+    await page.locator('#ledger-handle[data-request-state="pending"]').waitFor();
+    const workshopButton = page.locator('[data-workshop-wait]');
+    assert.equal(await workshopButton.count(), 0);
     assert.equal(await page.locator('[data-request-arcade]').count(), 0);
-    await workshopButton.click();
-    await page.locator('#workshop-dialog').waitFor();
     assert(releaseChat);
     releaseChat();
     await page.locator('[data-request-stop="chat"]').waitFor({ state: 'detached' });
-    await page.locator('#workshop-completion [data-ws-return]').click();
+    await page.locator('#ledger-handle[data-request-state="ready"]').waitFor();
     await page.locator('#gal-stage [data-gal="close"]').click();
     await page.reload();
     await page.waitForFunction(() => !!window.demo);
@@ -319,7 +319,7 @@ export async function generationExperienceChecks({ browser, baseURL, output }) {
       client.dispose();
       return { stops, games, remaining: document.querySelectorAll('.api-request-control').length };
     });
-    assert.deepEqual(sharedControls, { stops: 6, games: 6, remaining: 0 });
+    assert.deepEqual(sharedControls, { stops: 6, games: 0, remaining: 0 });
 
     await post('config', {
       kind: 'script',
@@ -336,6 +336,9 @@ export async function generationExperienceChecks({ browser, baseURL, output }) {
     await page.locator('#destination-region-confirm').click();
     await page.locator('#destination-start').click();
     await page.locator('#destination-dialog').waitFor({ state: 'hidden' });
+    await page.locator('#ledger-handle[data-request-state="ready"]').waitFor();
+    await page.locator('#ledger-handle').click();
+    await page.locator('#ledger-drawer-host.is-open').waitFor();
     const departButton = page
       .locator('.api-background-status button')
       .filter({ hasText: '进入副本' });

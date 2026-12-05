@@ -460,13 +460,13 @@ export function createDaily(context) {
   }
 
   function openCityFacility(data) {
-    const cityId = readyCity();
+    const cityId =
+      readyCity() ||
+      (typeof data?.cityId === 'string' && Object.hasOwn(CITIES, data.cityId) ? data.cityId : null);
     const legacyGuild = data.type === 'daily-open-guild';
     const facility = legacyGuild ? 'guild' : data.facility;
     const requestedCity = legacyGuild ? (data.cityId ?? data.region) : data.cityId;
     if (!cityId || !cityFacility(cityId, facility)) return;
-    if (!legacyGuild && normalizeCityScene(data.scene) !== scene) return;
-    if (legacyGuild && data.scene != null && normalizeCityScene(data.scene) !== scene) return;
     if (!(legacyGuild && requestedCity == null)) {
       const requested = legacyGuild && requestedCity === 'eternal-city' ? 'eternal' : requestedCity;
       if (requested !== cityId) return;
@@ -649,6 +649,10 @@ export function createDaily(context) {
         enabled: true,
         talkVisible: false,
         timeOfDay: tavernTime(state()),
+        cities: availableInvitationCities(library(), activeScene()).map((id) => ({
+          id,
+          name: CITIES[id]?.name || id,
+        })),
         discoveries: library().atlasDiscoveries,
         exploration: library().overlandExploration,
         skirmishes: library().skirmishes,
@@ -756,6 +760,7 @@ export function createDaily(context) {
   function shouldOfferNextJourney() {
     return (
       !nextJourneyDismissed &&
+      !session.runtime.developerSandbox &&
       session.runtime.mode === 'inn' &&
       !session.runtime.needsStart &&
       !session.runtime.disposed &&
@@ -849,16 +854,8 @@ export function createDaily(context) {
     if (!entry && atDungeon) {
       return `${dungeonBtn}<button type="button" data-daily="go-tavern">返回酒馆</button>`;
     }
-    if (entry?.kind === 'invitation' && invitation.traveling()) {
-      const { destination, arriving } = entry.run;
-      const name = invitation.placeName(destination);
-      const route = invitation.constrained()
-        ? `<span>${escapeText(name)}</span><button type="button" data-daily="invite-go" ${arriving ? 'disabled' : ''}>${arriving ? '前往中…' : '前往 ›'}</button>`
-        : '';
-      return route + '<button type="button" data-daily="invite-end">结束约见</button>';
-    }
-    if (entry?.kind === 'invitation' && entry.run?.plan && !invitation.presenting()) {
-      return '<button type="button" data-daily="resume">继续约见</button>';
+    if (entry?.kind === 'invitation') {
+      return '<button type="button" data-daily="invite-end">结束约见</button>';
     }
     return travel.status() || dungeonBtn;
   }
@@ -1080,6 +1077,7 @@ export function createDaily(context) {
     let statusLine = message;
     let body;
     if (kind === 'service') {
+      context.onboarding?.placeOpened?.('service');
       const menus = defaultHubMenus(state().serviceGrowth, library().dining.inventory);
       body = serviceSetupView({
         library: library(),
@@ -1615,6 +1613,11 @@ export function createDaily(context) {
       }
       if (!atlasOpen(overlay)) return;
       if (event.data?.type === 'daily-outing-companions') return editOutingCompanions();
+      if (['daily-open-city-facility', 'daily-open-guild'].includes(event.data?.type)) {
+        hideAtlasOverlay();
+        render();
+        return openCityFacility(event.data);
+      }
       if (event.data?.type === 'street-leaving' || event.data?.type === 'street-dialog-state')
         return render();
       if (event.data?.type === 'street-map-state') {
@@ -1704,6 +1707,10 @@ export function createDaily(context) {
       if (active()?.preview) delete active().preview;
       return void travel.start(event.data.to);
     }
+    if (event.data?.type === 'daily-outing-return-tavern') {
+      if (!returnOuting()) navigate('tavern');
+      return;
+    }
     if (event.data?.type === 'daily-outing-door') {
       if (session.runtime.mode !== 'inn') return;
       if (invitation.traveling()) return navigate('city-center');
@@ -1790,6 +1797,54 @@ export function createDaily(context) {
       }
     }
   });
+
+  function openAtlas(questTarget = null) {
+    if (session.runtime.disposed) return false;
+    const entry = active();
+    if (entry?.kind === 'outing' && entry.stage === 'roaming') {
+      return openAtlasMap(frame()?.contentWindow, { questTarget });
+    }
+    if (!entry && !travel.busy()) {
+      const originScene = normalizeCityScene(state().memory?.tavernExit) || 'city-center';
+      const href = `./street.html?scene=${encodeURIComponent(originScene)}&atlas-only=1`;
+      let el = atlasFrame();
+      const host = document.querySelector('#inn') || document.body;
+      if (!el) {
+        el = document.createElement('iframe');
+        el.id = 'daily-atlas-frame';
+        el.title = '世界地图';
+        el.hidden = true;
+        el.setAttribute('allowtransparency', 'true');
+        host.append(el);
+      } else if (el.parentElement !== host) {
+        host.append(el);
+      }
+      if (!atlasOpen(el)) atlasReturnFocus = document.activeElement;
+      cancelAtlasExit(el);
+      el.inert = false;
+      el.removeAttribute('aria-hidden');
+      el.hidden = false;
+      mapOpen = true;
+      if (el.dataset.scene !== originScene) {
+        el.dataset.loading = 'true';
+        el.dataset.scene = originScene;
+        el.src = href;
+      }
+      const loading = el.dataset.loading === 'true';
+      atlasOpening = loading || !el.contentDocument?.getElementById('street-map')?.open;
+      if (loading) {
+        queuedAtlasTarget = questTarget;
+        atlasLoading.show('正在展开泛生界大地图');
+      } else {
+        atlasLoading.hide();
+        postAtlasManaged(el.contentWindow);
+        openAtlasMap(el.contentWindow, { preview: true, questTarget });
+      }
+      render();
+      return true;
+    }
+    return false;
+  }
 
   return {
     allowDungeon,
@@ -1922,53 +1977,8 @@ export function createDaily(context) {
         : '';
     },
     goHome: () => navigate('tavern'),
-    openAtlas(questTarget = null) {
-      if (session.runtime.disposed) return false;
-      const entry = active();
-      if (entry?.kind === 'outing' && entry.stage === 'roaming') {
-        return openAtlasMap(frame()?.contentWindow, { questTarget });
-      }
-      if (!entry && !travel.busy()) {
-        const originScene = normalizeCityScene(state().memory?.tavernExit) || 'city-center';
-        const href = `./street.html?scene=${encodeURIComponent(originScene)}&atlas-only=1`;
-        let el = atlasFrame();
-        const host = document.querySelector('#inn') || document.body;
-        if (!el) {
-          el = document.createElement('iframe');
-          el.id = 'daily-atlas-frame';
-          el.title = '世界地图';
-          el.hidden = true;
-          el.setAttribute('allowtransparency', 'true');
-          host.append(el);
-        } else if (el.parentElement !== host) {
-          host.append(el);
-        }
-        if (!atlasOpen(el)) atlasReturnFocus = document.activeElement;
-        cancelAtlasExit(el);
-        el.inert = false;
-        el.removeAttribute('aria-hidden');
-        el.hidden = false;
-        mapOpen = true;
-        if (el.dataset.scene !== originScene) {
-          el.dataset.loading = 'true';
-          el.dataset.scene = originScene;
-          el.src = href;
-        }
-        const loading = el.dataset.loading === 'true';
-        atlasOpening = loading || !el.contentDocument?.getElementById('street-map')?.open;
-        if (loading) {
-          queuedAtlasTarget = questTarget;
-          atlasLoading.show('正在展开泛生界大地图');
-        } else {
-          atlasLoading.hide();
-          postAtlasManaged(el.contentWindow);
-          openAtlasMap(el.contentWindow, { preview: true, questTarget });
-        }
-        render();
-        return true;
-      }
-      return false;
-    },
+    enterCityMarket: () => navigate('city-center'),
+    openAtlas,
     outingCompanions: () => (active()?.kind === 'outing' ? active().companions : null),
     async rescued() {
       if (!enabled() || intro || state().tutorial !== 'intro') return;
@@ -1985,7 +1995,7 @@ export function createDaily(context) {
               text: '主人，点左上角的「营业」就可以排班。我们四个人刚好一人一个岗位。',
             },
           ],
-          { owner: 'daily-tutorial', title: '酒馆 · 第一天', mandatory: true },
+          { owner: 'daily-tutorial', title: '酒馆 · 第一天', mandatory: false },
         );
         if (!session.runtime.disposed) {
           state().tutorial = 'planning';

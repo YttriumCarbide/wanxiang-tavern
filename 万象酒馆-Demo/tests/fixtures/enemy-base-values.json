@@ -593,7 +593,7 @@
   },
   {
     "id": "millCanalFrog",
-    "hp": 22,
+    "hp": 28,
     "intents": [
       [
         5
@@ -1115,7 +1115,7 @@
   },
   {
     "id": "millVoleAlpha",
-    "hp": 84,
+    "hp": 120,
     "intents": [
       [
         7
@@ -1133,7 +1133,7 @@
   },
   {
     "id": "millRoachSwarm",
-    "hp": 132,
+    "hp": 185,
     "intents": [
       [
         10
@@ -1154,7 +1154,7 @@
   },
   {
     "id": "millVampireBat",
-    "hp": 146,
+    "hp": 205,
     "intents": [
       [
         11
@@ -1175,7 +1175,7 @@
   },
   {
     "id": "millMoldSlimeBoss",
-    "hp": 156,
+    "hp": 220,
     "intents": [
       [
         11
@@ -1196,7 +1196,7 @@
   },
   {
     "id": "alchemicalPuppet",
-    "hp": 314,
+    "hp": 420,
     "intents": [
       [
         9
@@ -2459,6 +2459,501 @@
       ],
       [
         5
+      ]
+    ]
+  },
+  {
+    "id": "reliclightSparkDrone",
+    "hp": 28,
+    "intents": [
+      [
+        5
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "reliclightLanternHound",
+    "hp": 26,
+    "intents": [
+      [
+        5
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "reliclightClockSpider",
+    "hp": 24,
+    "intents": [
+      [
+        4
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "reliclightAegisPawn",
+    "hp": 46,
+    "intents": [
+      [
+        6
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "reliclightPrismTurret",
+    "hp": 30,
+    "intents": [
+      [
+        7
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "reliclightChimeMoth",
+    "hp": 22,
+    "intents": [
+      [
+        5
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "reliclightScribeAutomaton",
+    "hp": 27,
+    "intents": [
+      [
+        5
+      ],
+      []
+    ]
+  },
+  {
+    "id": "reliclightHalberdSentry",
+    "hp": 34,
+    "intents": [
+      [
+        7
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "reliclightCenserFloater",
+    "hp": 25,
+    "intents": [
+      [
+        4
+      ],
+      []
+    ]
+  },
+  {
+    "id": "reliclightBladeDancer",
+    "hp": 26,
+    "intents": [
+      [
+        6
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "reliclightRepairBeetle",
+    "hp": 32,
+    "intents": [
+      [
+        6
+      ],
+      []
+    ]
+  },
+  {
+    "id": "reliclightCoronaKnight",
+    "hp": 62,
+    "intents": [
+      [
+        11
+      ],
+      [
+        8
+      ]
+    ]
+  },
+  {
+    "id": "reliclightAstrolabeMage",
+    "hp": 54,
+    "intents": [
+      [
+        7
+      ],
+      [
+        10
+      ]
+    ]
+  },
+  {
+    "id": "reliclightBastionWalker",
+    "hp": 68,
+    "intents": [
+      [
+        8
+      ],
+      [
+        13
+      ]
+    ]
+  },
+  {
+    "id": "reliclightBellWarden",
+    "hp": 58,
+    "intents": [
+      [
+        9
+      ],
+      [
+        7
+      ]
+    ]
+  },
+  {
+    "id": "reliclightSolarValkyrie",
+    "hp": 132,
+    "intents": [
+      [
+        11
+      ],
+      [
+        9
+      ],
+      [
+        13
+      ],
+      [
+        20
+      ]
+    ]
+  },
+  {
+    "id": "reliclightGrandOrrery",
+    "hp": 148,
+    "intents": [
+      [
+        10
+      ],
+      [
+        15
+      ],
+      [
+        14
+      ],
+      [
+        18
+      ]
+    ]
+  },
+  {
+    "id": "reliclightSovereignAutomaton",
+    "hp": 156,
+    "intents": [
+      [
+        10
+      ],
+      [
+        16
+      ],
+      [
+        15
+      ],
+      [
+        22
+      ]
+    ]
+  },
+  {
+    "id": "firmamentRippleFin",
+    "hp": 30,
+    "intents": [
+      [
+        6
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "firmamentCoralCrab",
+    "hp": 38,
+    "intents": [
+      [
+        7
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "firmamentGildedEel",
+    "hp": 29,
+    "intents": [
+      [
+        5
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "firmamentSkyGull",
+    "hp": 26,
+    "intents": [
+      [
+        6
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "firmamentMistRay",
+    "hp": 32,
+    "intents": [
+      [
+        5
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "firmamentHaloSwallow",
+    "hp": 25,
+    "intents": [
+      [
+        6
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "firmamentFoamSprite",
+    "hp": 31,
+    "intents": [
+      [
+        6
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "firmamentGaleWisp",
+    "hp": 28,
+    "intents": [
+      [
+        4
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "firmamentTideLancer",
+    "hp": 68,
+    "intents": [
+      [
+        11
+      ],
+      [
+        7
+      ],
+      [
+        8
+      ]
+    ]
+  },
+  {
+    "id": "firmamentAbyssNautilus",
+    "hp": 74,
+    "intents": [
+      [
+        9
+      ],
+      [
+        6
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "firmamentTempestHeron",
+    "hp": 64,
+    "intents": [
+      [
+        12
+      ],
+      [
+        7
+      ],
+      [
+        8
+      ]
+    ]
+  },
+  {
+    "id": "firmamentCascadeGolem",
+    "hp": 78,
+    "intents": [
+      [
+        12
+      ],
+      [
+        7
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "reliclightClock",
+    "hp": 240,
+    "intents": [
+      [
+        11
+      ],
+      [
+        9
+      ],
+      [
+        8
+      ],
+      [
+        14
+      ],
+      [
+        19
+      ],
+      [
+        12
+      ]
+    ]
+  },
+  {
+    "id": "firmamentLeviathanSerpent",
+    "hp": 155,
+    "intents": [
+      [
+        9
+      ],
+      [
+        15
+      ],
+      [
+        9
+      ],
+      [
+        12
+      ],
+      [
+        13
+      ]
+    ]
+  },
+  {
+    "id": "firmamentSkyRoc",
+    "hp": 148,
+    "intents": [
+      [
+        15
+      ],
+      [
+        8
+      ],
+      [
+        11
+      ],
+      [
+        12
+      ],
+      [
+        13
+      ]
+    ]
+  },
+  {
+    "id": "firmamentAetherUndine",
+    "hp": 160,
+    "intents": [
+      [
+        9
+      ],
+      [
+        15
+      ],
+      [
+        8
+      ],
+      [
+        13
+      ],
+      [
+        11
+      ]
+    ]
+  },
+  {
+    "id": "firmamentSkyShark",
+    "hp": 310,
+    "intents": [
+      [
+        15
+      ],
+      [
+        11
+      ],
+      [
+        12
+      ],
+      [
+        14
+      ],
+      [
+        20
+      ],
+      [
+        13
       ]
     ]
   }

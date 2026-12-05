@@ -39,7 +39,7 @@ test('each city directory provides the three facilities at in-city locations', (
 
 test('empire transition dungeons cover low, mid, and high tiers cleanly using existing biomes', () => {
   assert.deepEqual([...BASE_WORLDS], ['mill', 'ruins', 'forest', 'frost', 'forge', 'tide']);
-  assert.equal(EMPIRE_TRANSITION_DUNGEONS.length, 7);
+  assert.equal(EMPIRE_TRANSITION_DUNGEONS.length, 8);
   assert(EMPIRE_TRANSITION_DUNGEONS.includes('graystone-quarry'));
   const lib = newLibrary();
 

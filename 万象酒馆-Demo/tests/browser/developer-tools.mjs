@@ -100,6 +100,31 @@ export async function developerToolChecks({ browser, baseURL, output }) {
     editor.once('dialog', (dialog) => dialog.accept());
     await editor.locator('[data-command="clear-checkpoint"]').click();
     await copy.waitForFunction(() => demo.getStatus().mode === 'inn');
+    const encounterMapIds = await editor
+      .locator('[data-field="map"] option')
+      .evaluateAll((els) => els.map((opt) => opt.value));
+    const customMapIds = await editor
+      .locator('[data-field="custom-map"] option')
+      .evaluateAll((els) => els.map((opt) => opt.value));
+    assert(!encounterMapIds.includes('clocktower-belfry'));
+    assert(!customMapIds.includes('clocktower-belfry'));
+    for (const id of ['clocktower-gallery', 'clocktower-radiant', 'firmament-cascade']) {
+      assert(encounterMapIds.includes(id), `${id} missing from encounter maps`);
+      assert(customMapIds.includes(id), `${id} missing from custom maps`);
+    }
+    for (const mapId of ['clocktower-radiant', 'firmament-cascade']) {
+      await editor.locator(`[data-command="${mapId}"]`).click();
+      await copy.waitForFunction(
+        (expectedMap) =>
+          demo.getStatus().mode === 'battle' &&
+          document.querySelector('#stage')?.dataset.biome === expectedMap,
+        mapId,
+        { timeout: 45000 },
+      );
+      editor.once('dialog', (dialog) => dialog.accept());
+      await editor.locator('[data-command="clear-checkpoint"]').click();
+      await copy.waitForFunction(() => demo.getStatus().mode === 'inn');
+    }
     await editor.locator('[data-field="custom-map"]').selectOption('mill');
     await editor.locator('[data-field="custom-enemies"]').selectOption('millCanalFrog');
     await editor.locator('[data-command="custom"]').click();

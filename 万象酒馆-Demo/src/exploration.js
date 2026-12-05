@@ -670,7 +670,9 @@ export function explorationSpec(entry, index = 0) {
       chosenBoss === 'darkscaleWarlord' ||
       chosenBoss === 'banditSyndicateKing' ||
       chosenBoss === 'arenaQualifierIronCoach' ||
-      chosenBoss === 'silverCrownSyndicateArchon'
+      chosenBoss === 'silverCrownSyndicateArchon' ||
+      chosenBoss === 'reliclightClock' ||
+      chosenBoss === 'firmamentSkyShark'
     )
       return [chosenBoss];
     const aides = shuffle(fallbackPool).filter((id) => id !== chosenBoss);
@@ -694,8 +696,10 @@ export function explorationSpec(entry, index = 0) {
           ? `${region.name} · ${region.sites[entry.sequence]}`
           : '继续探索';
 
+  const battleMap = entry.map === 'clocktower-belfry' ? 'clocktower-gallery' : entry.map;
+
   return {
-    map: entry.map,
+    map: battleMap,
     name: baseName,
     ...(bp?.subtitle || hook?.title ? { subtitle: bp?.subtitle || hook?.title } : {}),
     hpScale: 1,

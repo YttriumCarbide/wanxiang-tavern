@@ -51,6 +51,8 @@ const NO_BREAK_ELITES = new Set([
   'relicHermitCrab',
   'bicolorScalePython',
   'overloadCreationElemental',
+  'firmamentAbyssNautilus',
+  'firmamentCascadeGolem',
 ]);
 
 const SPECIAL_BREAK_PRESETS = Object.freeze({
@@ -62,9 +64,9 @@ const SPECIAL_BREAK_PRESETS = Object.freeze({
   bogDrifter: { layers: 3, weaknesses: ['fire', 'light', 'axe', 'wind'] },
   hiveGuard: { layers: 3, weaknesses: ['fire', 'brawl', 'axe', 'ice'] },
   scaleShield: { layers: 3, weaknesses: ['lightning', 'brawl', 'fire', 'special-magic'] },
-  rootHauler: { layers: 3, weaknesses: ['fire', 'axe', 'wind', 'special-weapon'] },
+  rootHauler: { layers: 3, weaknesses: ['fire', 'axe', 'wind', 'spear'] },
   frostBorer: { layers: 3, weaknesses: ['fire', 'brawl', 'lightning', 'axe'] },
-  rogueArm: { layers: 3, weaknesses: ['lightning', 'axe', 'fire', 'special-weapon'] },
+  rogueArm: { layers: 3, weaknesses: ['lightning', 'axe', 'fire', 'brawl'] },
   insaneWorker: { layers: 3, weaknesses: ['lightning', 'spear', 'ice', 'light'] },
   millMiniMoldSlime: { layers: 2, weaknesses: ['fire', 'wind', 'special-magic'] },
   millPaleSlug: { layers: 2, weaknesses: ['fire', 'lightning', 'sword'] },
@@ -98,13 +100,13 @@ const SPECIAL_BREAK_PRESETS = Object.freeze({
   millMoldSlimeBoss: { layers: 3, weaknesses: ['fire', 'lightning', 'sword'] },
   bossGate: { layers: 3, weaknesses: ['lightning', 'axe', 'brawl', 'special-magic'] },
   bossBloom: { layers: 3, weaknesses: ['fire', 'wind', 'light', 'sword'] },
-  bossTide: { layers: 3, weaknesses: ['lightning', 'dark', 'spear', 'special-weapon'] },
+  bossTide: { layers: 3, weaknesses: ['lightning', 'dark', 'spear', 'axe'] },
   manyShellBeast: { layers: 3, weaknesses: ['brawl', 'axe', 'fire', 'lightning'] },
-  unmooredJudge: { layers: 3, weaknesses: ['dark', 'sword', 'special-weapon', 'special-magic'] },
+  unmooredJudge: { layers: 3, weaknesses: ['dark', 'sword', 'spear', 'special-magic'] },
   returningCore: { layers: 3, weaknesses: ['special-magic', 'lightning', 'sword', 'light'] },
   mossGulon: { layers: 3, weaknesses: ['fire', 'spear', 'ice', 'lightning'] },
   bogElemental: { layers: 3, weaknesses: ['fire', 'wind', 'light', 'special-magic'] },
-  moonQueen: { layers: 3, weaknesses: ['fire', 'ice', 'special-weapon', 'light'] },
+  moonQueen: { layers: 3, weaknesses: ['fire', 'ice', 'sword', 'light'] },
   scaleCaptain: { layers: 3, weaknesses: ['lightning', 'spear', 'ice', 'light'] },
   maskedForester: { layers: 3, weaknesses: ['fire', 'sword', 'light', 'wind'] },
   frostCrusher: { layers: 3, weaknesses: ['fire', 'lightning', 'brawl', 'axe'] },
@@ -116,7 +118,7 @@ const SPECIAL_BREAK_PRESETS = Object.freeze({
   chasmBeast: { layers: 3, weaknesses: ['ice', 'spear', 'fire', 'brawl'] },
   brassColossus: { layers: 3, weaknesses: ['lightning', 'brawl', 'axe', 'fire'] },
   cinderPriest: { layers: 3, weaknesses: ['ice', 'light', 'spear', 'wind'] },
-  bicolorSingularityLizard: { layers: 3, weaknesses: ['ice', 'fire', 'special-weapon', 'light'] },
+  bicolorSingularityLizard: { layers: 3, weaknesses: ['ice', 'fire', 'spear', 'light'] },
   eclipseWatcher: { layers: 3, weaknesses: ['light', 'special-magic', 'sword', 'lightning'] },
   abyssDevourerPython: { layers: 3, weaknesses: ['light', 'fire', 'axe', 'spear'] },
   dragonscaleSandworm: { layers: 3, weaknesses: ['ice', 'brawl', 'wind', 'lightning'] },
@@ -135,7 +137,7 @@ const SPECIAL_BREAK_PRESETS = Object.freeze({
   // Overlords (100%)
   alchemicalPuppet: { layers: 2, weaknesses: ['fire', 'brawl', 'axe', 'lightning'] },
   moonCrown: { layers: 3, weaknesses: ['fire', 'axe', 'wind', 'light'] },
-  moonEye: { layers: 3, weaknesses: ['light', 'fire', 'special-weapon', 'lightning', 'sword'] },
+  moonEye: { layers: 3, weaknesses: ['light', 'fire', 'axe', 'lightning', 'sword'] },
   moonRoot: { layers: 3, weaknesses: ['fire', 'axe', 'ice', 'spear'] },
   ares: { layers: 3, weaknesses: ['lightning', 'brawl', 'axe', 'ice', 'special-magic'] },
   apepLamb: { layers: 3, weaknesses: ['light', 'fire', 'spear', 'special-magic'] },
@@ -143,6 +145,11 @@ const SPECIAL_BREAK_PRESETS = Object.freeze({
   darkscaleWarlord: { layers: 3, weaknesses: ['light', 'fire', 'spear', 'axe'] },
   arenaQualifierIronCoach: { layers: 2, weaknesses: ['spear', 'fire', 'lightning', 'light'] },
   silverCrownSyndicateArchon: { layers: 4, weaknesses: ['light', 'brawl', 'lightning', 'fire'] },
+  firmamentLeviathanSerpent: { layers: 3, weaknesses: ['lightning', 'spear', 'fire'] },
+  firmamentSkyRoc: { layers: 3, weaknesses: ['bow', 'ice', 'lightning'] },
+  firmamentAetherUndine: { layers: 3, weaknesses: ['lightning', 'dark', 'fire'] },
+  reliclightClock: { layers: 3, weaknesses: ['lightning', 'dark', 'axe', 'brawl'] },
+  firmamentSkyShark: { layers: 3, weaknesses: ['lightning', 'spear', 'axe', 'dark'] },
 });
 
 function buildOfficialTable() {
@@ -181,33 +188,40 @@ export function speciesKeyOf(defOrId) {
   return String(raw).replace(/#\d+$/, '');
 }
 
+const NON_WEAKNESS_DAMAGE_TYPES = new Set(['special-weapon']);
+const ROLLABLE_WEAKNESS_TYPES = DAMAGE_TYPE_IDS.filter((t) => !NON_WEAKNESS_DAMAGE_TYPES.has(t));
+
+function isRollableWeakness(type) {
+  return isDamageType(type) && !NON_WEAKNESS_DAMAGE_TYPES.has(type);
+}
+
 function deterministicWeaknesses(key, count, def) {
   const ownType = resolveBasicAttackType(def);
   const counterPool = {
     sword: ['spear', 'lightning', 'fire'],
     axe: ['sword', 'fire', 'wind'],
     spear: ['axe', 'ice', 'brawl'],
-    brawl: ['sword', 'special-weapon', 'wind'],
+    brawl: ['sword', 'axe', 'wind'],
     'special-weapon': ['brawl', 'lightning', 'fire'],
     fire: ['ice', 'spear', 'brawl'],
     ice: ['fire', 'brawl', 'axe'],
-    wind: ['fire', 'ice', 'special-weapon'],
-    lightning: ['wind', 'special-weapon', 'brawl'],
+    wind: ['fire', 'ice', 'spear'],
+    lightning: ['wind', 'axe', 'brawl'],
     light: ['dark', 'special-magic', 'sword'],
     dark: ['light', 'fire', 'spear'],
-    'special-magic': ['special-weapon', 'dark', 'sword'],
+    'special-magic': ['spear', 'dark', 'sword'],
   };
   const preferred = counterPool[ownType] || [];
   const chosen = [];
   let h = hashString(key || 'enemy');
   if (preferred.length) {
     const first = preferred[h % preferred.length];
-    if (isDamageType(first)) chosen.push(first);
+    if (isRollableWeakness(first)) chosen.push(first);
   }
   let guard = 0;
   while (chosen.length < count && guard < 64) {
     h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
-    const candidate = DAMAGE_TYPE_IDS[h % DAMAGE_TYPE_IDS.length];
+    const candidate = ROLLABLE_WEAKNESS_TYPES[h % ROLLABLE_WEAKNESS_TYPES.length];
     if (!chosen.includes(candidate)) chosen.push(candidate);
     guard += 1;
   }
@@ -215,9 +229,10 @@ function deterministicWeaknesses(key, count, def) {
 }
 
 function splitWeaknesses(weaknesses, explicitMajor = null) {
-  const clean = [...new Set((weaknesses || []).filter((w) => isDamageType(w)))].slice(0, 5);
+  const clean = [...new Set((weaknesses || []).filter((w) => isRollableWeakness(w)))].slice(0, 5);
   if (!clean.length) return { majorWeakness: null, minorWeaknesses: [], weaknesses: [] };
-  const majorWeakness = explicitMajor && isDamageType(explicitMajor) ? explicitMajor : clean[0];
+  const majorWeakness =
+    explicitMajor && isRollableWeakness(explicitMajor) ? explicitMajor : clean[0];
   const minorWeaknesses = clean.filter((w) => w !== majorWeakness);
   return {
     majorWeakness,
@@ -489,21 +504,24 @@ export function pickIronCoachWeaknesses(
   if (s <= 1) {
     return { majorWeakness: null, minorWeaknesses: [], weaknesses: [] };
   }
-  const pool = partyAvailableDamageTypes(state, definitions, { frontOnly: s === 2 });
+  const pool = partyAvailableDamageTypes(state, definitions, { frontOnly: s === 2 }).filter(
+    isRollableWeakness,
+  );
+  const effectivePool = pool.length ? pool : ['sword', 'fire', 'lightning'];
   const used = Array.isArray(usedHistory) ? usedHistory : [];
-  const fresh = pool.filter((t) => !used.includes(t));
+  const fresh = effectivePool.filter((t) => !used.includes(t));
   const last = used.at(-1);
   const candidates = fresh.length
     ? fresh
-    : pool.filter((t) => t !== last).length
-      ? pool.filter((t) => t !== last)
-      : pool;
+    : effectivePool.filter((t) => t !== last).length
+      ? effectivePool.filter((t) => t !== last)
+      : effectivePool;
   const key = `${state?.seed ?? 37}:${state?.round ?? 1}:coach:${s}:${used.length}${seedSuffix}`;
   const major = candidates[hashString(key) % candidates.length];
   const fallbackOrder = [
-    ...pool.filter((t) => t !== major),
-    ...(def?.weaknesses || []).filter((t) => isDamageType(t) && t !== major),
-    ...DAMAGE_TYPE_IDS.filter((t) => t !== major),
+    ...effectivePool.filter((t) => t !== major),
+    ...(def?.weaknesses || []).filter((t) => isRollableWeakness(t) && t !== major),
+    ...ROLLABLE_WEAKNESS_TYPES.filter((t) => t !== major),
   ];
   const minor = [];
   for (const cand of fallbackOrder) {
@@ -606,6 +624,7 @@ export function breakImpactDelta(breakWindow, damageType) {
     if (collected.includes(damageType) || used.includes(damageType)) return 0;
     return 2;
   }
+  if (damageType === 'special-weapon') return 1;
   if (breakWindow.majorWeakness && breakWindow.majorWeakness === damageType) return 2;
   if (
     Array.isArray(breakWindow.minorWeaknesses) &&
@@ -619,7 +638,7 @@ export function breakImpactDelta(breakWindow, damageType) {
 export function revealedWeaknessesFor(revealedMap, defOrId) {
   const key = speciesKeyOf(defOrId);
   const list = revealedMap && Array.isArray(revealedMap[key]) ? revealedMap[key] : [];
-  return [...new Set(list.filter((w) => isDamageType(w)))];
+  return [...new Set(list.filter((w) => isRollableWeakness(w)))];
 }
 
 export function mergeRevealedWeaknessMap(baseMap = {}, incomingMap = {}) {
@@ -630,7 +649,7 @@ export function mergeRevealedWeaknessMap(baseMap = {}, incomingMap = {}) {
       if (!key || !Array.isArray(list)) continue;
       const prev = next[key] || [];
       for (const item of list) {
-        if (isDamageType(item) && !prev.includes(item)) prev.push(item);
+        if (isRollableWeakness(item) && !prev.includes(item)) prev.push(item);
       }
       if (prev.length) next[key] = prev;
     }

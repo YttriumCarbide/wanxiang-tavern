@@ -271,7 +271,7 @@ export function nextGalStage(stage, beat, actor) {
   if (beat.type === 'clear') return [];
   if (beat.type === 'exit')
     return stage.filter((entry) => entry !== actor?.id && entry !== beat.speaker);
-  if (!['dialogue', 'enter'].includes(beat.type) || !actor?.sprite || actor.user) return [...stage];
+  if (!['dialogue', 'enter'].includes(beat.type) || !actor?.sprite) return [...stage];
   if (stage.includes(actor.id)) return [...stage];
   return [...stage.slice(-1), actor.id];
 }
@@ -281,6 +281,6 @@ export function selectedGalStage(ids, actors, protagonistId) {
   return ids
     .slice(0, 2)
     .map((id) => resolveGalActor(id, actors, protagonistId))
-    .filter((actor) => actor?.sprite && !actor.user)
+    .filter((actor) => actor?.sprite)
     .map((actor) => actor.id);
 }

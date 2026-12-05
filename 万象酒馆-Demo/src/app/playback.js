@@ -200,7 +200,6 @@ export function createPlayback(context) {
       if (drops.length) {
         const receipt = `击杀掉落 · ${drops.join('、')}`;
         session.battle.history.push(receipt);
-        context.shell?.toast(receipt);
       }
       context.companionEvents?.accepted(session.battle.state, result);
       const cooperation = claimCooperationAffection(

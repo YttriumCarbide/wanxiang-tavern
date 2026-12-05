@@ -43,6 +43,8 @@ import {
   settleNode2ChoiceTier,
 } from '../dc-rp.js';
 import { ITEMS } from '../content/items.js';
+import { recordExpeditionHarvest } from '../expedition-harvest.js';
+import { html } from '../shared/html.js';
 
 /** One scene controller: rules, rewards and patches belong to the pure adventure modules. */
 export function createAdventure(context) {
@@ -297,18 +299,55 @@ export function createAdventure(context) {
     const baseRewardText = event ? claimedEventRewardText(trip()) : '';
     const dcSummary = dcReceipt ? formatDcEffectSummary(dcReceipt.reward, dcReceipt.penalty) : null;
     const receiptParts = [];
-    if (baseRewardText || dcSummary?.gainsText) {
-      const gained = [baseRewardText, ...(dcSummary?.gains || [])].filter(Boolean).join(' · ');
-      if (gained)
-        receiptParts.push(`<span class="rp-receipt-gain">本次收获 · ${escapeText(gained)}</span>`);
+    const gainChips = [
+      ...(baseRewardText
+        ? baseRewardText
+            .split(/[·、]/)
+            .map((part) => part.trim())
+            .filter(Boolean)
+        : []),
+      ...(dcSummary?.gains || []),
+    ];
+    const lossChips = dcSummary?.losses || [];
+    if (gainChips.length) {
+      receiptParts.push(
+        html`<div class="rp-receipt-group rp-receipt-group-gain">
+          <span class="rp-receipt-title">本次收获</span>
+          <div class="rp-receipt-chips">
+            ${gainChips.map((chip) => `<span class="rp-receipt-chip is-gain">${escapeText(chip)}</span>`).join('')}
+          </div>
+        </div>`,
+      );
     }
-    if (dcSummary?.lossesText) {
-      receiptParts.push(`<span class="rp-receipt-loss">${escapeText(dcSummary.lossesText)}</span>`);
+    if (lossChips.length) {
+      receiptParts.push(
+        html`<div class="rp-receipt-group rp-receipt-group-loss">
+          <span class="rp-receipt-title">本次代价</span>
+          <div class="rp-receipt-chips">
+            ${lossChips.map((chip) => `<span class="rp-receipt-chip is-loss">${escapeText(chip)}</span>`).join('')}
+          </div>
+        </div>`,
+      );
     } else if (event && state().event.rewardClaimed && !receiptParts.length) {
-      receiptParts.push('<span class="rp-receipt-gain">本次事件已结算</span>');
+      receiptParts.push(
+        '<div class="rp-receipt-group rp-receipt-group-gain"><span class="rp-receipt-chip is-gain">本次事件已结算</span></div>',
+      );
     }
+    const receiptKey = `${gainChips.join('|')}::${lossChips.join('|')}`;
     receipt.hidden = receiptParts.length === 0;
     receipt.innerHTML = receiptParts.join('');
+    if (!receipt.hidden && receipt.dataset.lastReceiptKey !== receiptKey) {
+      receipt.dataset.lastReceiptKey = receiptKey;
+      receipt.dataset.tone =
+        gainChips.length && lossChips.length ? 'mixed' : lossChips.length ? 'loss' : 'gain';
+      receipt.classList.remove('is-pulsing');
+      void receipt.offsetWidth;
+      receipt.classList.add('is-pulsing');
+    } else if (receipt.hidden) {
+      delete receipt.dataset.lastReceiptKey;
+      delete receipt.dataset.tone;
+      receipt.classList.remove('is-pulsing');
+    }
     find('.rp-goals').hidden = storyOnly || event;
     find('.rp-environment').hidden = storyOnly || event;
     const aidBox = find('.rp-item-aid');
@@ -690,6 +729,7 @@ export function createAdventure(context) {
             claimId,
           )
         : null;
+      if (reward) recordExpeditionHarvest(expedition, `dc:${claimId}`, reward);
       const penalty = !check.success
         ? applyDcPenalty(
             session.ai.library,
@@ -1079,7 +1119,7 @@ export function createAdventure(context) {
         turn.mode === 'event' ? turn.choiceCheck?.actorId : result.dcOutcome?.actorId;
       const chosenMember = members.find((m) => m.id === actorRefId) || members[0] || null;
       if ((turn.mode === 'event' || turn.mode === 'quest') && context.dice?.playReply) {
-        await context.dice.playReply(result, playOptions, {
+        const replyReceipt = await context.dice.playReply(result, playOptions, {
           style: turn.mode === 'event' ? 'event' : 'free',
           actionText: turn.choice?.label || turn.playerText || '',
           fixedCheck: turn.mode === 'event' ? turn.choiceCheck || null : null,
@@ -1091,6 +1131,9 @@ export function createAdventure(context) {
             if (!isCurrentReply()) return;
             if (turn.mode === 'event') adventure.event.dcReceipt = dcReceipt;
             else adventure.questLastDc = dcReceipt;
+            if (dcReceipt?.reward) {
+              recordExpeditionHarvest(expedition, `dc:${turn.responseId}`, dcReceipt.reward);
+            }
             const { lossesText, gainsText } = formatDcEffectSummary(
               dcReceipt.reward,
               dcReceipt.penalty,
@@ -1101,6 +1144,12 @@ export function createAdventure(context) {
             render();
           },
         });
+        if (!local && replyReceipt?.ambush && isCurrentReply()) {
+          context.shell?.toast?.('惊动了附近伏兵，准备迎战！');
+          replyPlayback = null;
+          await context.journey.startAmbushBattle('惊动伏兵');
+          return;
+        }
       } else {
         await play(result.display || result.content, turn.responseId);
       }

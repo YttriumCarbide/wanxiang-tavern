@@ -660,29 +660,77 @@ body.in-adventure.gal-playing :is(#ai-dialog, #generation-diagnostics)[open] {
 .rp-reward-receipt {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
   color: #e2c078;
   font: 13px / 1.55 sans-serif;
   margin: 0;
-  padding: 9px 13px;
-  border: 1px solid rgba(226, 192, 120, 0.36);
-  border-left: 3px solid rgba(226, 192, 120, 0.85);
+  padding: 11px 14px;
+  border: 1px solid rgba(226, 192, 120, 0.48);
+  border-left: 4px solid rgba(226, 192, 120, 0.92);
   border-radius: 6px;
-  background: linear-gradient(90deg, rgba(16, 20, 46, 0.92), rgba(10, 12, 28, 0.84));
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+  background: linear-gradient(100deg, rgba(22, 28, 62, 0.94), rgba(10, 13, 30, 0.88));
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
   backdrop-filter: blur(8px);
 }
-.rp-receipt-gain {
-  color: #f3d89b;
+.rp-reward-receipt[data-tone='loss'] {
+  border-color: rgba(244, 132, 114, 0.56);
+  border-left-color: #f48472;
+  background: linear-gradient(100deg, rgba(52, 20, 26, 0.94), rgba(20, 10, 18, 0.9));
 }
-.rp-receipt-gain::before {
-  content: '✦ ';
+.rp-reward-receipt[data-tone='mixed'] {
+  border-color: rgba(235, 184, 114, 0.56);
 }
-.rp-receipt-loss {
-  color: #f5a694;
+.rp-reward-receipt.is-pulsing {
+  animation: rp-receipt-pop 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.rp-receipt-loss::before {
-  content: '⚠ ';
+@keyframes rp-receipt-pop {
+  0% {
+    opacity: 0.4;
+    transform: translateY(8px) scale(0.97);
+    box-shadow: 0 0 28px rgba(243, 216, 155, 0.55);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+  }
+}
+.rp-receipt-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.rp-receipt-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(255, 240, 199, 0.86);
+}
+.rp-receipt-group-loss .rp-receipt-title {
+  color: #ffb8ac;
+}
+.rp-receipt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rp-receipt-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.rp-receipt-chip.is-gain {
+  border: 1px solid rgba(243, 216, 155, 0.45);
+  background: rgba(243, 216, 155, 0.14);
+  color: #ffe8ad;
+}
+.rp-receipt-chip.is-loss {
+  border: 1px solid rgba(245, 130, 112, 0.48);
+  background: rgba(245, 130, 112, 0.16);
+  color: #ffc2b8;
 }
 .rp-form {
   margin-top: 20px;

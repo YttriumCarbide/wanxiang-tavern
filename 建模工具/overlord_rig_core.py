@@ -1108,7 +1108,9 @@ class RiggedSculptor:
             if include_joints is not None and b.joint_name not in include_joints:
                 continue
             j = self.joints[b.joint_name]
-            if max(abs(v) for v in j["rest_scale"]) < 0.01 or not b.positions:
+            if (j.get("extras") and j["extras"].get("ignoreBounds")) or (
+                max(abs(v) for v in j["rest_scale"]) < 0.01 or not b.positions
+            ):
                 continue
             arr = np.asarray(b.positions, dtype=np.float32)
             xs.append(arr[:, 0])
@@ -1147,7 +1149,9 @@ class RiggedSculptor:
             if include_joints is not None and b.joint_name not in include_joints:
                 continue
             j = self.joints[b.joint_name]
-            if max(abs(v) for v in j["rest_scale"]) < 0.01 or not b.positions:
+            if (j.get("extras") and j["extras"].get("ignoreBounds")) or (
+                max(abs(v) for v in j["rest_scale"]) < 0.01 or not b.positions
+            ):
                 continue
             verts = np.asarray(b.positions, dtype=np.float32) + floor_shift
             cols = np.asarray(b.rgb_srgb, dtype=np.float32)

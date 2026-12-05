@@ -196,6 +196,13 @@ export async function overlordVfxChecks({ browser, baseURL, output }) {
             at: event.at,
             actor: event.actor,
             target: event.target,
+            ...(event.actor === 'reliclightClock' && event.type === 'enemy'
+              ? {
+                  clip: event.clip,
+                  playingClip: view.overlordStatus().mounted.find(({ id }) => id === event.actor)
+                    ?.playingClip,
+                }
+              : {}),
             heroHpBefore: Object.fromEntries(
               before.formation.filter(Boolean).map((id) => [id, before.units[id].hp]),
             ),
@@ -210,7 +217,7 @@ export async function overlordVfxChecks({ browser, baseURL, output }) {
         };
       }
 
-      async function mount(id) {
+      async function mount(id, encounter = { ...encounterSpec(4, id), level: 10 }, heroes = {}) {
         if (view) {
           ctx.overlordBattle.reset();
           ctx.overlordBattle.dispose();
@@ -218,7 +225,7 @@ export async function overlordVfxChecks({ browser, baseURL, output }) {
           view = null;
         }
         seen.length = 0;
-        const initial = newEncounter({ ...encounterSpec(4, id), level: 10 }, null, 4);
+        const initial = newEncounter(encounter, null, 4, heroes);
         const state = advance(preview(initial, []));
         ensureHeroesSurvive(state);
         session.battle.state = state;
@@ -227,6 +234,7 @@ export async function overlordVfxChecks({ browser, baseURL, output }) {
         view = await createBattleView(stage, () => {}, {
           map: state.map,
           enemyIds: [id],
+          heroDefinitions: state.heroDefinitions,
           formation: state.formation,
           weather: 'clear',
         });
@@ -267,8 +275,8 @@ export async function overlordVfxChecks({ browser, baseURL, output }) {
         seen,
         playbackDone: true,
         playbackError: null,
-        async load(id) {
-          const state = await mount(id);
+        async load(id, encounter, heroes) {
+          const state = await mount(id, encounter, heroes);
           ensureHeroesSurvive(state);
           ctx.renderer.render();
           await view.whenSettled();
@@ -307,6 +315,185 @@ export async function overlordVfxChecks({ browser, baseURL, output }) {
         },
       };
     });
+
+    checking = 'Reliclight protagonist self-shield and enemy absorption';
+    const shieldAnchors = await page.evaluate(async () => {
+      const { buildPresetProtagonist } = await import('/src/content/qingyuan.js');
+      const fixture = window.overlordVfxFixture;
+      const { engine } = fixture;
+      const hero = { ...buildPresetProtagonist().combat, id: 'aegis' };
+      const enemy = 'reliclightClock';
+      await fixture.load(enemy, engine.encounterSpec(4, enemy), { [hero.id]: hero });
+      const before = fixture.session.battle.state;
+      before.units[enemy].block = 40;
+      const start = engine.enemyTimeline(before).indexOf(null);
+      const action = engine.makeAction(before, hero.id, 'generated-1', null, start);
+      const result = engine.preview(before, [action]);
+      const event = result.events.find(
+        ({ actor, skill }) => actor === hero.id && skill === 'generated-1',
+      );
+      if (!event) throw Error('The engine did not execute 悬灯照隙');
+      fixture.view.draw(event.after, result, null, null, true);
+      fixture.view.playEvent(event, before);
+      const stage = document.querySelector('#stage');
+      const layer = stage.querySelector('.battle-effects');
+      const bounds = stage.getBoundingClientRect();
+      const center = (id) => {
+        const rect = stage.querySelector(`[data-unit="${id}"]`).getBoundingClientRect();
+        const style = document.createElement('i').style;
+        style.left = `${rect.x - bounds.x + rect.width / 2}px`;
+        style.top = `${rect.y - bounds.y + rect.height / 2}px`;
+        return [parseFloat(style.left), parseFloat(style.top)];
+      };
+      const points = (selector) =>
+        [...layer.querySelectorAll(selector)].map((element) => [
+          parseFloat(element.style.left),
+          parseFloat(element.style.top),
+        ]);
+      return {
+        hero: center(hero.id),
+        enemy: center(enemy),
+        gain: points('[data-effect="shield-gain"]'),
+        absorb: points('.shield-absorption'),
+        gainAmount: event.after.units[hero.id].block - before.units[hero.id].block,
+        enemyLoss: before.units[enemy].block - event.after.units[enemy].block,
+      };
+    });
+    assert(shieldAnchors.gainAmount > 0 && shieldAnchors.enemyLoss > 0);
+    assert.deepEqual(shieldAnchors.gain, [shieldAnchors.hero]);
+    assert.deepEqual(shieldAnchors.absorb, [shieldAnchors.enemy]);
+    await page.evaluate(() => window.overlordVfxFixture.dispose());
+
+    checking = 'Reliclight Clock belfry entrance and anchored attacks';
+    const clock = await page.evaluate(async () => {
+      const { newExploration, explorationSpec, quickTestOverlordFrontier } =
+        await import('/src/exploration.js');
+      const map = 'clocktower-gallery';
+      const [route] = quickTestOverlordFrontier(newExploration(9001)[map], map, {
+        developerMode: true,
+        quickTestOverlords: true,
+      });
+      const encounter = explorationSpec(route, 4);
+      const fixture = window.overlordVfxFixture;
+      await fixture.load('reliclightClock', encounter);
+      const state = fixture.session.battle.state;
+      const { events } = fixture.engine.preview(state, []);
+      const roundEnd = events.findIndex(({ type, actor }) => type === 'emblem' && actor == null);
+      if (roundEnd < 0) throw Error('Missing actorless round-end emblem event');
+      fixture.view.playEvent(events[roundEnd], events[roundEnd - 1]?.after || state);
+      const roundEndEffects = fixture.view.vfxStatus().activeEffects;
+      const getClock = () =>
+        fixture.view.overlordStatus().mounted.find(({ id }) => id === 'reliclightClock');
+      const entrance = fixture.ctx.overlordBattle.entrance();
+      const entranceClip = getClock()?.playingClip;
+      await entrance;
+      const { worldY } = getClock();
+      const vault = fixture.view.scene.getObjectByName('Ceiling_Vault_Pivot');
+      const { x, z } = vault.getWorldPosition(vault.position.clone());
+      const initialBiome = document.querySelector('#stage')?.dataset.biome;
+      const initialArt = fixture.view.artStatus();
+      window.__clockSanctumObservation = {
+        swappedDuringPlayback: false,
+        hadShockwaveAtSwap: false,
+        hadFlashAtSwap: false,
+        swapBiome: null,
+      };
+      const stageEl = document.querySelector('#stage');
+      const biomeObserver = new MutationObserver(() => {
+        if (stageEl.dataset.biome === 'clocktower-radiant') {
+          window.__clockSanctumObservation = {
+            swappedDuringPlayback: !fixture.playbackDone,
+            hadShockwaveAtSwap: Boolean(document.querySelector('.clock-sanctum-shockwave')),
+            hadFlashAtSwap: Boolean(document.querySelector('.clock-sanctum-flash')),
+            swapBiome: stageEl.dataset.biome,
+          };
+          biomeObserver.disconnect();
+        }
+      });
+      biomeObserver.observe(stageEl, { attributes: true, attributeFilter: ['data-biome'] });
+      fixture.start();
+      return {
+        map: encounter.map,
+        initialBiome,
+        initialMechanisms: initialArt.mechanisms,
+        entranceClip,
+        worldY,
+        x,
+        z,
+        roundEndEffects,
+      };
+    });
+    assert.equal(clock.map, 'clocktower-gallery');
+    assert(['clocktower-belfry', 'clocktower-gallery'].includes(clock.initialBiome));
+    assert.deepEqual(clock.roundEndEffects, [], 'An actorless emblem event has no visual target');
+    assert.equal(clock.entranceClip, 'Special_Action');
+    assert(clock.worldY > 0, 'The bell must hang above the slot');
+    await page.waitForFunction(
+      () =>
+        document.querySelector('#stage')?.dataset.biome === 'clocktower-radiant' &&
+        window.__clockSanctumObservation?.swappedDuringPlayback === true,
+      null,
+      { timeout: 15000 },
+    );
+    await page.screenshot({ path: path.join(output, 'reliclight-clock-shockwave.png') });
+    await page.waitForFunction(() => {
+      const fixture = window.overlordVfxFixture;
+      const clock = fixture.view
+        .overlordStatus()
+        .mounted.find(({ id }) => id === 'reliclightClock');
+      const bell = fixture.view.scene.getObjectByName('Bell_Body_Pivot');
+      const wave = fixture.view.scene.getObjectByName('Chime_Wave_FX');
+      return (
+        clock?.playingClip === 'Normal_Attack' &&
+        wave.scale.x > 0.26 &&
+        Math.abs(bell.rotation.z) > 0.13
+      );
+    });
+    const vault = await page.evaluate(() => {
+      const pivot = window.overlordVfxFixture.view.scene.getObjectByName('Ceiling_Vault_Pivot');
+      const { x, z } = pivot.getWorldPosition(pivot.position.clone());
+      return { x, z, obs: window.__clockSanctumObservation };
+    });
+    assert(
+      Math.hypot(vault.x - clock.x, vault.z - clock.z) < 0.001,
+      'The vault stays anchored while the bell swings',
+    );
+    assert.equal(
+      vault.obs.swappedDuringPlayback,
+      true,
+      'Scene must switch during the attack, not at round end',
+    );
+    assert.equal(
+      vault.obs.hadShockwaveAtSwap,
+      true,
+      'Shockwave must be active at the instant of scene swap',
+    );
+    assert.equal(
+      vault.obs.hadFlashAtSwap,
+      true,
+      'Radiant flash must be active at the instant of scene swap',
+    );
+    await page.screenshot({ path: path.join(output, 'reliclight-clock-belfry.png') });
+    await waitForPlayback();
+    const afterClockTransform = await page.evaluate(() => ({
+      biome: document.querySelector('#stage')?.dataset.biome,
+      art: window.overlordVfxFixture.view.artStatus(),
+      awakened: Boolean(window.overlordVfxFixture.session.battle.state.reliclightSanctumAwakened),
+    }));
+    assert.equal(afterClockTransform.biome, 'clocktower-radiant');
+    assert.equal(afterClockTransform.art.biome, 'clocktower-radiant');
+    assert.equal(afterClockTransform.art.mechanisms.length, 15);
+    assert.equal(afterClockTransform.awakened, true);
+    const clockMoves = await page.evaluate(() =>
+      window.overlordVfxFixture.seen
+        .filter(({ actor, type }) => actor === 'reliclightClock' && type === 'enemy')
+        .map(({ clip, playingClip }) => [clip, playingClip]),
+    );
+    assert.deepEqual(clockMoves, [
+      ['Normal_Attack', 'Normal_Attack'],
+      ['Special_Attack', 'Special_Attack'],
+    ]);
+    await page.evaluate(() => window.overlordVfxFixture.dispose());
 
     // ---------------------------------------------------------------------
     // 1. Bandit Syndicate King — black-market hidden weapon lock
@@ -375,6 +562,11 @@ export async function overlordVfxChecks({ browser, baseURL, output }) {
     const tutorial = page.locator('#overlord-tutorial-dialog');
     await tutorial.waitFor({ state: 'visible' });
     assert((await tutorial.locator('#overlord-tutorial-title').innerText()).length > 0);
+    await page.waitForFunction(
+      () =>
+        Number(getComputedStyle(document.querySelector('#overlord-tutorial-dialog')).opacity) >=
+        0.999,
+    );
     const tutorialExit = await armDialogExitProbe(tutorial);
     await page.locator('#overlord-tutorial-close').click();
     await assertDialogExited(tutorial, '#overlord-tutorial-dialog', { animated: tutorialExit });
@@ -621,6 +813,8 @@ export async function overlordVfxChecks({ browser, baseURL, output }) {
       warlordSummonConsume: true,
       ironShedToZero: true,
       disposeCleanup: true,
+      reliclightClockBelfryPlayback: true,
+      protagonistShieldAnchors: true,
       reducedMotionLockCue: true,
       errors,
     };

@@ -1,18 +1,10 @@
 {
-  "scopes": ["quality", "core"],
+  "scopes": ["quality", "models", "core", "overlord-vfx"],
   "coreFiles": [
-    "tests/adventure.test.js",
-    "tests/ai.test.js",
-    "tests/content-topology.test.js",
-    "tests/contracts.test.js",
-    "tests/expedition.test.js",
-    "tests/exploration.test.js",
-    "tests/generation-boundary.test.js",
-    "tests/generation-experience.test.js",
-    "tests/guild-skyrim-cities.test.js",
-    "tests/phase-cd-service-skirmish.test.js",
-    "tests/shop-guild-transactions.test.js",
-    "tests/worldbook.test.js"
-  ],
-  "note": "Batch 2+3 combined final check: Story nodes (Form A/B), worldbook triggers, guild bounties + skirmishes, 5-category quest log + read-only official chapter projection, renovated social RP"
+    "tests/clocktower-reliclight.test.js",
+    "tests/monsters-overlords.test.js",
+    "tests/combat-overhaul.test.js",
+    "tests/assets.test.js",
+    "tests/enemy-base-values.test.js"
+  ]
 }

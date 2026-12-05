@@ -1,3 +1,36 @@
+const CLOCKTOWER_LIGHTING = {
+  hemisphere: 0.88,
+  keyColor: '#c7d4dd',
+  keyStrength: 1.04,
+  rimColor: '#779d95',
+  lamps: [
+    [-7.68, 1.35, -4.11],
+    [-7.39, 1.48, 4.62],
+    [7.48, 1.31, -3.79],
+    [10.52, 1.36, 4.77],
+  ],
+};
+
+const RADIANT_CLOCKTOWER_LIGHTING = {
+  hemiSky: '#fff6e0',
+  hemiGround: '#8f7750',
+  hemisphere: 0.98,
+  ambientColor: '#f0dfbc',
+  ambientStrength: 0.14,
+  keyColor: '#fff1cc',
+  keyStrength: 1.18,
+  rimColor: '#e8bf62',
+  lampColor: '#ffda7a',
+  lampIntensity: 4.6,
+  lampDistance: 5.4,
+  lamps: [
+    [-7.68, 1.35, -4.11],
+    [-7.39, 1.48, 4.62],
+    [7.48, 1.31, -3.79],
+    [10.52, 1.36, 4.77],
+  ],
+};
+
 /** Art direction shared by the renderer, route reference and preview gallery. */
 export const BIOMES = Object.freeze({
   mill: {
@@ -180,6 +213,16 @@ export const BIOMES = Object.freeze({
     mood: 'dust',
     accent: '#e8b35a',
   },
+  wilderness: {
+    name: '晴风旷野',
+    asset: 'wilderness',
+    sky: '#8ba4b8',
+    light: '#fff2d2',
+    fill: '#7ea86e',
+    mote: '#f5e4a8',
+    mood: 'dust',
+    accent: '#c9a959',
+  },
   'black-market': {
     name: '暗巷黑市',
     asset: 'black-market',
@@ -189,6 +232,41 @@ export const BIOMES = Object.freeze({
     mote: '#7be0b8',
     mood: 'ember',
     accent: '#5ad1a4',
+  },
+  'clocktower-gallery': {
+    name: '遗光时计塔·阶梯摆廊',
+    asset: 'reliclight-clocktower',
+    previewAsset: 'reliclight-clocktower',
+    battleLighting: CLOCKTOWER_LIGHTING,
+    sky: '#171b24',
+    light: '#ffe6b8',
+    fill: '#88a4c2',
+    mote: '#f2d590',
+    mood: 'dust',
+    accent: '#e0bc6a',
+  },
+  'clocktower-radiant': {
+    name: '遗光时计塔·圣辉钟庭',
+    asset: 'clocktower-radiant',
+    previewAsset: 'clocktower-radiant',
+    battleLighting: RADIANT_CLOCKTOWER_LIGHTING,
+    sky: '#d9ccb2',
+    light: '#fff2cf',
+    fill: '#ecc770',
+    mote: '#ffeda0',
+    mood: 'firefly',
+    accent: '#e8be52',
+  },
+  'firmament-cascade': {
+    name: '穹苍天瀑',
+    asset: 'firmament-cascade',
+    previewAsset: 'firmament-cascade',
+    sky: '#2c4f6b',
+    light: '#fff6e4',
+    fill: '#8ad4e8',
+    mote: '#f6e7b8',
+    mood: 'tide',
+    accent: '#7cd8e6',
   },
 });
 export const MAP_IDS = Object.freeze(Object.keys(BIOMES));

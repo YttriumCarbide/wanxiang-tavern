@@ -30,7 +30,10 @@ function deriveSeed(rootSeed, index) {
 
 function projectTaskHooks(entries, map, region, candidate) {
   const hooks = Array.isArray(region.taskHooks) ? region.taskHooks : [];
-  const root = entries.find((entry) => !isWorldEntry(entry) && !entry.endless) || null;
+  const root =
+    entries.find((entry) => !isWorldEntry(entry) && !entry.endless) ||
+    entries.find((entry) => !isWorldEntry(entry)) ||
+    null;
   if (!root) return null;
   const rootSeed = Number.isInteger(root.seed) ? root.seed : 17371;
   const projected = [];
@@ -95,7 +98,10 @@ function projectTaskHooks(entries, map, region, candidate) {
 }
 
 function swapAuthoredRoles(entries, map, candidate) {
-  const root = entries.find((entry) => !isWorldEntry(entry) && !entry.endless) || null;
+  const root =
+    entries.find((entry) => !isWorldEntry(entry) && !entry.endless) ||
+    entries.find((entry) => !isWorldEntry(entry)) ||
+    null;
   if (!root) return null;
   const candidateEntry = entries.find(
     (entry) =>

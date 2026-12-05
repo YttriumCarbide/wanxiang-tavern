@@ -399,6 +399,37 @@ export const OVERLORD_DIALOGUES = (() => {
     }),
   });
 
+  const reliclightClock = Object.freeze({
+    rankLabel: '遗光时计塔 · 巨钟圣殿霸主',
+    entrance: Object.freeze([
+      '咚——沉闷而悠长的钟声自穹顶垂落，整座巨钟圣殿的鎏金表盘应声亮起。',
+      '失落纪元的指针再度咬合。外来者，你们的脚步已被记入时计塔的下一声敲鸣。',
+    ]),
+    domainLock:
+      '圣殿四周的黄铜星环齐齐合拢！钟声未歇之前，界面外一切退路、账簿与存档均被时序力场隔绝。',
+    phase2: '铛——！！外圈日冕齿轮骤然提速，巨钟摆幅拉满，圣殿上空的鎏金星摆开始剧烈回荡！',
+    phase3: '咚——咚——咚——！！十二时辰刻度齐燃金焰，悬垂于穹顶之下的遗光时钟进入终末连鸣！',
+    chargeStart: '钟体缓缓高扬，八芒日冕表盘聚集刺目金辉——趁鸣钟砸落前击破其弱点！',
+    breakShatter: '咔锵——！！悬锤骤然卡死在钟壁一侧，激荡的钟鸣被硬生生震断！',
+    broken: '嗡……失衡的指针在表盘上剧烈打滑……巨型吊钟暂时垂落停摆……',
+    pageReload: Object.freeze([
+      '咚……即使按下【刷新网页】，时计塔的发条也不会替你们倒拨半格。',
+      '再次重开页面依旧停在同一声钟响之间。抬头吧，巨钟正悬在你们头顶。',
+    ]),
+    reenterAfterReload: '钟摆尚未停稳，你们便再度踏入巨钟圣殿。指针继续走字。',
+    defeat: '咚……最后一声余韵散入高塔穹顶，巨大的白瓷鎏金吊钟终于静静停在正午刻度……',
+    sealedButtons: Object.freeze({
+      saves: '巨钟圣殿的时序力场封锁了【存档】，先接住眼前这声敲鸣吧。',
+      settings: '时计塔的节拍不由外界【设置】拨动。',
+      ledger: '【账簿】在钟声回响下合上了书页，战后再清点收获。',
+      story: '未完的【手记】留在阶梯摆廊外，此刻先稳住阵脚。',
+      retreat: '圣殿铜门已随钟声落锁，此刻无法【撤退】！',
+      party: '下层摆廊被旋转齿轮隔断，场外同伴暂且无法支援！',
+      review: '过去的刻度已成定局，盯紧悬钟下一记摆动！',
+      default: '巨钟正在头顶回荡，请专心应对眼前霸主！',
+    }),
+  });
+
   return Object.freeze({
     alchemicalPuppet,
     apepLamb,
@@ -411,6 +442,36 @@ export const OVERLORD_DIALOGUES = (() => {
     darkscaleWarlord,
     arenaQualifierIronCoach,
     silverCrownSyndicateArchon,
+    reliclightClock,
+    firmamentSkyShark: Object.freeze({
+      rankLabel: '穹苍天瀑 · 深渊掠食霸主',
+      entrance: Object.freeze([
+        '轰隆——镜面浅池骤然炸开漫天白沫，一头背负鎏金星环的巨型渊鲨破水浮现半身！',
+        '水流在它周身盘成漩涡，冰冷的暗金竖瞳已牢牢锁定前排每一位来客。',
+      ]),
+      domainLock: '三联天瀑水幕轰然合拢！深渊潮压封锁了圣台边界，退路、账簿与存档皆被水幕隔绝。',
+      phase2: '哗啦——！！渊鲨沉腰掀翻浅池，鎏金背鳍劈开浪涛，准备发动更高频的破水飞跃扑杀！',
+      phase3: '吼——！！穹苍星环剧烈旋转，整座天瀑深池沸腾翻涌，穹苍噬渊鲨进入狂澜终末捕猎！',
+      chargeStart: '巨鲨微沉入沸腾浪环，双颚大张蓄积破水之势——趁它跃出前击破其弱点！',
+      breakShatter: '轰锵——！！雷霆与重击震散了它周身水盾，巨鲨翻浪失衡重重摔回浅池！',
+      broken: '咕噜……沸腾的浪环骤然平息，穹苍噬渊鲨暂时浮在水面剧烈喘息……',
+      pageReload: Object.freeze([
+        '就算按下【刷新网页】，天瀑深池里的漩涡也不会停止转动。',
+        '重新浮出水面的仍是同一片深渊。盯紧浪花，它正准备下一次腾跃。',
+      ]),
+      reenterAfterReload: '池面浪花尚未散尽，穹苍噬渊鲨便已重新锁定了你的站位。',
+      defeat: '轰然一声沉响，巨大的苍蓝身躯缓缓滑回深池水底，三联天瀑重归澄明宁静……',
+      sealedButtons: Object.freeze({
+        saves: '天瀑深渊潮压封锁了【存档】，先熬过眼前这轮扑咬！',
+        settings: '狂澜之中无法停下调整【设置】。',
+        ledger: '浪花打湿了【账簿】，击退渊鲨后再清点战利品。',
+        story: '未完的【手记】留在晴空阶外，先守住阵脚。',
+        retreat: '水幕已经合拢，此刻无法【撤退】！',
+        party: '急流冲断了后排栈道，场外同伴暂且无法支援！',
+        review: '浪头已至眼前，盯紧巨鲨下一记破水飞跃！',
+        default: '穹苍噬渊鲨正在水中巡弋，请专心迎战！',
+      }),
+    }),
   });
 })();
 
@@ -525,6 +586,11 @@ export function overlordPhaseLog(id, def, nextStage, profile, shield) {
     return nextStage >= 3
       ? `${def.name}开启全部鎏金展柜轮盘，全馆孤品品鉴升至最高警戒（${statsNote}）`
       : `${def.name}拨转背后展柜轮盘，额外锁定随机孤品属性（${statsNote}）`;
+  }
+  if (id === 'reliclightClock') {
+    return nextStage >= 3
+      ? `${def.name}点亮全部十二时辰金纹，穹顶巨钟轰鸣进入终末连摆（${statsNote}）`
+      : `${def.name}震开外圈日冕齿轮，巨型吊钟摆幅骤增（${statsNote}）`;
   }
   return `${def.name}显露更深一层的霸主压迫（${statsNote}）`;
 }

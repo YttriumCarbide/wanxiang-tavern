@@ -141,7 +141,7 @@ export function createDining(context) {
       state.eatenCycle === state.cycle
         ? '已经用过餐，完成下一场战斗后可再次相聚。'
         : state.tutorial === 'cook'
-          ? '先选主角、潘多拉和一位伙伴，再制作旅人奶酪拼盘。'
+          ? '先选你和伊蒂丝同桌，再制作一份旅人奶酪拼盘吧。'
           : '食材按整桌消耗 · 增益在用餐者下一次参战时生效';
     memberList.scrollTo(...memberScroll);
     part('[data-meal-foods]').scrollTop = menuScroll;
@@ -190,6 +190,7 @@ export function createDining(context) {
       .join('。');
     part('[data-meal-leave]').hidden = false;
     context.shell.renderParty();
+    context.onboarding?.mealCompleted?.();
   }
   function ready(quality = 'ordinary') {
     stopCooking();
@@ -217,6 +218,7 @@ export function createDining(context) {
     part('.meal-result').hidden = true;
     render();
     if (!panel.open) panel.showModal();
+    context.onboarding?.placeOpened?.('dining');
     if (state.draft) {
       part('.dining-body').hidden = true;
       part('.meal-result').hidden = false;
@@ -308,7 +310,12 @@ export function createDining(context) {
     },
     tutorial() {
       const state = diningState(library());
-      if (state.tutorial !== 'ready') return;
+      if (
+        state.tutorial !== 'ready' ||
+        library()?.campaign?.tutorial === 'dining-lesson' ||
+        library()?.campaign?.tutorial === 'buy-ingredients'
+      )
+        return;
       state.tutorial = 'buy';
       state.stock = [
         ...['bread', 'cheese'].map((id) => ({

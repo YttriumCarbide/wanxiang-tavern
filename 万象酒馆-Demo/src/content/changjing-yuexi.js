@@ -18,7 +18,7 @@ export const CHANGJING_YUEXI = {
       ap: 1,
       mp: 3,
       target: 'enemy',
-      damageType: 'sword',
+      damageType: 'axe',
       text: '以大幅横斩攻击一名敌人，造成15伤害并附加2层易伤。',
       effects: [
         { type: 'damage', value: 15 },
@@ -87,4 +87,10 @@ export const CHANGJING_YUEXI_SETTING = {
     description:
       '踏入前场的一瞬展开夜空星图，伴生剑霜月于虚空划出星陨剑芒直穿正对位敌方单位，造成10点伤害并附加1层易伤。',
   },
+  mvpLines: [
+    '比王宫里的礼仪课痛快多了！霜月今天挥得格外顺手呢！',
+    '刚才那几剑还不错吧？星图都在为我们亮着呢，下次去更远的山海看看！',
+    '唔，虽然赢得干脆利落……但总觉得刚才差点把礼服裙摆刮破了。',
+    '这就是自由的冒险吗？太棒了！回去以后，我们还要一起挑战更大的家伙！',
+  ],
 };

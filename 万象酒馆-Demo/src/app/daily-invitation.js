@@ -3,9 +3,16 @@ import { settingOnly } from '../ai/contracts.js';
 import { applyFutureDialogue, dialogueTargets } from './future-dialogue.js';
 import { officialCharacter } from '../ai/library.js';
 import { TOWN_GUESTS } from '../content/town-guests.js';
-import { townResidents } from '../town-residents.js';
+import { TAVERN_VISITORS, standingSprite } from '../content/tavern-visitors.js';
+import { formatCharacterSetting } from '../ai/character-setting.js';
 import { parseGalText } from '../gal.js';
 import { dailySceneTime, startTavernActivity } from '../daily.js';
+import { invitationPlayMode } from '../generation-options.js';
+import { dcAttrLabel } from '../dc.js';
+import { claimBattleRewards } from '../rewards.js';
+import { createWorldLoadingOverlay } from '../shared/scene-loading.js';
+import { escapeText } from '../ui.js';
+import { html } from '../shared/html.js';
 import {
   INVITATION_SCENES,
   PERSONAL_EVENT_TRUST,
@@ -20,7 +27,7 @@ import {
 } from '../invitation.js';
 import { addPairAffection, relationship } from '../relationships.js';
 import { recruitmentPassed, recruitmentStatus } from '../recruitment.js';
-import { prepareFreeDcContext } from '../dc-rp.js';
+import { prepareFreeDcContext, resolveFixedChoiceCheck } from '../dc-rp.js';
 import { resolveGalBackdrop } from './gal-backdrop.js';
 import {
   availableInvitationCities,
@@ -41,10 +48,38 @@ function invitationDialogueScenes(run) {
   }));
 }
 
+function unrecruitedTavernGuests(library) {
+  return Object.entries(TOWN_GUESTS).flatMap(([key, guest]) => {
+    const id = 'official-' + key;
+    if (library.characters.some((member) => member.id === id)) return [];
+    const sprite = TAVERN_VISITORS.find((entry) => entry.combatId === key);
+    return [
+      {
+        id,
+        source: 'town',
+        combat: {
+          ...structuredClone(guest.combat),
+          ...(sprite ? { customStanding: standingSprite(sprite) } : {}),
+        },
+        setting: {
+          name: guest.setting.name,
+          worldbook: formatCharacterSetting(guest.setting, {
+            skillCount: guest.combat.skills.length,
+          }),
+          ...(Array.isArray(guest.setting.mvpLines)
+            ? { mvpLines: structuredClone(guest.setting.mvpLines) }
+            : {}),
+          formatVersion: 3,
+        },
+      },
+    ];
+  });
+}
+
 export function invitationCandidates(library, city = 'starbell') {
   return [
     ...library.characters.filter((member) => member.id !== library.campaign?.protagonistId),
-    ...(city === 'starbell' ? townResidents(library, 'city-center') : []),
+    ...(city === 'starbell' ? unrecruitedTavernGuests(library) : []),
   ];
 }
 
@@ -52,10 +87,7 @@ export function canRecruitInvitation(library, id) {
   return recruitmentStatus(library, id)?.ready === true;
 }
 
-export function createDailyInvitation(
-  context,
-  { getScene, sceneReady, navigate, complete, refresh },
-) {
+export function createDailyInvitation(context, { getScene, navigate, complete, refresh }) {
   const library = () => context.session.ai.library;
   const active = () => library().daily.active;
   const current = () => (active()?.kind === 'invitation' ? active().run : null);
@@ -76,6 +108,15 @@ export function createDailyInvitation(
     </div>
     <p class="invite-error" role="status"></p>`;
   document.body.append(form);
+  const choicesLayer = document.createElement('div');
+  choicesLayer.className = 'gal-invite-choices';
+  choicesLayer.setAttribute('aria-label', '本幕抉择');
+  choicesLayer.hidden = true;
+  const receiptBanner = document.createElement('aside');
+  receiptBanner.className = 'gal-invite-receipt';
+  receiptBanner.setAttribute('aria-live', 'polite');
+  receiptBanner.hidden = true;
+  stagePanel.append(receiptBanner, choicesLayer);
   const field = form.querySelector('textarea');
   const choices = form.querySelector('.invite-choices');
   const notice = form.querySelector('.invite-error');
@@ -83,8 +124,8 @@ export function createDailyInvitation(
   let reservationController = null;
   let workspace = false;
   let reading = false;
+  let resolvingChoice = false;
   let lastBackdropKey = '';
-  let resumeOnArrival = false;
 
   function placeName(run, id) {
     return run?.allowedScenes?.[id] || INVITATION_SCENES[id] || '';
@@ -101,15 +142,32 @@ export function createDailyInvitation(
 
   function invitationBackdrop(run, act) {
     const place = venue(run, run.scene);
+    const timeOfDay = dailySceneTime(active()) || 'day';
     const backdrop = resolveGalBackdrop({
       sceneId: place?.streetScene || run.scene,
-      timeOfDay: dailySceneTime(active()) || 'day',
+      timeOfDay,
       stageTitle: act?.title,
       invitationMode: true,
-    });
-    if (!backdrop) return null;
+    }) || {
+      key: `invitation-fallback:${run.scene}:${act?.title || ''}:${timeOfDay}`,
+      image: place?.image || './assets/title-tavern.png',
+      cityName: '星钟城',
+      placeName: placeName(run, run.scene) || act?.title || '约见之处',
+      pos: '50% 48%',
+      scale: 1.48,
+      blur: 9.5,
+      bri: timeOfDay === 'night' ? 0.44 : 0.5,
+      sat: 0.98,
+      mood: timeOfDay === 'night' ? 'star' : 'candle',
+      cinemaBars: true,
+      environment: act?.environment
+        ? { placeId: run.scene, title: placeName(run, run.scene) || '', text: act.environment }
+        : null,
+    };
     if (place?.image) backdrop.image = place.image;
-
+    backdrop.blur = Math.max(8.5, backdrop.blur || 9);
+    backdrop.bri = Math.min(0.54, backdrop.bri || 0.5);
+    backdrop.cinemaBars = true;
     return backdrop;
   }
 
@@ -185,10 +243,11 @@ export function createDailyInvitation(
             startScene,
             allowedScenes: run.allowedScenes,
           });
-          queueScene(run, run.plan.stages[0], 'intro', startScene);
+          queueScene(run, run.plan.stages[0], 'intro');
         }
-        run.destination = startScene;
-        run.arriving = true;
+        run.scene = startScene;
+        delete run.destination;
+        delete run.arriving;
         reservation.status = 'ready';
         if (!save()) throw Error('约见剧本已生成，但尚未保存；请重试写入。');
         setReservationStatus(
@@ -230,28 +289,90 @@ export function createDailyInvitation(
     return [protagonist, member].filter(Boolean).map(settingOnly);
   }
 
+  function renderReceiptBanner(run) {
+    const receipt = run?.lastChoiceReceipt;
+    if (!workspace || !receipt || !receipt.chips?.length) {
+      receiptBanner.hidden = true;
+      receiptBanner.replaceChildren();
+      return;
+    }
+    receiptBanner.hidden = false;
+    receiptBanner.innerHTML = receipt.chips
+      .map(
+        (chip) =>
+          html`<span class="gal-invite-receipt-chip ${chip.warn ? 'is-warn' : ''}"
+            >${escapeText(chip.text)}</span
+          >`,
+      )
+      .join('');
+  }
+
+  function stageChoiceEntries(stage) {
+    if (Array.isArray(stage?.choiceEntries) && stage.choiceEntries.length) {
+      return stage.choiceEntries;
+    }
+    return (stage?.choices || []).map((label, index) => ({
+      id: `choice-${index + 1}`,
+      label,
+      check: stage?.choiceChecks?.[index] || null,
+      reward: { trust: 1, gold: 0 },
+    }));
+  }
+
   function update() {
     const run = current();
-    if (!run?.plan || form.hidden) return;
+    if (!run?.plan || form.hidden) {
+      choicesLayer.hidden = true;
+      receiptBanner.hidden = true;
+      return;
+    }
     const stage = run.plan.stages[run.index];
     const turns = run.turns.filter((turn) => turn.stageId === stage.id);
+    const isNewMode = run.playMode !== 'old';
+    form.classList.toggle('is-new-mode', isNewMode);
     form.querySelector('.invite-progress').textContent =
-      `第 ${run.index + 1}/${run.plan.stages.length} 幕 · ${placeName(run, run.scene)} · 已交流 ${turns.length} 轮${stage.title ? ' · ' + stage.title : ''}`;
+      `第 ${run.index + 1}/${run.plan.stages.length} 幕 · ${placeName(run, run.scene)}${stage.title ? ' · ' + stage.title : ''}`;
+    field.placeholder = isNewMode
+      ? '选择上方抉择直接推进，或补充自定义话语…'
+      : '你想说什么，或做什么？';
     field.disabled =
-      !!request || reading || !!run.unread || !!run.destination || invitationAdvance(run);
+      !!request || reading || resolvingChoice || !!run.unread || invitationAdvance(run);
     form.querySelector('[type="submit"]').disabled = field.disabled;
-    form.querySelector('[data-invite-end]').disabled = !!request || reading;
-    const available = !field.disabled && !turns.length ? stage.choices || [] : [];
-    choices.hidden = !available.length;
-    choices.replaceChildren(
-      ...available.map((text) => {
+    form.querySelector('[data-invite-end]').disabled = !!request || reading || resolvingChoice;
+    const available = !field.disabled && !turns.length ? stageChoiceEntries(stage) : [];
+    choices.hidden = true;
+    choicesLayer.hidden = !available.length || !workspace;
+    choicesLayer.replaceChildren(
+      ...available.map((entry, index) => {
         const button = document.createElement('button');
         button.type = 'button';
-        button.dataset.inviteChoice = '';
-        button.textContent = text;
+        button.className = 'gal-invite-choice-btn';
+        button.dataset.inviteChoice = String(index);
+        const hasRichMeta = Boolean(entry.stance || entry.effectHint || entry.check);
+        if (!hasRichMeta) {
+          button.textContent = entry.label;
+        } else {
+          const badges = [
+            entry.stance
+              ? html`<span class="gal-choice-stance">${escapeText(entry.stance)}</span>`
+              : '',
+            entry.check?.attr
+              ? html`<span class="gal-choice-dc"
+                  >${escapeText(dcAttrLabel(entry.check.attr))} DC${entry.check.dc || 9}</span
+                >`
+              : '',
+          ]
+            .filter(Boolean)
+            .join('');
+          button.innerHTML = html`${badges ? `<div class="gal-choice-badges">${badges}</div>` : ''}<strong
+              class="gal-choice-label"
+              >${escapeText(entry.label)}</strong
+            >${entry.effectHint ? `<small class="gal-choice-hint">${escapeText(entry.effectHint)}</small>` : ''}`;
+        }
         return button;
       }),
     );
+    renderReceiptBanner(run);
   }
 
   function sceneDialogue(run) {
@@ -302,6 +423,10 @@ export function createDailyInvitation(
         workspace = false;
         lastBackdropKey = '';
         form.hidden = true;
+        choicesLayer.hidden = true;
+        choicesLayer.replaceChildren();
+        receiptBanner.hidden = true;
+        receiptBanner.replaceChildren();
         request?.abort();
         refresh();
       },
@@ -379,7 +504,8 @@ export function createDailyInvitation(
   }
 
   async function read(run) {
-    if (reading || !run.unread || run.destination || current() !== run) return;
+    if (reading || !run.unread || current() !== run) return;
+    delete run.destination;
     const unread = run.unread;
     reading = true;
     update();
@@ -444,8 +570,12 @@ export function createDailyInvitation(
     played.push(player ? `玩家：${player}\n\n${unread.text}` : unread.text);
     run.unread = null;
     const notes = ((run.notes ||= {})[stage.id] ||= { scene: run.scene });
-    if (unread.type === 'intro') notes.opening = invitationExcerpt(unread.text);
+    if (unread.type === 'intro') {
+      notes.opening = invitationExcerpt(unread.text);
+      delete run.lastChoiceReceipt;
+    }
     if (unread.type === 'finale') {
+      delete run.lastChoiceReceipt;
       notes.recap = invitationExcerpt(unread.text);
       return finish(run, true);
     }
@@ -498,17 +628,16 @@ export function createDailyInvitation(
     return presentScene(run);
   }
 
-  function queueScene(run, scene, type, destination = scene.scene) {
+  function queueScene(run, scene, type) {
     run.unread = { type, text: invitationSceneProse(run, scene) };
-    if (destination !== run.scene) run.destination = destination;
+    if (scene?.scene) run.scene = scene.scene;
+    delete run.destination;
+    delete run.arriving;
   }
 
   function presentScene(run) {
-    if (run.destination) {
-      context.gal.cancel(owner);
-      refresh();
-      return;
-    }
+    delete run.destination;
+    delete run.arriving;
     openWorkspace(run);
     return read(run);
   }
@@ -520,45 +649,101 @@ export function createDailyInvitation(
 
   function goToDestination() {
     const run = current();
-    if (!run?.city || !run.destination || !run.plan) return;
-    const place = venue(run, run.destination);
-    if (!place || activeAct(run)?.scene !== run.destination) return stopInvalidTravel();
-    if (!run.arriving) {
-      run.arriving = true;
-      save();
-    }
-    if (sceneReady(place.streetScene)) arrive(getScene());
-    else navigate(place.streetScene);
-  }
-
-  function arrive(scene) {
-    const run = current();
     if (!run?.plan) return;
-    if (run.city) {
-      if (!run.destination) {
-        const place = venue(run, run.scene);
-        if (resumeOnArrival && place && sameCityStreet(scene, place.streetScene)) {
-          resumeOnArrival = false;
-          void presentScene(run);
-        }
-        return;
-      }
-      if (!run.arriving || activeAct(run)?.scene !== run.destination) return;
-      const place = venue(run, run.destination);
-      if (!place || !sceneReady(scene) || !sameCityStreet(scene, place.streetScene)) return;
-      run.scene = run.destination;
-      delete run.arriving;
-    } else {
-      if (!run.destination) return;
-      run.scene = scene;
-      if (scene !== run.destination) {
-        save();
-        return;
-      }
+    if (run.destination) {
+      if (!run.city || venue(run, run.destination)) run.scene = run.destination;
+      delete run.destination;
     }
-    delete run.destination;
+    delete run.arriving;
     save();
     void presentScene(run);
+  }
+
+  function arrive() {
+    goToDestination();
+  }
+
+  function applyChoiceRewards(run, stage, entry, dcCheck) {
+    const protagonistId = library().campaign?.protagonistId;
+    const ok = dcCheck ? dcCheck.success : true;
+    const baseTrust = entry?.reward?.trust ?? 1;
+    const trustGain = ok ? Math.max(1, baseTrust + (dcCheck?.outcome === 'crit' ? 1 : 0)) : 1;
+    const goldGain = ok ? entry?.reward?.gold || 0 : 0;
+    const clue = ok ? entry?.reward?.clue || '' : '';
+    const rewardClaimId = `${run.id || 'inv'}:choice:${stage.id}`;
+    if (!(run.rewardedStages || []).includes(stage.id)) {
+      (run.rewardedStages ||= []).push(stage.id);
+      if (goldGain > 0) {
+        claimBattleRewards(library(), `${rewardClaimId}:gold`, {
+          summonContracts: 0,
+          gold: goldGain,
+        });
+      }
+      if (clue) {
+        (run.clues ||= []).push(clue);
+      }
+      run.choiceBonusTrust = (run.choiceBonusTrust || 0) + trustGain;
+    }
+    const chips = [];
+    if (dcCheck) {
+      const outcomeLabel =
+        dcCheck.outcome === 'crit'
+          ? '大成功'
+          : dcCheck.outcome === 'fumble'
+            ? '失手'
+            : dcCheck.success
+              ? '检定通过'
+              : '检定失利';
+      chips.push({
+        text: `${dcCheck.attrLabel} ${outcomeLabel}（${dcCheck.total}/${dcCheck.dc}）`,
+        warn: !dcCheck.success,
+      });
+    }
+    chips.push({ text: `信赖 +${trustGain}` });
+    if (goldGain > 0) chips.push({ text: `金币 +${goldGain}` });
+    if (clue) chips.push({ text: `获得线索「${clue}」` });
+    run.lastChoiceReceipt = { stageId: stage.id, chips };
+    renderReceiptBanner(run);
+    return { ok, trustGain, goldGain, clue, protagonistId };
+  }
+
+  async function resolveNewModeChoice(run, entry) {
+    if (!run?.plan || request || reading || resolvingChoice || run.unread || invitationAdvance(run))
+      return;
+    resolvingChoice = true;
+    update();
+    try {
+      const stage = run.plan.stages[run.index];
+      const member = target(run.member);
+      const dcCheck = entry.check
+        ? resolveFixedChoiceCheck(library(), [member].filter(Boolean), entry.check)
+        : null;
+      const { ok, trustGain } = applyChoiceRewards(run, stage, entry, dcCheck);
+      const speakerId = member?.id || run.member;
+      const fallbackText = ok
+        ? `【旁白】你选择了「${entry.label}」。\n【对白:${speakerId}】“原来你是这么想的……倒也确实符合你的作风。那接下来，我们顺着这个方向试试看吧。”`
+        : `【旁白】你尝试着「${entry.label}」，过程却有些磕绊。\n【对白:${speakerId}】“唔，差一点就成了……不过没关系，眼下还有补救的余地。”`;
+      const outcomeText = (ok ? entry.outcome : entry.outcomeFail || entry.outcome) || fallbackText;
+      run.turns.push({
+        stageId: stage.id,
+        score: Math.min(5, Math.max(2, trustGain + 1)),
+        completed: stage.goals.map((goal) => goal.id),
+        note: entry.label,
+      });
+      run.history.push(
+        { role: 'user', content: entry.label },
+        { role: 'assistant', content: outcomeText },
+      );
+      run.unread = { type: 'reply', text: outcomeText };
+      run.draft = '';
+      field.value = '';
+      save();
+      update();
+      await read(run);
+    } finally {
+      resolvingChoice = false;
+      update();
+    }
   }
 
   context.events.on(form, 'submit', async (event) => {
@@ -631,6 +816,14 @@ export function createDailyInvitation(
           { role: 'user', content: text },
           { role: 'assistant', content: result.content },
         );
+        const turnChips = [{ text: `本轮表现 ${score}/5` }];
+        if (Array.isArray(completed) && completed.length) {
+          turnChips.push({ text: `达成目标 ×${completed.length}` });
+        }
+        if (result.quest?.title) {
+          turnChips.push({ text: `触发委托「${result.quest.title}」` });
+        }
+        run.lastChoiceReceipt = { stageId, chips: turnChips };
         run.unread = {
           type: 'reply',
           text: result.display || result.content,
@@ -649,16 +842,31 @@ export function createDailyInvitation(
     );
     if (ok) await read(run);
   });
+  function handleChoiceTrigger(button) {
+    const run = current();
+    if (!run || request || reading || resolvingChoice || field.disabled) return;
+    const entries = stageChoiceEntries(run.plan?.stages?.[run.index]);
+    const index = Number(button.dataset.inviteChoice);
+    const entry = Number.isInteger(index) ? entries[index] : null;
+    if (!entry) return;
+    if (run.playMode !== 'old') {
+      void resolveNewModeChoice(run, entry);
+      return;
+    }
+    field.value = entry.label;
+    form.requestSubmit();
+  }
   context.events.on(form, 'click', (event) => {
     const run = current();
-    if (!run || request || reading) return;
+    if (!run || request || reading || resolvingChoice) return;
     if (event.target.closest('[data-invite-end]'))
       finish(run, false, { animateWorkspaceExit: true });
     const choice = event.target.closest('[data-invite-choice]');
-    if (choice && !field.disabled) {
-      field.value = choice.textContent;
-      form.requestSubmit();
-    }
+    if (choice) handleChoiceTrigger(choice);
+  });
+  context.events.on(choicesLayer, 'click', (event) => {
+    const choice = event.target.closest('[data-invite-choice]');
+    if (choice) handleChoiceTrigger(choice);
   });
 
   const restoredReservation = library().daily.memory.invitationReservation;
@@ -690,12 +898,26 @@ export function createDailyInvitation(
         context.shell.toast('请先结束当前日常行动，再开始已就绪的约见。');
         return false;
       }
+      const overlay = createWorldLoadingOverlay('正在赴约 · 切换场景');
+      overlay.show('正在赴约 · 切换场景');
+      overlay.element.style.opacity = '1';
+      context.ledger?.close?.();
       const entry = startTavernActivity(library().daily, 'invitation');
-      if (!entry) return false;
+      if (!entry) {
+        overlay.dispose();
+        return false;
+      }
       entry.stage = 'running';
       entry.run = reservation.run;
+      entry.run.playMode ||= invitationPlayMode(context.session.ai.generationOptions);
+      if (entry.run.destination) {
+        entry.run.scene = entry.run.destination;
+        delete entry.run.destination;
+      }
+      delete entry.run.arriving;
       delete library().daily.memory.invitationReservation;
       if (!save()) {
+        overlay.dispose();
         library().daily.active = null;
         library().daily.memory.invitationReservation = reservation;
         setReservationStatus(
@@ -709,6 +931,9 @@ export function createDailyInvitation(
       context.apiClient.setBackgroundStatus('script-reservation', null);
       refresh();
       this.resume();
+      requestAnimationFrame(() => {
+        setTimeout(() => overlay.dispose(), 220);
+      });
       return true;
     },
     topics: (id) => library().daily.memory.invitationTopics?.[id] || [],
@@ -777,6 +1002,7 @@ export function createDailyInvitation(
         Object.hasOwn(TOWN_GUESTS, member.replace(/^official-/, '')) &&
         relationship(library(), member).affection >= PERSONAL_EVENT_TRUST &&
         !library().daily.unlocks[member]?.personal;
+      const playMode = invitationPlayMode(context.session.ai.generationOptions);
       const run = {
         gameTime: gameTime(library().daily),
         id: crypto.randomUUID(),
@@ -784,8 +1010,9 @@ export function createDailyInvitation(
         recruitment: entry.recruitment === member,
         activity,
         personal,
+        playMode,
         index: 0,
-        scene: getScene(),
+        scene: startScene,
         city,
         allowedScenes,
         history: [],
@@ -802,7 +1029,8 @@ export function createDailyInvitation(
           city,
           startScene,
           allowedScenes,
-          stageCount: 3 + Math.floor(Math.random() * 3),
+          playMode,
+          stageCount: 3,
           timeOfDay: dailySceneTime(entry),
           protagonistId: library().campaign?.protagonistId,
           trust: relationship(library(), member).affection,
@@ -824,25 +1052,18 @@ export function createDailyInvitation(
     resume() {
       const run = current();
       if (!run?.plan || reading) return;
-      if (run.city) {
-        if (run.destination) return goToDestination();
-        const place = venue(run, run.scene);
-        if (!place) return stopInvalidTravel();
-        if (!sceneReady(place.streetScene)) {
-          resumeOnArrival = true;
-          return navigate(place.streetScene);
-        }
-      } else {
-        if (run.scene !== getScene()) navigate(run.scene);
-        if (run.destination) return;
+      if (run.destination) {
+        if (!run.city || venue(run, run.destination)) run.scene = run.destination;
+        delete run.destination;
       }
+      delete run.arriving;
+      if (run.city && !venue(run, run.scene)) return stopInvalidTravel();
       openWorkspace(run);
       if (run.unread) void read(run);
       else if (invitationAdvance(run)) void advance(run);
     },
     recruit,
     close() {
-      resumeOnArrival = false;
       request?.abort();
       context.gal.cancel(owner);
     },
@@ -850,6 +1071,8 @@ export function createDailyInvitation(
       this.close();
       reservationController?.abort();
       reservationController = null;
+      choicesLayer.remove();
+      receiptBanner.remove();
       form.remove();
     },
   };

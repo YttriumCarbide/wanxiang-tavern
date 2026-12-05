@@ -45,7 +45,7 @@ export const MILL_WORLDBOOK_ENTRIES = Object.freeze([
 
 export const COMBAT_ENCYCLOPEDIA_APPEND = `
 五、武器与魔法伤害类型（12 种伤害属性 + 增幅标记）
-1. **5 种物理武器类型**：\`sword\`（剑）、\`axe\`（斧）、\`spear\`（枪）、\`brawl\`（格斗）、\`special-weapon\`（特殊武器）。
+1. **5 种物理武器类型**：\`sword\`（剑）、\`axe\`（斧）、\`spear\`（枪）、\`brawl\`（格斗）、\`special-weapon\`（奇兵——不会出现在任何怪物弱点刷新池中，但直接命中处于破绽窗口的目标时固定削减 1 格破绽韧性）。
 2. **7 种元素魔法类型**：\`fire\`（火）、\`ice\`（冰）、\`wind\`（风）、\`lightning\`（电）、\`light\`（光）、\`dark\`（暗）、\`special-magic\`（特殊魔法）。
 3. **非伤害技能标签 \`support\`（增幅）**：当且仅当技能 \`effects\` 不包含 \`type === 'damage'\` 时使用，仅作自身/友方增益、治疗、护盾或纯粹减益辅助，不参与敌方弱点判定与削韧。
 4. **Schema 规范提示**：

@@ -208,12 +208,26 @@ export function restoreLibrary(value) {
         restored.questRecruit = true;
         restored.combat.portrait = 'unknown-card.png';
       }
+      if (entry.presetGender === 'male' || entry.presetGender === 'female') {
+        restored.presetGender = entry.presetGender;
+        if (
+          entry.combat?.portrait === 'protagonist-male.jpg' ||
+          entry.combat?.portrait === 'protagonist-female.jpg'
+        ) {
+          restored.combat.portrait = entry.combat.portrait;
+        }
+      }
       if (
         (restored.setting?.name === '青缘' || restored.id === 'character-qingyuan') &&
-        (!restored.combat.entrySkill || !restored.setting.entrySkill)
+        (!restored.combat.entrySkill ||
+          !restored.setting.entrySkill ||
+          !restored.setting.mvpLines?.length)
       ) {
         restored.combat.entrySkill ||= structuredClone(defaultProtagonist().combat.entrySkill);
         restored.setting.entrySkill ||= structuredClone(defaultProtagonist().setting.entrySkill);
+        if (!restored.setting.mvpLines?.length) {
+          restored.setting.mvpLines = structuredClone(defaultProtagonist().setting.mvpLines);
+        }
       }
       library.characters.push(restored);
     } catch {

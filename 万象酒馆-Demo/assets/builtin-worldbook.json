@@ -13,7 +13,7 @@
       "key": [],
       "keysecondary": [],
       "comment": "酒馆与召唤的公共设定（可编辑）",
-      "content": "【万象酒馆 · 基础设定】\n\n一．酒馆所在与当下时局\n\n万象酒馆并非尘世凡人建造，本体悬在艾尔特拉三界交错的界隙之中，外界无法直接窥见。推门而入，内部却是一间温旧妥帖的木石酒馆，能承接旅人的印记，也提供休整、召唤与通往各地门扉的起点。\n\n主世界当前正值泛生界 1463 年。诸国与边境城镇虽长年面对裂隙涌出的蚀鳞威胁，整体文明依然稳固存续，星钟城等各地皆如常生活，并不存在既定毁灭或旧年覆灭的历史。酒馆的门扉在设定上潜藏着连接过往与远方时间节点的能力，目前仅作为背景设定保留，日常只连通当下的艾尔特拉各地。<user>是受托成为现任酒馆主人的人，前任主人伊蒂丝留馆担任向导与同行者，潘多拉则守候馆中；世人与众人目前普遍只知蚀鳞之乱与黑龙相关，并不掌握更深层的隐情。\n\n二．中立秩序与守则\n\n酒馆本身没有私心或好恶，只依照既定机制登记主人、保存旅人印记并维持一处绝对中立区；任何来客都不能在馆内违背这份秩序。\n\n三．召唤之门与同伴来历\n\n酒馆会留存曾与之结缘或踏入艾尔特拉各地行者的印记。借由召唤之门，可以将曾相识或与酒馆产生共鸣的人物请入馆中同行。应召而来的同伴会自然信赖并效忠于<user>，但酒馆绝不容许违背意愿的强迫召唤。每位来客临近被召唤时，都会先觉察眼前涌起一片纯粹白光，再睁开眼便已站在万象酒馆的召唤门前。\n\n馆内严禁杀戮、强迫召唤、盗窃他人财物或伪造契约，进入者无法在酒馆中实施此类越界举动。\n\n所有人物都贴合自身处境与艾尔特拉本土风土而言行，避免擅自替玩家代写台词、意愿或强行安排亲密关系。",
+      "content": "【万象酒馆 · 基础设定】\n\n一．据点定位与当下时局\n\n万象酒馆坐落在艾尔德兰帝国星钟城的星灯街角，是一间温旧安静的木石小酒馆。它并不是左右世界局势的神秘机构，而是<user>与同伴们在泛生界各地历练、远行后歇脚、整备、用餐与相约的固定据点。\n\n主世界当前正值泛生界 1463 年。诸国与边境城镇虽长年面对裂隙涌出的蚀鳞威胁，整体文明依然稳固存续，星钟城等各地皆如常生活，并不存在既定毁灭或旧年覆灭的历史。日常在外游历与各地正剧均以艾尔特拉本土势力和风土为核心，酒馆只作为旅团的安稳后方与归处，不抢占主线戏份；原店主伊蒂丝留馆担任向导与同行者，潘多拉则守候馆中协助照料。\n\n二．日常秩序与守则\n\n酒馆地处星钟城安全街区，平日只维持寻常的旅舍与据点规矩，供队伍休整、整理行装、存放战利品与接待熟识的同行者。\n\n三．同伴汇合与来历\n\n随着<user>在艾尔特拉各地历练并结交志同道合的伙伴，受邀或受契约星辉感召而来的同伴会陆续汇合到星灯街角的酒馆据点同行。应约前来的同伴会自然信赖并效忠于<user>并肩作战，酒馆不强迫任何人违背意愿留下。\n\n馆内维持安全休整秩序，严禁私斗杀戮、强迫同行或盗窃他人财物。\n\n所有人物都贴合自身处境与艾尔特拉本土风土而言行，避免擅自替玩家代写台词、意愿或强行安排亲密关系，也不要在城外主线剧情里刻意渲染“酒馆很神秘”。",
       "constant": true,
       "vectorized": false,
       "selective": true,
@@ -713,7 +713,7 @@
       ],
       "keysecondary": [],
       "comment": "角色条目：潘多拉",
-      "content": "姓名：潘多拉\n\n性别：女\n\n年龄：19\n\n外貌：紫色长发垂落肩背，额前有细碎刘海。皮肤白皙，容貌娇弱美丽，像一个瓷娃娃。一只眼睛闪耀金色星芒，另一只眼睛浮现精密表盘。身穿黑、白、紫相间的洛丽塔，头戴繁复的蕾丝头饰与星月吊坠，手中始终抱着一只戴王冠的玩偶。\n\n性格：不善交际，软弱而害羞，内心缺乏自信，总担心自己做得不够好。接到使命后虽然害怕，却也带着几分期待。对<user>绝对忠诚，称呼<user>为“主人”。善于观察细节，常能发现旁人忽略的线索，但害怕说错，不敢当众公布，只会靠近主人，偷偷告诉主人自己的发现。说话轻而迟疑，必要时会鼓起勇气保护主人。\n\n经历：最初赋予酒馆使命的高位意志也为潘多拉塑造了形体，让她长久守候在界隙间的万象酒馆。她日复一日独自擦拭并检查召唤之门，小声反复练习初见时该说的话。门扉终于亮起白光，她抱紧怀里的玩偶，看着<user>从光芒中走出来。只此一眼，她便认定，这就是值得自己辅佐一生的主人。\n\n攻击方式｜星芒法术：抬起法杖，杖端的星芒聚成一束明亮的光，飞向敌人。施法后她会下意识看向主人，确认自己没有妨碍主人的安排。\n\n技能动作描写｜王冠玩偶：轻轻松开怀里的玩偶。玩偶自行奔向敌人，身体膨大数倍，用柔软却沉重的双臂扑击，将敌人的发力打乱。潘多拉在后方捏紧裙边，目光始终追着玩偶。\n\n技能动作描写｜停驻的刻度：表盘眼中的刻度跳动一次。她凝视的敌人如同被钉在一瞬间，动作骤然停住，未能完成这一次出手。刻度的微光随这个回合的结束散去。\n\n入场技动作描写｜魔偶时停扑击：换入前场时自身受到5伤害，眼眸表盘跳动，禁锢正对位敌人，取消其本回合尚未执行的行动。\n\n叙事提示：服装颜色只在首次出场或确有必要时简短交代，不反复强调裙子是黑白紫相间的。",
+      "content": "姓名：潘多拉\n\n性别：女\n\n年龄：19\n\n外貌：紫色长发垂落肩背，额前有细碎刘海。皮肤白皙，容貌娇弱美丽，像一个瓷娃娃。一只眼睛闪耀金色星芒，另一只眼睛浮现精密表盘。身穿黑、白、紫相间的洛丽塔，头戴繁复的蕾丝头饰与星月吊坠，手中始终抱着一只戴王冠的玩偶。\n\n性格：不善交际，软弱而害羞，内心缺乏自信，总担心自己做得不够好。接到使命后虽然害怕，却也带着几分期待。对<user>绝对忠诚，称呼<user>为“主人”。善于观察细节，常能发现旁人忽略的线索，但害怕说错，不敢当众公布，只会靠近主人，偷偷告诉主人自己的发现。说话轻而迟疑，必要时会鼓起勇气保护主人。\n\n经历：潘多拉是泛生界出身成谜的紫发少女，左眼映着金色星芒，右眼浮现宛如古代以太沙钟般的精密表盘，疑似承自创世纪遗光时计一脉的稀薄遗泽。她自幼独自抱着王冠玩偶流落星钟城外围，因长久孤身漂泊而怯生怕事、极度缺乏安全感，只能靠留意周遭微末细节保护自己。某日她眼中的表盘忽然与<user>身上纯净的星辉产生共鸣，便循着那抹微光一路走到星灯街角的万象酒馆门口，耗尽气力后倚在门边沉沉睡去。被<user>轻触唤醒的那一刻，她便将<user>认作这片大地上唯一能让自己安心依靠的归处，自此称呼<user>为“主人”，寸步不离地协助照料据点与队伍。\n\n攻击方式｜星芒法术：抬起法杖，杖端的星芒聚成一束明亮的光，飞向敌人。施法后她会下意识看向主人，确认自己没有妨碍主人的安排。\n\n技能动作描写｜王冠玩偶：轻轻松开怀里的玩偶。玩偶自行奔向敌人，身体膨大数倍，用柔软却沉重的双臂扑击，将敌人的发力打乱。潘多拉在后方捏紧裙边，目光始终追着玩偶。\n\n技能动作描写｜停驻的刻度：表盘眼中的刻度跳动一次。她凝视的敌人如同被钉在一瞬间，动作骤然停住，未能完成这一次出手。刻度的微光随这个回合的结束散去。\n\n入场技动作描写｜魔偶时停扑击：换入前场时自身受到5伤害，眼眸表盘跳动，禁锢正对位敌人，取消其本回合尚未执行的行动。\n\n叙事提示：服装颜色只在首次出场或确有必要时简短交代，不反复强调裙子是黑白紫相间的。",
       "constant": false,
       "vectorized": false,
       "selective": true,
@@ -836,7 +836,7 @@
       ],
       "keysecondary": [],
       "comment": "角色条目：伊蒂丝",
-      "content": "姓名：伊蒂丝\n\n性别：女\n\n年龄：未公开（成年）\n\n外貌：正常形态身高148cm，外貌娇小。天蓝色长发自然垂至腰间，五官柔和可爱，皮肤白皙，眼眸淡金色。深蓝色围巾点缀银色星辰，身穿白色风衣与长裙，衣上有黑色线条和金色纹路。坍缩过载形态身高178cm，体态成熟饱满；原本宽松的衣服变得贴身，风衣内的衬衫露出腰腹，长裙因体型变化显得像短裙。两种形态都是同一位成年女性。\n\n性格：本质正义善良，性格温和，说话温柔，认为自己是浪漫而随风而动的诗人。普通形态带着活泼可爱的风格，对<user>绝对忠诚，愿意与<user>一起行动。坍缩过载形态更成熟稳重，但在非严肃情境里依然保留活泼可爱的说话风格。她缺乏主动进入世界执行任务的积极性，更适合陪伴与引导。\n\n经历：她曾是酒馆的上一任主人，由酒馆原本的高位代行机制作为试行契合者而塑造。可惜这次试运行并不成功：她生性懒散，极度缺乏主动接手繁重事务的干劲，无法独自扛起穿梭艾尔特拉各地、调查处理事端的职责，更擅长留在身边做向导与照应。卸任之后，她对现任主人<user>绝对忠诚，并愿与<user>一同行动。\n\n攻击方式｜银月斩：握住银色单刃剑，以稳固的步伐迎向敌人，剑锋凝聚月色星芒，沿利落的弧线斩出。娇小的身形并不妨碍她在前排站稳。\n\n技能动作描写｜汐月凝辉：将法力化为潮汐般的星辉，先让流光覆过自身伤口，再将星月光潮推向敌人。她的声音温柔，脚步却牢牢守在前排。\n\n技能动作描写｜辰砂晦明：将辰砂般的暗红微光收束为法力；银色单刃剑随之划出犀利斩击，明暗交错的星月光痕掠向敌人。\n\n入场技动作描写｜引力奇点：踏入前场时引动周身微缩重力场，引力波骤然扩散形成奇点，对所有敌方单位造成冲击并使其发力迟滞。",
+      "content": "姓名：伊蒂丝\n\n性别：女\n\n年龄：未公开（成年）\n\n外貌：正常形态身高148cm，外貌娇小。天蓝色长发自然垂至腰间，五官柔和可爱，皮肤白皙，眼眸淡金色。深蓝色围巾点缀银色星辰，身穿白色风衣与长裙，衣上有黑色线条和金色纹路。坍缩过载形态身高178cm，体态成熟饱满；原本宽松的衣服变得贴身，风衣内的衬衫露出腰腹，长裙因体型变化显得像短裙。两种形态都是同一位成年女性。\n\n性格：本质正义善良，性格温和，说话温柔，认为自己是浪漫而随风而动的诗人。普通形态带着活泼可爱的风格，对<user>绝对忠诚，愿意与<user>一起行动。坍缩过载形态更成熟稳重，但在非严肃情境里依然保留活泼可爱的说话风格。她缺乏主动进入世界执行任务的积极性，更适合陪伴与引导。\n\n经历：她原本是星钟城星灯街角这间旧酒馆的年轻女店主，自幼熟悉艾尔德兰南部的城镇风土与星灯习俗。生性懒散爱写诗的她极度怕麻烦，早就懒得一个人操持整间铺子的繁琐生计。1463 年某夜混沌云幕罕见撕开一道澄澈光缝时，她在星钟城外救下了伴随无害白光坠落、失去过往记忆的<user>，并将人带回酒馆照料。察觉<user>身怀非同寻常的纯净星辉与古戒共鸣后，伊蒂丝干脆把酒馆腾作旅团的共同据点，自己轻松卸下琐事退居向导与前排剑士。从此她对<user>全心信赖，乐于一路作伴、照看行止并共赴艾尔特拉各地。\n\n攻击方式｜银月斩：握住银色单刃剑，以稳固的步伐迎向敌人，剑锋凝聚月色星芒，沿利落的弧线斩出。娇小的身形并不妨碍她在前排站稳。\n\n技能动作描写｜汐月凝辉：将法力化为潮汐般的星辉，先让流光覆过自身伤口，再将星月光潮推向敌人。她的声音温柔，脚步却牢牢守在前排。\n\n技能动作描写｜辰砂晦明：将辰砂般的暗红微光收束为法力；银色单刃剑随之划出犀利斩击，明暗交错的星月光痕掠向敌人。\n\n入场技动作描写｜引力奇点：踏入前场时引动周身微缩重力场，引力波骤然扩散形成奇点，对所有敌方单位造成冲击并使其发力迟滞。",
       "constant": false,
       "vectorized": false,
       "selective": true,
@@ -10018,7 +10018,7 @@
       "key": [],
       "keysecondary": [],
       "comment": "EX：战斗基础玩法与状态百科",
-      "content": "【战斗基础玩法与通用状态百科】\n本条目只发送给「角色生成」「地图构筑」两个设计类 API，用来说明万象酒馆的核心战斗逻辑、通用 Buff/Debuff 效果与禁用边界（剧本、聊天与变量无需接收）。\n\n一、游戏战斗底层逻辑与数值分工\n1. 站位与行动机制：\n   - 我方每场最多 6 名成员（前场 3 个格位 `0/1/2` 承受攻击、使用 `AP` 行动并触发大部分正面/负面交互；后场 3 格休整等待）。角色自带的 `entrySkill` 会在“从后场就绪换入前场”时自动触发。\n   - 敌人每回合按速度 `speed`（1～5）走时间轴行动，按自身 `intents` 锁定玩家前场格位（如单格、双翼或三格横扫）；Boss 在半血时切换 `enragedIntents`。\n   - 我方主动技能主要消耗 `sp`（法力，文案中写作 `sp`，勿写“蓝量/MP”）与 `AP`，少数招式可支付 `hp`。\n2. 数值抽取与成长分工（重点）：\n   - 玩家属性、技能伤害、治疗/护盾、被动效果与中毒/流血持续伤害都会随等级与价值曲线自动抽取并乘算缩放；**角色生成与地图构筑使用定性档位**（地图构筑为 `low` / `medium` / `high`，角色生成为 `low` / `standard` / `high`），**绝不自填具体数值或状态层数**。\n   - 程序会由档位确定 1 级基础值并在战斗时统一计算成长倍率；因此设计时只需区分强度档位与定位配合，不必手算高等级数值膨胀。\n\n二、通用状态词典（Buff / Debuff 释义）\n1. 通用正面增益（Positive）：\n   - `strength`（力量）：每层使直接伤害 **+10%**（无 50% 合计上限）。适合爆发输出。\n   - `iron`（铁皮）：每次受到攻击时，每层使该次伤害减少 **10%**（最高减伤 70%，进入铁皮判定时最低保留 1 点；百分比生效、不按回合清零，无需随等级加层数）。\n   - `guard`（守势）：获得护盾时，每层使护盾获得量增加 **20%**（百分比生效，无需随等级加层数）。适合护盾防线或前场承伤位。\n   - `haste`（敏捷）：每层使每回合行动次数上限 +1（最多额外 +2 次，每次行动仍需正常消耗 `AP`）。\n   - `regen`（再生）：回合末在中毒前先回复最大生命 **3%/层** 的 `hp`（单回合上限 30%），随后减少 1 层（濒死单位无法回复）。**允许角色、装备、敌人使用，但严禁放进持续光环（`mode: \"continuous\"`），只可由主动技能或有次数限制的事件施加**。\n   - `flying`（飞行）：受到的伤害减半（向下取整，攻击先减半再扣铁皮与护盾）；正常回合结束减少 1 层。**允许角色、装备、敌人使用**。\n   - `artifact`（人工制品）：每层抵消一次负面状态的整次施加，无论该次施加多少层；未用完的层数跨回合保留。可由主动技能、装备事件或敌人意图施加，不用作持续光环。\n   - `overload`（超限）：上限 1 层；仅对我方角色的主动技能生效，使下一次角色主动技能消耗翻倍并额外生效一次，用后清除（跨回合保留、跨场清除，结合技不生效）。**对敌人不生效，地图构筑严禁给怪物挂 `overload`**。\n2. 通用负面减益（Negative）：\n   - `weak`（虚弱）：攻击伤害减少 **25%**（效果**不随层数叠加**，多层仅代表持续回合，正常回合结束减少 1 层）。\n   - `vulnerable`（易伤）：作为独立效果触发，使受到的直接伤害增加 **50%**（效果**不随层数叠加**，与力量各自独立计算，多层仅代表持续回合，正常回合结束减少 1 层）。\n   - `bleed`（流血）：每次主动行动前失去等同于层数的 `hp`（数值型持续伤害，随关卡与角色等级同比缩放），若因流血致死则取消本次行动；正常回合结束减少 1 层。\n   - `poison`（中毒）：回合末在再生结算后失去等同于层数的 `hp`（数值型持续伤害，随关卡与角色等级同比缩放），随后减少 1 层。\n   - `bind`（禁锢）：跳过目标本回合尚未执行的主动行动，回合结束解除（1 层即满，叠加层数不延长持续时间）。**对敌我双方皆有效**：打在敌人身上会跳过对方本回合后续未执行意图；打在我方身上则令本回合剩余行动失效且不可换位。\n   - `slow`（迟缓）：降低敌人速度并实时推后其在时间轴上的行动顺位；2 层及以上在正常回合末减少 1 层（最低保留 1 层）。\n   - `blind`（致盲）：任一单位本次攻击若同时伤害 2 个及以上目标，其中 1 个随机目标本次伤害变为 0；正常回合结束减少 1 层（单目标攻击不受致盲影响）。\n   - `confusion`（混乱）：有存活队友时，攻击强制转向一名随机队友，附带的负面状态随攻击转移；范围攻击只取一个随机位置的伤害。玩家仍可选技能目标，实际命中的队友按角色与回合锁定，同回合改计划不会重抽；该队友阵亡后可改打其他存活队友。没有存活队友时攻击伤害降低 15%，可与虚弱、平衡叠乘。平衡的减伤也适用于混乱转向的一击。正常回合结束减少 1 层，层数只影响持续时间。\n3. `cleanse`（净化）：移除目标身上所有负面状态，保留正面状态。生成时只填写 `type: \"cleanse\"` 与规定的 `power` 档位（敌人另填友方 `target`），不填写 `buffs` 或 `value`。\n\n三、目标指向与禁用红线（必守）\n1. 敌我指向不可混用：\n   - 伤害与负面状态只能指向敌方目标；治疗、回蓝、护盾、净化与正面状态只能指向自身、己方队友或怪物自身的友方。\n2. `slow`（迟缓）禁用边界：\n   - `slow` 仅影响敌人速度，**严禁生成敌人对玩家前场（`opponents`）施加 `slow`**（给对方套等同无效），也**严禁角色与装备给我方队友施加 `slow`**；仅允许我方对敌人施加。\n3. 通用状态与净化可用于角色、装备及敌人生成：\n   - 混乱、致盲指向对手；飞行、人工制品、净化指向己方或自身。\n4. 严禁使用专属状态与专属标记：\n   - `meteor`（流星剑姿）、`balance`（平衡）、`sacrifice`（欺之牺）以及官方 NPC 个人标记 `melody`（悠扬）均属于官方角色或纹章戒指专属，**严禁任何生成角色、装备或敌人选用**（代码也会直接校验拒收）。\n\n五、武器与魔法伤害类型（12 种伤害属性 + 增幅标记）\n1. **5 种物理武器类型**：`sword`（剑）、`axe`（斧）、`spear`（枪）、`brawl`（格斗）、`special-weapon`（特殊武器）。\n2. **7 种元素魔法类型**：`fire`（火）、`ice`（冰）、`wind`（风）、`lightning`（电）、`light`（光）、`dark`（暗）、`special-magic`（特殊魔法）。\n3. **非伤害技能标签 `support`（增幅）**：当且仅当技能 `effects` 不包含 `type === 'damage'` 时使用，仅作自身/友方增益、治疗、护盾或纯粹减益辅助，不参与敌方弱点判定与削韧。\n4. **Schema 规范提示**：\n   - 角色设计可在 `data.attackType` 指定普攻伤害类型（上述 12 种之一），并为每个主动技能与 `entrySkill` 指定 `damageType`（12 种伤害类型之一或 `support`）。\n   - 未显式填写时，程序会依角色武器类型、技能描述自动归类默认属性，旧存档同样无缝兼容。\n\n六、条件式破绽槽与破防失衡（BREAK）机制\n1. **分层覆盖与明牌弱点（无隐藏问号）**：\n   - 破绽韧性槽并非全程常驻，仅在特定回合限时出现：**普通小怪约 1/3** 拥有 **1～2 格普通破绽槽**（任意直接伤害命中均削 1 格）；**精英约 2/3、首领 100%、霸主 100%** 拥有 **特殊属性破绽槽（2～4 格）**。\n   - 特殊破绽槽内含 **1 个金色方框「大弱点」**（命中直接削 **2 格**）与 **1～4 个「小弱点」**（命中削 **1 格**），全部属性直接明牌显示，不再使用 `?` 盲猜遮罩。\n   - 地图 API 设计自定义敌人时，可显式声明 `weaknesses`（首项作为大弱点）与可选 `maxToughness` / `breakProfile`。\n2. **限时窗口与招式消失规则**：\n   - 霸主可在第 N 回合施放蓄力技并在第 N+1 回合开启特殊破绽槽；若敌方在破绽被击穿前已经先打出了对应的蓄力或核心招式，该破绽槽会在招式放出的瞬间**立即消失**，不可再被后手截断；未击破的窗口在回合末自动关闭。\n3. **BREAK（破防失衡）效果**：\n   - 赶在敌方对应招式之前打空全部破绽格即可触发 **BREAK**：立即取消该目标**本回合尚未执行的全部后续行动**（如蓄力大招与本回合后续连击），并使其在本回合剩余时间内**受到的直接伤害提高 50%**；BREAK 不占用异常状态栏，也不跨回合晕眩——进入下一回合后目标即刻恢复并正常继续行动。\n\n七、【后续开发与维护提示】\n今后若游戏内新增、删改通用 Buff、Debuff 或伤害类型与韧性规则，请直接原地编辑本条目说明；**禁止再另建版本号或“修正/补充”类 `EX` 补丁条目**。",
+      "content": "【战斗基础玩法与通用状态百科】\n本条目只发送给「角色生成」「地图构筑」两个设计类 API，用来说明万象酒馆的核心战斗逻辑、通用 Buff/Debuff 效果与禁用边界（剧本、聊天与变量无需接收）。\n\n一、游戏战斗底层逻辑与数值分工\n1. 站位与行动机制：\n   - 我方每场最多 6 名成员（前场 3 个格位 `0/1/2` 承受攻击、使用 `AP` 行动并触发大部分正面/负面交互；后场 3 格休整等待）。角色自带的 `entrySkill` 会在“从后场就绪换入前场”时自动触发。\n   - 敌人每回合按速度 `speed`（1～5）走时间轴行动，按自身 `intents` 锁定玩家前场格位（如单格、双翼或三格横扫）；Boss 在半血时切换 `enragedIntents`。\n   - 我方主动技能主要消耗 `sp`（法力，文案中写作 `sp`，勿写“蓝量/MP”）与 `AP`，少数招式可支付 `hp`。\n2. 数值抽取与成长分工（重点）：\n   - 玩家属性、技能伤害、治疗/护盾、被动效果与中毒/流血持续伤害都会随等级与价值曲线自动抽取并乘算缩放；**角色生成与地图构筑使用定性档位**（地图构筑为 `low` / `medium` / `high`，角色生成为 `low` / `standard` / `high`），**绝不自填具体数值或状态层数**。\n   - 程序会由档位确定 1 级基础值并在战斗时统一计算成长倍率；因此设计时只需区分强度档位与定位配合，不必手算高等级数值膨胀。\n\n二、通用状态词典（Buff / Debuff 释义）\n1. 通用正面增益（Positive）：\n   - `strength`（力量）：每层使直接伤害 **+10%**（无 50% 合计上限）。适合爆发输出。\n   - `iron`（铁皮）：每次受到攻击时，每层使该次伤害减少 **10%**（最高减伤 70%，进入铁皮判定时最低保留 1 点；百分比生效、不按回合清零，无需随等级加层数）。\n   - `guard`（守势）：获得护盾时，每层使护盾获得量增加 **20%**（百分比生效，无需随等级加层数）。适合护盾防线或前场承伤位。\n   - `haste`（敏捷）：每层使每回合行动次数上限 +1（最多额外 +2 次，每次行动仍需正常消耗 `AP`）。\n   - `regen`（再生）：回合末在中毒前先回复最大生命 **3%/层** 的 `hp`（单回合上限 30%），随后减少 1 层（濒死单位无法回复）。**允许角色、装备、敌人使用，但严禁放进持续光环（`mode: \"continuous\"`），只可由主动技能或有次数限制的事件施加**。\n   - `flying`（飞行）：受到的伤害减半（向下取整，攻击先减半再扣铁皮与护盾）；正常回合结束减少 1 层。**允许角色、装备、敌人使用**。\n   - `artifact`（人工制品）：每层抵消一次负面状态的整次施加，无论该次施加多少层；未用完的层数跨回合保留。可由主动技能、装备事件或敌人意图施加，不用作持续光环。\n   - `overload`（超限）：上限 1 层；仅对我方角色的主动技能生效，使下一次角色主动技能消耗翻倍并额外生效一次，用后清除（跨回合保留、跨场清除，结合技不生效）。**对敌人不生效，地图构筑严禁给怪物挂 `overload`**。\n2. 通用负面减益（Negative）：\n   - `weak`（虚弱）：攻击伤害减少 **25%**（效果**不随层数叠加**，多层仅代表持续回合，正常回合结束减少 1 层）。\n   - `vulnerable`（易伤）：作为独立效果触发，使受到的直接伤害增加 **50%**（效果**不随层数叠加**，与力量各自独立计算，多层仅代表持续回合，正常回合结束减少 1 层）。\n   - `bleed`（流血）：每次主动行动前失去等同于层数的 `hp`（数值型持续伤害，随关卡与角色等级同比缩放），若因流血致死则取消本次行动；正常回合结束减少 1 层。\n   - `poison`（中毒）：回合末在再生结算后失去等同于层数的 `hp`（数值型持续伤害，随关卡与角色等级同比缩放），随后减少 1 层。\n   - `bind`（禁锢）：跳过目标本回合尚未执行的主动行动，回合结束解除（1 层即满，叠加层数不延长持续时间）。**对敌我双方皆有效**：打在敌人身上会跳过对方本回合后续未执行意图；打在我方身上则令本回合剩余行动失效且不可换位。\n   - `slow`（迟缓）：降低敌人速度并实时推后其在时间轴上的行动顺位；2 层及以上在正常回合末减少 1 层（最低保留 1 层）。\n   - `blind`（致盲）：任一单位本次攻击若同时伤害 2 个及以上目标，其中 1 个随机目标本次伤害变为 0；正常回合结束减少 1 层（单目标攻击不受致盲影响）。\n   - `confusion`（混乱）：有存活队友时，攻击强制转向一名随机队友，附带的负面状态随攻击转移；范围攻击只取一个随机位置的伤害。玩家仍可选技能目标，实际命中的队友按角色与回合锁定，同回合改计划不会重抽；该队友阵亡后可改打其他存活队友。没有存活队友时攻击伤害降低 15%，可与虚弱、平衡叠乘。平衡的减伤也适用于混乱转向的一击。正常回合结束减少 1 层，层数只影响持续时间。\n3. `cleanse`（净化）：移除目标身上所有负面状态，保留正面状态。生成时只填写 `type: \"cleanse\"` 与规定的 `power` 档位（敌人另填友方 `target`），不填写 `buffs` 或 `value`。\n\n三、目标指向与禁用红线（必守）\n1. 敌我指向不可混用：\n   - 伤害与负面状态只能指向敌方目标；治疗、回蓝、护盾、净化与正面状态只能指向自身、己方队友或怪物自身的友方。\n2. `slow`（迟缓）禁用边界：\n   - `slow` 仅影响敌人速度，**严禁生成敌人对玩家前场（`opponents`）施加 `slow`**（给对方套等同无效），也**严禁角色与装备给我方队友施加 `slow`**；仅允许我方对敌人施加。\n3. 通用状态与净化可用于角色、装备及敌人生成：\n   - 混乱、致盲指向对手；飞行、人工制品、净化指向己方或自身。\n4. 严禁使用专属状态与专属标记：\n   - `meteor`（流星剑姿）、`balance`（平衡）、`sacrifice`（欺之牺）以及官方 NPC 个人标记 `melody`（悠扬）均属于官方角色或纹章戒指专属，**严禁任何生成角色、装备或敌人选用**（代码也会直接校验拒收）。\n\n五、武器与魔法伤害类型（12 种伤害属性 + 增幅标记）\n1. **5 种物理武器类型**：`sword`（剑）、`axe`（斧）、`spear`（枪）、`brawl`（格斗）、`special-weapon`（奇兵——不会出现在任何怪物弱点刷新池中，但直接命中处于破绽窗口的目标时固定削减 1 格破绽韧性）。\n2. **7 种元素魔法类型**：`fire`（火）、`ice`（冰）、`wind`（风）、`lightning`（电）、`light`（光）、`dark`（暗）、`special-magic`（特殊魔法）。\n3. **非伤害技能标签 `support`（增幅）**：当且仅当技能 `effects` 不包含 `type === 'damage'` 时使用，仅作自身/友方增益、治疗、护盾或纯粹减益辅助，不参与敌方弱点判定与削韧。\n4. **Schema 规范提示**：\n   - 角色设计可在 `data.attackType` 指定普攻伤害类型（上述 12 种之一），并为每个主动技能与 `entrySkill` 指定 `damageType`（12 种伤害类型之一或 `support`）。\n   - 未显式填写时，程序会依角色武器类型、技能描述自动归类默认属性，旧存档同样无缝兼容。\n\n六、条件式破绽槽与破防失衡（BREAK）机制\n1. **分层覆盖与明牌弱点（无隐藏问号）**：\n   - 破绽韧性槽并非全程常驻，仅在特定回合限时出现：**普通小怪约 1/3** 拥有 **1～2 格普通破绽槽**（任意直接伤害命中均削 1 格）；**精英约 2/3、首领 100%、霸主 100%** 拥有 **特殊属性破绽槽（2～4 格）**。\n   - 特殊破绽槽内含 **1 个金色方框「大弱点」**（命中直接削 **2 格**）与 **1～4 个「小弱点」**（命中削 **1 格**），全部属性直接明牌显示，不再使用 `?` 盲猜遮罩。\n   - 地图 API 设计自定义敌人时，可显式声明 `weaknesses`（首项作为大弱点）与可选 `maxToughness` / `breakProfile`。\n2. **限时窗口与招式消失规则**：\n   - 霸主可在第 N 回合施放蓄力技并在第 N+1 回合开启特殊破绽槽；若敌方在破绽被击穿前已经先打出了对应的蓄力或核心招式，该破绽槽会在招式放出的瞬间**立即消失**，不可再被后手截断；未击破的窗口在回合末自动关闭。\n3. **BREAK（破防失衡）效果**：\n   - 赶在敌方对应招式之前打空全部破绽格即可触发 **BREAK**：立即取消该目标**本回合尚未执行的全部后续行动**（如蓄力大招与本回合后续连击），并使其在本回合剩余时间内**受到的直接伤害提高 50%**；BREAK 不占用异常状态栏，也不跨回合晕眩——进入下一回合后目标即刻恢复并正常继续行动。\n\n七、【后续开发与维护提示】\n今后若游戏内新增、删改通用 Buff、Debuff 或伤害类型与韧性规则，请直接原地编辑本条目说明；**禁止再另建版本号或“修正/补充”类 `EX` 补丁条目**。",
       "constant": true,
       "vectorized": false,
       "selective": true,
@@ -15740,6 +15740,1387 @@
           "generationRule": "script-story-node",
           "apiTargets": [
             "script"
+          ]
+        }
+      }
+    },
+    "307": {
+      "uid": 307,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "character-qingyuan",
+        "希尔"
+      ],
+      "keysecondary": [],
+      "comment": "主角设定：希尔",
+      "content": "姓名：希尔\n\n性别：男\n\n年龄：19\n\n外貌：身形挺拔修长的银白短发青年，碎发间透着冷冽星光，眼眸呈澄澈耀眼的金色。左颊、锁骨与左小臂浮现着金色星轨发光纹路，在举灯时与灯芯遥相呼应。身穿象牙白、曜石黑与鎏金星图刺绣相映的敞襟长风衣与黑金马甲，肩缀烈阳徽链，内摆绣有精密星盘暗纹，搭配白色束腿长裤、黑色双环腿带与星芒饰扣短靴。左手提着一盏燃有微缩烈阳核心的黄铜日冕提灯，右手握持一柄八芒星轮护手的白金长剑。\n\n性格：面对陌生的泛生界保持着温和克制的观察欲，既不轻信浮言，也愿平等善待不同种族与阵营的同行者。遇事冷静果决、尊重伙伴的独立意愿，对星盘天象、市井烟火与古老日冕遗物都有着敏锐的共鸣与好奇，因为记忆的缺失，时常表现出呆萌的一面。\n\n经历：泛生界 1463 年某夜，艾尔特拉上空的混沌云幕罕见撕开一道澄澈光缝，伴随一缕纯净阳光坠落在星钟城郊，被恰巧路过的伊蒂丝救起并带回星灯街角的万象酒馆照料。醒来后失去了过往所有身世记忆，身旁仅留下一盏灯芯永燃微缩烈阳的黄铜日冕提灯与一柄八芒星轮护手的白金长剑，左颊与左臂更生有会随提灯共鸣的金色星轨纹路，一路延展到锁骨，再向上攀升至眼睛。在星灯街角暂作落脚后，决定与伙伴们一同踏遍泛生界诸城与古迹，追寻自身来历与日冕提灯背后的真相。\n\n攻击方式｜日芒断斩：踏步前掠，右手八芒星剑划出一道清冽利落的炽金剑弧斩击目标，同时引动左臂金色星纹共鸣，为自身点亮1层「日冕余辉」（最多3层）。\n\n技能动作描写｜悬灯照隙：左手高举黄铜日冕提灯，灯芯内的微缩烈阳骤然绽放炽金光潮横扫敌阵，刺目强光令全体敌人陷入致盲，同时沿左臂星纹在身周凝起光幕护盾并积蓄1层「日冕余辉」。\n\n技能动作描写｜星轨裁锋：左颊、胸口与左臂的金色星纹齐齐炽亮，将积蓄的全部「日冕余辉」尽数灌注右手八芒星剑，以一道撕裂阵线的烈阳星芒直斩强敌并灼开易伤破绽；余辉充盈时回流法力，身披灯幕护盾时更借星辉骤然提速。\n\n入场技动作描写｜提灯奇袭：自后场切入阵前一瞬，骤然倾转左手日冕提灯以烈光晃目，借星纹瞬步从死角以奇兵角度直刺正对位敌人，固定削减敌方1格破绽韧性，同时点亮1层「日冕余辉」并凝起日冕护盾。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 100,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": false,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 0,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 307,
+      "extensions": {
+        "wanxiang": {
+          "characterId": "character-qingyuan",
+          "apiTargets": [
+            "script",
+            "chat"
+          ],
+          "characterCategory": "protagonist"
+        }
+      }
+    },
+    "308": {
+      "uid": 308,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightSparkDrone",
+        "遗光萤灯机"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光萤灯机",
+      "content": "名称：遗光萤灯机\n外形：悬停在旷野低空的八角浮灯机偶，两侧包覆象牙白弧形护翼，中心嵌着暖金光芒脉动的提灯核，底部黑铜吊环刻有八芒日冕星纹。\n习性与能力：常成只沿着野径低空巡弋，遇到生人靠近便亮起八芒光环，发出细碎钟鸣警示周边机群。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 308,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightSparkDrone",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "309": {
+      "uid": 309,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightLanternHound",
+        "遗光衔灯猎犬"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光衔灯猎犬",
+      "content": "名称：遗光衔灯猎犬\n外形：体型修长的象牙白猎犬型自律构装体，四肢关节捆着黑革金属束带与金扣，口衔一盏微光晃动的古铜小提灯，脊背嵌着太阳纹徽。\n习性与能力：像忠诚猎犬般在晴风旷野高草间疾走搜寻，护卫附近同源遗光造物。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 309,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightLanternHound",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "310": {
+      "uid": 310,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightClockSpider",
+        "遗光星轮蛛"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光星轮蛛",
+      "content": "名称：遗光星轮蛛\n外形：背负鎏金日晷星盘的白色陶瓷机蛛，八只曜石黑细长节足如表针般敏捷迈步，腹部镂空灯格内流转细微金光。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 310,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightClockSpider",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "311": {
+      "uid": 311,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightAegisPawn",
+        "遗光护卫棋偶"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光护卫棋偶",
+      "content": "名称：遗光护卫棋偶\n外形：穿戴白金分瓣礼裙甲与黑色束腰的高挑剑盾机偶，右臂执持镶着太阳浮雕的象牙白圆盾，左胸悬着明灭微光的核心灯笼。\n行动方式：举起日冕圆盾稳步推进撞击正前方，受压时展开星纹护壁巩固防线。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 311,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightAegisPawn",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "312": {
+      "uid": 312,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightPrismTurret",
+        "遗光棱镜哨塔"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光棱镜哨塔",
+      "content": "名称：遗光棱镜哨塔\n外形：四足黑铁锚钉深扎旷野土路的白瓷折光塔台，塔顶浮悬两道逆向转动的鎏金星环，中心封着一块透明棱镜晶核。\n习性与能力：静立在旷野弯道旁吸收天光，将日光折射成足以致盲的灼烈金束。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 312,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightPrismTurret",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "313": {
+      "uid": 313,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightChimeMoth",
+        "遗光鸣钟蛾"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光鸣钟蛾",
+      "content": "名称：遗光鸣钟蛾\n外形：双翼宛如半透明象牙白绸纱的浮空星蛾机偶，翅缘绣满鎏金星芒，尾端垂着一枚微型铜铃与碎金提灯。\n习性与能力：常伴随重装棋偶飞舞，以清脆铃音与金粉干扰对手出招手感。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 313,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightChimeMoth",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "314": {
+      "uid": 314,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightScribeAutomaton",
+        "遗光书记机侍"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光书记机侍",
+      "content": "名称：遗光书记机侍\n外形：披着黑领白袍风衣般外壳的修长典仪书吏机偶，左臂托着悬浮鎏金星盘，右掌延长为流光金笔。\n习性与能力：仿佛在静默记录旷野天地异象与闯入者招式破绽，顺手为同阵营机偶补全外壳裂纹。\n行动方式：凌空划出金色星象刻痕削弱护甲，或展开书板挥洒回光金雾稳固阵线。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 314,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightScribeAutomaton",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "315": {
+      "uid": 315,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightHalberdSentry",
+        "遗光曜戟哨兵"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光曜戟哨兵",
+      "content": "名称：遗光曜戟哨兵\n外形：身姿挺拔的白底金边重甲哨兵机偶，腿甲裹着黑皮双扣束带，双手握持冠以八芒太阳徽记的修长曜戟。\n习性与能力：以近卫军团般的纪律守望野路关卡，对胆敢越线的行旅毫不留情。\n行动方式：挺戟直刺造成破甲伤势，或旋腰甩开大开大合的横扫光弧。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 315,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightHalberdSentry",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "316": {
+      "uid": 316,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightCenserFloater",
+        "遗光提炉浮灵"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光提炉浮灵",
+      "content": "名称：遗光提炉浮灵\n外形：如同倒悬白金香炉的奇异浮机，三条黑铁细链稳稳垂着灼热金火芯，炉身雕满星钟与日冕透雕花纹。\n习性与能力：飘荡在旷野风口，播撒带有微温香气的金色星灰软化敌人防备。\n行动方式：倾斜炉身向多格泼洒金灰，自身受损时鼓风催旺灯芯自愈修复。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 316,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightCenserFloater",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "317": {
+      "uid": 317,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightBladeDancer",
+        "遗光双星舞偶"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光双星舞偶",
+      "content": "名称：遗光双星舞偶\n外形：身着白黑褶裙与交叉鎏金链甲的灵巧舞偶，双腿缀着黑金腿环，左右手各持一柄窄长炽金刺剑。\n行动方式：足尖点地斜掠穿刺获取闪避，紧接着高速旋转舞裙划出横贯三格的星刃圆弧。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 317,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightBladeDancer",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "318": {
+      "uid": 318,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightRepairBeetle",
+        "遗光修补圣甲虫"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光修补圣甲虫",
+      "content": "名称：遗光修补圣甲虫\n外形：背壳涂满象牙白釉漆、镶嵌鎏金八角星铆钉的工匠甲虫造物，头前一对精密黄铜焊钳不断发出轻响。\n习性与能力：平日趴伏在石堆旁修补破损遗光零件，极擅构筑顽强甲壳。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 318,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightRepairBeetle",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "319": {
+      "uid": 319,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightCoronaKnight",
+        "遗光日冕骑士"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光日冕骑士",
+      "content": "名称：遗光日冕骑士\n外形：披挂白色鎏金礼服大衣与黑皮带束腰的精英骑士偶，头后悬着一圈烈阳尖刺日冕环，左提古铜提灯、右握太阳星剑，竟与主角一身行装高度神似。\n习性与能力：常率领遗光小队截断旷野咽喉要冲，兼具威严骑士礼仪与炽烈攻势。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 319,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightCoronaKnight",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "320": {
+      "uid": 320,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightAstrolabeMage",
+        "遗光星仪法偶"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光星仪法偶",
+      "content": "名称：遗光星仪法偶\n外形：白金星象法袍覆盖修长机体的术士精英偶，两座交错旋转的黄铜浑天仪护在肩侧，掌间托着明暗坍缩的金光核。\n习性与能力：专司观测星象异常波动，在远端调动天光与时序之力掣肘冒险者节奏。\n行动方式：高举浑天仪降下致盲星雨，或转动铜环迟缓敌方核心人物行动条。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 320,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightAstrolabeMage",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "321": {
+      "uid": 321,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightBastionWalker",
+        "遗光重垒步战机"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光重垒步战机",
+      "content": "名称：遗光重垒步战机\n外形：宛如移动白石堡垒的双足重型机偶，宽厚黑金肩铠护住胸口硕大日轮灯炉，双拳缠着黄铜链纹重铠。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 321,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightBastionWalker",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "322": {
+      "uid": 322,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightBellWarden",
+        "遗光警钟守望者"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光警钟守望者",
+      "content": "名称：遗光警钟守望者\n外形：修长犹如移动钟楼的白黑金纹守望机偶，右臂延长成黄铜钟架，悬吊一只炽亮星灯大铜钟。\n习性与能力：每次摇响星灯铜钟都会在旷野草坡回荡久久不散的清越钟声。\n行动方式：甩响巨钟同时震伤并迟缓多名敌人，间隙回拢钟鸣金光自愈并加盾。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 322,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightBellWarden",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "323": {
+      "uid": 323,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightSolarValkyrie",
+        "遗光炽翼女武神"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光炽翼女武神",
+      "content": "名称：遗光炽翼女武神\n外形：背后展开四片象牙白绸缎光翼的首领级女武神机偶，白黑蕾丝护甲束紧腰身，鬓侧斜簪大型太阳金轮饰，手持修长刺目日冕星剑。\n习性与能力：只有在旷野深层异常激化时才降临战阵，动作兼具女武神的凌厉与优雅。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 323,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightSolarValkyrie",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "324": {
+      "uid": 324,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightGrandOrrery",
+        "遗光天球圣仪"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光天球圣仪",
+      "content": "名称：遗光天球圣仪\n外形：三道同心象牙白与黄铜星环层层嵌套的悬浮圣仪首领，正心燃着一颗永不停息脉动的巨大黄金提灯圣核。\n习性与能力：宛如坠落泛生界的天穹星表碎片，无休止校准周围时间与光线秩序。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 324,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightGrandOrrery",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "325": {
+      "uid": 325,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightSovereignAutomaton",
+        "遗光统御冠偶"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光统御冠偶",
+      "content": "名称：遗光统御冠偶\n外形：身披垂地白黑金丝风衣的遗光最高统御偶，左臂高提耀眼黄金八角提灯，右腕挥持硕大八芒太阳星刃，星纹大衣与主角几乎如出同工坊。\n习性与能力：以近乎君王的姿态俯瞰晴风旷野，疑与白光异变及主角身上那枚天平古戒渊源极深。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 325,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightSovereignAutomaton",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "326": {
+      "uid": 326,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "reliclightClock",
+        "遗光时钟"
+      ],
+      "keysecondary": [],
+      "comment": "怪物图鉴：遗光时钟",
+      "content": "名称：遗光时钟\n外形：悬吊于遗光时计塔顶层巨钟圣殿中的超巨型白瓷鎏金吊钟霸主，钟身镶嵌璀璨罗马时序表盘、双层反向旋动的八芒日冕星环与深邃暗铜音室，沉重金锤在钟腹深处缓缓摇曳。\n习性与能力：宛如整座遗光时计塔的心脏般按失落文明的刻律守望高塔，每逢陌生气息踏入圣殿，便以震彻穹顶的钟鸣宣告试炼开启。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 180,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": null,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 326,
+      "extensions": {
+        "wanxiang": {
+          "monsterId": "reliclightClock",
+          "apiTargets": [
+            "script",
+            "chat"
+          ]
+        }
+      }
+    },
+    "327": {
+      "uid": 327,
+      "apiTargets": [
+        "character",
+        "script",
+        "chat",
+        "map"
+      ],
+      "key": [
+        "遗光机械",
+        "遗忘机械",
+        "遗光",
+        "炽翼女武神",
+        "天球圣仪",
+        "统御冠偶"
+      ],
+      "keysecondary": [],
+      "comment": "遗光机械 · 形态与动向",
+      "content": "“遗光机械”是在泛生界晴风旷野与古道沿线近来突然成群苏醒的古老自律造物族群，整体规模与威胁仅次于蚀鳞。与漆黑畸变的蚀鳞截然相反，遗光机械通体由象牙白甲片、曜石黑束带关节与鎏金八芒日冕星纹构筑而成，往往悬吊着暖金色提灯状能源核心——形制与主角醒来时的一身装束隐约同源。\n\n遗光机械从不成群与蚀鳞混编作战；二者仿佛遵循着互不相容的古老斥力，往往各自盘踞旷野与古道一隅，见闯入者便按固定典仪队形展开护阵与光束压制。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 154,
+      "position": 0,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": false,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 327,
+      "extensions": {
+        "wanxiang": {
+          "mainWorld": "reliclight-constructs",
+          "apiTargets": [
+            "character",
+            "script",
+            "chat",
+            "map"
+          ]
+        }
+      }
+    },
+    "328": {
+      "uid": 328,
+      "apiTargets": [
+        "script",
+        "chat",
+        "map"
+      ],
+      "key": [
+        "map:clocktower-gallery",
+        "map:clocktower-radiant",
+        "遗光时计塔",
+        "阶梯摆廊",
+        "巨钟圣殿",
+        "圣辉钟庭",
+        "遗光文明"
+      ],
+      "keysecondary": [],
+      "comment": "地点简介：遗光时计塔",
+      "content": "地理位置：艾尔德兰帝国西部风草长坡北侧断崖之上的遗光文明高塔遗迹\n危险等级：阶梯摆廊与黄铜齿阵：lv12~15，穹顶前阶与巨钟圣殿：lv16~18\n地点介绍：\n1.文明遗存：遗光时计塔是一座由失落「遗光文明」以象牙白石、曜石黑铁与鎏金黄铜筑成的巨型授时高塔。塔身内外遍布八芒日冕星徽与罗马时序刻度，与主角希尔以及旷野中游荡的遗光机械同出一源。\n2.阶梯摆廊：高塔中下层由纵横交错的象牙白石阶、悬空黄铜巨齿轮与往复摆动的长柄钟摆构成。暖金提灯与自律哨兵至今仍按千年以前的整点班次巡逻。\n3.巨钟圣殿：登上塔顶穿出三重星环门廊，便是以巨大日冕表盘铺地、由穹顶天环与配重铜锤拱卫的巨钟圣殿。圣殿正中悬垂着高塔的真正核心——超巨型白瓷鎏金吊钟霸主「遗光时钟」。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 214,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": false,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 328,
+      "extensions": {
+        "wanxiang": {
+          "clocktowerLore": "clocktower-setting",
+          "apiTargets": [
+            "script",
+            "chat",
+            "map"
+          ]
+        }
+      }
+    },
+    "329": {
+      "uid": 329,
+      "apiTargets": [
+        "script",
+        "chat"
+      ],
+      "key": [
+        "map:clocktower-gallery",
+        "map:clocktower-radiant",
+        "遗光时计塔",
+        "圣辉钟庭",
+        "遗光时钟",
+        "霍拉斯",
+        "安妮卡",
+        "遗光日冕骑士",
+        "遗光炽翼女武神",
+        "遗光天球圣仪"
+      ],
+      "keysecondary": [],
+      "comment": "地点详情：遗光时计塔",
+      "content": "环境造物：\n1.小怪：遗光萤灯机、遗光星轮蛛、遗光护卫棋偶、遗光棱镜哨塔、遗光鸣钟蛾、遗光书记机侍、遗光曜戟哨兵、遗光双星舞偶\n2.精英：遗光日冕骑士、遗光星仪法偶、遗光警钟守望者、遗光重垒步战机\n3.首领：遗光炽翼女武神、遗光天球圣仪、遗光统御冠偶\n4.霸主：遗光时钟\n\n潜在相遇人物：\n1.钟表考据学者·霍拉斯（外廊石阶）：随身背着拓印铜板与听音筒的帝国学者，专注追查遗光文明高塔为何在千年后再度鸣钟。\n2.测绘师·安妮卡（黄铜齿阵偏厅）：负责记录齿轮运转周期的工坊技师，熟知各段摆廊的整点哨戒空当。\n3.寻宝佣兵·布莱克（摆锤中枢连廊）：误闯摆廊被哨兵困在石柱后的佣兵，愿意用塔顶偏门线索换取平安离塔。",
+      "constant": false,
+      "vectorized": false,
+      "selective": true,
+      "selectiveLogic": 0,
+      "addMemo": false,
+      "order": 215,
+      "position": 1,
+      "disable": false,
+      "ignoreBudget": false,
+      "excludeRecursion": true,
+      "preventRecursion": true,
+      "matchPersonaDescription": false,
+      "matchCharacterDescription": false,
+      "matchCharacterPersonality": false,
+      "matchCharacterDepthPrompt": false,
+      "matchScenario": true,
+      "matchCreatorNotes": false,
+      "delayUntilRecursion": 0,
+      "probability": 100,
+      "useProbability": true,
+      "depth": 4,
+      "outletName": "",
+      "group": "",
+      "groupOverride": false,
+      "groupWeight": 100,
+      "scanDepth": null,
+      "caseSensitive": null,
+      "matchWholeWords": false,
+      "useGroupScoring": null,
+      "automationId": "",
+      "role": 0,
+      "sticky": null,
+      "cooldown": null,
+      "delay": null,
+      "triggers": [],
+      "displayIndex": 329,
+      "extensions": {
+        "wanxiang": {
+          "clocktowerLore": "clocktower-ecology",
+          "apiTargets": [
+            "script",
+            "chat"
           ]
         }
       }

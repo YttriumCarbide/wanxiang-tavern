@@ -11,6 +11,7 @@ const NAMES = [
   'boss-death-charge',
   'boss-death-break',
   'boss-death-tail',
+  'reliclight-bell-toll',
   'crystal-ram',
   'crystal-ram-hit',
   'cinder-spark',
@@ -69,6 +70,7 @@ function gainFor(name) {
   if (name === 'boss-death-charge') return 0.55;
   if (name === 'boss-death-break') return 0.78;
   if (name === 'boss-death-tail') return 0.58;
+  if (name === 'reliclight-bell-toll') return 0.86;
   if (name === 'combine') return 0.64;
   if (name.endsWith('-hit')) return 0.78;
   if (name === 'victory' || name === 'defeat') return 0.55;
@@ -79,7 +81,7 @@ function gainFor(name) {
 function jitterFor(name) {
   if (UI.has(name)) return 0.015;
   if (name === 'combine') return 0.01;
-  if (name.startsWith('boss-death')) return 0.01;
+  if (name.startsWith('boss-death') || name === 'reliclight-bell-toll') return 0.01;
   if (name.endsWith('-hit')) return 0.04;
   return 0.035;
 }

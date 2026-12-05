@@ -6,6 +6,7 @@ import { rollDecorationDrop } from './content/decorations.js';
 import { claimBattleRewards } from './rewards.js';
 import { definition } from './catalog.js';
 import { DEFINITIONS } from './data.js';
+import { recordExpeditionHarvest } from './expedition-harvest.js';
 
 const byPortrait = Object.freeze(
   Object.fromEntries(
@@ -61,8 +62,18 @@ export function claimEnemyDrops(library, expedition, state, result) {
     const decorations = decoration
       ? [{ decorationId: decoration.id, instanceId: `decoration-${claim}` }]
       : [];
-    if (!claimBattleRewards(library, claim, { summonContracts: 0, items, gems, decorations }))
-      continue;
+    const droppedIngredients = Object.fromEntries(
+      drops.filter((id) => INGREDIENTS[id]).map((id) => [id, 1]),
+    );
+    const rewards = {
+      summonContracts: 0,
+      items,
+      ingredients: droppedIngredients,
+      gems,
+      decorations,
+    };
+    if (!claimBattleRewards(library, claim, rewards)) continue;
+    recordExpeditionHarvest(expedition, claim, rewards);
     for (const id of drops) {
       if (INGREDIENTS[id]) {
         const dining = (library.dining ||= {});

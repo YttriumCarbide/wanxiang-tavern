@@ -19,6 +19,12 @@
 - `build_alchemical_puppet.mjs`：生成炼金傀偶的几何与动画。先在仓库根目录运行 `npm ci` 安装固定版本的 Three.js，再运行该脚本。纹理由 `texture_alchemical_puppet.py` 处理。
 - `validate_*.py`：对应源资产的几何验证。
 
+## 霸主动画导出注意事项
+
+- 新增或改版霸主默认严格使用七段标准动作：`Idle`、`Charge_Up`、`Normal_Attack`、`Special_Attack`、`Special_Action`、`Talon_Rend`、`Break_Stagger`（其中开场／转阶段演出默认复用 `Special_Action`）。
+- 禁止为每个意图名或入场单独复制同类换皮动作（如多余的 `Entrance` 或多套参数微调的同质扑咬／摆击轨），避免 GLB 膨胀与图鉴出现垃圾动作；同一形态的招式直接复用标准 4 个行动轨，并在游戏端 `archiveAnimationLabels` 写清中文对应关系。
+- 仅当霸主机制确实存在完全不同的专属动作且代码已实际消费（如 `Bomb_Toss`）时，才允许超出七段标准；严禁导出战斗中永不触发的孤儿剪辑。
+
 只有修改模型时才运行生成和几何验证。生成脚本会覆盖对应输出，按酒馆、遗迹、古林、异境、主题战场、Demo地板的顺序使用；UI和普通玩法修改不执行这些脚本。
 
 开发环境使用Python 3.12与本目录 `.venv`，依赖精确冻结在 `requirements-dev.txt`；安装命令为 `.venv\Scripts\python -m pip install -r requirements-dev.txt`。格式由Black统一，统一测试的 `--scope models` 不执行体素重建。

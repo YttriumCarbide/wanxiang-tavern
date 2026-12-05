@@ -485,8 +485,8 @@ export async function adventureChecks({ browser, baseURL, output }) {
     await page.locator('#ai-open').click();
     await page.locator('#ai-dialog').waitFor({ state: 'visible' });
     await page.locator('[data-ai-tab="general"]').click();
-    assert.equal(await page.locator('#ai-node2-mode').isDisabled(), true);
-    assert.equal(await page.locator('#ai-node4-mode').isDisabled(), true);
+    assert.equal(await page.locator('#ai-node2-mode [data-mode-value="old"]').isDisabled(), true);
+    assert.equal(await page.locator('#ai-node4-mode [data-mode-value="old"]').isDisabled(), true);
     assert.equal(await page.locator('#ai-node-mode-lock').isVisible(), true);
     assert.equal(await page.locator('#game-modifier-open').isDisabled(), true);
     await page.locator('#ai-close').click();

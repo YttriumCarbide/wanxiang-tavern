@@ -165,6 +165,7 @@ export function createLedgerSidebar(context) {
         stroke-linejoin="round"
       /></svg
     ><span class="ledger-handle-text">账簿</span
+    ><span class="ledger-handle-status" data-ledger-request-status hidden></span
     ><span class="ledger-handle-dot" data-ledger-badge hidden aria-hidden="true"></span>`;
   document.body.append(handle);
   const handleSurface = createPopoverSurface(handle);
@@ -268,7 +269,7 @@ export function createLedgerSidebar(context) {
   const liveEmpty = host.querySelector('[data-ledger-live-empty]');
   if (dailyEls.questHud) questSlot.append(dailyEls.questHud);
   if (dailyEls.invitationRecord) invitationSlot.append(dailyEls.invitationRecord);
-  context.apiClient?.setBackgroundHost?.(document.body, () => sync());
+  context.apiClient?.setBackgroundHost?.(liveSlot, () => sync());
   context.memory?.setNoticeHost?.(document.body, () => sync());
 
   const mainGrid = host.querySelector('[data-ledger-main-grid]');
@@ -462,7 +463,8 @@ export function createLedgerSidebar(context) {
       document.body.classList.contains('gal-playing') &&
       (!galEl || !modal.contains(galEl))
     ) {
-      context.gal?.suspendForModal?.(modal);
+      if (modal.id === 'result') context.gal?.syncTopLayer?.();
+      else context.gal?.suspendForModal?.(modal);
     }
 
     const theaterVisible = Boolean(document.querySelector('#chapter-theater:not([hidden])'));
@@ -690,10 +692,10 @@ export function createLedgerSidebar(context) {
       }
     }
 
-    context.apiClient?.setBackgroundHost?.(isOpen ? liveSlot : document.body, () => sync());
-    const bgCount = isOpen ? context.apiClient?.backgroundCount?.() || 0 : 0;
+    context.apiClient?.setBackgroundHost?.(liveSlot, () => sync());
+    const bgCount = context.apiClient?.backgroundCount?.() || 0;
     const hasMemoryNotice = context.memory?.hasNotice?.() === true;
-    context.memory?.setNoticeHost?.(isOpen ? liveSlot : document.body, () => sync());
+    context.memory?.setNoticeHost?.(liveSlot, () => sync());
     const hasQuest = Boolean(dailyEls.questHud && !dailyEls.questHud.hidden);
     const hasInvitation = Boolean(
       dailyEls.invitationRecord &&
@@ -721,17 +723,56 @@ export function createLedgerSidebar(context) {
       foot.dataset.hasRetreat = retreatBtn && !retreatBtn.hidden ? 'true' : 'false';
     }
 
+    const reqSummary = context.apiClient?.requestSummary?.() || {};
+    const activePendingCount =
+      (reqSummary.activeCount || 0) + (reqSummary.pendingBackgroundCount || 0);
+    const failedReqCount = (reqSummary.failedCount || 0) + (reqSummary.recentFailedCount || 0);
+    const readyReqCount = (reqSummary.readyCount || 0) + (reqSummary.recentCompletedCount || 0);
+    const reqStatusEl = handle.querySelector('[data-ledger-request-status]');
+    if (reqStatusEl) {
+      if (activePendingCount > 0) {
+        reqStatusEl.hidden = false;
+        reqStatusEl.textContent =
+          activePendingCount > 1 ? `请求中·${activePendingCount}` : '请求中';
+        handle.dataset.requestState = 'pending';
+      } else if (failedReqCount > 0) {
+        reqStatusEl.hidden = false;
+        reqStatusEl.textContent = '请求异常';
+        handle.dataset.requestState = 'error';
+      } else if (readyReqCount > 0) {
+        reqStatusEl.hidden = false;
+        reqStatusEl.textContent = (reqSummary.readyCount || 0) > 0 ? '已就绪' : '已完成';
+        handle.dataset.requestState = 'ready';
+      } else {
+        reqStatusEl.hidden = true;
+        reqStatusEl.textContent = '';
+        handle.dataset.requestState = 'idle';
+      }
+    }
+
     const badge = handle.querySelector('[data-ledger-badge]');
-    const needsAttention = Boolean(state.anyApiBusy || hasMemoryNotice || rankInfo?.ready);
+    const needsAttention = Boolean(
+      state.anyApiBusy ||
+      activePendingCount > 0 ||
+      failedReqCount > 0 ||
+      readyReqCount > 0 ||
+      hasMemoryNotice ||
+      rankInfo?.ready,
+    );
     if (badge) {
       badge.hidden = !needsAttention;
-      badge.dataset.kind = state.anyApiBusy
-        ? 'api'
-        : hasMemoryNotice
-          ? 'memory'
-          : rankInfo?.ready
-            ? 'promo'
-            : '';
+      badge.dataset.kind =
+        state.anyApiBusy || activePendingCount > 0
+          ? 'api'
+          : failedReqCount > 0
+            ? 'error'
+            : readyReqCount > 0
+              ? 'ready'
+              : hasMemoryNotice
+                ? 'memory'
+                : rankInfo?.ready
+                  ? 'promo'
+                  : '';
     }
 
     if (visitorRefresh && corner.contains(visitorRefresh)) {
@@ -760,6 +801,7 @@ export function createLedgerSidebar(context) {
     restoreHandle = false;
     isClosing = false;
     isOpen = true;
+    context.apiClient?.clearCompletedNotice?.();
     handle.setAttribute('aria-expanded', 'true');
     document.body.classList.add('ledger-open');
     host.hidden = false;

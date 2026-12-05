@@ -15,6 +15,7 @@ const EVENT_REGIONS = new Set([
   'relic',
   'graystone-quarry',
   'city-market',
+  'wilderness',
   'black-market',
   'duel-arena',
   'silver-shield-exhibition',

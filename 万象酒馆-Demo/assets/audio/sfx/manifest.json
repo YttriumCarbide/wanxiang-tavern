@@ -297,6 +297,12 @@
       "bytes": 136754
     },
     {
+      "name": "reliclight-bell-toll",
+      "file": "assets/audio/sfx/reliclight-bell-toll.wav",
+      "seconds": 2.35,
+      "bytes": 207314
+    },
+    {
       "name": "apep-inhale",
       "file": "assets/audio/sfx/apep-inhale.wav",
       "seconds": 0.71,

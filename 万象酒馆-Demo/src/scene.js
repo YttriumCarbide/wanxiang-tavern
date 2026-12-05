@@ -52,8 +52,10 @@ function enemyTierBadge(definition) {
 }
 
 export async function createBattleView(stage, onUnitClick, options = {}) {
-  const biomeKey = BIOMES[options.map] ? options.map : REGIONS[options.map]?.biome || 'ruins';
-  const theme = BIOMES[biomeKey] || BIOMES.ruins;
+  let activeBiomeKey = BIOMES[options.map] ? options.map : REGIONS[options.map]?.biome || 'ruins';
+  let activeTheme = BIOMES[activeBiomeKey] || BIOMES.ruins;
+  const biomeKey = activeBiomeKey;
+  const theme = activeTheme;
   stage.dataset.biome = biomeKey;
   stage.style.setProperty('--scene-accent', theme.accent);
   const definitions = { ...DEFINITIONS, ...options.enemyDefinitions, ...options.heroDefinitions };
@@ -95,11 +97,21 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
   };
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(hasApep ? '#271b24' : theme.sky);
-  scene.add(
-    new THREE.HemisphereLight('#c3d8de', '#364653', 1.25),
-    new THREE.AmbientLight('#aab9c9', 0.2),
+  const lighting = hasApep ? null : theme.battleLighting;
+  const hemiLight = new THREE.HemisphereLight(
+    lighting?.hemiSky || '#c3d8de',
+    lighting?.hemiGround || '#364653',
+    lighting?.hemisphere ?? 1.25,
   );
-  const sun = new THREE.DirectionalLight(theme.light, 1.7);
+  const ambientLight = new THREE.AmbientLight(
+    lighting?.ambientColor || '#aab9c9',
+    lighting?.ambientStrength ?? 0.2,
+  );
+  scene.add(hemiLight, ambientLight);
+  const sun = new THREE.DirectionalLight(
+    lighting?.keyColor || theme.light,
+    lighting?.keyStrength ?? 1.7,
+  );
   sun.position.set(-5, 12, 4);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -114,51 +126,111 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
   sun.shadow.bias = -0.00015;
   sun.shadow.normalBias = 0.025;
   scene.add(sun);
-  const rim = new THREE.DirectionalLight(hasApep ? '#d59196' : theme.fill, 0.7);
+  const rim = new THREE.DirectionalLight(
+    hasApep ? '#d59196' : lighting?.rimColor || theme.fill,
+    0.7,
+  );
   rim.position.set(3, 6, -7);
   scene.add(rim);
+  const lampLights = [];
+  function syncLamps(nextLighting) {
+    while (lampLights.length) scene.remove(lampLights.pop());
+    for (const position of nextLighting?.lamps || []) {
+      const lamp = new THREE.PointLight(
+        nextLighting?.lampColor || '#ffb861',
+        nextLighting?.lampIntensity ?? 7.4,
+        nextLighting?.lampDistance ?? 4.5,
+      );
+      lamp.position.set(...position);
+      scene.add(lamp);
+      lampLights.push(lamp);
+    }
+  }
+  syncLamps(lighting);
   const hasOverlord = visibleDefinitions.some((def) => def.overlord);
   const minOrthoHeight = hasOverlord ? 6.25 : 5.85;
   const camera = new THREE.OrthographicCamera(-8.5, 8.5, minOrthoHeight, -minOrthoHeight, 0.1, 60);
   camera.position.set(0, 18, 10);
   camera.lookAt(0, 0, 0);
   const asset = `./assets/${theme.asset}.glb`;
+  const sanctumTargetBiome =
+    activeIds.has('reliclightClock') && biomeKey !== 'clocktower-radiant'
+      ? 'clocktower-radiant'
+      : null;
+  const sanctumAsset = sanctumTargetBiome
+    ? `./assets/${BIOMES[sanctumTargetBiome].asset}.glb`
+    : null;
   if (options.loading)
     await options.loading
       .prepare([
         asset,
+        ...(sanctumAsset ? [sanctumAsset] : []),
         ...visibleDefinitions.map(portraitUrl),
         ...overlordAssetUrls(visibleDefinitions),
       ])
       .catch(fail);
-  const gltf = await (
-      options.loading ? options.loading.gltf(asset) : new GLTFLoader().loadAsync(asset)
-    ).catch(fail),
-    model = resources.object(gltf.scene),
-    roots = {};
-  model.traverse((o) => {
-    if (o.isMesh) {
-      o.castShadow = true;
-      o.receiveShadow = true;
-      const own = (m) => {
-        const artwork = o.name.endsWith('_Artwork');
-        const c = artwork
-          ? new THREE.MeshBasicMaterial({ color: '#ffffff', side: m.side, toneMapped: false })
-          : m.clone();
-        if (artwork) o.receiveShadow = false;
-        c.userData.baseColor = c.color.clone();
-        c.userData.baseEmission = c.emissive?.clone() || new THREE.Color(0);
-        resources.material(c);
-        return c;
-      };
-      o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material);
-    }
-    if (/^Placeholder_(Friendly|Enemy)_\d+$/.test(o.name)) roots[o.name] = o;
-    if (o.isLight) o.intensity *= 0.75;
-  });
+  function prepareEnvironmentModel(targetModel, collectRoots = null) {
+    const stripPlaceholders = [];
+    targetModel.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+        const own = (m) => {
+          const artwork = o.name.endsWith('_Artwork');
+          const c = artwork
+            ? new THREE.MeshBasicMaterial({ color: '#ffffff', side: m.side, toneMapped: false })
+            : m.clone();
+          if (artwork) o.receiveShadow = false;
+          c.userData.baseColor = c.color.clone();
+          c.userData.baseEmission = c.emissive?.clone() || new THREE.Color(0);
+          resources.material(c);
+          return c;
+        };
+        o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material);
+      }
+      if (/^Placeholder_(Friendly|Enemy)_\d+$/.test(o.name)) {
+        if (collectRoots) collectRoots[o.name] = o;
+        else stripPlaceholders.push(o);
+      }
+      if (o.isLight) o.intensity *= 0.75;
+    });
+    for (const node of stripPlaceholders) node.removeFromParent();
+  }
+  const loadGltfAsset = (url) =>
+    (options.loading ? options.loading.gltf(url) : new GLTFLoader().loadAsync(url)).catch(fail);
+  const [gltf, sanctumGltf] = await Promise.all([
+    loadGltfAsset(asset),
+    sanctumAsset ? loadGltfAsset(sanctumAsset) : Promise.resolve(null),
+  ]);
+  const model = resources.object(gltf.scene);
+  const roots = {};
+  prepareEnvironmentModel(model, roots);
+  const originalEnvNodes = model.children.filter(
+    (child) => !/^Placeholder_(Friendly|Enemy)_\d+$/.test(child.name),
+  );
   scene.add(model);
   const floorStatus = stabilizeFloorGeometry(model, resources);
   const weatherSurfaces = createWeatherSurfaces(model);
+  const altEnvironments = new Map();
+  if (sanctumTargetBiome && sanctumGltf) {
+    const altModel = resources.object(sanctumGltf.scene);
+    prepareEnvironmentModel(altModel, null);
+    stabilizeFloorGeometry(altModel, resources);
+    const altSurfaces = createWeatherSurfaces(altModel);
+    const altPeriphery = createScenePeriphery(
+      altModel,
+      sanctumTargetBiome,
+      resources,
+      altSurfaces,
+      sanctumGltf.userData?.peripheryLayout,
+    );
+    altModel.visible = false;
+    scene.add(altModel);
+    altEnvironments.set(sanctumTargetBiome, {
+      model: altModel,
+      outerEnvironment: altPeriphery,
+    });
+  }
   const projectiles = [];
   const bombOrbGeo = resources.track(new THREE.SphereGeometry(0.22, 14, 14));
   const bombHaloGeo = resources.track(new THREE.RingGeometry(0.26, 0.34, 24));
@@ -174,7 +246,7 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
       toneMapped: false,
     }),
   );
-  const outerEnvironment = createScenePeriphery(
+  let outerEnvironment = createScenePeriphery(
     model,
     options.map || 'ruins',
     resources,
@@ -291,6 +363,37 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
     surfaces: weatherSurfaces,
   });
   stage.dataset.weather = weather.type;
+  let sanctumSwapTimer = 0;
+  function switchBattleBiome(nextBiomeKey) {
+    if (disposed || !nextBiomeKey || activeBiomeKey === nextBiomeKey) return false;
+    const alt = altEnvironments.get(nextBiomeKey);
+    const nextTheme = BIOMES[nextBiomeKey];
+    if (!alt || !nextTheme) return false;
+    for (const node of originalEnvNodes) node.visible = false;
+    const oldOuter = model.getObjectByName('Tiled_Outer_Environment');
+    if (oldOuter) oldOuter.visible = false;
+    for (const [key, entry] of altEnvironments) entry.model.visible = key === nextBiomeKey;
+    activeBiomeKey = nextBiomeKey;
+    activeTheme = nextTheme;
+    outerEnvironment = alt.outerEnvironment;
+    stage.dataset.biome = nextBiomeKey;
+    stage.style.setProperty('--scene-accent', nextTheme.accent);
+    const nextLighting = hasApep ? null : nextTheme.battleLighting;
+    scene.background.set(hasApep ? '#271b24' : nextTheme.sky);
+    hemiLight.color.set(nextLighting?.hemiSky || '#c3d8de');
+    hemiLight.groundColor.set(nextLighting?.hemiGround || '#364653');
+    hemiLight.intensity = nextLighting?.hemisphere ?? 1.25;
+    ambientLight.color.set(nextLighting?.ambientColor || '#aab9c9');
+    ambientLight.intensity = nextLighting?.ambientStrength ?? 0.2;
+    sun.color.set(nextLighting?.keyColor || nextTheme.light);
+    sun.intensity = nextLighting?.keyStrength ?? 1.7;
+    rim.color.set(hasApep ? '#d59196' : nextLighting?.rimColor || nextTheme.fill);
+    syncLamps(nextLighting);
+    ambience.setEnvironment(alt.model, nextBiomeKey);
+    renderer.render(scene, camera);
+    schedule();
+    return true;
+  }
   const project = (x, y, z) => new THREE.Vector3(x, y, z).project(camera);
   function beginMotion(r, goal, from = null, delay = 0) {
     if (from) r.root.position.copy(from);
@@ -379,6 +482,9 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
     Object.assign(definitions, s.enemyDefinitions);
     syncEnemyRecords(s, playing);
     plagueFloor?.sync(s, forecast, playing);
+    if (!playing && s.reliclightSanctumAwakened && activeBiomeKey !== 'clocktower-radiant') {
+      switchBattleBiome('clocktower-radiant');
+    }
     if (!playing && s.phase === 'plan') deaths.releaseCinematic();
     if (playing) clearHints();
     const formation = playing ? s.formation : forecast.final.formation,
@@ -604,6 +710,21 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
     schedule();
   }
 
+  const lastKnownCenters = new Map();
+  function projectRecordCenter(position) {
+    const { x, y, z } = position;
+    const point = project(x, y + 0.38, z);
+    const a = project(x - 0.86, y + 0.38, z - 1.28);
+    const b = project(x + 0.86, y + 0.38, z + 1.28);
+    const box = {
+      x: (point.x * 0.5 + 0.5) * width,
+      y: (-point.y * 0.5 + 0.5) * height,
+      width: (b.x - a.x) * 0.5 * width,
+      height: (a.y - b.y) * 0.5 * height,
+    };
+    const valid = box.width > 0 && box.height > 0 && Object.values(box).every(Number.isFinite);
+    return valid ? box : null;
+  }
   function positions() {
     emptySlots.forEach((el, slot) => {
       const a = project([-3.014, 0, 3.014][slot] - 0.86, 0.38, 2.345 - 1.28);
@@ -626,6 +747,10 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
         width: `${(b.x - a.x) * 0.5 * width}px`,
         height: `${(a.y - b.y) * 0.5 * height}px`,
       });
+      if (r.id) {
+        const box = projectRecordCenter(r.root.position);
+        if (box) lastKnownCenters.set(r.id, box);
+      }
       const base = project(p.x, 0.02, p.z + 1.54);
       r.el.style.setProperty('--field-resource-top', `${(a.y - base.y) * 0.5 * height + 2}px`);
     }
@@ -747,7 +872,7 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
     height = stage.clientHeight;
     const aspect = width / height;
     const halfHeight = Math.max(minOrthoHeight, 6.7 / aspect);
-    const headroom = theme.battleHeadroom || 0;
+    const headroom = activeTheme.battleHeadroom || 0;
     const halfWidth = (halfHeight + headroom / 2) * aspect;
     Object.assign(camera, {
       left: -halfWidth,
@@ -763,22 +888,29 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
     renderer.render(scene, camera);
     schedule();
   }
-  function center(id) {
-    const el =
-      layer.querySelector(`[data-unit="${id}"]`) || document.querySelector(`[data-rear="${id}"]`);
-    if (!el) return null;
-    const a = el.getBoundingClientRect(),
-      b = stage.getBoundingClientRect();
-    if (a.width <= 0 || a.height <= 0 || b.width <= 0 || b.height <= 0) return null;
-    const x = a.left + a.width / 2 - b.left,
-      y = a.top + a.height / 2 - b.top;
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-    return {
-      x,
-      y,
-      width: a.width,
-      height: a.height,
-    };
+  function center(id, { settled = false } = {}) {
+    if (!id) return null;
+    const rec = records.find((r) => r.id === id);
+    if (settled && rec?.motion) {
+      const destination = projectRecordCenter(rec.goal);
+      if (destination) return destination;
+    }
+    const stageRect = stage.getBoundingClientRect();
+    const stageVisible = stageRect.width > 0 && stageRect.height > 0;
+    for (const el of [
+      layer.querySelector(`[data-unit="${id}"]`),
+      document.querySelector(`[data-rear="${id}"]`),
+    ]) {
+      const rect = el?.getBoundingClientRect();
+      if (!rect || rect.width <= 0 || rect.height <= 0) continue;
+      const x = rect.left + rect.width / 2 - stageRect.left;
+      const y = rect.top + rect.height / 2 - stageRect.top;
+      if (stageVisible && Number.isFinite(x) && Number.isFinite(y)) {
+        return { x, y, width: rect.width, height: rect.height };
+      }
+    }
+    const projected = rec && projectRecordCenter(rec.root.position);
+    return projected || retiredAnchors.get(id) || lastKnownCenters.get(id) || null;
   }
   const fx = createEffects(effects, center, () => animationSpeed, {
     onSpawn: schedule,
@@ -789,6 +921,19 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
           return { x: (point.x * 0.5 + 0.5) * width, y: (-point.y * 0.5 + 0.5) * height };
         }),
       ),
+    onSanctumTransform(targetBiome, delay = 0) {
+      if (disposed || !targetBiome) return;
+      clearTimeout(sanctumSwapTimer);
+      const waitMs = reduced ? 0 : Math.max(0, delay) / Math.max(0.1, animationSpeed);
+      if (waitMs <= 1) {
+        switchBattleBiome(targetBiome);
+        return;
+      }
+      sanctumSwapTimer = setTimeout(() => {
+        sanctumSwapTimer = 0;
+        switchBattleBiome(targetBiome);
+      }, waitMs);
+    },
     onImpact({ heavy, delay = 0, hitStopMs = 75 } = {}) {
       if (reduced) return;
       const waitMs = Math.max(0, delay) / Math.max(0.4, animationSpeed);
@@ -896,8 +1041,34 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
             Math.max(1150, durationOverride || duration || 1850) / Math.max(0.45, animationSpeed),
         };
       } else if (
+        e.actor === 'firmamentSkyShark' &&
+        e.damageType &&
+        tRecs.length &&
+        bossRec &&
+        avg
+      ) {
+        const isSpit = e.clip === 'Special_Action';
+        const xs = tRecs.map((rec) => rec.goal.x);
+        const minX = Math.min(...xs);
+        const maxX = Math.max(...xs);
+        const spitDz = Math.max(1.2, avg.z - bossRec.goal.z);
+        const baseYaw = Math.atan2(avg.x - bossRec.goal.x, spitDz);
+        const sweepYawFrom =
+          tRecs.length > 1 ? Math.atan2(minX - bossRec.goal.x, spitDz) - 0.12 : baseYaw - 0.24;
+        const sweepYawTo =
+          tRecs.length > 1 ? Math.atan2(maxX - bossRec.goal.x, spitDz) + 0.12 : baseYaw + 0.24;
+        casterMotion = {
+          style: isSpit ? 'shark-spit' : 'shark-breach',
+          dx: avg.x - bossRec.goal.x,
+          dz: avg.z - bossRec.goal.z - (isSpit ? 0 : 0.12),
+          ...(isSpit ? { sweepYawFrom, sweepYawTo } : {}),
+          parentScale: bossRec.restScale || 1,
+          durationMs: (durationOverride || duration || 2350) / Math.max(0.4, animationSpeed),
+        };
+      } else if (
         !lambPhase &&
         isOverlordEnemy &&
+        !actorDef.overlordAnchored &&
         !e.fixedFirstSlot &&
         e.damageType &&
         tRecs.length &&
@@ -1039,7 +1210,7 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
     model,
     resize,
     playEvent,
-    artStatus: () => ({ ...ambience.stats(), outerEnvironment }),
+    artStatus: () => ({ ...ambience.stats(), biome: activeBiomeKey, outerEnvironment }),
     emblemStatus: emblemAura.status,
     vfxStatus: fx.status,
     weatherStatus: weather.stats,
@@ -1141,6 +1312,7 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
       settledWaiters.clear();
       cancelAnimationFrame(raf);
       clearTimeout(shakeTimer);
+      clearTimeout(sanctumSwapTimer);
       stage.classList.remove('vfx-shake');
       ro.disconnect();
       modalObserver.disconnect();
@@ -1153,6 +1325,7 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
       weather.dispose();
       fx.dispose();
       retiredAnchors.clear();
+      lastKnownCenters.clear();
       renderer.dispose();
       layer.replaceChildren();
       effects.replaceChildren();

@@ -78,6 +78,21 @@ export function createDestinationPreview(host) {
       if (cart) cart.position.z = reduced.matches ? 0 : Math.sin(now * 0.00065) * 0.65;
       const flame = current.getObjectByName('Flame');
       if (flame) flame.scale.y = reduced.matches ? 1 : 1 + Math.sin(now * 0.007) * 0.06;
+      const t = reduced.matches ? 0 : now * 0.001;
+      const previewGear = current.getObjectByName('Motion_Clocktower_Gear_A');
+      if (previewGear) previewGear.rotation.z = t * 0.55;
+      const previewPendulum = current.getObjectByName('Motion_Clocktower_Pendulum');
+      if (previewPendulum) previewPendulum.rotation.z = Math.sin(t * 1.45) * 0.24;
+      const previewBell = current.getObjectByName('Motion_Belfry_Great_Bell');
+      if (previewBell) previewBell.rotation.z = Math.sin(t * 1.05 + 0.6) * 0.13;
+      const previewHalo = current.getObjectByName('Motion_Belfry_Carillon_Halo');
+      if (previewHalo) {
+        if (previewHalo.userData.baseY === undefined) {
+          previewHalo.userData.baseY = previewHalo.position.y;
+        }
+        previewHalo.rotation.y = -t * 0.7;
+        previewHalo.position.y = previewHalo.userData.baseY + Math.sin(t * 1.8) * 0.09;
+      }
     }
     if (outgoing) {
       outgoing.position.x = -direction * ease * 12;
@@ -107,10 +122,9 @@ export function createDestinationPreview(host) {
     }
   }
   events.on(document, 'visibilitychange', resume);
-  async function loadModelWithFallback(biome) {
-    const assetName = BIOMES[biome]?.asset;
+  async function loadModelWithFallback(previewAsset, assetName) {
     const candidates = [
-      `./assets/preview-${biome}.glb`,
+      `./assets/preview-${previewAsset}.glb`,
       ...(assetName ? [`./assets/${assetName}.glb`] : []),
       './assets/preview-forest.glb',
       './assets/preview-ruins.glb',
@@ -135,7 +149,7 @@ export function createDestinationPreview(host) {
         lastErr = err;
       }
     }
-    throw lastErr || Error(`Missing preview model for ${biome}`);
+    throw lastErr || Error(`Missing preview model for ${previewAsset}`);
   }
 
   async function show(map, step = 1) {
@@ -147,26 +161,30 @@ export function createDestinationPreview(host) {
     resize();
     resume();
     const biome = BIOMES[map] ? map : REGIONS[map]?.biome || 'ruins';
-    if (!models.has(biome)) {
-      models.set(biome, loadModelWithFallback(biome));
+    const theme = BIOMES[biome] || BIOMES.ruins;
+    const previewAsset = theme.previewAsset || biome;
+    if (!models.has(previewAsset)) {
+      models.set(previewAsset, loadModelWithFallback(previewAsset, theme.asset));
     }
     try {
-      const model = await models.get(biome);
+      const model = await models.get(previewAsset);
       if (disposed || !active || request !== ticket) return;
-      if (outgoing) scene.remove(outgoing);
-      outgoing = current === model ? null : current;
-      current = model;
-      direction = step || 1;
-      transition = reduced.matches ? 1 : 0;
-      scene.add(current);
-      material.color.set(BIOMES[biome].mote);
-      rim.color.set(BIOMES[biome].fill);
+      if (current !== model) {
+        if (outgoing) scene.remove(outgoing);
+        outgoing = current;
+        current = model;
+        direction = step || 1;
+        transition = reduced.matches ? 1 : 0;
+        scene.add(current);
+      }
+      material.color.set(theme.mote);
+      rim.color.set(theme.fill);
       host.dataset.ready = map;
       host.dataset.loading = 'false';
       host.dataset.error = 'false';
       resume();
     } catch {
-      models.delete(biome);
+      models.delete(previewAsset);
       if (disposed || request !== ticket) return;
       host.dataset.loading = 'false';
       host.dataset.error = 'true';

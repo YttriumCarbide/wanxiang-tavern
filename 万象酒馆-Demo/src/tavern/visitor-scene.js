@@ -1,9 +1,9 @@
 import { createTavernVisitors } from './visitors.js';
 import { TAVERN_VISITORS, SCENE_VISITOR_SPOTS } from '../content/tavern-visitors.js';
-import { SILVER_CROWN_PLACES } from '../content/silver-crown-scenes.js';
-import { ETERNAL_CITY_PLACES, ETERNAL_CITY_VISITOR_SPOTS } from '../content/eternal-city-scenes.js';
 
-/** Shared by the hall, upstairs rooms and painted outdoor locations. */
+const TAVERN_VISITOR_SCENES = new Set(['tavern', 'corridor', 'room-a', 'room-b', 'room-master']);
+
+/** Tavern hall and upstairs rooms only; outside streets no longer spawn visitors. */
 export async function createSceneVisitors({
   scene,
   camera,
@@ -16,15 +16,16 @@ export async function createSceneVisitors({
   placement,
   flat = false,
 }) {
+  if (!TAVERN_VISITOR_SCENES.has(sceneId)) {
+    return {
+      configure() {},
+      update() {},
+      status: () => ({ enabled: false, spots: 0, characters: [] }),
+      dispose() {},
+    };
+  }
   const visitors = createTavernVisitors(scene, camera, model, {
-    spots:
-      SILVER_CROWN_PLACES[sceneId]?.spots.map((_, index) => ({
-        id: `crown-spot-${index}`,
-        position: [0, 0, 0],
-      })) ||
-      (Object.hasOwn(ETERNAL_CITY_PLACES, sceneId)
-        ? ETERNAL_CITY_VISITOR_SPOTS.map((id) => ({ id, position: [0, 0, 0] }))
-        : SCENE_VISITOR_SPOTS[sceneId]),
+    spots: SCENE_VISITOR_SPOTS[sceneId],
     maxVisible: sceneId === 'tavern' ? 3 : 2,
     assets,
     onChange,

@@ -45,6 +45,7 @@ const sideScenes = Object.fromEntries(
         title: place.name,
         returnDestination: 'tavern',
         returnLabel: '返回酒馆',
+        visitors: false,
         cutouts: [],
         points: [exit(place.parent, `返回${place.back}`)],
         illustration: {
@@ -80,6 +81,7 @@ const capitalScenes = Object.fromEntries(
         title: place.name,
         returnDestination,
         returnLabel: '返回酒馆',
+        visitors: false,
         cutouts: [],
         points,
         illustration: {
@@ -156,6 +158,7 @@ const eternalCityScenes = Object.fromEntries(
       title: place.name,
       returnDestination: 'tavern',
       returnLabel: '返回酒馆',
+      visitors: false,
       cutouts: [],
       points: Object.keys(place.exits).map((destination) =>
         exit(destination, `前往${ETERNAL_CITY_PLACES[destination].name}`),
@@ -244,6 +247,9 @@ const dungeonTrailImages = Object.freeze({
   'silver-cistern': 'road-orchard-wide',
   'ash-foundry': 'road-aqueduct-wide',
   'astral-sanctum': 'road-causeway-wide',
+  'clocktower-gallery': 'road-downs-wide',
+  'clocktower-radiant': 'road-downs-wide',
+  'firmament-cascade': 'road-aqueduct-wide',
 });
 
 const imperialLandmarkScenes = Object.fromEntries(
@@ -283,7 +289,10 @@ const SCENES = Object.freeze({
   ...Object.fromEntries(
     [CITY_CENTER, ...Object.values(STARBELL_SCENES)].map((scene) => [
       scene.id,
-      scene.id === 'city-center' ? cityCenterScene : withExtraExits(scene),
+      {
+        ...(scene.id === 'city-center' ? cityCenterScene : withExtraExits(scene)),
+        visitors: false,
+      },
     ]),
   ),
   ...sideScenes,

@@ -103,14 +103,18 @@ test('mill:0 awakens Tan Hongyu; darkscaleWarlord awards Kamui once instead', as
     completeEncounter(expedition, s);
     if (expedition.restPending) chooseRest(expedition, 'sleep');
   }
+  assert.deepEqual(library.emblems, []);
+  assert.equal(library.characters[0].emblemId ?? '', '');
   assert.equal(
     prepareCorridorRing(library, expedition, () => 0.99),
     true,
   );
+  assert.equal(prepareCorridorRing(library, expedition), false);
   const opening = beginEncounter(expedition);
   assert.deepEqual(opening.enemyIds, ['millVolePup', 'millVoleAlpha', 'millCanalFrog']);
   const actor = expedition.corridorRing.actor;
   assert.equal(actor, 'aegis');
+  assert.equal(expedition.corridorRing.memberId, library.campaign.protagonistId);
   assert.equal(opening.units[actor].emblemCharge, 6);
   const combine = {
     ...makeEngage(actor, 0),

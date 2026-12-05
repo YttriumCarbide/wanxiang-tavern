@@ -63,33 +63,64 @@ export function normalizeInvitationTopics(raw) {
 }
 
 function normalizeInvitationChoices(rawChoices, field = '本幕选项') {
-  if (!Array.isArray(rawChoices) || rawChoices.length !== 2) throw Error(`${field}需要 2 项`);
+  if (!Array.isArray(rawChoices) || rawChoices.length < 2 || rawChoices.length > 3)
+    throw Error(`${field}需要 2～3 项`);
   const labels = [];
   const checks = [];
-  for (const item of rawChoices) {
+  const choiceEntries = rawChoices.map((item, index) => {
     if (typeof item === 'string') {
       labels.push(boundedText(item, 60, field));
       checks.push(null);
     } else if (item && typeof item === 'object' && !Array.isArray(item)) {
       labels.push(boundedText(item.label, 60, field));
-      checks.push(normalizeDcSpec(item));
+      checks.push(item.attr ? normalizeDcSpec(item) : null);
     } else {
       throw Error(`${field}格式不正确`);
     }
-  }
-  if (new Set(labels).size !== 2) throw Error(`${field}不能重复`);
+    const short = (value, max) =>
+      typeof value === 'string' && value.trim() ? boundedText(value, max, field) : undefined;
+    const reward = item && typeof item === 'object' ? item.reward || {} : {};
+    const clamp = (value, max, fallback) =>
+      Math.max(0, Math.min(max, Math.trunc(Number.isFinite(value) ? value : fallback)));
+    return {
+      id: short(item?.id, 80) || `choice-${index + 1}`,
+      label: labels.at(-1),
+      ...(short(item?.stance, 16) ? { stance: short(item.stance, 16) } : {}),
+      ...(short(item?.effectHint, 40) ? { effectHint: short(item.effectHint, 40) } : {}),
+      ...(short(item?.outcome, 1200) ? { outcome: short(item.outcome, 1200) } : {}),
+      ...(short(item?.outcomeFail, 1200) ? { outcomeFail: short(item.outcomeFail, 1200) } : {}),
+      check: checks.at(-1),
+      reward: {
+        trust: clamp(reward.trust, 5, 1),
+        gold: clamp(reward.gold, 50, 0),
+        ...(short(reward.clue, 40) ? { clue: short(reward.clue, 40) } : {}),
+      },
+    };
+  });
+  if (new Set(labels).size !== labels.length) throw Error(`${field}不能重复`);
   return {
     choices: labels,
     ...(checks.some(Boolean) ? { choiceChecks: checks } : {}),
+    choiceEntries,
   };
 }
 
 export function normalizeInvitationPlan(
   raw,
-  { requireChoices = false, allowedScenes = INVITATION_SCENES, startScene } = {},
+  {
+    requireChoices = false,
+    allowedScenes = INVITATION_SCENES,
+    startScene,
+    allowLegacyCount = false,
+  } = {},
 ) {
-  if (!Array.isArray(raw?.stages) || raw.stages.length < 3 || raw.stages.length > 5)
-    throw Error('约见需要 3～5 幕互动和一幕收尾');
+  if (
+    !Array.isArray(raw?.stages) ||
+    (allowLegacyCount ? raw.stages.length < 3 || raw.stages.length > 5 : raw.stages.length !== 3)
+  )
+    throw Error(
+      allowLegacyCount ? '约见需要 3～5 幕互动和一幕收尾' : '约见固定需要 3 幕互动和一幕收尾',
+    );
   if (startScene && raw.stages[0]?.scene !== startScene) throw Error('约见开场地点与选择不符');
   return {
     title: boundedText(raw.title, 70, '约见标题'),
@@ -287,6 +318,7 @@ export function invitationAdvance(run) {
   const stage = run.plan.stages[run.index];
   const turns = run.turns.filter((turn) => turn.stageId === stage.id);
   const done = new Set(turns.flatMap((turn) => turn.completed));
+  if (run?.playMode === 'new') return turns.length >= 1;
   return (
     turns.length >= stage.maxTurns ||
     (turns.length >= stage.minTurns && stage.goals.every((goal) => done.has(goal.id)))
@@ -299,8 +331,10 @@ export function invitationTrust(run) {
     turns.flatMap((turn) => turn.completed.map((id) => `${turn.stageId}:${id}`)),
   );
   return Math.min(
-    18,
-    Math.floor(turns.reduce((total, turn) => total + turn.score, 0) / 3) + evidence.size,
+    24,
+    Math.floor(turns.reduce((total, turn) => total + turn.score, 0) / 3) +
+      evidence.size +
+      Math.max(0, Math.min(18, Math.trunc(run.choiceBonusTrust || 0))),
   );
 }
 

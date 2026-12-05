@@ -6,7 +6,6 @@ import { explorationScene, explorationHref } from './scenes.js';
 import { createStreetScene } from './street-scene.js';
 import { createSceneLoading } from '../shared/scene-loading.js';
 import { createIllustratedStreet, illustratedImage } from './illustrated-street.js';
-import { createSceneVisitors } from '../tavern/visitor-scene.js';
 import { GUEST_RECRUITMENT } from '../recruitment.js';
 import { createWorldMap } from './world-map.js';
 import { createCityDirectory } from './city-directory.js';
@@ -103,6 +102,33 @@ export async function createStreetView() {
   events.on(document.getElementById('street-map-workshop'), 'click', () => {
     parent.postMessage({ type: 'tavern-workshop' }, location.origin);
   });
+  const atlasCitySelect = document.getElementById('street-map-city');
+  const defaultAtlasCity = () => cityForScene(definition.id) || 'starbell';
+  function syncAtlasCities(list) {
+    if (!atlasCitySelect) return;
+    const valid = Array.isArray(list) ? list.filter((city) => city?.id) : [];
+    const previous = atlasCitySelect.value || defaultAtlasCity();
+    atlasCitySelect.replaceChildren(
+      ...valid.map((city) => {
+        const option = document.createElement('option');
+        option.value = city.id;
+        option.textContent = city.name || city.id;
+        return option;
+      }),
+    );
+    if (valid.some((city) => city.id === previous)) atlasCitySelect.value = previous;
+    else if (valid[0]) atlasCitySelect.value = valid[0].id;
+    atlasCitySelect.hidden = valid.length <= 1;
+  }
+  for (const button of mapDialog.querySelectorAll('[data-atlas-facility]')) {
+    events.on(button, 'click', () => {
+      const cityId = atlasCitySelect?.value || defaultAtlasCity();
+      parent.postMessage(
+        { type: 'daily-open-city-facility', cityId, facility: button.dataset.atlasFacility },
+        location.origin,
+      );
+    });
+  }
   events.on(companions, 'click', () => {
     parent.postMessage({ type: 'daily-outing-companions' }, location.origin);
   });
@@ -114,6 +140,7 @@ export async function createStreetView() {
     events.on(window, 'message', (event) => {
       if (event.origin !== location.origin || event.source !== parent) return;
       if (event.data?.type !== 'daily-managed') return;
+      syncAtlasCities(event.data.cities);
       worldMap.updateTravel(event.data.outing);
       worldMap.updateDiscoveries(event.data.discoveries);
       worldMap.updateWorldState({
@@ -687,27 +714,9 @@ export async function createStreetView() {
     await model.setTime?.(timeOfDay);
     if (disposed) return { dispose };
     resize();
-    // Pure-backdrop overviews stay scenic and do not spawn visitor portraits.
-    if (definition.visitors !== false && !pureBackdrop) {
-      visitors = await createSceneVisitors({
-        scene,
-        camera,
-        model: model.root,
-        acceptsObstruction: (hit) => model.acceptsHit(hit),
-        placement: illustrated ? model.placement : null,
-        flat: illustrated,
-        sceneId: definition.id,
-        events,
-        assets: loading.assets,
-        onChange: () => {
-          if (!disposed) needsRender = true;
-        },
-      });
-    }
-    if (disposed) {
-      visitors?.dispose();
-      return { dispose };
-    }
+    // Plan B retires outdoor/street NPC spawning completely; visitors appear only in tavern interiors.
+    visitors = null;
+    if (disposed) return { dispose };
     visitors?.update();
     model.update(camera, 0);
     needsRender = true;

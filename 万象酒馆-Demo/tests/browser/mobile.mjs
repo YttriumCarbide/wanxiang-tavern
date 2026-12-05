@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { openCityFacility } from './city-facility.mjs';
-import { openCityDirectory, travelTownScene } from './town-navigation.mjs';
+import { travelTownScene } from './town-navigation.mjs';
 import { legacySession } from './legacy-session.mjs';
 import { newLibrary } from '../../src/ai/library.js';
 import { ITEMS } from '../../src/content/items.js';
@@ -667,16 +667,12 @@ export async function mobileChecks({ browser, baseURL, output }) {
       await openCityFacility(page, 'market');
       await measure('#void-shop', 'shop');
       await page.locator('#shop-close').click();
-      await travelTownScene(page, 'tavern', async () => {
-        if (await journeyPrompt.isVisible()) {
-          await journeyPrompt.locator('[data-journey-reserve=later]').tap();
-          await journeyPrompt.locator('[data-journey-reserve=confirm-later]').tap();
-          await journeyPrompt.waitFor({ state: 'hidden' });
-        }
-      });
-      await travelTownScene(page, 'city-center');
-      const directory = await openCityDirectory(page);
-      await directory.locator('[data-city-facility="blacksmith"]').tap();
+      if (await journeyPrompt.isVisible()) {
+        await journeyPrompt.locator('[data-journey-reserve=later]').tap();
+        await journeyPrompt.locator('[data-journey-reserve=confirm-later]').tap();
+        await journeyPrompt.waitFor({ state: 'hidden' });
+      }
+      await openCityFacility(page, 'blacksmith', { verify: false, tap: true });
       const smith = page.locator('#city-blacksmith[open]');
       await measure('#city-blacksmith', 'blacksmith-rack');
       assert.equal(await smith.getAttribute('data-mobile-view'), 'rack');
@@ -888,53 +884,29 @@ export async function mobileChecks({ browser, baseURL, output }) {
         );
         await dialog.evaluate((node) => node.close());
       }
-      // Exercise the workshop entry on the mobile request toolbar without an upstream request.
+      // Exercise single-button request controls on the mobile viewport without floating workshop buttons.
       await page.evaluate(async () => {
         const { createRequestControls } = await import('/src/app/request-controls.js');
         const finish = [];
-        const workshop = {
-          opens: 0,
-          outcomes: [],
-          begin() {},
-          open() {
-            this.opens++;
-          },
-          finish(id, outcome) {
-            this.outcomes.push({ id, outcome });
-          },
-        };
         const client = createRequestControls(
           { request: () => new Promise((resolve) => finish.push(resolve)), dispose() {} },
           () => ({}),
-          () => workshop,
         );
         const kinds = ['character', 'script', 'chat', 'quick-chat', 'variable', 'map'];
         window.mobileWait = {
           client,
-          workshop,
           finish,
           requests: kinds.map((k) => client.request('generate/' + k, {})),
         };
       });
-      assert.deepEqual(
-        await page
-          .locator('[data-workshop-wait]')
-          .evaluateAll((buttons) => buttons.map((button) => button.dataset.workshopWait)),
-        ['character', 'script', 'chat', 'quick-chat', 'variable', 'map'],
-      );
-      await page.locator('[data-workshop-wait="map"]').click();
+      assert.equal(await page.locator('[data-workshop-wait]').count(), 0);
+      assert.equal(await page.locator('[data-request-stop]').count(), 6);
       await page.evaluate(async () => {
         const w = window.mobileWait;
         w.finish.forEach((resolve) => resolve({}));
         await Promise.all(w.requests);
       });
-      assert.deepEqual(
-        await page.evaluate(() => ({
-          opens: window.mobileWait.workshop.opens,
-          completed: window.mobileWait.workshop.outcomes.length,
-        })),
-        { opens: 1, completed: 6 },
-      );
+      assert.equal(await page.locator('[data-request-stop]').count(), 0);
       await page.evaluate(() => window.mobileWait.client.dispose());
       await page.evaluate(() => demo.startBattle());
       await page.waitForFunction(

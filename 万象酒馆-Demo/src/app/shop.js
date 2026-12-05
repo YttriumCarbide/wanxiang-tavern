@@ -137,14 +137,19 @@ export function createShop(context) {
                   : ''
               }
               ${
-                returnToKitchen && ['buy', 'cook'].includes(state.tutorial)
+                (returnToKitchen && ['buy', 'cook'].includes(state.tutorial)) ||
+                ['buy-ingredients', 'dining-lesson', 'city-market'].includes(
+                  context.session.ai.library.campaign?.tutorial,
+                )
                   ? '<button data-food-dine>准备饭菜</button>'
                   : ''
               }
             </div>`
         : '';
       panel.querySelector('#shop-status').textContent =
-        state.tutorial === 'buy' ? '购买乡村面包与奶酪。' : '';
+        state.tutorial === 'buy' || context.session.ai.library.campaign?.tutorial === 'city-market'
+          ? '购买一份乡村面包和一份奶酪，带回酒馆制作旅人奶酪拼盘。'
+          : '';
       return;
     }
     const itemsForSale = itemsForMode();
@@ -200,7 +205,14 @@ export function createShop(context) {
         </button>
       </div>`;
   }
-  function open({ preparation = false, ingredients = false, cityId, vendingMachine = false } = {}) {
+  function open({
+    preparation = false,
+    ingredients = false,
+    cityId,
+    vendingMachine = false,
+    market = false,
+    returnToKitchen: stayForDining = false,
+  } = {}) {
     if (
       context.session.runtime.mode !== 'inn' &&
       !(preparation && document.querySelector('#party-panel').open)
@@ -209,12 +221,14 @@ export function createShop(context) {
     const city = cityServiceArt(cityId, context.daily?.scene?.());
     mode = vendingMachine
       ? 'vending'
-      : cityId || ingredients
+      : cityId || ingredients || market
         ? 'market'
         : preparation
           ? 'preparation'
           : 'vending';
-    returnToKitchen = mode === 'market' && ingredients && !cityId;
+    returnToKitchen = Boolean(
+      stayForDining || (mode === 'market' && (ingredients || market) && !cityId),
+    );
     panel.dataset.shopMode = mode;
     const title =
       mode === 'market'
@@ -247,9 +261,17 @@ export function createShop(context) {
     categoryRail.scrollTop = 0;
     supplyItems.scrollTop = 0;
     if (!panel.open) panel.showModal();
+    if (mode === 'vending') {
+      context.onboarding?.vendingOpened?.();
+      const { campaign, inventory } = context.session.ai.library;
+      if (campaign?.tutorial === 'vending-intro' && inventory.gold < 20)
+        panel.querySelector('#shop-status').textContent =
+          '当前金币不足以购买药水，关闭售货机听听伊蒂丝的建议吧。';
+    }
   }
   context.events.on(panel.querySelector('#shop-close'), 'click', () => panel.close());
   context.events.on(panel, 'close', () => {
+    if (mode === 'vending') context.onboarding?.vendingClosed?.();
     context.onboarding.refresh();
     context.equipment.refresh();
     context.shell.renderParty();
@@ -258,7 +280,7 @@ export function createShop(context) {
   context.events.on(panel, 'click', async (event) => {
     const at = view;
     const current = () => panel.open && at === view;
-    if (returnToKitchen && event.target.closest('[data-food-dine]')) {
+    if (event.target.closest('[data-food-dine]')) {
       panel.close();
       context.dining.open();
       return;
@@ -278,6 +300,7 @@ export function createShop(context) {
       food.disabled = true;
       try {
         await commitCityTrade(context, 'ingredient', food.dataset.foodBuy);
+        context.onboarding?.ingredientBought?.();
         if (!current()) return;
         context.audio.play('exchange');
         render();

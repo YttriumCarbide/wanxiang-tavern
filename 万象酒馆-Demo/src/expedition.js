@@ -5,6 +5,7 @@ import { explorationSpec } from './exploration.js';
 import { FINAL_ENCOUNTER, STORY_RING_CHARGE } from './content/journey-rules.js';
 import { expeditionActs, expeditionNodeType } from './adventure/definition.js';
 import { adventureReady } from './adventure/state.js';
+import { recordExpeditionHarvest } from './expedition-harvest.js';
 
 export { expeditionActs, expeditionNodeType };
 export function newExpedition(boss = 'bossGate', heroDefinitions = {}, exploration = null) {
@@ -24,6 +25,8 @@ export function currentEncounterSpec(expedition, index = expedition.index) {
   if (expedition.developerEncounter) return expedition.developerEncounter;
   if (expedition.overlandBattle) return expedition.overlandBattle.spec;
   if (expedition.ambushBattle) return expedition.ambushBattle.spec;
+  if (expedition.prologueBattle) return expedition.prologueBattle.spec;
+  if (expedition.prologueBattle) return expedition.prologueBattle.spec;
   const spec = expedition.exploration
     ? explorationSpec(expedition.exploration, index)
     : encounterSpec(index, expedition.boss);
@@ -99,6 +102,7 @@ export function completeEncounter(expedition, state) {
     expedition.carried = rest.state;
     const rewards = { summonContracts: 0, gold: 15 };
     const rewardId = `${expedition.id}:ambush:${expedition.index}:${expedition.records.length}:${Date.now()}`;
+    recordExpeditionHarvest(expedition, rewardId, rewards);
     delete expedition.ambushBattle;
     expedition.ambushReturned = true;
     return {
@@ -124,6 +128,7 @@ export function completeEncounter(expedition, state) {
       : {}),
     ...(spec.itemRewards ? { items: structuredClone(spec.itemRewards) } : {}),
   };
+  recordExpeditionHarvest(expedition, rewardId, rewards);
   expedition.records.push({
     index: state.encounter,
     name: spec.name,

@@ -79,6 +79,21 @@ test('sandbox roster and encounter changes preserve source data and sanitize exp
   assert.throws(() =>
     developerEncounter(library, { map: 'ruins', enemies: ['apepLamb', 'apepLamb'] }),
   );
+  const devMaps = developerMaps(library);
+  assert(!devMaps.some(({ id }) => id === 'clocktower-belfry'));
+  for (const id of ['clocktower-gallery', 'clocktower-radiant', 'firmament-cascade']) {
+    const entry = devMaps.find((item) => item.id === id);
+    assert(entry && entry.nodes.length > 0, `${id} should appear in developerMaps`);
+    assert(
+      developerEncounter(library, { map: id, node: entry.nodes[0].id, encounter: 0 }).enemyIds
+        .length > 0,
+    );
+  }
+  const unlocked = tuneDeveloperLibrary(library, 'unlock');
+  assert(unlocked.unlockedDungeons.includes('clocktower-gallery'));
+  assert(unlocked.unlockedDungeons.includes('clocktower-radiant'));
+  assert(unlocked.unlockedDungeons.includes('firmament-cascade'));
+  assert(!unlocked.unlockedDungeons.includes('clocktower-belfry'));
   assert.deepEqual(
     sanitizeDeveloperData({ inner: { apiKey: 'secret' }, stack: 'Bearer secret-token' }),
     { inner: {}, stack: '[已隐藏]' },

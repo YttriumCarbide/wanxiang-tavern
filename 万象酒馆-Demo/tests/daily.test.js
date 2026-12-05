@@ -990,7 +990,7 @@ test('invitation chat patches the next scene by version and preserves Gal cues a
 test('invitation hints are short and only change to an objective after the opening', () => {
   const tagged = (value) => `<wanxiang_json>${JSON.stringify(value)}</wanxiang_json>`;
   const plan = invitationResponse(tagged(fullInvitation));
-  assert.throws(() => invitationResponse(tagged({ ...fullInvitation, stages: [] })), /3～5 幕/);
+  assert.throws(() => invitationResponse(tagged({ ...fullInvitation, stages: [] })), /3 幕/);
   const run = {
     plan,
     index: 1,

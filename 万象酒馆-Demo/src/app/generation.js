@@ -22,6 +22,7 @@ import {
   GENERATION_OPTIONS_KEY,
   restoreGenerationOptions,
   generationEnabled,
+  isInvitationModeLocked,
   isNodeModeLocked,
   node2PlayMode,
   node4PlayMode,
@@ -50,17 +51,13 @@ import { createAiPresetEditor } from './ai-presets.js';
 import { createGenerationDiagnostics } from './generation-diagnostics.js';
 import { createWorldbookEditor } from './worldbook-editor.js';
 import { syncSummaryWorldbook, syncArchivedNpcEntries } from '../ai/journey-memory-worldbook.js';
-import {
-  characterWorldEntry,
-  characterEntryCategory,
-  classifyCharacterEntry,
-} from '../ai/worldbook.js';
+import { characterEntryCategory, syncCharacterWorldEntries } from '../ai/worldbook.js';
 import { characterSheet } from './character-sheet.js';
 import { scriptRepetitionWarnings } from '../ai/script-prose.js';
 import { applyGeneratedReset, restoreGeneratedRecovery } from './generated-reset.js';
 import { completeExploration } from '../exploration.js';
 import { REGIONS } from '../content/regions.js';
-import { assignParty, firstCompanion } from '../campaign.js';
+import { assignParty, firstCompanion, learning } from '../campaign.js';
 import {
   archiveTavernPrelude,
   gameTime,
@@ -123,8 +120,12 @@ export function createGeneration(context) {
   renderDeveloperOptions();
   function setOption(key, value) {
     const optionKey = ['quickTest', 'quickTestApep'].includes(key) ? 'quickTestOverlords' : key;
-    const isNodeMode = ['node2PlayMode', 'node4PlayMode'].includes(optionKey);
-    if (isNodeMode && isNodeModeLocked(session)) {
+    const isNodeMode = ['node2PlayMode', 'node4PlayMode', 'invitationPlayMode'].includes(optionKey);
+    const isLocked =
+      optionKey === 'invitationPlayMode'
+        ? isInvitationModeLocked(session)
+        : isNodeMode && isNodeModeLocked(session);
+    if (isLocked) {
       renderDeveloperOptions();
       status('当前已有剧本正在生成、已筹备或进行中，进入剧本后不可更换节点游玩方式。');
       return false;
@@ -157,13 +158,14 @@ export function createGeneration(context) {
       }
     });
   }
-  for (const select of document.querySelectorAll('[data-node-play-mode]')) {
-    const key = select.dataset.nodePlayMode;
-    select.value = normalizePlayMode(session.ai.generationOptions[key]);
-    events.on(select, 'change', () => {
-      if (!setOption(key, select.value)) {
-        select.value = normalizePlayMode(session.ai.generationOptions[key]);
-      }
+  for (const control of document.querySelectorAll('[data-node-play-mode]')) {
+    const key = control.dataset.nodePlayMode;
+    events.on(control, 'click', (event) => {
+      const btn = event.target.closest('[data-mode-value]');
+      if (!btn || btn.disabled) return;
+      const nextMode = btn.dataset.modeValue;
+      if (normalizePlayMode(session.ai.generationOptions[key]) === nextMode) return;
+      setOption(key, nextMode);
     });
   }
   const party = () =>
@@ -239,7 +241,6 @@ export function createGeneration(context) {
           render();
         }
       }
-      let nextUid = Math.max(-1, ...Object.keys(book.entries).map(Number)) + 1;
       let dirty = false;
       const draftSet = new Set(RETIRED_OFFICIAL_DRAFT_IDS);
       if (owner.campaign) {
@@ -265,36 +266,9 @@ export function createGeneration(context) {
           dirty = true;
         }
       }
-      for (const char of owner.characters) {
-        if (retired.has(char.id) && char.id !== owner.campaign?.protagonistId) continue;
-        const name = char.setting?.name;
-        if (!name) continue;
-        const entry = Object.values(book.entries).find(
-          (item) =>
-            item.comment === `人物详情：${name}` ||
-            item.extensions?.wanxiang?.characterId === char.id,
-        );
-        if (entry) {
-          const classified = classifyCharacterEntry(entry, char, owner.campaign?.protagonistId);
-          if (JSON.stringify(classified) !== JSON.stringify(entry)) {
-            Object.assign(entry, classified);
-            dirty = true;
-          }
-        }
-        if (!entry) {
-          book.entries[nextUid] = characterWorldEntry(char, nextUid, owner.campaign?.protagonistId);
-          nextUid++;
-          dirty = true;
-        } else if (
-          entry.content &&
-          entry.content.trim() &&
-          entry.content !== char.setting?.worldbook
-        ) {
-          char.setting.worldbook = entry.content;
-          char.setting.edited = true;
-          save();
-        }
-      }
+      const synced = syncCharacterWorldEntries(book, owner, { retiredIds: retired });
+      if (synced.dirty) dirty = true;
+      if (synced.libraryDirty) save();
       if (syncArchivedNpcEntries(book, owner.archives?.npcs)) {
         dirty = true;
       }
@@ -624,12 +598,18 @@ export function createGeneration(context) {
     savePrivate: save,
     onSaved(book) {
       let updated = false;
+      const activeProtagonistId = library().campaign?.protagonistId || null;
       for (const entry of Object.values(book?.entries || {})) {
-        if (!characterEntryCategory(entry)) continue;
+        const category = characterEntryCategory(entry);
+        if (!category) continue;
+        if (category === 'protagonist' && entry.disable) continue;
         const name = entry.comment.replace(/^[^：:]*[：:]/u, '').trim();
-        const member = library().characters.find(
-          (c) => c.setting?.name === name || entry.extensions?.wanxiang?.characterId === c.id,
-        );
+        const member = library().characters.find((c) => {
+          if (category === 'protagonist' && activeProtagonistId && c.id !== activeProtagonistId) {
+            return false;
+          }
+          return c.setting?.name === name || entry.extensions?.wanxiang?.characterId === c.id;
+        });
         if (member && entry.content && member.setting.worldbook !== entry.content) {
           member.setting.worldbook = entry.content;
           member.setting.edited = true;
@@ -1054,6 +1034,7 @@ export function createGeneration(context) {
       return false;
     session.journey.selectedNode = book.exploration ? structuredClone(book.exploration) : null;
     session.journey.bossChoice = book.boss;
+    context.ledger?.close?.();
     void context.journey.startBattle();
     return true;
   }
@@ -1078,11 +1059,18 @@ export function createGeneration(context) {
   function reportApiFailure(
     kind,
     failure,
-    { input = {}, onRetry = null, retryLabel = '', disableLocalValidate = false } = {},
+    {
+      input = {},
+      onRetry = null,
+      retryLabel = '',
+      disableLocalValidate = false,
+      silent = false,
+    } = {},
   ) {
     if (session.runtime.disposed || failure?.name === 'AbortError') return;
     const message = failure?.message || '请求失败';
-    context.shell.toast(`${kind === 'variable' ? '变量' : '剧本'} API 失败：${message}`);
+    if (!silent)
+      context.shell.toast(`${kind === 'variable' ? '变量' : '剧本'} API 失败：${message}`);
     const baseDiagnostic = failure?.diagnostic
       ? { ...failure.diagnostic, kind }
       : {
@@ -1103,7 +1091,7 @@ export function createGeneration(context) {
       input,
       false,
     );
-    diagnostics.show(kind);
+    if (!silent) diagnostics.show(kind);
   }
 
   async function reserveScript(node, partyIds) {
@@ -1349,6 +1337,7 @@ export function createGeneration(context) {
   }
   return {
     open,
+    setOption,
     cancelReservation,
     reserveScript,
     preparedFor,
@@ -1370,6 +1359,34 @@ export function createGeneration(context) {
     },
     save,
     syncCharacters: syncWorldbookCharacters,
+    async reserveFirstDungeon() {
+      const owner = library();
+      if (
+        session.runtime.disposed ||
+        session.runtime.needsStart ||
+        owner.prepared ||
+        session.ai.backgroundScriptReservation
+      )
+        return;
+      const firstRawNode = owner.exploration?.mill?.frontier?.[0];
+      if (!firstRawNode) return;
+      const partyIds = (owner.party || []).filter(Boolean);
+      if (!partyIds.length) return;
+      const node = structuredClone(firstRawNode);
+      if (learning(owner) && !node.quickTestBoss) node.tutorial = true;
+      await syncWorldbookCharacters();
+      if (session.runtime.disposed || library() !== owner || owner.prepared) return;
+      if (generationEnabled(session.ai.generationOptions, 'scriptApi')) {
+        try {
+          const config = await api('config');
+          if (!ready(config?.script, 'script')) return;
+        } catch {
+          return;
+        }
+      }
+      if (session.runtime.disposed || library() !== owner || owner.prepared) return;
+      void reserveScript(node, partyIds);
+    },
     refreshStory: story.render,
     scriptInput,
     cancel: abortRequests,
@@ -1461,7 +1478,6 @@ export function createGeneration(context) {
     openReview: () => diagnostics.show(undefined, context.latestResponse?.show),
     recordReview: diagnostics.record,
     reportApiFailure,
-    setOption,
     setSummonVisible(visible) {
       session.runtime.summonVisible = visible;
       diagnostics.refreshButtons();

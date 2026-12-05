@@ -31,7 +31,7 @@ function effectText(effect) {
   if (effect.type === 'mark') return `标记 +${effect.value}层`;
   return `${{ damage: '基础伤害', heal: '治疗', shield: '护盾', selfHeal: '自身治疗', selfMana: '自身回复法力' }[effect.type]} ${effect.value}`;
 }
-function abilitySheet(skill, design, label, markName, actorDef = null) {
+function abilitySheet(skill, design, label, markName, actorDef = null, options = {}) {
   const cost =
     label === '入场技'
       ? '换入前场时自动触发'
@@ -40,17 +40,27 @@ function abilitySheet(skill, design, label, markName, actorDef = null) {
         : `${skill.ap} AP · ${skill.mp} sp${skill.hp ? ` · ${skill.hp} hp` : ''}`;
   const effects = skill.passive
     ? [finalPassiveText(skill, markName)]
-    : skill.mechanic ||
-        skill.adjacentAllies ||
-        skill.consumeMarkCount ||
-        skill.basicAttackInjuredMark ||
-        skill.effects?.some(
-          (effect) => effect.when || effect.perMark || effect.consumeMark || effect.type === 'mark',
-        )
-      ? [finalSkillText(skill, markName)]
-      : (skill.effects || []).map(effectText);
+    : label === '普攻'
+      ? [
+          ...(skill.effects || []).map(effectText),
+          ...(actorDef?.basicAttackMark && markName
+            ? [
+                `命中后获得${actorDef.basicAttackMark}层${markName}（最多${actorDef.mechanicMark?.max || 3}层）`,
+              ]
+            : []),
+        ]
+      : skill.mechanic ||
+          skill.adjacentAllies ||
+          skill.consumeMarkCount ||
+          skill.basicAttackInjuredMark ||
+          skill.effects?.some(
+            (effect) =>
+              effect.when || effect.perMark || effect.consumeMark || effect.type === 'mark',
+          )
+        ? [finalSkillText(skill, markName)]
+        : (skill.effects || []).map(effectText);
   const motion = escapeText(
-    resourceText(design?.description || '这位来客的旧设定尚未记载具体动作。'),
+    resourceText(design?.description || '这位旅人的档案尚未记载具体动作。'),
   );
   const dmgTypeBadge = damageTypeChip(
     skill.passive
@@ -60,7 +70,9 @@ function abilitySheet(skill, design, label, markName, actorDef = null) {
         : inferDamageType(skill, actorDef),
     { size: 15 },
   );
-  return html`<details class="character-ability" data-character-ability="${escapeText(label)}">
+  const openAttr = options.defaultOpen ? ' open' : '';
+  const abilityAttrs = `class="character-ability" data-character-ability="${escapeText(label)}"${openAttr}`;
+  return html`<details ${abilityAttrs}>
     <summary>
       ${dmgTypeBadge}<span class="ability-kind">${label}</span
       ><strong>${escapeText(skill.name)}</strong><small>${escapeText(cost)}</small>
@@ -87,13 +99,23 @@ export function characterSheet(entry, equipment = [], options = {}) {
   const dcAttrs = normalizeDcAttrs(entry.dcAttrs, entry);
   const growth = restoreGrowth(entry.growth, entry.id, entry.combat);
   const isPrep = options.mode === 'preparation';
+  const isCreation = options.mode === 'creation';
   const attack = ability(combat.id, 'attack', { [combat.id]: combat });
+  const identityBadge =
+    entry.presetGender || entry.id === 'character-qingyuan'
+      ? '天穹坠光者'
+      : entry.source === 'official'
+        ? '同行伙伴'
+        : '酒馆旅人';
 
   const nextExp = xpToNext(growth.level);
   const expPercent = Math.min(100, Math.max(0, Math.round((growth.xp / nextExp) * 100)));
 
   const abilities = html`<section class="character-abilities">
-    <h3>战斗方式 <small>${isPrep ? '战技数值、目标与消耗' : '展开查看数值与动作'}</small></h3>
+    <h3>
+      战斗方式
+      <small>${isPrep || isCreation ? '点击战技展开数值、联动与动作' : '展开查看数值与动作'}</small>
+    </h3>
     ${abilitySheet(attack, model.attack, '普攻', combat.mechanicMark?.name, combat)}
     ${combat.skills
       .map((skill, index) => {
@@ -101,7 +123,17 @@ export function characterSheet(entry, equipment = [], options = {}) {
         return abilitySheet(skill, model.skills[index], label, combat.mechanicMark?.name, combat);
       })
       .join('')}
-    ${combat.entrySkill ? abilitySheet(combat.entrySkill, model.entrySkill, '入场技', combat.mechanicMark?.name, combat) : ''}
+    ${
+      combat.entrySkill
+        ? abilitySheet(
+            combat.entrySkill,
+            model.entrySkill,
+            '入场技',
+            combat.mechanicMark?.name,
+            combat,
+          )
+        : ''
+    }
   </section>`;
 
   const biography = html`<div class="character-biography">
@@ -116,30 +148,31 @@ export function characterSheet(entry, equipment = [], options = {}) {
       .join('')}${
       model.fallback
         ? html`<section>
-            <h3>来客设定</h3>
+            <h3>旅人设定</h3>
             <p>${escapeText(model.fallback)}</p>
           </section>`
         : ''
     }
   </div>`;
 
-  const dossierContent = isPrep
-    ? html`${options.equipmentMarkup || ''}${abilities}
-        <details class="character-lore-fold">
-          <summary class="lore-fold-summary">
-            <span class="lore-summary-badge">📜 设定档案</span>
-            <strong class="lore-summary-title">角色生平、外貌与世界书设定</strong>
-            <span class="lore-summary-hint">点击展开详细设定 ▾</span>
-          </summary>
-          ${biography}
-        </details>`
-    : html`${biography}${abilities}`;
+  const dossierContent =
+    isPrep || isCreation
+      ? html`${options.equipmentMarkup || ''}${abilities}
+          <details class="character-lore-fold">
+            <summary class="lore-fold-summary">
+              <span class="lore-summary-badge">📜 设定档案</span>
+              <strong class="lore-summary-title">角色生平、外貌与世界书设定</strong>
+              <span class="lore-summary-hint">点击展开详细设定 ▾</span>
+            </summary>
+            ${biography}
+          </details>`
+      : html`${biography}${abilities}`;
 
   return html`<div class="character-sheet">
     <aside class="character-identity">
       <div class="identity-art">
         <img src="${portraitUrl(combat)}" alt="${escapeText(model.name)}的立绘" /><span
-          >异界来客</span
+          >${escapeText(identityBadge)}</span
         >
       </div>
       <div class="identity-body">

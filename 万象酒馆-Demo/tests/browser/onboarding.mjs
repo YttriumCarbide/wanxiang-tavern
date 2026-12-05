@@ -139,9 +139,17 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     );
     await page.locator('#start-journey').click();
     await page.locator('#new-game').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#creation-preset-pane').isVisible(), true);
     assert.equal(await page.locator('#creation-form').isVisible(), false);
+    assert.equal(await page.locator('#creation-preset-name').inputValue(), '希尔');
+    assert.equal(await page.locator('#creation-start').isEnabled(), true);
+    await page.locator('#creation-preset-name-clear').click();
+    assert.equal(await page.locator('#creation-preset-name').inputValue(), '');
+    assert.equal(await page.locator('#creation-start').isEnabled(), false);
+    await page.locator('#creation-preset-name').fill('青缘');
     assert.equal(await page.locator('#creation-start').isEnabled(), true);
     assert((await page.locator('#creation-review').textContent()).includes('青缘'));
+    assert((await page.locator('#creation-review').textContent()).includes('悬灯照隙'));
     assert.equal(requests.length, 0);
     await page.screenshot({ path: path.join(output, 'new-game-protagonist.png') });
     await page.setViewportSize({ width: 844, height: 390 });

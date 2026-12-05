@@ -317,6 +317,7 @@ export async function galChecks({ browser, baseURL, output }) {
   try {
     await page.goto(baseURL);
     await page.locator('#start-journey').click();
+    await page.locator('#creation-preset-name').fill('星旅者');
     await page.locator('#creation-start').click();
     await page.locator('#gal-stage').waitFor({ state: 'visible' });
     assert.equal(

@@ -1,4 +1,4 @@
-/** Fire-Emblem-style wild skirmish pools, 3-wave pure-code encounters, and known-route tracking. */
+/** Fire-Emblem-style wild skirmish pools, 3x3 tier/wave encounters, and known-route tracking. */
 import { DEFINITIONS } from './data.js';
 import { INGREDIENTS } from './content/dining.js';
 import { rollGemDrop } from './content/gems.js';
@@ -6,6 +6,75 @@ import { IMPERIAL_CROSSROADS } from './content/imperial-network.js';
 import { claimBattleRewards } from './rewards.js';
 
 export const SKIRMISH_SAFE_HUBS = Object.freeze(['outskirts', 'road-capital', 'eternal-city']);
+
+export const SKIRMISH_TIERS = Object.freeze(['normal', 'elite', 'boss']);
+export const SKIRMISH_WAVE_COUNTS = Object.freeze([1, 2, 3]);
+
+export const SKIRMISH_REWARD_PROFILES = Object.freeze({
+  'normal:1': Object.freeze({
+    goldBase: 24,
+    ether: 1,
+    equipmentVouchers: 1,
+    ingredients: 1,
+    gemChance: 0.04,
+  }),
+  'normal:2': Object.freeze({
+    goldBase: 36,
+    ether: 2,
+    equipmentVouchers: 1,
+    ingredients: 2,
+    gemChance: 0.07,
+  }),
+  'normal:3': Object.freeze({
+    goldBase: 50,
+    ether: 3,
+    equipmentVouchers: 2,
+    ingredients: 2,
+    gemChance: 0.1,
+  }),
+  'elite:1': Object.freeze({
+    goldBase: 42,
+    ether: 2,
+    equipmentVouchers: 2,
+    ingredients: 2,
+    gemChance: 0.09,
+  }),
+  'elite:2': Object.freeze({
+    goldBase: 62,
+    ether: 4,
+    equipmentVouchers: 2,
+    ingredients: 3,
+    gemChance: 0.13,
+  }),
+  'elite:3': Object.freeze({
+    goldBase: 84,
+    ether: 6,
+    equipmentVouchers: 3,
+    ingredients: 3,
+    gemChance: 0.18,
+  }),
+  'boss:1': Object.freeze({
+    goldBase: 68,
+    ether: 4,
+    equipmentVouchers: 2,
+    ingredients: 3,
+    gemChance: 0.15,
+  }),
+  'boss:2': Object.freeze({
+    goldBase: 96,
+    ether: 7,
+    equipmentVouchers: 3,
+    ingredients: 4,
+    gemChance: 0.22,
+  }),
+  'boss:3': Object.freeze({
+    goldBase: 128,
+    ether: 10,
+    equipmentVouchers: 4,
+    ingredients: 5,
+    gemChance: 0.3,
+  }),
+});
 
 export const SKIRMISH_ELIGIBLE_NODES = Object.freeze([
   ...IMPERIAL_CROSSROADS.map((node) => node.id),
@@ -20,6 +89,7 @@ export const SKIRMISH_ELIGIBLE_NODES = Object.freeze([
 export const SKIRMISH_ECOLOGIES = Object.freeze({
   plains: Object.freeze({
     label: '草原哨路巡逻队',
+    arena: 'wilderness',
     mobs: [
       'mossSlime',
       'sprout',
@@ -47,6 +117,7 @@ export const SKIRMISH_ECOLOGIES = Object.freeze({
   }),
   ruins: Object.freeze({
     label: '古迹游荡魔物群',
+    arena: 'ruins',
     mobs: [
       'stoneBallista',
       'viperShadow',
@@ -74,6 +145,7 @@ export const SKIRMISH_ECOLOGIES = Object.freeze({
   }),
   forest: Object.freeze({
     label: '深林异动妖植群',
+    arena: 'forest',
     mobs: [
       'livingVine',
       'moonMoth',
@@ -110,6 +182,7 @@ export const SKIRMISH_ECOLOGIES = Object.freeze({
   }),
   highland: Object.freeze({
     label: '北境矿道警戒群',
+    arena: 'frost',
     mobs: [
       'rustMiner',
       'drillWorm',
@@ -142,6 +215,7 @@ export const SKIRMISH_ECOLOGIES = Object.freeze({
   }),
   coast: Object.freeze({
     label: '东境荒潮异兽群',
+    arena: 'tide',
     mobs: [
       'cinderImp',
       'tideJelly',
@@ -163,6 +237,31 @@ export const SKIRMISH_ECOLOGIES = Object.freeze({
       'erosionRiftTyrant',
     ],
     ingredients: ['fish', 'honey-kelp', 'mint-leaf', 'salt', 'silverfin', 'moonflower'],
+  }),
+  reliclight: Object.freeze({
+    label: '遗光机械巡游阵',
+    arena: 'wilderness',
+    mobs: [
+      'reliclightSparkDrone',
+      'reliclightLanternHound',
+      'reliclightClockSpider',
+      'reliclightAegisPawn',
+      'reliclightPrismTurret',
+      'reliclightChimeMoth',
+      'reliclightScribeAutomaton',
+      'reliclightHalberdSentry',
+      'reliclightCenserFloater',
+      'reliclightBladeDancer',
+      'reliclightRepairBeetle',
+    ],
+    elites: [
+      'reliclightCoronaKnight',
+      'reliclightAstrolabeMage',
+      'reliclightBastionWalker',
+      'reliclightBellWarden',
+    ],
+    bosses: ['reliclightSolarValkyrie', 'reliclightGrandOrrery', 'reliclightSovereignAutomaton'],
+    ingredients: ['flour', 'herb', 'honey', 'salt', 'cheese', 'amber-root'],
   }),
 });
 
@@ -209,10 +308,71 @@ function validEnemy(id) {
   return Boolean(DEFINITIONS[id]);
 }
 
-function pickFrom(list, seed, offset = 0) {
-  const valid = list.filter(validEnemy);
-  if (!valid.length) return 'mossSlime';
+export const isReliclightEnemy = (id) => /^reliclight/u.test(String(id || ''));
+
+export const isErosionEnemy = (id) =>
+  /^erosion/u.test(String(id || '')) || id === 'darkscaleWarlord';
+
+const normalizedTier = (value) => (SKIRMISH_TIERS.includes(value) ? value : 'elite');
+const normalizedWaveCount = (value) => (SKIRMISH_WAVE_COUNTS.includes(value) ? value : 3);
+
+function compatibleEnemyPool(list, ecologyKey) {
+  const reliclight = ecologyKey === 'reliclight';
+  return list.filter(
+    (id) => validEnemy(id) && (reliclight ? !isErosionEnemy(id) : !isReliclightEnemy(id)),
+  );
+}
+
+function pickFrom(list, seed, offset = 0, ecologyKey = 'plains') {
+  const valid = compatibleEnemyPool(list, ecologyKey);
+  if (!valid.length) return ecologyKey === 'reliclight' ? 'reliclightSparkDrone' : 'mossSlime';
   return valid[hashSeed(`${seed}:${offset}`) % valid.length];
+}
+
+function skirmishLabel(ecology, tier, waveCount) {
+  const tierName = tier === 'boss' ? '首领遭遇' : tier === 'elite' ? '精锐游击' : '巡逻哨';
+  return `${ecology.label} · ${tierName}（${waveCount}波）`;
+}
+
+function buildWaveEnemies({ tier, waveIndex, waveCount, ecology, ecologyKey, seed, level }) {
+  const isFinal = waveIndex === waveCount - 1;
+  const pick = (pool, offset) => pickFrom(pool, seed, offset, ecologyKey);
+
+  if (tier === 'boss' && isFinal) {
+    const flank =
+      waveCount === 1 || level >= 6 ? [pick(ecology.elites, 32)] : [pick(ecology.mobs, 33)];
+    return [pick(ecology.bosses, 31 + waveIndex), ...flank];
+  }
+  if (tier === 'boss') {
+    if (waveCount === 3 && waveIndex === 0) {
+      return [pick(ecology.mobs, 11), pick(ecology.mobs, 12), pick(ecology.mobs, 13)];
+    }
+    return [pick(ecology.elites, 21), pick(ecology.mobs, 22), pick(ecology.mobs, 23)];
+  }
+  if (tier === 'elite') {
+    if (waveCount === 1) {
+      return [pick(ecology.elites, 11), pick(ecology.elites, 12), pick(ecology.mobs, 13)];
+    }
+    if (waveIndex === 0) {
+      return [pick(ecology.elites, 11), pick(ecology.mobs, 12), pick(ecology.mobs, 13)];
+    }
+    if (isFinal && waveCount === 3) {
+      return [pick(ecology.elites, 31), pick(ecology.elites, 32), pick(ecology.elites, 33)];
+    }
+    return [
+      pick(ecology.elites, 21 + waveIndex),
+      pick(ecology.elites, 22 + waveIndex),
+      pick(ecology.mobs, 23 + waveIndex),
+    ];
+  }
+  if (waveIndex === 0) {
+    return [pick(ecology.mobs, 11), pick(ecology.mobs, 12)];
+  }
+  return [
+    pick(ecology.mobs, 21 + waveIndex * 3),
+    pick(ecology.mobs, 22 + waveIndex * 3),
+    pick(ecology.mobs, 23 + waveIndex * 3),
+  ];
 }
 
 export function edgeExploreKey(a, b) {
@@ -274,19 +434,22 @@ export function spawnBountySkirmish(library, bountyOrQuest) {
   if (!library || !nodeId || !SKIRMISH_ELIGIBLE_NODES.includes(nodeId)) return null;
   const state = (library.skirmishes = restoreSkirmishes(library.skirmishes));
   const meta = NODE_ECOLOGY_MAP[nodeId] || { ecology: 'plains', level: 3 };
-  const ecology = Object.hasOwn(ECOLOGIES, spawn.ecology) ? spawn.ecology : meta.ecology;
-  const tier = ['normal', 'elite', 'boss'].includes(spawn.tier) ? spawn.tier : 'elite';
+  const ecologyKey = Object.hasOwn(ECOLOGIES, spawn.ecology) ? spawn.ecology : meta.ecology;
+  const ecology = ECOLOGIES[ecologyKey];
+  const tier = normalizedTier(spawn.tier);
+  const waveCount = normalizedWaveCount(spawn.waveCount);
   const level = Number.isInteger(spawn.level) ? Math.min(99, Math.max(1, spawn.level)) : meta.level;
   const bountyId = bountyOrQuest.bountyId || bountyOrQuest.id || '';
   const created = {
     id: `bounty-skirmish-${bountyId || nodeId}`,
     nodeId,
-    ecology,
+    ecology: ecologyKey,
     label:
       typeof spawn.label === 'string' && spawn.label.trim()
         ? spawn.label.trim()
-        : `${ECOLOGIES[ecology].label} · 悬赏目标`,
+        : `${ecology.label} · 悬赏目标（${waveCount}波）`,
     tier,
+    waveCount,
     level,
     ...(bountyId ? { bountyId } : {}),
     seed: hashSeed(`bounty:${bountyId}:${nodeId}`),
@@ -311,21 +474,20 @@ export function refreshWorldSkirmishes(library, seedInput = Date.now()) {
   for (let i = 0; i < picked.length; i++) {
     const nodeId = picked[i];
     const meta = NODE_ECOLOGY_MAP[nodeId] || { ecology: 'plains', level: 3 };
-    const ecology = ECOLOGIES[meta.ecology] || ECOLOGIES.plains;
+    const reliclightRoll = hashSeed(`${seed}:${nodeId}:reliclight`) % 100;
+    const ecologyKey = reliclightRoll < 24 ? 'reliclight' : meta.ecology;
+    const ecology = ECOLOGIES[ecologyKey] || ECOLOGIES.plains;
     const tierRoll = hashSeed(`${seed}:${nodeId}:tier`) % 100;
     const tier = tierRoll < 18 ? 'boss' : tierRoll < 52 ? 'elite' : 'normal';
+    const waveCount = 1 + (hashSeed(`${seed}:${nodeId}:waves`) % 3);
     const level = meta.level;
     nodes[nodeId] = {
       id: `skirmish-${generation}-${nodeId}`,
       nodeId,
-      ecology: meta.ecology,
-      label:
-        tier === 'boss'
-          ? `${ecology.label} · 游荡头目`
-          : tier === 'elite'
-            ? `${ecology.label} · 精英游击`
-            : ecology.label,
+      ecology: ecologyKey,
+      label: skirmishLabel(ecology, tier, waveCount),
       tier,
+      waveCount,
       level,
       seed: hashSeed(`${seed}:${nodeId}`),
     };
@@ -369,7 +531,8 @@ export function restoreSkirmishes(value) {
       nodeId,
       ecology: Object.hasOwn(ECOLOGIES, raw.ecology) ? raw.ecology : 'plains',
       label: typeof raw.label === 'string' ? raw.label.slice(0, 60) : '荒野遭遇战',
-      tier: raw.tier === 'boss' || raw.tier === 'normal' ? raw.tier : 'elite',
+      tier: normalizedTier(raw.tier),
+      waveCount: normalizedWaveCount(raw.waveCount),
       level: Number.isInteger(raw.level) ? Math.min(99, Math.max(1, raw.level)) : 2,
       ...(typeof raw.bountyId === 'string' && raw.bountyId
         ? { bountyId: raw.bountyId.slice(0, 80) }
@@ -389,76 +552,71 @@ export function clearWorldSkirmish(library, nodeId) {
   delete library.skirmishes.nodes[nodeId];
 }
 
-/** Generate the exact 3 pure-code battle waves and loot table for a wild skirmish node. */
+/** Generate a tier- and wave-scaled pure-code battle plan (3x3 combinations) and loot table. */
 export function buildSkirmishEncounterPlan(skirmish, fallbackLevel = 1) {
-  const ecology = ECOLOGIES[skirmish?.ecology] || ECOLOGIES.plains;
+  const ecologyKey = Object.hasOwn(ECOLOGIES, skirmish?.ecology) ? skirmish.ecology : 'plains';
+  const ecology = ECOLOGIES[ecologyKey];
+  const arena = ecology.arena || 'forest';
   const seed = skirmish?.seed ?? 1;
   const level = Math.max(fallbackLevel, skirmish?.level || 2);
-  const isBoss = skirmish?.tier === 'boss';
-
-  const wave1 = [
-    pickFrom(ecology.mobs, seed, 11),
-    pickFrom(ecology.mobs, seed, 12),
-    ...(level >= 5 ? [pickFrom(ecology.mobs, seed, 13)] : []),
-  ];
-  const wave2 = [
-    pickFrom(ecology.elites, seed, 21),
-    pickFrom(ecology.mobs, seed, 22),
-    ...(level >= 6 ? [pickFrom(ecology.mobs, seed, 23)] : []),
-  ];
-  const wave3 = isBoss
-    ? [
-        pickFrom(ecology.bosses, seed, 31),
-        ...(level >= 7 ? [pickFrom(ecology.mobs, seed, 32)] : []),
-      ]
-    : skirmish?.tier === 'normal'
-      ? [
-          pickFrom(ecology.mobs, seed, 31),
-          pickFrom(ecology.mobs, seed, 32),
-          ...(level >= 15 ? [pickFrom(ecology.elites, seed, 33)] : []),
-        ]
+  const tier = normalizedTier(skirmish?.tier);
+  const waveCount = normalizedWaveCount(skirmish?.waveCount);
+  const waveTitles =
+    waveCount === 1
+      ? [tier === 'boss' ? '游荡首领' : tier === 'elite' ? '精锐强敌' : '前哨巡逻']
       : [
-          pickFrom(ecology.elites, seed, 31),
-          pickFrom(ecology.elites, seed, 32),
-          pickFrom(ecology.mobs, seed, 33),
+          '先遣遭遇',
+          '中坚伏击',
+          tier === 'boss' ? '游荡首领' : tier === 'elite' ? '精锐收尾' : '巡逻合围',
         ];
 
-  const gold = (isBoss ? 55 : 35) + level * 4;
-  const equipmentVouchers = 1 + (hashSeed(`${seed}:vouchers`) % 3);
+  const encounters = Array.from({ length: waveCount }, (_, waveIndex) => ({
+    name: waveTitles[waveIndex] || `第 ${waveIndex + 1} 波`,
+    enemies: buildWaveEnemies({ tier, waveIndex, waveCount, ecology, ecologyKey, seed, level }),
+    level,
+    boss: tier === 'boss' && waveIndex === waveCount - 1,
+    arena,
+  }));
+
+  const allEnemyIds = encounters.flatMap((wave) => wave.enemies);
+  if (allEnemyIds.some(isReliclightEnemy) && allEnemyIds.some(isErosionEnemy)) {
+    throw new Error('Reliclight and Erosion enemies cannot coexist in the same skirmish');
+  }
+
+  const profile = SKIRMISH_REWARD_PROFILES[`${tier}:${waveCount}`];
+  const gold = profile.goldBase + level * 4;
   const ingredients = {};
-  const ingCount = isBoss ? 3 : 2;
-  for (let i = 0; i < ingCount; i++) {
+  for (let i = 0; i < profile.ingredients; i++) {
     const candidate =
       ecology.ingredients[hashSeed(`${seed}:ing:${i}`) % ecology.ingredients.length];
     if (INGREDIENTS[candidate]) {
       ingredients[candidate] = (ingredients[candidate] || 0) + 1;
     }
   }
-  const gem = rollGemDrop(`${skirmish?.id || seed}:reward`, isBoss ? 0.14 : 0.07);
+  const gem = rollGemDrop(`${skirmish?.id || seed}:reward`, profile.gemChance);
 
   return {
     id: skirmish?.id || `skirmish-${seed}`,
     nodeId: skirmish?.nodeId || 'cross-meadow',
-    label: skirmish?.label || ecology.label,
+    ecology: ecologyKey,
+    arena,
+    label: skirmish?.label || skirmishLabel(ecology, tier, waveCount),
     level,
-    tier: isBoss ? 'boss' : 'elite',
-    encounters: [
-      { name: '先遣遭遇', enemies: wave1, level, boss: false },
-      { name: '中坚伏击', enemies: wave2, level, boss: false },
-      { name: isBoss ? '游荡头目' : '精锐收尾', enemies: wave3, level, boss: isBoss },
-    ],
+    tier,
+    waveCount,
+    encounters,
     rewards: {
       summonContracts: 0,
       gold,
-      ether: 0,
-      equipmentVouchers,
+      ether: profile.ether,
+      equipmentVouchers: profile.equipmentVouchers,
       ingredients,
       gems: gem ? [{ gemId: gem.id, instanceId: `gem-${skirmish?.id || seed}` }] : [],
     },
   };
 }
 
-/** Claim 3-wave skirmish rewards (gold, equipment vouchers, ingredients, optional gem) and clear node. */
+/** Claim 1~3-wave skirmish rewards (gold, ether, equipment vouchers, ingredients, optional gem) and clear node. */
 export function settleSkirmishVictory(library, plan) {
   if (!library || !plan?.rewards) return { claimed: false };
   const claimId = `skirmish:${plan.id}`;

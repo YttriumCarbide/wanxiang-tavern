@@ -8,6 +8,7 @@ import {
   newWorldEntry,
   characterWorldEntry,
   syncBuiltinWorldbook,
+  syncCharacterWorldEntries,
 } from '../src/ai/worldbook.js';
 import { scanWorldbooks, injectWorldbookMessages } from '../src/ai/worldbook-scan.js';
 import { createWorldbookStore } from '../server/worldbook-store.mjs';
@@ -748,4 +749,109 @@ test('city, faction, story-act and story-node triggers bind semantic IDs and rew
     (entry) => entry.extensions?.wanxiang?.generationRule === 'script-act-choice',
   );
   assert.match(choiceEntry.content, /鸡毛蒜皮/);
+});
+
+test('builtin worldbook includes 希尔 protagonist entry and activates only active save protagonist', async () => {
+  const builtin = JSON.parse(
+    await readFile(new URL('../assets/builtin-worldbook.json', import.meta.url), 'utf8'),
+  );
+  const xiErEntry = Object.values(builtin.entries).find(
+    (entry) => entry.comment === '主角设定：希尔',
+  );
+  assert(xiErEntry, 'builtin-worldbook.json should contain 主角设定：希尔');
+  assert.equal(xiErEntry.extensions?.wanxiang?.characterId, 'character-qingyuan');
+  assert.equal(xiErEntry.extensions?.wanxiang?.characterCategory, 'protagonist');
+  assert.match(xiErEntry.content, /姓名：希尔/);
+
+  const existing = book([
+    {
+      ...xiErEntry,
+      uid: 0,
+      content: '姓名：希尔\n\n自定义修改过的人设',
+      extensions: { wanxiang: { ...xiErEntry.extensions.wanxiang, userEdited: true } },
+    },
+    {
+      ...newWorldEntry(1),
+      comment: '主角设定：旧版主角',
+      key: ['character-qingyuan', '旧版主角'],
+      content: '姓名：旧版主角',
+      extensions: {
+        wanxiang: {
+          characterId: 'character-qingyuan',
+          characterCategory: 'protagonist',
+        },
+      },
+    },
+    {
+      ...newWorldEntry(2),
+      comment: '主角设定：林夜',
+      key: ['character-custom-1', '林夜'],
+      content: '姓名：林夜',
+      extensions: {
+        wanxiang: {
+          characterId: 'character-custom-1',
+          characterCategory: 'protagonist',
+        },
+      },
+    },
+  ]);
+
+  const syncedBuiltin = syncBuiltinWorldbook(existing, builtin);
+  const protagonists = Object.values(syncedBuiltin.entries).filter(
+    (entry) => entry.extensions?.wanxiang?.characterCategory === 'protagonist',
+  );
+  assert.equal(protagonists.length, 3);
+  assert.match(
+    protagonists.find((e) => e.comment === '主角设定：希尔').content,
+    /自定义修改过的人设/,
+  );
+
+  // Save 1: active protagonist is 林夜 (character-custom-1)
+  const save1Library = {
+    campaign: { protagonistId: 'character-custom-1' },
+    characters: [
+      {
+        id: 'character-custom-1',
+        source: 'generated',
+        setting: { name: '林夜', worldbook: '姓名：林夜' },
+      },
+    ],
+  };
+  syncCharacterWorldEntries(syncedBuiltin, save1Library);
+  assert.equal(
+    Object.values(syncedBuiltin.entries).find((e) => e.comment === '主角设定：林夜').disable,
+    false,
+  );
+  assert.equal(
+    Object.values(syncedBuiltin.entries).find((e) => e.comment === '主角设定：希尔').disable,
+    true,
+  );
+  assert.equal(
+    Object.values(syncedBuiltin.entries).find((e) => e.comment === '主角设定：旧版主角').disable,
+    true,
+  );
+
+  // Save 2: switch to 希尔 (character-qingyuan)
+  const save2Library = {
+    campaign: { protagonistId: 'character-qingyuan' },
+    characters: [
+      {
+        id: 'character-qingyuan',
+        source: 'generated',
+        presetGender: 'male',
+        setting: { name: '希尔', worldbook: '旧文本' },
+      },
+    ],
+  };
+  const save2Result = syncCharacterWorldEntries(syncedBuiltin, save2Library);
+  assert.equal(
+    Object.values(syncedBuiltin.entries).find((e) => e.comment === '主角设定：希尔').disable,
+    false,
+  );
+  assert.equal(
+    Object.values(syncedBuiltin.entries).find((e) => e.comment === '主角设定：林夜').disable,
+    true,
+  );
+  assert.equal(save2Result.libraryDirty, true);
+  assert.match(save2Library.characters[0].setting.worldbook, /自定义修改过的人设/);
 });

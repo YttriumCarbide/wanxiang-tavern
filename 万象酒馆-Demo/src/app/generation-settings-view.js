@@ -2,7 +2,12 @@ import { HEROES } from '../data.js';
 import { rearUnlocked } from '../formation-access.js';
 import { html } from '../shared/html.js';
 import { escapeText } from '../ui.js';
-import { developerOption, isNodeModeLocked, normalizePlayMode } from '../generation-options.js';
+import {
+  developerOption,
+  isInvitationModeLocked,
+  isNodeModeLocked,
+  normalizePlayMode,
+} from '../generation-options.js';
 import { hasGeneratedRecovery } from './generated-reset.js';
 import { query as $ } from './dom.js';
 import { readGameLayoutPreference, saveGameLayoutPreference } from './display.js';
@@ -17,10 +22,17 @@ export function createGenerationSettingsView({
   const { session } = context;
   function renderGeneralOptions() {
     const nodeLocked = isNodeModeLocked(session);
-    for (const select of document.querySelectorAll('[data-node-play-mode]')) {
-      const key = select.dataset.nodePlayMode;
-      select.value = normalizePlayMode(session.ai.generationOptions[key]);
-      select.disabled = nodeLocked;
+    const inviteLocked = isInvitationModeLocked(session);
+    for (const control of document.querySelectorAll('[data-node-play-mode]')) {
+      const key = control.dataset.nodePlayMode;
+      const mode = normalizePlayMode(session.ai.generationOptions[key]);
+      const locked = key === 'invitationPlayMode' ? inviteLocked : nodeLocked;
+      control.dataset.mode = mode;
+      control.dataset.disabled = String(locked);
+      for (const btn of control.querySelectorAll('[data-mode-value]')) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.modeValue === mode));
+        btn.disabled = locked;
+      }
     }
     const lockNotice = $('#ai-node-mode-lock');
     if (lockNotice) lockNotice.hidden = !nodeLocked;

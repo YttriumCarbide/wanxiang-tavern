@@ -3,6 +3,7 @@ import { claimBattleRewards } from '../rewards.js';
 import { eventReward, rollEventReward } from './rewards.js';
 import { normalizeDcAttrKey } from '../dc.js';
 import { expeditionNodeType } from './definition.js';
+import { recordExpeditionHarvest } from '../expedition-harvest.js';
 
 export function createAdventureState(book, episodeId = book.runId || book.id) {
   const finalStory = book.story[4] || book.story.at(-1) || '';
@@ -102,7 +103,9 @@ export function acceptAdventureReply(library, expedition, book, turn, reply, res
     const choice = book.adventure.event.choices.find((item) => item.id === state.event.choiceId);
     if (!choice || turn.choice?.id !== choice.id) throw Error('事件选项已变化');
     if (!state.event.resolved) {
-      claimBattleRewards(library, `${expedition.id}:event-2`, eventReward(expedition));
+      const reward = eventReward(expedition);
+      claimBattleRewards(library, `${expedition.id}:event-2`, reward);
+      recordExpeditionHarvest(expedition, `${expedition.id}:event-2`, reward);
       state.event.rewardClaimed = true;
       state.event.resolved = true;
     }
@@ -232,7 +235,9 @@ export function resolveLocalEventChoice(
   if (!state) throw Error('当前无冒险状态');
   const choice = confirmEventChoice(book.adventure, state, choiceId, supplement, choiceCheck);
   if (!state.event.resolved) {
-    claimBattleRewards(library, `${expedition.id}:event-2`, eventReward(expedition));
+    const reward = eventReward(expedition);
+    claimBattleRewards(library, `${expedition.id}:event-2`, reward);
+    recordExpeditionHarvest(expedition, `${expedition.id}:event-2`, reward);
     state.event.rewardClaimed = true;
     state.event.resolved = true;
   }

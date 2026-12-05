@@ -1,9 +1,8 @@
 import {
   normalizeWorldbook,
   newWorldEntry,
-  characterWorldEntry,
   characterEntryCategory,
-  classifyCharacterEntry,
+  syncCharacterWorldEntries,
 } from '../ai/worldbook.js';
 import { isMonsterWorldEntry } from '../ai/monster-narrative.js';
 import {
@@ -451,38 +450,9 @@ ${escapeText(entry.content)}</textarea>`;
     $('#world-edit-view').hidden = true;
     $('#world-dialog').classList.remove('show-preview');
     if (session.ai.library?.characters && state.id === 'tavern-world') {
-      let uid = Math.max(-1, ...Object.keys(state.draft.entries).map(Number)) + 1;
-      let added = false;
-      for (const char of session.ai.library.characters) {
-        const name = char.setting?.name;
-        if (!name) continue;
-        const comment = `人物详情：${name}`;
-        const existing = Object.values(state.draft.entries).find(
-          (entry) =>
-            entry.comment === comment || entry.extensions?.wanxiang?.characterId === char.id,
-        );
-        if (!existing) {
-          state.draft.entries[uid] = characterWorldEntry(
-            char,
-            uid,
-            session.ai.library.campaign?.protagonistId,
-          );
-          uid++;
-          added = true;
-        } else {
-          const classified = classifyCharacterEntry(
-            existing,
-            char,
-            session.ai.library.campaign?.protagonistId,
-          );
-          if (JSON.stringify(classified) !== JSON.stringify(existing)) {
-            Object.assign(existing, classified);
-            added = true;
-          }
-        }
-      }
-      if (syncArchivedNpcEntries(state.draft, session.ai.library.archives?.npcs)) added = true;
-      if (added) dirty();
+      const synced = syncCharacterWorldEntries(state.draft, session.ai.library);
+      const archivedSynced = syncArchivedNpcEntries(state.draft, session.ai.library.archives?.npcs);
+      if (synced.dirty || archivedSynced) dirty();
     } else if (state.id === 'tavern-world' && session.ai.library?.archives?.npcs) {
       if (syncArchivedNpcEntries(state.draft, session.ai.library.archives.npcs)) dirty();
     }
@@ -584,6 +554,16 @@ ${escapeText(entry.content)}</textarea>`;
       )
     )
       return;
+    if (event.target.matches('[data-world-field="content"],[data-world-head="comment"]')) {
+      const uid = event.target.closest('[data-world-row]')?.dataset.worldRow ?? state.uid;
+      const entry = state.draft?.entries?.[uid];
+      if (entry) {
+        entry.extensions = {
+          ...entry.extensions,
+          wanxiang: { ...entry.extensions?.wanxiang, userEdited: true },
+        };
+      }
+    }
     dirty();
     if (event.target.matches('[data-world-field="content"]')) countContent();
   });

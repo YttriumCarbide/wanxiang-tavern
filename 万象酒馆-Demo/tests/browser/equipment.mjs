@@ -327,6 +327,9 @@ export async function equipmentChecks({ browser, baseURL, output }) {
     await page.locator('#destination-regions button[data-region="forest"]').click();
     await page.locator('#destination-region-confirm').click();
     await page.locator('#destination-start').click();
+    await page.locator('#ledger-handle[data-request-state="pending"]').waitFor();
+    await page.locator('#ledger-handle').click();
+    await page.locator('#ledger-drawer-host.is-open').waitFor();
     const backgroundStatus = page.locator('.api-background-status');
     await backgroundStatus.getByText(/下章筹备中/).waitFor();
     assert.equal((await page.evaluate(() => demo.getLibrary())).prepared, null);
@@ -377,6 +380,9 @@ export async function equipmentChecks({ browser, baseURL, output }) {
     await page.locator('#destination-regions button[data-region="forest"]').click();
     await page.locator('#destination-region-confirm').click();
     await page.locator('#destination-start').click();
+    await page.locator('#ledger-handle[data-request-state="ready"]').waitFor();
+    await page.locator('#ledger-handle').click();
+    await page.locator('#ledger-drawer-host.is-open').waitFor();
     const preparedJourney = page
       .locator('.api-background-status')
       .getByRole('button', { name: '进入副本', exact: true });

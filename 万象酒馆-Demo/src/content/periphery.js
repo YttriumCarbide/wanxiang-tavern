@@ -16,9 +16,13 @@ const COLORS = Object.freeze({
   relic: ['#8c754f', '#b89a64', '#d3b77c', '#796b48'],
   'graystone-quarry': ['#4d5259', '#6d747b', '#5e4631', '#9b6bff'],
   'city-market': ['#6e737b', '#9e4b3a', '#694c33', '#f5c878'],
+  wilderness: ['#637c47', '#899f58', '#967754', '#e8dfc5'],
   'black-market': ['#272a34', '#4d4446', '#6e1d28', '#5ad1a4'],
   'duel-arena': ['#8c765a', '#b69c78', '#8e3530', '#e8b460'],
   'silver-shield-exhibition': ['#d4d2c8', '#3c6e72', '#a88c4a', '#7bc4be'],
+  'clocktower-gallery': ['#ded7c6', '#353a46', '#c49c48', '#ffe094'],
+  'clocktower-radiant': ['#f5efe0', '#c8b99d', '#e8bf5a', '#fff3c4'],
+  'firmament-cascade': ['#e4eaef', '#4c9eb8', '#d9b560', '#9ef0ff'],
 });
 
 function woodlandGrowth(box, random, variant, colors, mill) {
@@ -246,6 +250,20 @@ export function planPeriphery(map, occupied = () => false) {
           box(0, 0.1, 0.35, 0.9, 0.08, 0.14, color(0));
         }
         break;
+      case 'wilderness':
+        rocks(color(2), 0.28);
+        for (let tuft = 0; tuft < 4; tuft++)
+          box(
+            -0.3 + tuft * 0.2,
+            0.1,
+            tuft % 2 ? 0.2 : -0.2,
+            0.12,
+            0.25 + random() * 0.2,
+            0.12,
+            color(1),
+            true,
+          );
+        break;
       case 'city-market':
         box(0, 0.09, 0, 1.48, 0.08, 1.48, color(0));
         if (variant === 0) {
@@ -319,6 +337,64 @@ export function planPeriphery(map, occupied = () => false) {
         } else {
           box(-0.22, 0.17, -0.14, 0.48, 0.42, 0.48, color(0));
           box(0.26, 0.17, 0.22, 0.42, 0.28, 0.42, color(1));
+        }
+        break;
+      case 'clocktower-gallery':
+      case 'clocktower-radiant':
+        box(0, 0.09, 0, 1.48, 0.08, 1.48, color(1));
+        if (variant === 0) {
+          box(-0.34, 0.17, -0.18, 0.42, 0.92, 0.42, color(0));
+          box(-0.34, 1.09, -0.18, 0.52, 0.12, 0.52, color(2));
+          box(0.28, 0.17, 0.18, 0.36, 0.36, 0.36, color(2));
+        } else if (variant === 1) {
+          box(0, 0.17, 0, 0.82, 0.14, 0.82, color(2));
+          box(0, 0.31, 0, 0.24, 0.48, 0.24, color(0));
+          box(0, 0.79, 0, 0.2, 0.22, 0.2, color(3), true);
+        } else if (variant === 2) {
+          for (let step = 0; step < 3; step++) {
+            box(
+              0,
+              0.15 + step * 0.18,
+              -0.35 + step * 0.24,
+              1.15 - step * 0.18,
+              0.18,
+              0.34,
+              color(0),
+            );
+          }
+        } else {
+          box(-0.26, 0.17, 0, 0.16, 0.78, 0.16, color(1));
+          box(-0.26, 0.95, 0, 0.24, 0.24, 0.24, color(3), true);
+          box(0.26, 0.17, 0.14, 0.44, 0.32, 0.44, color(2));
+        }
+        break;
+      case 'firmament-cascade':
+        box(0, 0.08, 0, 1.48, 0.08, 1.48, color(1));
+        if (variant === 0) {
+          box(0, 0.16, -0.1, 1.12, 0.18, 1.12, color(0));
+          box(-0.34, 0.34, -0.16, 0.22, 0.72, 0.22, color(0));
+          box(-0.34, 1.06, -0.16, 0.3, 0.1, 0.3, color(2));
+          box(0.28, 0.34, 0.16, 0.26, 0.22, 0.26, color(3), true);
+        } else if (variant === 1) {
+          for (let step = 0; step < 3; step++) {
+            box(
+              0,
+              0.14 + step * 0.16,
+              -0.3 + step * 0.22,
+              1.18 - step * 0.18,
+              0.16,
+              0.38,
+              step % 2 ? color(0) : color(1),
+            );
+          }
+          box(0, 0.64, 0.14, 0.24, 0.12, 0.24, color(2));
+        } else if (variant === 2) {
+          box(0, 0.16, 0, 0.72, 0.14, 0.72, color(0));
+          box(0, 0.3, 0, 0.24, 0.52, 0.24, color(2));
+          box(0, 0.82, 0, 0.22, 0.22, 0.22, color(3), true);
+        } else {
+          rocks(color(0), 0.28);
+          box(0.24, 0.16, -0.18, 0.42, 0.18, 0.42, color(2));
         }
         break;
       case 'castle':

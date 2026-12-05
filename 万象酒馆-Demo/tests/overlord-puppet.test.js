@@ -30,7 +30,7 @@ import {
 
 test('alchemicalPuppet supports 3-phase Overlord escalation, break layer ramp, and buff ramp', () => {
   const def = DEFINITIONS.alchemicalPuppet;
-  assert.equal(def.hp, 314);
+  assert.equal(def.hp, 420);
   assert.equal(def.overlord, true);
   assert.equal(def.standOnCard, true);
   assert.deepEqual(def.overlordPhases, [0.66, 0.33]);

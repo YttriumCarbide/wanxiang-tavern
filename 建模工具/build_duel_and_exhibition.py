@@ -374,6 +374,31 @@ def surroundings(model, arena_theme):
             model.box(x - 0.97, -0.53, z, 1.94, 0.22, 1.25, stone, "Outer_Promenade")
 
 
+def card_foundations(model, arena_theme):
+    """Seat all six playable card positions on the original paving."""
+    if arena_theme:
+        rows = (("724939", "a87856", "d1a468"), ("8c6249", "ba986c", GOLD))
+    else:
+        rows = (("294d58", "607b7b", "a0b9ae"), ("607a76", "b9c6b6", "dfc990"))
+    group = "Six_Grounded_Foundations"
+    for z, (base, surface, trim) in zip((-2.345, 2.345), rows):
+        for x in (-3.014, 0, 3.014):
+            model.box(x - 1.12, -0.015, z - 1.54, 2.24, 0.12, 3.08, base, group)
+            model.box(x - 1.05, 0.105, z - 1.47, 2.1, 0.065, 2.94, surface, group)
+            for side in (-1, 1):
+                for end in (-1, 1):
+                    model.box(
+                        x + side * 0.88 - 0.12,
+                        0.173,
+                        z + end * 1.33 - 0.03,
+                        0.24,
+                        0.018,
+                        0.06,
+                        trim,
+                        "Dais_Corner_Inlay",
+                    )
+
+
 def miniature(model, name, arena_theme):
     preview = Model(name)
     scale = 0.405
@@ -419,6 +444,7 @@ def main():
         preview = miniature(scene, title + "微缩模型", design is arena)
         preview.finish(f"preview-{key}.glb", source=SOURCE, metadata={"biome": key})
         surroundings(scene, design is arena)
+        card_foundations(scene, design is arena)
         scene.finish(
             f"{key}.glb",
             source=SOURCE,

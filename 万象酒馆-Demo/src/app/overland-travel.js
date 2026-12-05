@@ -567,6 +567,7 @@ export function createOverlandTravel(
     if (fighting) return;
     const wave = plan.encounters?.[waveIndex];
     if (!wave) return;
+    const map = wave.arena || plan.arena || 'forest';
     fighting = true;
     try {
       await context.journey.startOverlandBattle({
@@ -576,7 +577,7 @@ export function createOverlandTravel(
         returnScene,
         spec: {
           name: `${plan.label} · 第 ${waveIndex + 1}/${plan.encounters.length} 波 (${wave.name})`,
-          map: 'forest',
+          map,
           enemyIds: wave.enemies,
           level: wave.level,
           boss: wave.boss,
@@ -584,7 +585,7 @@ export function createOverlandTravel(
             level: wave.level,
             seed: 3100 + waveIndex,
             sequence: waveIndex,
-            map: 'forest',
+            map,
           },
         },
       });
@@ -611,10 +612,16 @@ export function createOverlandTravel(
     const ingNames = Object.keys(plan.rewards.ingredients || {})
       .map((id) => INGREDIENTS[id]?.name || id)
       .join('、');
+    const tierTag =
+      plan.tier === 'boss'
+        ? `首领级游荡遭遇 · ${plan.encounters.length} 波`
+        : plan.tier === 'elite'
+          ? `精锐巡逻遭遇 · ${plan.encounters.length} 波`
+          : `普通巡逻遭遇 · ${plan.encounters.length} 波`;
     skirmishDialog.innerHTML = `<div class="skirmish-card">
-      <small>WILD SKIRMISH · ${node.tier === 'boss' ? '首领级游荡遭遇' : '三波魔物巡逻'}</small>
+      <small>WILD SKIRMISH · ${tierTag}</small>
       <h3 id="skirmish-dialog-title">${escapeText(plan.label)}（Lv.${plan.level}）</h3>
-      <p>前路巡逻魔物正在集结（连续 ${plan.encounters.length} 波交锋）。获胜可获得金币 ${plan.rewards.gold}、装备兑换券 ${plan.rewards.equipmentVouchers || 1}${ingNames ? `，以及食材 ${escapeText(ingNames)}` : ''}${plan.rewards.gems?.length ? ' 与宝石碎片' : ''}。</p>
+      <p>前路巡逻魔物正在集结（连续 ${plan.encounters.length} 波交锋）。获胜可获得金币 ${plan.rewards.gold}、以太 ${plan.rewards.ether || 0}、装备兑换券 ${plan.rewards.equipmentVouchers || 1}${ingNames ? `，以及食材 ${escapeText(ingNames)}` : ''}${plan.rewards.gems?.length ? ' 与宝石碎片' : ''}。</p>
       <div class="skirmish-actions">
         <button type="button" data-skirmish-skip>绕行避开</button>
         <button type="button" class="primary" data-skirmish-fight>迎战 ${plan.encounters.length} 波巡逻</button>

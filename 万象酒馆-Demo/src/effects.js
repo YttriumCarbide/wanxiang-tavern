@@ -156,9 +156,10 @@ export function createEffects(layer, center, getSpeed, options = {}) {
     '#ffffff',
   ];
   const BRASS_SHARD_PALETTE = ['#2b1e10', '#634822', '#9e7634', '#d8b058', '#fff2b0', '#ffffff'];
+  const SANCTUM_GOLD_PALETTE = ['#3a2408', '#8d5d14', '#d8a33a', '#f7d978', '#fff6d6', '#ffffff'];
 
   function skillPixelFxConfig(e, d, skillDef, targetCount) {
-    if (skillDef?.vfx) {
+    if (skillDef?.vfx && skillDef.vfx !== 'divine-shield') {
       return {
         id: skillDef.vfx,
         palette: skillDef.vfxPalette || null,
@@ -174,9 +175,6 @@ export function createEffects(layer, center, getSpeed, options = {}) {
         targetKind === 'allAllies' ||
         !skillDealsDamage(skillDef))
     ) {
-      if (skillDef.effects?.some((ef) => ef.type === 'shield')) {
-        return { id: 'divine-shield', palette: null, directional: false };
-      }
       if (skillDef.effects?.some((ef) => ef.type === 'heal' || ef.type === 'selfHeal')) {
         return {
           id: targetCount > 1 || targetKind === 'allAllies' ? 'heal-aoe' : 'heal',
@@ -184,6 +182,8 @@ export function createEffects(layer, center, getSpeed, options = {}) {
           directional: false,
         };
       }
+      if (skillDef.effects?.some((ef) => ef.type === 'shield' || ef.type === 'selfShield'))
+        return null;
       return { id: 'blessing', palette: null, directional: false };
     }
     const isBasic = e.skill === 'attack' || !skillDef;
@@ -193,10 +193,10 @@ export function createEffects(layer, center, getSpeed, options = {}) {
         ? resolveBasicAttackType(d)
         : inferDamageType(skillDef, d) || resolveBasicAttackType(d));
     const aoe = targetCount > 1 || targetKind === 'allEnemies';
-    return resolveDamagePixelFx(damageType, { aoe, basic: isBasic, skillDef });
+    return resolveDamagePixelFx(damageType, { aoe, basic: isBasic });
   }
 
-  function spawnPixelFx(e, before, d, source, impactDelay) {
+  function spawnPixelFx(e, before, d, source, impactDelay, totalDuration = 0) {
     const state = e.after || before;
     const targetPoints = (e.targets || [])
       .map((id) => ({ id, p: center(id) }))
@@ -255,7 +255,7 @@ export function createEffects(layer, center, getSpeed, options = {}) {
       }
       spawned = true;
     } else if (e.type === 'bombDetonate') {
-      const point = targetPoints[0]?.p || source;
+      const point = targetPoints[0]?.p || null;
       if (point) {
         pixelFx.spawn('crit-hit', {
           x: point.x,
@@ -349,7 +349,12 @@ export function createEffects(layer, center, getSpeed, options = {}) {
       }
     } else if (e.skill && COMBINE_SKILLS.has(e.skill)) {
       const visual = emblemVisualFor(d?.emblemId);
-      const pts = targetPoints.length ? targetPoints.slice(0, 3) : source ? [{ p: source }] : [];
+      const usesSource = ['emblem-overload', 'emblem-dragon-vein'].includes(e.skill);
+      const pts = targetPoints.length
+        ? targetPoints.slice(0, 3)
+        : usesSource && source
+          ? [{ p: source }]
+          : [];
       for (const item of pts) {
         pixelFx.spawn(visual.skillFx, {
           x: item.p.x,
@@ -392,7 +397,7 @@ export function createEffects(layer, center, getSpeed, options = {}) {
       spawned = true;
     } else if (e.type === 'counter' || e.type === 'emblem') {
       const visual = emblemVisualFor(d?.emblemId);
-      const point = targetPoints[0]?.p || source;
+      const point = targetPoints[0]?.p || (e.type === 'emblem' ? source : null);
       if (point) {
         const directional = DIRECTIONAL_PIXELFX.has(visual.passiveFx);
         const side = before?.units?.[e.actor]?.side || 'hero';
@@ -406,25 +411,359 @@ export function createEffects(layer, center, getSpeed, options = {}) {
         });
         spawned = true;
       }
+    } else if (e.type === 'enemy' && e.actor === 'firmamentSkyShark') {
+      const isSpit = e.clip === 'Special_Action';
+      const totalMs = Math.max(900, totalDuration || 2250);
+      const SHARK_WATER_PALETTE = [
+        '#0c2b42',
+        '#144b72',
+        '#1e77a8',
+        '#35a7d6',
+        '#69d6f4',
+        '#aef0ff',
+        '#e3fbff',
+        '#ffffff',
+      ];
+      if (isSpit) {
+        if (source) {
+          pixelFx.spawn('arcane-orb', {
+            x: source.x,
+            y: source.y,
+            palette: SHARK_WATER_PALETTE,
+            scale: 1.45,
+            delay: Math.round(totalMs * 0.18),
+          });
+        }
+        const orderedTargets = [...targetPoints].sort((a, b) => a.p.x - b.p.x);
+        const spanCount = Math.max(1, orderedTargets.length - 1);
+        for (let idx = 0; idx < orderedTargets.length; idx++) {
+          const { p } = orderedTargets[idx];
+          const sweepFrac = orderedTargets.length > 1 ? idx / spanCount : 0.5;
+          const hitFrac = 0.38 + sweepFrac * 0.32;
+          if (source) {
+            const dx = p.x - source.x;
+            const dy = p.y - source.y;
+            for (let step = 1; step <= 3; step++) {
+              const f = step / 4;
+              pixelFx.spawn('acid-splash', {
+                x: source.x + dx * f,
+                y: source.y + dy * f,
+                anchorToOrigin: true,
+                palette: SHARK_WATER_PALETTE,
+                scale: 1.05 + f * 0.35,
+                speedRate: 2.3,
+                delay: Math.round(totalMs * (hitFrac - 0.04 + f * 0.05)),
+              });
+            }
+          }
+          pixelFx.spawn('geyser', {
+            x: p.x,
+            y: p.y,
+            anchorToOrigin: true,
+            palette: SHARK_WATER_PALETTE,
+            scale: 2.0,
+            speedRate: 2.8,
+            delay: Math.round(totalMs * Math.max(0.22, hitFrac - 0.14)),
+          });
+          pixelFx.spawn('ripples', {
+            x: p.x,
+            y: p.y,
+            anchorToOrigin: true,
+            palette: SHARK_WATER_PALETTE,
+            scale: 2.05,
+            speedRate: 1.8,
+            delay: Math.round(totalMs * hitFrac),
+          });
+        }
+        options.onImpact?.({ heavy: true, delay: Math.round(totalMs * 0.45), hitStopMs: 70 });
+      } else {
+        // Breach-plunge sequence:
+        // 1) Plunge-into-water splash AT PLAYER TARGETS right when shark dives nose-first into our side
+        const plungePoint = targetPoints.length
+          ? {
+              x: targetPoints.reduce((acc, item) => acc + item.p.x, 0) / targetPoints.length,
+              y: targetPoints.reduce((acc, item) => acc + item.p.y, 0) / targetPoints.length,
+            }
+          : null;
+        if (plungePoint) {
+          pixelFx.spawn('geyser', {
+            x: plungePoint.x,
+            y: plungePoint.y,
+            anchorToOrigin: true,
+            palette: SHARK_WATER_PALETTE,
+            scale: 2.6,
+            speedRate: 2.8,
+            delay: Math.round(totalMs * 0.28),
+          });
+          pixelFx.spawn('wave-crash', {
+            x: plungePoint.x,
+            y: plungePoint.y,
+            anchorToOrigin: true,
+            palette: SHARK_WATER_PALETTE,
+            scale: 2.35,
+            speedRate: 2.6,
+            delay: Math.round(totalMs * 0.3),
+          });
+          pixelFx.spawn('ripples', {
+            x: plungePoint.x,
+            y: plungePoint.y,
+            anchorToOrigin: true,
+            palette: SHARK_WATER_PALETTE,
+            scale: 2.45,
+            speedRate: 1.8,
+            delay: Math.round(totalMs * 0.45),
+          });
+        }
+        for (const { p } of targetPoints) {
+          if (targetPoints.length > 1) {
+            pixelFx.spawn('wave-crash', {
+              x: p.x,
+              y: p.y,
+              anchorToOrigin: true,
+              palette: SHARK_WATER_PALETTE,
+              scale: 1.85,
+              speedRate: 2.6,
+              delay: Math.round(totalMs * 0.31),
+            });
+          }
+        }
+        // 2) Emergence water burst AT ENEMY HOME CARD right as the shark pops back out!
+        if (source) {
+          pixelFx.spawn('geyser', {
+            x: source.x,
+            y: source.y,
+            anchorToOrigin: true,
+            palette: SHARK_WATER_PALETTE,
+            scale: 2.25,
+            speedRate: 2.8,
+            delay: Math.round(totalMs * 0.62),
+          });
+          pixelFx.spawn('ripples', {
+            x: source.x,
+            y: source.y,
+            anchorToOrigin: true,
+            palette: SHARK_WATER_PALETTE,
+            scale: 2.3,
+            speedRate: 1.8,
+            delay: Math.round(totalMs * 0.77),
+          });
+        }
+        options.onImpact?.({ heavy: true, delay: Math.round(totalMs * 0.45), hitStopMs: 95 });
+      }
+      spawned = true;
+    } else if (e.type === 'enemy' && e.actor === 'reliclightClock') {
+      if (e.sanctumTransform) {
+        const w = layer.clientWidth || 1280;
+        const h = layer.clientHeight || 720;
+        const origin = source || { x: w * 0.5, y: h * 0.34 };
+        const fieldCenter = { x: w * 0.5, y: h * 0.48 };
+        // Fullscreen radiant golden-white flash peaking right at the scene swap instant
+        const flash = document.createElement('div');
+        flash.className = 'clock-sanctum-flash';
+        flash.dataset.sanctumTransform = e.sanctumTransform;
+        flash.setAttribute('aria-hidden', 'true');
+        animate(
+          flash,
+          [
+            { opacity: 0 },
+            { opacity: 0.96, offset: 0.14 },
+            { opacity: 0.72, offset: 0.42 },
+            { opacity: 0 },
+          ],
+          1550,
+          impactDelay,
+        );
+        // Primary & secondary fullscreen shockwave rings expanding from the great clock
+        const wave = document.createElement('div');
+        wave.className = 'clock-sanctum-shockwave';
+        wave.style.left = `${origin.x}px`;
+        wave.style.top = `${origin.y}px`;
+        animate(
+          wave,
+          [
+            { opacity: 1, transform: 'translate(-50%,-50%) scale(0.02)' },
+            { opacity: 0.92, offset: 0.25 },
+            { opacity: 0.42, offset: 0.65 },
+            { opacity: 0, transform: 'translate(-50%,-50%) scale(1.18)' },
+          ],
+          1280,
+          impactDelay,
+        );
+        const outerWave = document.createElement('div');
+        outerWave.className = 'clock-sanctum-shockwave clock-sanctum-shockwave--secondary';
+        outerWave.style.left = `${origin.x}px`;
+        outerWave.style.top = `${origin.y}px`;
+        animate(
+          outerWave,
+          [
+            { opacity: 0.9, transform: 'translate(-50%,-50%) scale(0.04)' },
+            { opacity: 0.7, offset: 0.35 },
+            { opacity: 0, transform: 'translate(-50%,-50%) scale(1.32)' },
+          ],
+          1520,
+          impactDelay + 110,
+        );
+        const rays = document.createElement('div');
+        rays.className = 'clock-sanctum-rays';
+        rays.style.left = `${origin.x}px`;
+        rays.style.top = `${origin.y}px`;
+        animate(
+          rays,
+          [
+            { opacity: 0, transform: 'translate(-50%,-50%) scale(0.18) rotate(0deg)' },
+            {
+              opacity: 0.92,
+              transform: 'translate(-50%,-50%) scale(0.92) rotate(14deg)',
+              offset: 0.2,
+            },
+            { opacity: 0, transform: 'translate(-50%,-50%) scale(1.38) rotate(32deg)' },
+          ],
+          1420,
+          impactDelay + 20,
+        );
+        // Dense multi-layered pixel VFX bursts across the bell, center hall, flanks and targets
+        pixelFx.spawn('impact-frame', {
+          x: origin.x,
+          y: origin.y,
+          palette: SANCTUM_GOLD_PALETTE,
+          scale: 2.35,
+          delay: impactDelay,
+        });
+        pixelFx.spawn('sunburst', {
+          x: origin.x,
+          y: origin.y,
+          palette: SANCTUM_GOLD_PALETTE,
+          scale: 2.5,
+          delay: impactDelay + 15,
+        });
+        pixelFx.spawn('time-stop', {
+          x: origin.x,
+          y: origin.y,
+          palette: SANCTUM_GOLD_PALETTE,
+          scale: 2.35,
+          delay: impactDelay + 40,
+        });
+        pixelFx.spawn('halo', {
+          x: fieldCenter.x,
+          y: fieldCenter.y,
+          palette: SANCTUM_GOLD_PALETTE,
+          scale: 2.4,
+          delay: impactDelay + 60,
+        });
+        pixelFx.spawn('mana-burst', {
+          x: fieldCenter.x,
+          y: fieldCenter.y,
+          palette: SANCTUM_GOLD_PALETTE,
+          scale: 2.25,
+          delay: impactDelay + 90,
+        });
+        pixelFx.spawn('heavy-landing', {
+          x: fieldCenter.x,
+          y: fieldCenter.y + h * 0.08,
+          palette: SANCTUM_GOLD_PALETTE,
+          scale: 2.2,
+          delay: impactDelay + 55,
+        });
+        const pillarAnchors = [
+          { x: w * 0.16, y: h * 0.44, delay: 75, scale: 1.95 },
+          { x: w * 0.34, y: h * 0.52, delay: 115, scale: 2.05 },
+          { x: w * 0.5, y: h * 0.46, delay: 50, scale: 2.2 },
+          { x: w * 0.66, y: h * 0.52, delay: 125, scale: 2.05 },
+          { x: w * 0.84, y: h * 0.44, delay: 85, scale: 1.95 },
+        ];
+        for (const anchor of pillarAnchors) {
+          pixelFx.spawn('holy-pillar', {
+            x: anchor.x,
+            y: anchor.y,
+            palette: SANCTUM_GOLD_PALETTE,
+            scale: anchor.scale,
+            delay: impactDelay + anchor.delay,
+          });
+        }
+        pixelFx.spawn('star-fall', {
+          x: w * 0.28,
+          y: h * 0.42,
+          palette: SANCTUM_GOLD_PALETTE,
+          scale: 1.9,
+          delay: impactDelay + 150,
+        });
+        pixelFx.spawn('star-fall', {
+          x: w * 0.72,
+          y: h * 0.42,
+          palette: SANCTUM_GOLD_PALETTE,
+          scale: 1.9,
+          delay: impactDelay + 185,
+        });
+        pixelFx.spawn('feather-burst', {
+          x: origin.x,
+          y: origin.y + 18,
+          palette: SANCTUM_GOLD_PALETTE,
+          scale: 2.1,
+          delay: impactDelay + 140,
+        });
+        ring(origin, '#fff4bf', 'boss-phase-ring', impactDelay + 20);
+        sparks(origin, '#fff5cc', reduced ? 8 : 26, impactDelay + 15);
+        sparks(fieldCenter, '#f6cd63', reduced ? 6 : 20, impactDelay + 90);
+        for (const { p } of targetPoints) {
+          pixelFx.spawn('smite', {
+            x: p.x,
+            y: p.y,
+            palette: SANCTUM_GOLD_PALETTE,
+            scale: 1.85,
+            delay: impactDelay + 55,
+          });
+          sparks(p, '#ffe699', reduced ? 4 : 12, impactDelay + 35);
+          sparks(p, '#ffffff', reduced ? 3 : 8, impactDelay + 95);
+        }
+        options.onSanctumTransform?.(e.sanctumTransform, impactDelay);
+        options.onImpact?.({ heavy: true, delay: impactDelay + 16, hitStopMs: 135 });
+        spawned = true;
+      } else {
+        for (const { p } of targetPoints) {
+          sparks(p, '#dfa460', reduced ? 3 : 8, impactDelay);
+          sparks(p, '#a86637', reduced ? 2 : 5, impactDelay + 45);
+        }
+        spawned = targetPoints.length > 0;
+      }
     } else if (['hero', 'enemy', 'entrySkill'].includes(e.type)) {
       const skillDef =
         e.skill && e.skill !== 'attack'
           ? abilityFor(state, e.actor, e.skill) || abilityFor(before, e.actor, e.skill)
           : null;
-      const pts = targetPoints.length ? targetPoints.slice(0, 3) : source ? [{ p: source }] : [];
+      const isSelfOrSupport =
+        !e.damageType &&
+        skillDef &&
+        (skillDef.target === 'self' ||
+          skillDef.target?.includes('Ally') ||
+          skillDef.target === 'allAllies' ||
+          !skillDealsDamage(skillDef));
+      const pts = targetPoints.length
+        ? targetPoints.slice(0, 3)
+        : isSelfOrSupport && source
+          ? [{ p: source }]
+          : [];
       const fxConfig = skillPixelFxConfig(e, d, skillDef, pts.length);
       const attackerSide =
         before?.units?.[e.actor]?.side || (e.type === 'enemy' ? 'enemy' : 'hero');
-      const rotateDeg = fxConfig.directional ? (attackerSide === 'enemy' ? 90 : -90) : 0;
+      const rotateDeg = fxConfig?.directional ? (attackerSide === 'enemy' ? 90 : -90) : 0;
       for (const item of pts) {
-        pixelFx.spawn(fxConfig.id, {
-          x: item.p.x,
-          y: item.p.y,
-          ...(fxConfig.palette ? { palette: fxConfig.palette } : {}),
-          delay: impactDelay * (skillDef?.vfx ? 0.52 : 0.68),
-          scale: fxConfig.directional ? (skillDef?.vfx ? 1.48 : 1.38) : skillDef?.vfx ? 1.62 : 1.44,
-          ...(rotateDeg ? { rotateDeg } : {}),
-        });
+        if (fxConfig) {
+          pixelFx.spawn(fxConfig.id, {
+            x: item.p.x,
+            y: item.p.y,
+            ...(fxConfig.palette ? { palette: fxConfig.palette } : {}),
+            delay: impactDelay * (skillDef?.vfx ? 0.52 : 0.68),
+            scale: fxConfig.directional
+              ? skillDef?.vfx
+                ? 1.48
+                : 1.38
+              : skillDef?.vfx
+                ? 1.62
+                : 1.44,
+            ...(rotateDeg ? { rotateDeg } : {}),
+          });
+          spawned = true;
+        }
         if (e.type === 'enemy' && d?.overlord && e.damageType) {
           pixelFx.spawn(pts.length > 1 ? 'heavy-landing' : 'hammer-smash', {
             x: item.p.x,
@@ -440,8 +779,8 @@ export function createEffects(layer, center, getSpeed, options = {}) {
             delay: impactDelay * 0.92,
             scale: 1.5,
           });
+          spawned = true;
         }
-        spawned = true;
       }
     }
 
@@ -450,7 +789,12 @@ export function createEffects(layer, center, getSpeed, options = {}) {
       Object.values(e.after?.units || {}).some(
         (u) => (before?.units?.[u.id]?.hp ?? u.hp) - u.hp >= 10,
       );
-    if (e.type !== 'bombDetonate' && !(e.type === 'bossPhase' && e.overlord) && heavyHit)
+    if (
+      e.type !== 'bombDetonate' &&
+      !(e.type === 'bossPhase' && e.overlord) &&
+      !e.sanctumTransform &&
+      heavyHit
+    )
       options.onImpact?.({
         heavy: true,
         delay: impactDelay * 0.94,
@@ -463,16 +807,19 @@ export function createEffects(layer, center, getSpeed, options = {}) {
     const lambAttack = apepAttack(e);
     const lambPhase = e.actor === APEP_ID && e.type === 'bossPhase';
     const d = definition(e.after, e.actor),
-      source = playOpts.sourceOverride || center(e.actor),
+      source = playOpts.sourceOverride || (e.actor ? center(e.actor) : null),
       attack = records.find((r) => r.id === e.actor),
       style = attackStyle(e) || d?.weapon || 'sword',
       isAction = ['hero', 'enemy', 'entrySkill', 'counter'].includes(e.type),
       duration = playOpts.durationOverride || (isAction ? ATTACK_TIMING[style] || 640 : 0),
-      impactDelay = isAction
-        ? duration * (lambAttack ? APEP_RELEASE : d?.overlord && e.type === 'enemy' ? 0.21 : 0.7)
-        : 0;
+      impactFraction = lambAttack
+        ? APEP_RELEASE
+        : e.type === 'enemy' && d?.overlord
+          ? (d.overlordImpactFractions?.[e.clip] ?? 0.21)
+          : 0.7,
+      impactDelay = isAction ? duration * impactFraction : 0;
     const mechanicEnd = overlord.play(e, impactDelay, playOpts.retiredAnchors);
-    spawnPixelFx(e, before, d, source, impactDelay);
+    spawnPixelFx(e, before, d, source, impactDelay, duration);
     if (e.type === 'bossPhase' && source && !lambPhase) {
       if (e.overlord) {
         ring(source, '#ffd978', 'boss-phase-ring');
@@ -613,7 +960,7 @@ export function createEffects(layer, center, getSpeed, options = {}) {
         options.onSpawn?.();
       }
     }
-    if (attack && isAction && !lambAttack) {
+    if (attack && isAction && !lambAttack && !d?.overlordAnchored) {
       const overlordLeap = Boolean(
         d?.overlord &&
         (e.type === 'enemy' || (e.type === 'counter' && e.isOverlordCounter)) &&
@@ -653,8 +1000,9 @@ export function createEffects(layer, center, getSpeed, options = {}) {
             duration: (d?.overlord ? 340 : 240) / getSpeed(),
             heavy: Boolean(d?.overlord),
           };
-        if (!lambAttack) details.trace(p, style, impactDelay);
-        if (old.block > u.block) statuses.shield(p, u.block === 0, impactDelay);
+        if (!lambAttack && e.actor !== 'reliclightClock') details.trace(p, style, impactDelay);
+        if (old.block > u.block)
+          statuses.shield(p, u.block === 0 ? 'break' : 'absorb', impactDelay);
         if (e.type === 'hero' && ['delay', 'hourglass', 'stillness'].includes(e.skill))
           ring(p, '#88e8dd', 'clock-effect', impactDelay);
       }
@@ -681,9 +1029,10 @@ export function createEffects(layer, center, getSpeed, options = {}) {
                   : '',
           impactDelay,
         );
-      else if (shield > 0) {
-        floating(p, `+${shield} 盾`, 'shield-number', impactDelay);
-        statuses.shield(p, false, impactDelay);
+      if (shield > 0) {
+        const shieldCenter = center(id, { settled: true }) || p;
+        floating(shieldCenter, `+${shield} 盾`, 'shield-number', impactDelay);
+        statuses.shield(shieldCenter, 'gain', impactDelay);
       }
       if (mp) floating({ x: p.x + 28, y: p.y + 35 }, `${mp > 0 ? '+' : ''}${mp} 蓝`, 'mana-number');
       if (e.type === 'item') {

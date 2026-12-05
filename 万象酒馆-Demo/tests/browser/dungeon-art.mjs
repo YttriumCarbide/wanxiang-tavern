@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { DUNGEON_SCENE_IDS, REGIONS } from '../../src/content/regions.js';
+import { BIOMES } from '../../src/content/biomes.js';
 import { legacySession } from './legacy-session.mjs';
 
 export async function dungeonArtChecks({ browser, baseURL, output }) {
@@ -12,7 +13,9 @@ export async function dungeonArtChecks({ browser, baseURL, output }) {
   const page = await context.newPage();
   const errors = [];
   const files = new Set();
-  const worlds = DUNGEON_SCENE_IDS.map((id) => {
+  const clocktowerMaps = ['clocktower-gallery', 'clocktower-radiant'];
+  const sceneIds = [...DUNGEON_SCENE_IDS, ...clocktowerMaps];
+  const worlds = sceneIds.map((id) => {
     const region = REGIONS[id];
     return {
       id: 'world-' + id,
@@ -36,17 +39,23 @@ export async function dungeonArtChecks({ browser, baseURL, output }) {
     await page.locator('.artbook-panel').evaluate((panel) => {
       panel.style.visibility = 'hidden';
     });
-    for (const id of DUNGEON_SCENE_IDS) {
+    for (const id of sceneIds) {
       await page.evaluate((id) => window.artbook.select(id), id);
       await page.waitForFunction(
         () => !window.artbook.status().loading && !window.artbook.status().animating,
       );
-      assert.equal(await page.locator('#atlas-title').textContent(), REGIONS[id].name);
-      assert(files.has('/assets/' + id + '.glb'));
+      assert.equal(await page.locator('#atlas-title').textContent(), BIOMES[id].name);
+      assert(files.has('/assets/' + BIOMES[id].asset + '.glb'));
       const status = await page.evaluate(() => window.artbook.status());
       assert.equal(status.outerEnvironment?.mode, 'authored-large');
       assert.equal(status.outerEnvironment?.drawBatches, 0);
       await page.screenshot({ path: path.join(output, id + '-scene.png') });
+      if (DUNGEON_SCENE_IDS.includes(id)) {
+        assert(status.landmarks.includes('Six_Grounded_Foundations'));
+        await page.setViewportSize({ width: 844, height: 390 });
+        await page.screenshot({ path: path.join(output, id + '-scene-mobile.png') });
+        await page.setViewportSize({ width: 1440, height: 850 });
+      }
     }
 
     await page.close();
@@ -68,28 +77,43 @@ export async function dungeonArtChecks({ browser, baseURL, output }) {
 
     const dialog = destination.locator('#destination-dialog');
     const preview = destination.locator('#destination-preview');
-    for (const { id, map, name } of worlds) {
+    const clickRegion = async (id) => {
       const button = dialog.locator(`[data-region="${id}"]`);
-      if (!(await button.count())) await dialog.getByRole('button', { name: '下一页地图' }).click();
+      const next = dialog.getByRole('button', { name: '下一页地图' });
+      const prev = dialog.getByRole('button', { name: '上一页地图' });
+      for (let step = 0; !(await button.count()) && step < 20; step += 1) {
+        if ((await prev.count()) && !(await prev.isDisabled())) await prev.click();
+        else break;
+      }
+      for (let step = 0; !(await button.count()) && step < 20; step += 1) {
+        if ((await next.count()) && !(await next.isDisabled())) await next.click();
+        else break;
+      }
       await button.click();
+    };
+    for (const { id, map, name } of worlds) {
+      await clickRegion(id);
       await destination.locator(`#destination-preview[data-ready="${map}"]`).waitFor();
       assert.equal(await dialog.locator('#destination-region-name').textContent(), name);
-      assert(files.has('/assets/preview-' + map + '.glb'));
+      const asset = BIOMES[map].previewAsset || map;
+      assert(files.has('/assets/preview-' + asset + '.glb'));
       assert(await preview.locator('canvas').isVisible());
       await dialog.screenshot({ path: path.join(output, map + '-preview.png') });
     }
 
     await destination.setViewportSize({ width: 844, height: 390 });
     for (const { id, map } of worlds) {
-      await dialog.locator(`[data-region="${id}"]`).click();
+      await clickRegion(id);
       await destination.locator(`#destination-preview[data-ready="${map}"]`).waitFor();
       const canvas = await preview.locator('canvas').boundingBox();
       assert(canvas.x >= 0 && canvas.y >= 0);
       assert(canvas.x + canvas.width <= 844 && canvas.y + canvas.height <= 390);
       assert(canvas.width > 0 && canvas.height > 0);
+      if (clocktowerMaps.includes(map))
+        await dialog.screenshot({ path: path.join(output, map + '-preview-mobile.png') });
     }
     assert.deepEqual(errors, []);
-    return { scenes: DUNGEON_SCENE_IDS, desktopScreenshots: 4, landscapeMobile: true };
+    return { scenes: sceneIds, desktopScreenshots: sceneIds.length * 2, landscapeMobile: true };
   } finally {
     await context.close();
   }

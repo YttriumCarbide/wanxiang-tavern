@@ -27,10 +27,16 @@ import {
   upgradeLiveFacility,
 } from '../src/service-live.js';
 import {
+  SKIRMISH_ECOLOGIES,
+  SKIRMISH_TIERS,
+  SKIRMISH_WAVE_COUNTS,
   buildSkirmishEncounterPlan,
+  isErosionEnemy,
   isOverlandRouteKnown,
+  isReliclightEnemy,
   markOverlandRouteExplored,
   refreshWorldSkirmishes,
+  restoreSkirmishes,
   settleSkirmishVictory,
 } from '../src/skirmishes.js';
 import { beginEncounter, carrySkirmishWave, newExpedition } from '../src/expedition.js';
@@ -189,7 +195,9 @@ test('Phase D.2: Wild 3-wave skirmishes claim Gold, Ether, valid INGREDIENTS & m
 
   const node = state.nodes[nodeIds[0]];
   const plan = buildSkirmishEncounterPlan(node);
-  assert.equal(plan.encounters.length, 3);
+  assert.equal(plan.encounters.length, node.waveCount);
+  assert(SKIRMISH_WAVE_COUNTS.includes(plan.waveCount));
+  assert(SKIRMISH_TIERS.includes(plan.tier));
   for (const id of Object.keys(plan.rewards.ingredients)) {
     assert(Object.hasOwn(INGREDIENTS, id), `Skirmish dropped invalid ingredient ${id}`);
   }
@@ -215,8 +223,8 @@ test('Phase D.2: Wild 3-wave skirmishes claim Gold, Ether, valid INGREDIENTS & m
 test('Wild 3-wave skirmishes inherit hero HP, MP, emblemCharge, and formation across waves', () => {
   const lib = testLibrary();
   const state = refreshWorldSkirmishes(lib, 'seed-carry');
-  const node = state.nodes[Object.keys(state.nodes)[0]];
-  const plan = buildSkirmishEncounterPlan(node);
+  const firstNode = state.nodes[Object.keys(state.nodes)[0]];
+  const plan = buildSkirmishEncounterPlan({ ...firstNode, waveCount: 3 });
   const defs = structuredClone(DEFINITIONS);
   defs.aegis.emblemId = EMBLEM_ID;
 
@@ -254,4 +262,95 @@ test('Wild 3-wave skirmishes inherit hero HP, MP, emblemCharge, and formation ac
   assert.equal(wave2.units.aegis.mp, wave1.units.aegis.mp);
   assert.equal(wave2.units.aegis.emblemCharge, 4);
   assert.equal(wave2.units.aegis.buffs.shield || 0, 0);
+});
+
+test('3x3 wild skirmishes produce 9 distinct tier/wave structures and reward profiles', () => {
+  const rewardMatrix = new Map();
+  for (const tier of SKIRMISH_TIERS) {
+    let prevGold = 0;
+    let prevEther = 0;
+    for (const waveCount of SKIRMISH_WAVE_COUNTS) {
+      const plan = buildSkirmishEncounterPlan({
+        id: `test-${tier}-${waveCount}`,
+        nodeId: 'cross-meadow',
+        ecology: 'reliclight',
+        tier,
+        waveCount,
+        level: 5,
+        seed: 707,
+      });
+      assert.equal(plan.tier, tier);
+      assert.equal(plan.waveCount, waveCount);
+      assert.equal(plan.encounters.length, waveCount);
+      assert.equal(plan.arena, 'wilderness');
+      assert.equal(plan.encounters[waveCount - 1].boss, tier === 'boss');
+      if (waveCount > 1) {
+        assert.equal(plan.encounters[0].boss, false);
+      }
+      assert(plan.rewards.gold > prevGold, `${tier} gold should increase with waveCount`);
+      assert(plan.rewards.ether > prevEther, `${tier} ether should increase with waveCount`);
+      prevGold = plan.rewards.gold;
+      prevEther = plan.rewards.ether;
+      rewardMatrix.set(
+        `${tier}:${waveCount}`,
+        `${plan.rewards.gold}:${plan.rewards.ether}:${plan.rewards.equipmentVouchers}`,
+      );
+    }
+  }
+  assert.equal(new Set(rewardMatrix.values()).size, 9);
+  for (const waveCount of SKIRMISH_WAVE_COUNTS) {
+    const normalPlan = buildSkirmishEncounterPlan({
+      ecology: 'reliclight',
+      tier: 'normal',
+      waveCount,
+      level: 5,
+      seed: 909,
+    });
+    const elitePlan = buildSkirmishEncounterPlan({
+      ecology: 'reliclight',
+      tier: 'elite',
+      waveCount,
+      level: 5,
+      seed: 909,
+    });
+    const bossPlan = buildSkirmishEncounterPlan({
+      ecology: 'reliclight',
+      tier: 'boss',
+      waveCount,
+      level: 5,
+      seed: 909,
+    });
+    assert(normalPlan.rewards.gold < elitePlan.rewards.gold);
+    assert(elitePlan.rewards.gold < bossPlan.rewards.gold);
+    assert(normalPlan.rewards.ether < elitePlan.rewards.ether);
+    assert(elitePlan.rewards.ether < bossPlan.rewards.ether);
+  }
+});
+
+test('Reliclight skirmishes spawn in wild refreshes and never mix with Erosion across 150 seeds', () => {
+  assert(SKIRMISH_ECOLOGIES.reliclight);
+  let reliclightSpawns = 0;
+  const seenCombos = new Set();
+  for (let i = 0; i < 150; i++) {
+    const lib = testLibrary();
+    const state = refreshWorldSkirmishes(lib, `seed-matrix-${i}`);
+    const restored = restoreSkirmishes(state);
+    for (const node of Object.values(restored.nodes)) {
+      seenCombos.add(`${node.tier}:${node.waveCount}`);
+      const plan = buildSkirmishEncounterPlan(node);
+      const enemies = plan.encounters.flatMap((wave) => wave.enemies);
+      const hasReliclight = enemies.some(isReliclightEnemy);
+      const hasErosion = enemies.some(isErosionEnemy);
+      assert(!(hasReliclight && hasErosion), `Seed ${i} mixed Reliclight and Erosion`);
+      if (node.ecology === 'reliclight') {
+        reliclightSpawns++;
+        assert.equal(plan.arena, 'wilderness');
+        assert(enemies.every(isReliclightEnemy));
+      } else {
+        assert(!hasReliclight);
+      }
+    }
+  }
+  assert(reliclightSpawns > 0, 'Expected Reliclight skirmishes to appear in wild refreshes');
+  assert.equal(seenCombos.size, 9, 'Expected all 9 tier x waveCount skirmish combinations');
 });

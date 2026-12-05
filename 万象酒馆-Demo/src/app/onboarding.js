@@ -1,15 +1,37 @@
-import { TUTORIAL_TARGETS } from '../content/mill-encounters.js';
-import { quickTestOverlordsEnabled, generationEnabled } from '../generation-options.js';
+import { quickTestOverlordsEnabled } from '../generation-options.js';
 import { createDialogue } from './dialogue.js';
-import { ARRIVAL_PROSE, EDITH_LESSONS, FIRST_RECRUIT_DIALOGUE } from '../content/edith-guide.js';
+import { createPlayModePrompt } from './play-mode-prompt.js';
+import {
+  EDITH_LESSONS,
+  FIRST_RECRUIT_DIALOGUE,
+  OPTIONAL_GUIDES,
+  PLACE_TUTORIALS,
+  PREP_CHECKLIST_ITEMS,
+  PROLOGUE_INTERLUDE,
+  PROLOGUE_OPENING,
+  PROLOGUE_THEATER,
+  PROLOGUE_VICTORY,
+  REAR_SWAP_TIP,
+} from '../content/edith-guide.js';
+import { DECORATION_POOL } from '../content/decorations.js';
+import { EQUIPMENT_SKILL_LIST } from '../content/equipment-skills.js';
+import { grantEquipment } from '../equipment.js';
+import { equipmentDescription } from '../skill-text.js';
+import { PROLOGUE_GOLD_REWARD } from '../content/prologue.js';
+import { rpBackground } from '../content/rp-backgrounds.js';
+import { diningState } from '../dining.js';
+import {
+  DEFAULT_PROTAGONIST_NAME,
+  PRESET_PROTAGONISTS,
+  buildPresetProtagonist,
+} from '../content/qingyuan.js';
 import { newCampaign, learning, guiding } from '../campaign.js';
-import { EQUIPMENT_CATEGORIES, EQUIPMENT_SLOT_ORDER } from '../equipment.js';
 import { html } from '../shared/html.js';
 import { createDialogExit } from '../shared/dialog-exit.js';
 import { characterSheet } from './character-sheet.js';
 import { query as $ } from './dom.js';
-import { tutorialTasks, tutorialCommitIssue, recordTutorialResult } from '../tutorial-progress.js';
-import { TUTORIAL_GATE } from '../updates/manifest.js';
+import { tutorialTasks, prologueCommitIssue, recordTutorialResult } from '../tutorial-progress.js';
+import { generationEnabled } from '../generation-options.js';
 import {
   DC_ATTRIBUTES,
   DC_ATTR_BUDGET,
@@ -21,10 +43,13 @@ import {
   normalizeDcAttrs,
 } from '../dc.js';
 
+const STARTER_GEAR_IDS = ['tutorial-starter-gear-1', 'tutorial-starter-gear-2'];
+
 /** Creation is transactional: the active save changes only after a reviewed AI result. */
 export function createOnboarding(context) {
   const storage = context.storage || localStorage;
   const { session, events } = context;
+  const playModePrompt = createPlayModePrompt(events);
   const fields = [
     ['name', '姓名', 'input', 30],
     ['gender', '性别', 'input', 30],
@@ -135,6 +160,33 @@ export function createOnboarding(context) {
     <h2>尚未定稿的旅人</h2>
     <p>生成后在这里检查主角的设定与技能，确认后才会开启新存档。</p>
   </div>`;
+  const presetCardsMarkup = Object.values(PRESET_PROTAGONISTS)
+    .map(
+      (preset) =>
+        html`<button
+          type="button"
+          class="creation-preset-card"
+          data-preset-gender="${preset.key}"
+          aria-pressed="${preset.key === 'male'}"
+        >
+          <div class="creation-preset-portrait">
+            <img src="${preset.portraitSrc}" alt="${preset.label}" />
+          </div>
+          <div class="creation-preset-meta">
+            <div class="creation-preset-head">
+              <strong>${preset.label}</strong>
+              <span class="creation-preset-role">${preset.title}</span>
+            </div>
+            <div class="creation-preset-tags">
+              <span>剑 · 普攻</span>
+              <span>光 · 战技</span>
+              <span>奇兵 · 固定削韧</span>
+            </div>
+            <p>${preset.summary}</p>
+          </div>
+        </button>`,
+    )
+    .join('');
   const dialog = document.createElement('dialog');
   dialog.id = 'new-game';
   const creationMotion = createDialogExit(dialog, {
@@ -143,12 +195,32 @@ export function createOnboarding(context) {
   dialog.setAttribute('aria-labelledby', 'new-game-title');
   dialog.innerHTML = html`<header class="creation-heading">
       <div class="creation-heading-copy">
-        <small>WANXIANG / A NEW JOURNEY</small>
-        <h1 id="new-game-title">你的故事，从这里开始</h1>
-        <p>写下你是谁。角色 API 会保留你的设想，补全设定与战斗技能。</p>
+        <small>AELTRA / A NEW JOURNEY</small>
+        <h1 id="new-game-title">选择你的主角</h1>
+        <p>优先选择预设男／女主角起名开局，或切换至自定义入口由 AI 生成专属主角。</p>
       </div>
       <div class="creation-heading-actions">
         <div class="creation-toolbar">
+          <div class="creation-mode-tabs" role="tablist" aria-label="主角创建方式">
+            <button
+              type="button"
+              role="tab"
+              class="creation-mode-tab"
+              data-creation-tab="preset"
+              aria-selected="true"
+            >
+              预设主角
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="creation-mode-tab"
+              data-creation-tab="custom"
+              aria-selected="false"
+            >
+              自定义主角
+            </button>
+          </div>
           <button id="creation-api" type="button">配置 API</button>
           <button id="creation-load" type="button">读取存档</button>
           <span class="creation-party-note">主角固定出战 · 最多五名同伴</span>
@@ -157,7 +229,46 @@ export function createOnboarding(context) {
       </div>
     </header>
     <div class="creation-workspace">
-      <form id="creation-form">
+      <section id="creation-preset-pane" class="creation-preset-pane" aria-label="预设主角选择">
+        <div class="creation-pane-head">
+          <small>STEP 01 · 预设主角</small>
+          <span
+            >选择男／女主角形象并确认姓名（默认「${DEFAULT_PROTAGONIST_NAME}」，可清空修改）</span
+          >
+        </div>
+        <div class="creation-preset-body">
+          <div class="creation-preset-grid" role="radiogroup" aria-label="预设主角性别">
+            ${presetCardsMarkup}
+          </div>
+          <label class="creation-preset-name-field">
+            <span>主角姓名 <em>默认「${DEFAULT_PROTAGONIST_NAME}」· 可取消重写</em></span>
+            <div class="creation-preset-name-wrap">
+              <input
+                id="creation-preset-name"
+                type="text"
+                maxlength="30"
+                autocomplete="off"
+                placeholder="请输入主角姓名…"
+                value="${DEFAULT_PROTAGONIST_NAME}"
+                required
+              />
+              <button
+                id="creation-preset-name-clear"
+                type="button"
+                class="creation-preset-name-clear"
+                aria-label="清空默认姓名"
+              >
+                清空
+              </button>
+            </div>
+          </label>
+          <p class="creation-preset-note">
+            天穹坠光者预设主角无需调用角色 API
+            即可直接开局；若想完全自创背景与招式，可点击右上角「自定义主角」。
+          </p>
+        </div>
+      </section>
+      <form id="creation-form" hidden>
         <div class="creation-pane-head">
           <small>STEP 01 · 主角创作</small>
           <span>填写设定并由 AI 润色补全</span>
@@ -195,22 +306,38 @@ export function createOnboarding(context) {
       <section class="creation-preview">
         <div class="creation-pane-head">
           <small>STEP 02 · 属性与定稿</small>
-          <span>分配六维点数并确认档案</span>
+          <span>核对档案与战技，按需展开调整六维点数</span>
         </div>
-        <div id="creation-dc-allocator" class="creation-dc-allocator" aria-label="六维属性分配">
-          <div class="creation-dc-head">
-            <span>六维属性加点（${DC_ATTR_MIN}~${DC_ATTR_MAX}）</span>
-            <strong id="creation-dc-budget">剩余 0 点 / 共 ${DC_ATTR_BUDGET}</strong>
-          </div>
-          <div class="creation-dc-presets">
-            ${DC_PROTAGONIST_PRESETS.map(
-              (preset) =>
-                html`<button type="button" data-dc-preset="${preset.id}">${preset.name}</button>`,
-            ).join('')}
-          </div>
-          <div class="creation-dc-grid" id="creation-dc-grid"></div>
+        <div class="creation-preview-body">
+          <details
+            id="creation-dc-allocator"
+            class="creation-dc-allocator"
+            aria-label="六维属性分配"
+          >
+            <summary class="creation-dc-summary">
+              <div class="creation-dc-summary-main">
+                <span class="creation-dc-title">六维属性加点（${DC_ATTR_MIN}~${DC_ATTR_MAX}）</span>
+                <span id="creation-dc-brief" class="creation-dc-brief"></span>
+              </div>
+              <div class="creation-dc-summary-side">
+                <strong id="creation-dc-budget">剩余 0 点 / 共 ${DC_ATTR_BUDGET}</strong>
+                <span class="creation-dc-toggle" aria-hidden="true"></span>
+              </div>
+            </summary>
+            <div class="creation-dc-panel">
+              <div class="creation-dc-presets">
+                ${DC_PROTAGONIST_PRESETS.map(
+                  (preset) =>
+                    html`<button type="button" data-dc-preset="${preset.id}">
+                      ${preset.name}
+                    </button>`,
+                ).join('')}
+              </div>
+              <div class="creation-dc-grid" id="creation-dc-grid"></div>
+            </div>
+          </details>
+          <div id="creation-review">${emptyReviewMarkup}</div>
         </div>
-        <div id="creation-review">${emptyReviewMarkup}</div>
         <div class="creation-pane-foot">
           <p id="creation-status" role="status">接口已就绪，可以填写主角设定。</p>
           <button id="creation-start" class="primary" disabled>以此身份开始</button>
@@ -223,17 +350,69 @@ export function createOnboarding(context) {
   guide.hidden = true;
   guide.setAttribute('aria-live', 'polite');
   guide.innerHTML =
-    '<small id="tutorial-count"></small><h3 id="tutorial-title"></h3><p id="tutorial-text"></p><button id="tutorial-action"></button>';
+    '<small id="tutorial-count"></small><h3 id="tutorial-title"></h3><p id="tutorial-text"></p><button id="tutorial-action" type="button"></button><div id="tutorial-options" hidden></div><button id="tutorial-skip" type="button" hidden></button>';
+  const optionalButtons = $('#tutorial-options', guide) || guide.querySelector('#tutorial-options');
+  const skipButton = guide.querySelector('#tutorial-skip');
+  optionalButtons.innerHTML = Object.entries(OPTIONAL_GUIDES)
+    .map(
+      ([key, { label }]) =>
+        html`<button type="button" data-optional-guide="${key}">${label}</button>`,
+    )
+    .join('');
   document.body.append(guide);
   let reviewed = null;
+  let customReviewed = null;
   let dcAttrs = { ...DC_PROTAGONIST_PRESETS[0].attrs };
-  let creationMode = null;
+  let creationTab = 'preset';
+  let presetGender = 'male';
+  let presetName = DEFAULT_PROTAGONIST_NAME;
   let pending = false;
+  let awaitingPlayMode = false;
   let focus = null;
   const remainingDcPoints = () =>
     DC_ATTR_BUDGET - DC_ATTRIBUTES.reduce((sum, attr) => sum + (dcAttrs[attr.key] || 0), 0);
+  const canStart = () => {
+    if (pending || remainingDcPoints() !== 0) return false;
+    if (creationTab === 'preset') return presetName.trim().length > 0 && Boolean(reviewed);
+    return Boolean(reviewed);
+  };
+  function updateCreationStatus() {
+    const remaining = remainingDcPoints();
+    if (creationTab === 'preset') {
+      if (!presetName.trim()) {
+        $('#creation-status').textContent =
+          `请输入主角姓名（默认为「${DEFAULT_PROTAGONIST_NAME}」，可自由修改），配齐六维点数后即可开局。`;
+      } else if (remaining !== 0) {
+        $('#creation-status').textContent = `请先将六维属性配齐 ${DC_ATTR_BUDGET} 点再开局。`;
+      } else {
+        $('#creation-status').textContent =
+          '预设主角已就绪，可直接点击「以此身份开始」，也可修改姓名或切换至「自定义主角」。';
+      }
+      return;
+    }
+    const apiEnabled = generationEnabled(session.ai.generationOptions, 'protagonistApi');
+    if (!apiEnabled) {
+      $('#creation-status').textContent =
+        '当前开发者设置已禁用主角 AI 生成；可切回「预设主角」直接开局，或在设置中重新开启。';
+    } else if (!reviewed) {
+      $('#creation-status').textContent = '填写左侧设定并生成主角，或切回「预设主角」直接开局。';
+    } else if (remaining !== 0) {
+      $('#creation-status').textContent = `请先将六维属性配齐 ${DC_ATTR_BUDGET} 点再开局。`;
+    } else {
+      $('#creation-status').textContent =
+        '主角已生成。检查设定与技能后确认，也可以修改左侧设定或上方属性点。';
+    }
+  }
   function renderDcAllocator() {
     const remaining = remainingDcPoints();
+    const allocator = $('#creation-dc-allocator');
+    if (remaining !== 0 && allocator) allocator.open = true;
+    const brief = $('#creation-dc-brief');
+    if (brief) {
+      brief.textContent = DC_ATTRIBUTES.map(
+        (attr) => `${attr.label.slice(0, 1)}${dcAttrs[attr.key]}`,
+      ).join(' · ');
+    }
     $('#creation-dc-budget').textContent =
       remaining === 0
         ? `已配齐 ${DC_ATTR_BUDGET} 点`
@@ -269,20 +448,218 @@ export function createOnboarding(context) {
     }).join('');
     if (reviewed) {
       reviewed.dcAttrs = { ...dcAttrs };
-      if (remaining === 0) $('#creation-review').innerHTML = characterSheet(reviewed);
+      if (remaining === 0)
+        $('#creation-review').innerHTML = characterSheet(reviewed, [], { mode: 'creation' });
     }
-    $('#creation-start').disabled = !reviewed || remaining !== 0 || pending;
+    $('#creation-start').disabled = !canStart();
+    updateCreationStatus();
   }
   renderDcAllocator();
   const state = () => {
     const campaign = session.ai.library.campaign;
-    if (campaign?.tutorial === 'condenser') campaign.tutorial = 'equipment-exchange';
+    if (!campaign) return campaign;
+    const tasks = tutorialTasks(campaign);
+    if (
+      [
+        'condenser',
+        'welcome',
+        'summon',
+        'journal',
+        'portal',
+        'vending-intro',
+        'buy-ingredients',
+        'dining-lesson',
+        'prep-lesson',
+      ].includes(campaign.tutorial)
+    ) {
+      tasks.prologueDone = true;
+      campaign.tutorial = campaign.firstRecruit ? 'complete' : 'outing-door';
+    }
+    if (
+      campaign.firstRecruit &&
+      ['table', 'invite', 'shop', 'equipment-exchange', 'depart-again'].includes(campaign.tutorial)
+    ) {
+      campaign.tutorial = 'complete';
+      campaign.tableTalkCompleted = true;
+      campaign.optionalGuides ||= { open: true, chat: false, service: false, workshop: false };
+    }
     return campaign;
   };
+  const inPrologue = () =>
+    session.runtime.mode === 'battle' && Boolean(session.journey.expedition?.prologueBattle);
+  const inFirstMillRun = () => {
+    const campaign = state();
+    const exp = session.journey.expedition;
+    return (
+      session.runtime.mode === 'battle' &&
+      Boolean(campaign && !campaign.completed) &&
+      !exp?.prologueBattle &&
+      !exp?.overlandBattle &&
+      !exp?.developerEncounter &&
+      (exp?.exploration?.map === 'mill' ||
+        exp?.exploration?.map === 'ruins' ||
+        exp?.exploration?.tutorial) &&
+      (exp?.exploration?.sequence ?? 0) === 0
+    );
+  };
+  function ensureMillManaPotion(syncBattle = false) {
+    const campaign = state();
+    if (!campaign) return;
+    const inventory = session.ai.library.inventory;
+    inventory.items ||= {};
+    inventory.items['mana-potion'] = Math.max(1, inventory.items['mana-potion'] || 0);
+    inventory.bagUnlocked = true;
+    tutorialTasks(campaign)['mana-potion-granted'] = true;
+    if (syncBattle && session.battle.state) {
+      session.battle.state.items ||= {};
+      session.battle.state.items['mana-potion'] = Math.max(
+        inventory.items['mana-potion'],
+        session.battle.state.items['mana-potion'] || 0,
+      );
+      context.planning.recompute();
+      context.renderer?.render?.({ animate: false });
+      context.backpack.render();
+      context.battleReading?.render?.();
+    }
+    context.generation.save();
+  }
+  function playPlaceGuide(key) {
+    const campaign = state();
+    const lines = PLACE_TUTORIALS[key];
+    if (!campaign || !lines || dialogue.open) return false;
+    const tasks = tutorialTasks(campaign);
+    const seen = (tasks.placeGuides ||= {});
+    if (seen[key]) return false;
+    seen[key] = true;
+    if (campaign.optionalGuides && Object.hasOwn(campaign.optionalGuides, key)) {
+      campaign.optionalGuides[key] = true;
+    }
+    context.generation.save();
+    dialogue.show(lines, () => refresh(), { title: '伊蒂丝的简短指引' });
+    return true;
+  }
+  function grantStarterGearAndJewel() {
+    const library = session.ai.library;
+    const equipment = (library.equipment ||= {
+      catalog: [],
+      hidden: [],
+      owned: [],
+      decorations: [],
+      shopOrder: [],
+    });
+    const templateId = 'tutorial-worn-charm';
+    const lv1Deco = DECORATION_POOL.find((deco) => deco.slotSize === 1) || DECORATION_POOL[0];
+    if (!equipment.catalog.some((item) => item.id === templateId)) {
+      const skill = EQUIPMENT_SKILL_LIST.find((entry) => entry.id === lv1Deco.skillId);
+      const template = {
+        id: templateId,
+        name: '磨损护身符',
+        flavor: '伊蒂丝从柜台暗格里翻出的旧护身符，略微磨损却仍能聚拢星辉。',
+        price: 4,
+        value: 4,
+        category: 'pendant',
+        level: 1,
+        quality: 'common',
+        seed: 101,
+        stats: { hp: 6, mp: 2 },
+        rules: [],
+        skillGrants: skill ? [{ skillId: skill.id, points: 1 }] : [],
+        sockets: [1],
+        statRanges: { hp: [5, 7], mp: [1, 3] },
+        statBasis: { level: 1, stats: { hp: 6, mp: 2 }, statRanges: { hp: [5, 7], mp: [1, 3] } },
+        rollPercent: 100,
+      };
+      template.description = equipmentDescription(template);
+      equipment.catalog.push(template);
+    }
+    for (const id of STARTER_GEAR_IDS) {
+      if (!equipment.owned.some((item) => item.id === id))
+        grantEquipment(library, templateId, id, { level: 1, quality: 'common', seed: 101 });
+    }
+    if (!equipment.decorations.some((item) => item.id === 'tutorial-starter-deco-1'))
+      equipment.decorations.push({ id: 'tutorial-starter-deco-1', decorationId: lv1Deco.id });
+    tutorialTasks(state()).starterGearGranted = true;
+  }
+  function prepProgress() {
+    const library = session.ai.library;
+    const protagonist =
+      library.characters.find((character) => character.id === library.protagonistId) ||
+      library.characters[0];
+    const edith =
+      library.characters.find((character) => character.id === 'edith') || library.characters[1];
+    const socketed = (library.equipment?.owned || []).some((item) =>
+      item.socketedDecorationIds?.some(Boolean),
+    );
+    return {
+      equippedBoth: Boolean(
+        protagonist?.equipment?.some(Boolean) && edith?.equipment?.some(Boolean),
+      ),
+      socketed,
+      viewedSkill: Boolean(tutorialTasks(state()).prepSkillTab),
+    };
+  }
+  function checklistStates() {
+    const campaign = state();
+    const tasks = tutorialTasks(campaign);
+    const p = prepProgress();
+    const dining = diningState(session.ai.library);
+    return {
+      dining: Boolean(tasks.prepMealDone || dining.eatenCycle > 0),
+      prep: Boolean(p.equippedBoth && p.socketed && p.viewedSkill),
+      potion: Boolean(tasks.prepPotionDone),
+    };
+  }
+  function skipPrologue() {
+    const campaign = state();
+    if (!campaign) return;
+    const tasks = tutorialTasks(campaign);
+    if (!tasks.prologueRewarded) {
+      session.ai.library.inventory.gold =
+        (session.ai.library.inventory.gold || 0) + PROLOGUE_GOLD_REWARD;
+      tasks.prologueRewarded = true;
+    }
+    tasks.prologueDone = true;
+    grantStarterGearAndJewel();
+    const dining = diningState(session.ai.library);
+    if (dining.tutorial === 'ready') dining.tutorial = 'buy';
+    campaign.tutorial = 'outing-door';
+    context.generation.save();
+    dialogue.close();
+    if (inPrologue()) context.journey?.returnInn?.();
+    else refresh();
+    context.shell.toast('已跳过序章，直接回到万象酒馆。');
+  }
+  function prepUpdated() {
+    const campaign = state();
+    if (!campaign || campaign.tutorial === 'complete') return;
+    context.generation.save();
+    refresh();
+  }
   function highlight(selector) {
     focus?.classList.remove('tutorial-focus');
     focus = selector ? document.querySelector(selector) : null;
     focus?.classList.add('tutorial-focus');
+  }
+  function ensurePrologueSlowPotion(syncBattle = false) {
+    const campaign = state();
+    if (!campaign) return;
+    const inventory = session.ai.library.inventory;
+    inventory.items ||= {};
+    inventory.items['slow-potion'] = Math.max(2, inventory.items['slow-potion'] || 0);
+    inventory.bagUnlocked = true;
+    tutorialTasks(campaign)['slow-potion-granted'] = true;
+    if (syncBattle && session.battle.state) {
+      session.battle.state.items ||= {};
+      session.battle.state.items['slow-potion'] = Math.max(
+        inventory.items['slow-potion'],
+        session.battle.state.items['slow-potion'] || 0,
+      );
+      context.planning.recompute();
+      context.renderer?.render?.({ animate: false });
+      context.backpack.render();
+      context.battleReading?.render?.();
+    }
+    context.generation.save();
   }
   function advance(step) {
     if (!guiding(session.ai.library)) return;
@@ -293,39 +670,77 @@ export function createOnboarding(context) {
   const dialogue = createDialogue(events, 'guide-dialogue', context.gal);
   let shown = null;
   function refresh() {
-    if (session.runtime.mode === 'event') {
+    if (
+      session.runtime.mode === 'event' ||
+      awaitingPlayMode ||
+      document.querySelector('#play-mode-setup[open]')
+    ) {
       guide.hidden = true;
       highlight(null);
       return;
     }
+    const campaign = state();
     const active = guiding(session.ai.library) && !session.runtime.needsStart && !dialog.open;
     guide.hidden = true;
+    delete guide.dataset.optional;
+    delete guide.dataset.checklist;
+    optionalButtons.hidden = true;
+    skipButton.hidden = true;
     highlight(null);
     if (!active) {
-      dialogue.close();
       shown = null;
+      const options = campaign?.optionalGuides;
+      if (
+        campaign?.tutorial === 'complete' &&
+        session.runtime.mode === 'inn' &&
+        options?.open &&
+        !session.runtime.needsStart &&
+        !dialog.open
+      ) {
+        if (dialogue.open) return;
+        guide.dataset.optional = 'true';
+        guide.dataset.step = 'optional-guides';
+        $('#tutorial-count').textContent = '酒馆后续指引（不阻塞出发）';
+        $('#tutorial-title').textContent = '可选功能引导';
+        $('#tutorial-text').textContent =
+          '以下系统随时可用，可按兴趣点听说明，或直接点击关闭隐藏卡片。';
+        $('#tutorial-action').hidden = true;
+        optionalButtons.innerHTML = Object.entries(OPTIONAL_GUIDES)
+          .map(
+            ([key, { label }]) =>
+              html`<button type="button" data-optional-guide="${key}">
+                ${options[key] ? '✓ ' : ''}${label}
+              </button>`,
+          )
+          .join('');
+        optionalButtons.hidden = false;
+        skipButton.textContent = '关闭引导';
+        skipButton.hidden = false;
+        guide.hidden = false;
+      } else {
+        dialogue.close();
+      }
       return;
     }
-    const campaign = state();
     if (
-      !generationEnabled(session.ai.generationOptions) &&
-      ['table', 'invite'].includes(campaign.tutorial)
+      session.runtime.mode === 'battle' &&
+      !inPrologue() &&
+      !inFirstMillRun() &&
+      !['ether', 'reward'].includes(campaign.tutorial)
     ) {
-      campaign.tutorial = 'shop';
-      campaign.tableTalkCompleted = true;
-      context.generation.save();
       shown = null;
+      return;
     }
     if (session.runtime.mode === 'inn' && campaign.tutorial === 'reward') {
       campaign.tutorial = 'summon-return';
       context.generation.save();
     }
-    if (['welcome', 'summon', 'journal', 'portal'].includes(campaign.tutorial))
-      campaign.tutorial = 'outing-door';
-    const step =
+    if (
       session.runtime.mode === 'inn' &&
       ![
         'arrival',
+        'prologue-outro',
+        'city-market',
         'outing-door',
         'map-mill',
         'map-ruins',
@@ -335,163 +750,244 @@ export function createOnboarding(context) {
         'summon-return',
         'summon-guide',
         'recruit-dialogue',
-        'table',
-        'invite',
-        'shop',
-        'equipment-exchange',
-        'depart-again',
       ].includes(campaign.tutorial)
-        ? 'outing-door'
-        : campaign.tutorial;
+    ) {
+      campaign.tutorial = tutorialTasks(campaign).prologueDone ? 'outing-door' : 'arrival';
+      context.generation.save();
+    }
+    const step = campaign.tutorial;
+    if (step === 'prologue-outro') return;
     if (step === 'arrival') {
-      if (shown === step) return;
+      if (awaitingPlayMode || shown === step) return;
+      if (tutorialTasks(campaign).prologueDone) {
+        advance('outing-door');
+        return;
+      }
       shown = step;
-      dialogue.show(
-        ARRIVAL_PROSE.map((text, index) => {
-          if (context.gal?.enabled && index === 1)
-            return { speaker: '旁白', text: '【登场:伊蒂丝】' + text };
-          return index === 0 ? { speaker: '旁白', text } : text;
-        }),
-        () => advance('outing-door'),
-        true,
-      );
+      void (async () => {
+        await context.chapterTheater?.play?.({
+          mode: 'intro',
+          act: 0,
+          map: 'wilderness',
+          heading: PROLOGUE_THEATER.heading,
+          prose: PROLOGUE_THEATER.prose,
+        });
+        if (session.runtime.disposed || state()?.tutorial !== 'arrival') return;
+        let launched = false;
+        const launchStage0 = () => {
+          if (launched) return;
+          launched = true;
+          state().tutorial = 'extra';
+          context.generation.save();
+          void context.journey?.startPrologueBattle?.(0);
+        };
+        dialogue.show(PROLOGUE_OPENING, launchStage0, {
+          opening: true,
+          title: '白光之后 · 晴风旷野',
+          backdrop: {
+            image: rpBackground('wilderness', 1),
+            scale: 1.06,
+            blur: 1,
+            bri: 0.78,
+            sat: 1.04,
+            mood: 'warm',
+            cinemaBars: true,
+          },
+          skipExitAnimation: true,
+          beforeExit: async () => {
+            launchStage0();
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+          },
+        });
+      })();
       return;
     }
     if (step === 'recruit-dialogue') {
       if (shown === step) return;
       shown = step;
       dialogue.show(FIRST_RECRUIT_DIALOGUE, () => {
-        state().tutorial = 'table';
+        campaign.tutorial = 'complete';
+        campaign.tableTalkCompleted = true;
+        campaign.optionalGuides = { open: true, chat: false, service: false, workshop: false };
         context.generation.save();
         refresh();
-        context.shell.toast(
-          generationEnabled(session.ai.generationOptions)
-            ? '长景月汐已加入队伍，到圆桌坐下，邀请她一起出发。'
-            : '长景月汐已加入队伍。请在药剂售货机购买药水。',
-        );
+        context.shell.toast('长景月汐已加入队伍！副本之门已解锁，右侧可选引导随时可查看或关闭。');
       });
       return;
     }
-    const content =
-      step === 'shop'
-        ? {
-            title: '药剂售货机',
-            lines: ['用金币购买一瓶药水。'],
-            action: '打开药剂售货机',
-            focus: '#tutorial-action',
-          }
-        : step === 'equipment-exchange'
-          ? EDITH_LESSONS.equipmentExchange
-          : EDITH_LESSONS[step];
+    if (step === 'ether') {
+      if (shown === step) return;
+      shown = step;
+      const finishEther = () => {
+        if (state()?.tutorial === 'ether') {
+          state().tutorial = 'reward';
+          context.generation.save();
+        }
+        if (document.querySelector('#result')?.open) {
+          guide.hidden = true;
+          highlight('#result-back');
+        } else {
+          refresh();
+        }
+      };
+      dialogue.show(EDITH_LESSONS.ether.lines, finishEther, { title: '绿蕨磨坊 · 收获结算' });
+      return;
+    }
+    if (step === 'reward' && document.querySelector('#result')?.open) {
+      guide.hidden = true;
+      highlight('#result-back');
+      return;
+    }
+    const content = EDITH_LESSONS[step];
     if (!content) return;
     guide.dataset.step = step;
-    $('#tutorial-count').textContent = '伊蒂丝的小提醒';
-    $('#tutorial-title').textContent = campaign.adventureTutorial
-      ? {
-          vulnerable: '精英战 · 易伤',
-          slow: '精英战 · 背包与迟缓',
-          crossfire: '精英战 · 一起查看意图',
-        }[step] || content.title
-      : content.title;
-    $('#tutorial-text').textContent = ['shop', 'equipment-exchange'].includes(step)
-      ? content.lines.join('\n')
-      : '';
+    $('#tutorial-count').textContent = inPrologue() ? '序章实战指引' : '伊蒂丝的小提醒';
+    $('#tutorial-title').textContent = content.title;
+    const tutorialText = $('#tutorial-text');
+    tutorialText.textContent = '';
+    tutorialText.style.whiteSpace = '';
+    if (step === 'outing-door') {
+      if (!tutorialTasks(campaign).starterGearGranted) {
+        grantStarterGearAndJewel();
+        context.generation.save();
+      }
+      if (!tutorialTasks(campaign).prepChecklistHidden) {
+        const done = checklistStates();
+        guide.dataset.checklist = 'true';
+        tutorialText.textContent = '以下备战均可自由点选，也可直接推门出发前往绿蕨磨坊：';
+        optionalButtons.innerHTML = Object.entries(PREP_CHECKLIST_ITEMS)
+          .map(
+            ([key, { label }]) =>
+              html`<button type="button" data-prep-item="${key}">
+                ${done[key] ? '✓' : '○'} ${label}
+              </button>`,
+          )
+          .join('');
+        optionalButtons.hidden = false;
+        skipButton.textContent = '收起备战清单';
+        skipButton.hidden = false;
+      }
+    } else if (step === 'city-market') {
+      tutorialText.textContent = '买齐乡村面包与奶酪即可回万象酒馆。';
+      skipButton.textContent = '跳过买菜，直接回酒馆';
+      skipButton.hidden = false;
+    } else if (inPrologue()) {
+      skipButton.textContent = '跳过序章';
+      skipButton.hidden = false;
+    }
     $('#tutorial-action').textContent = content.action || '再听一遍';
     $('#tutorial-action').hidden = false;
     function readyForAction() {
-      if (campaign.adventureTutorial && step === 'vulnerable-done') return advance('slow');
-      if (campaign.adventureTutorial && step === 'slow-done') return advance('crossfire');
-      if (step === 'ether') return advance('reward');
-      const item = step === 'slow' ? 'slow-potion' : step === 'boss' ? 'mana-potion' : null;
-      if (item) {
-        const tasks = tutorialTasks(campaign);
-        const key = item + '-granted';
-        const inventory = session.ai.library.inventory;
-        if (!tasks[key]) {
-          inventory.items[item]++;
-          tasks[key] = true;
-          inventory.bagUnlocked = true;
-          session.battle.state.items = structuredClone(inventory.items);
-          context.planning.recompute();
-          context.generation.save();
-        }
-        context.backpack.render();
-      }
-      if (step === 'intent') {
-        tutorialTasks(campaign).journal = true;
-        return advance('swap');
+      if (step === 'slow') {
+        ensurePrologueSlowPotion(true);
       }
       guide.hidden = false;
       highlight(content.focus);
-      context.emblems?.check?.();
     }
     if (shown === step) {
       if (!dialogue.open) readyForAction();
       return;
     }
     shown = step;
-    if (step === 'shop') {
-      readyForAction();
-      return;
-    }
-    const lines =
-      context.gal?.enabled && step === 'intent'
-        ? [
-            'AP 环和背包再往右一点，那个圆形的「切换」按钮可以随时收起时间轴，用来翻剧情、跟同伴闲聊，或者微调后面还没走到的剧本。',
-            '平时随时都能点开看一眼——知道它在这儿就行，先不用点进去。趁对面还没扑过来，咱们先把这一击躲开吧。',
-          ]
-        : content.lines;
-    dialogue.show(lines, readyForAction);
+    dialogue.show(content.lines, readyForAction);
   }
   function open() {
     if (session.battle.playing) return;
     if (session.runtime.needsStart && !context.firstRun?.completed) return context.firstRun.open();
     if (session.runtime.mode === 'battle') context.journey.returnInn();
     $('#creation-close').hidden = !!session.runtime.needsStart;
+    if (!presetName.trim()) {
+      presetName = DEFAULT_PROTAGONIST_NAME;
+      const input = $('#creation-preset-name');
+      if (input) input.value = DEFAULT_PROTAGONIST_NAME;
+    }
     generationModeChanged();
     creationMotion.show();
     refresh();
   }
-  function generationModeChanged() {
-    const enabled = generationEnabled(session.ai.generationOptions, 'protagonistApi');
-    if (creationMode === enabled) return;
-    creationMode = enabled;
-    $('#creation-form').hidden = !enabled;
-    $('.creation-workspace').classList.toggle('local-protagonist', !enabled);
-    $('#new-game-title').textContent = enabled ? '你的故事，从这里开始' : '青缘的旅程';
-    $('.creation-heading p').textContent = enabled
-      ? '写下你是谁。角色 API 会保留你的设想，补全设定与战斗技能。'
-      : '使用青缘开局。关闭开发者模式中的“跳过AI生成”即可创建自己的主角。';
-    if (!enabled) {
-      const hero = context.generation.defaultProtagonist();
-      dcAttrs = normalizeDcAttrs(hero.dcAttrs, hero);
-      review(hero);
-    } else {
-      reviewed = null;
-      $('#creation-review').innerHTML = emptyReviewMarkup;
-      $('#creation-start').disabled = true;
-      $('#creation-status').textContent = '请配置角色 API，再生成主角。';
+  function syncPresetProtagonist() {
+    for (const card of dialog.querySelectorAll('[data-preset-gender]')) {
+      card.setAttribute('aria-pressed', String(card.dataset.presetGender === presetGender));
     }
+    const clearBtn = $('#creation-preset-name-clear');
+    if (clearBtn) clearBtn.hidden = presetName.length === 0;
+    const hero = buildPresetProtagonist({
+      gender: presetGender,
+      name: presetName.trim() || '未命名旅人',
+      dcAttrs,
+    });
+    reviewed = hero;
+    $('#creation-review').innerHTML = characterSheet(hero, [], { mode: 'creation' });
     renderDcAllocator();
+  }
+  function setCreationTab(nextTab) {
+    creationTab = nextTab === 'custom' ? 'custom' : 'preset';
+    const isPreset = creationTab === 'preset';
+    const apiEnabled = generationEnabled(session.ai.generationOptions, 'protagonistApi');
+    for (const tab of dialog.querySelectorAll('[data-creation-tab]')) {
+      tab.setAttribute('aria-selected', String(tab.dataset.creationTab === creationTab));
+    }
+    $('#creation-preset-pane').hidden = !isPreset;
+    $('#creation-form').hidden = isPreset;
+    $('.creation-workspace').classList.remove('local-protagonist');
+    $('#creation-generate').disabled = !apiEnabled || pending;
+    $('#new-game-title').textContent = isPreset ? '选择你的主角' : '自定义主角';
+    $('.creation-heading p').textContent = isPreset
+      ? '优先选择预设男／女主角起名开局，或切换至自定义入口由 AI 生成专属主角。'
+      : '写下你是谁。角色 API 会保留你的设想，补全设定与战斗技能。';
+    if (isPreset) {
+      syncPresetProtagonist();
+    } else {
+      reviewed = customReviewed;
+      $('#creation-review').innerHTML = reviewed
+        ? characterSheet(reviewed, [], { mode: 'creation' })
+        : emptyReviewMarkup;
+      renderDcAllocator();
+    }
+  }
+  function generationModeChanged() {
+    setCreationTab(creationTab);
   }
   function review(entry) {
     entry.dcAttrs =
       remainingDcPoints() === 0 ? { ...dcAttrs } : normalizeDcAttrs(entry.dcAttrs, entry);
     dcAttrs = { ...entry.dcAttrs };
+    customReviewed = entry;
     reviewed = entry;
-    $('#creation-review').innerHTML = characterSheet(entry);
+    $('#creation-review').innerHTML = characterSheet(entry, [], { mode: 'creation' });
     renderDcAllocator();
-    $('#creation-status').textContent = generationEnabled(
-      session.ai.generationOptions,
-      'protagonistApi',
-    )
-      ? '主角已生成。检查设定与技能后确认，也可以修改左侧设定或上方属性点。'
-      : '使用青缘开局，不请求主角生成 API。可在上方自由微调六维属性点数后开局。';
   }
   async function ready() {
+    if (creationTab === 'preset') return true;
     if (!generationEnabled(session.ai.generationOptions, 'protagonistApi')) return true;
     return context.generation.ensureReady('character');
   }
+  events.on(dialog, 'click', (event) => {
+    const tabBtn = event.target.closest('[data-creation-tab]');
+    if (tabBtn && !pending) {
+      setCreationTab(tabBtn.dataset.creationTab);
+      return;
+    }
+    const genderCard = event.target.closest('[data-preset-gender]');
+    if (genderCard && !pending) {
+      presetGender = genderCard.dataset.presetGender === 'female' ? 'female' : 'male';
+      if (creationTab !== 'preset') setCreationTab('preset');
+      else syncPresetProtagonist();
+    }
+  });
+  events.on($('#creation-preset-name'), 'input', (event) => {
+    presetName = String(event.target.value || '');
+    if (creationTab === 'preset') syncPresetProtagonist();
+  });
+  events.on($('#creation-preset-name-clear'), 'click', () => {
+    presetName = '';
+    const input = $('#creation-preset-name');
+    if (input) {
+      input.value = '';
+      input.focus();
+    }
+    if (creationTab === 'preset') syncPresetProtagonist();
+  });
   events.on($('#creation-dc-allocator'), 'click', (event) => {
     const presetBtn = event.target.closest('[data-dc-preset]');
     if (presetBtn) {
@@ -595,13 +1091,22 @@ export function createOnboarding(context) {
       pending = false;
       if (!session.runtime.disposed) {
         $('#creation-cancel').hidden = true;
-        $('#creation-generate').disabled = false;
-        $('#creation-start').disabled = !reviewed || remainingDcPoints() !== 0;
+        $('#creation-generate').disabled = !generationEnabled(
+          session.ai.generationOptions,
+          'protagonistApi',
+        );
+        $('#creation-start').disabled = !canStart();
+        updateCreationStatus();
       }
     }
   });
   events.on($('#creation-start'), 'click', async () => {
-    if (!reviewed || pending || remainingDcPoints() !== 0) return;
+    if (!canStart()) return;
+    if (creationTab === 'preset') {
+      const cleanName = presetName.trim();
+      if (!cleanName) return;
+      reviewed = buildPresetProtagonist({ gender: presetGender, name: cleanName, dcAttrs });
+    }
     pending = true;
     try {
       if (!(await ready()) || session.runtime.disposed) return;
@@ -614,15 +1119,24 @@ export function createOnboarding(context) {
       // Carry that progress into the newly created campaign instead of resetting it.
       campaign.workshop = session.ai.library.workshop;
       campaign.arcade = session.ai.library.arcade;
+      awaitingPlayMode = true;
       context.generation.replaceLibrary(campaign);
       creationMotion.close();
       context.journey.returnInn();
       context.saves.createNewSave();
+      const chosenModes = await playModePrompt.open(session.ai.generationOptions);
+      if (session.runtime.disposed) return;
+      for (const [key, val] of Object.entries(chosenModes || {})) {
+        context.generation.setOption?.(key, val);
+      }
+      awaitingPlayMode = false;
       refresh();
       context.ledger?.sync();
+      void context.generation.reserveFirstDungeon?.();
     } catch (failure) {
       if (!session.runtime.disposed) $('#creation-status').textContent = failure.message;
     } finally {
+      awaitingPlayMode = false;
       pending = false;
     }
   });
@@ -637,36 +1151,63 @@ export function createOnboarding(context) {
     if (!session.runtime.needsStart && !pending) creationMotion.close();
   });
   events.on(dialog, 'close', refresh);
+  events.on(optionalButtons, 'click', (event) => {
+    const prepBtn = event.target.closest('[data-prep-item]');
+    if (prepBtn) {
+      const { prepItem } = prepBtn.dataset;
+      if (prepItem === 'dining') context.dining?.open?.();
+      else if (prepItem === 'prep') $('#party-toggle')?.click();
+      else if (prepItem === 'potion') context.shop?.open?.({ vendingMachine: true });
+      return;
+    }
+    const button = event.target.closest('[data-optional-guide]');
+    if (!button) return;
+    const key = button.dataset.optionalGuide;
+    dialogue.show(OPTIONAL_GUIDES[key].lines, () => {
+      state().optionalGuides[key] = true;
+      context.generation.save();
+      refresh();
+    });
+    refresh();
+  });
+  events.on(skipButton, 'click', () => {
+    if (guide.dataset.optional === 'true') {
+      state().optionalGuides.open = false;
+      context.generation.save();
+      refresh();
+    } else if (guide.dataset.step === 'city-market') {
+      state().tutorial = 'outing-door';
+      context.generation.save();
+      context.daily?.goHome?.();
+      refresh();
+    } else if (guide.dataset.step === 'outing-door') {
+      tutorialTasks(state()).prepChecklistHidden = true;
+      context.generation.save();
+      refresh();
+    } else if (inPrologue()) {
+      skipPrologue();
+    }
+  });
   events.on($('#tutorial-action'), 'click', () => {
-    if (guide.dataset.step === 'ether') return advance('reward');
-    if (guide.dataset.step === 'shop') {
-      context.shop.open({ vendingMachine: true });
-      return;
-    }
-    if (guide.dataset.step === 'equipment-exchange') {
-      $('#inn-frame iframe')?.contentWindow?.assetPreview?.moveTo('supplies');
-      context.shell.toast('点击补给角的装备兑换台，直接查看装备兑换清单。');
-      return;
-    }
-    if (['table', 'invite'].includes(guide.dataset.step)) {
-      $('#inn-frame iframe')?.contentWindow?.assetPreview?.moveTo('table');
-      return;
-    }
-    if (['map-mill', 'map-ruins'].includes(guide.dataset.step)) {
+    const { step } = guide.dataset;
+    if (step === 'ether') return advance('reward');
+    if (step === 'city-market')
+      return context.shop?.open?.({ cityId: 'starbell', returnToKitchen: true });
+    if (['outing-door', 'map-mill', 'map-ruins'].includes(step)) {
       const target = $('#inn-frame iframe')?.contentWindow;
-      if (target) target.postMessage({ type: 'daily-open-atlas', preview: false }, location.origin);
-      else context.shell.toast('街道正在载入，请稍候');
+      if (target?.location.pathname.includes('street'))
+        target.postMessage({ type: 'daily-open-atlas', preview: false }, location.origin);
+      else if (context.daily?.openAtlas) context.daily.openAtlas();
+      else {
+        const preview = target?.assetPreview;
+        if (preview) preview.moveTo('streetDoor');
+        else context.shell.toast('场景正在载入，请稍候');
+      }
       return;
     }
-    if (['outing-door', 'summon-return', 'depart-again'].includes(guide.dataset.step)) {
+    if (step === 'summon-return') {
       const preview = $('#inn-frame iframe')?.contentWindow?.assetPreview;
-      const place =
-        guide.dataset.step === 'outing-door'
-          ? 'streetDoor'
-          : guide.dataset.step === 'depart-again'
-            ? 'gate'
-            : 'summon';
-      if (preview) preview.moveTo(place);
+      if (preview) preview.moveTo('summon');
       else context.shell.toast('酒馆正在载入，请稍候');
     } else {
       shown = null;
@@ -681,17 +1222,13 @@ export function createOnboarding(context) {
     )
       return;
     const step = state().tutorial;
-    if (
-      step === 'intent' &&
-      event.target.closest('#story-toggle,[data-dungeon-gal="story"]') &&
-      ($('#story-feed').open || context.gal?.owner === 'script')
-    ) {
-      state().tutorial = 'swap';
-      tutorialTasks(state()).journal = true;
-      context.generation.save();
-    }
     if (step === 'extra' && session.selection.selectedCell === 0) advance('opening-action');
-    if (step === 'timeline' && session.selection.inspectedEnemy) advance('intent');
+    if (step === 'timeline' && session.selection.inspectedEnemy) {
+      const tasks = tutorialTasks(state());
+      tasks.intent = true;
+      tasks.journal = true;
+      advance('swap');
+    }
   });
   events.on($('#story-feed'), 'close', () => {
     if (learning(session.ai.library) && state().tutorial === 'swap') refresh();
@@ -723,7 +1260,7 @@ export function createOnboarding(context) {
       refresh();
       context.ledger?.sync();
     },
-    allowPortal(kind, { entering = false } = {}) {
+    allowPortal(kind) {
       if (kind === 'script' && quickTestOverlordsEnabled(session.ai.generationOptions)) return true;
       const unlocked = session.ai.library.unlockedDungeons || [];
       const millOrLegacyUnlocked = unlocked.includes('mill') || unlocked.includes('ruins');
@@ -741,29 +1278,11 @@ export function createOnboarding(context) {
       if (
         kind === 'script' &&
         state()?.completed &&
-        guiding(session.ai.library) &&
-        state().tutorial !== 'depart-again'
+        !state().firstRecruit &&
+        guiding(session.ai.library)
       ) {
-        context.shell.toast(
-          ['table', 'invite'].includes(state().tutorial)
-            ? '先到圆桌与长景月汐交流，完成至少一次交流，再一起出发。'
-            : state().tutorial === 'equipment-exchange'
-              ? '先点开补给角的装备兑换台，了解装备兑换方式。'
-              : state().tutorial === 'shop'
-                ? '先在药剂售货机购买一瓶药水。'
-                : '先完成以太结算和首次召唤教学。',
-        );
+        context.shell.toast('先完成以太结算并在召唤之门迎接第一位同伴。');
         return false;
-      }
-      if (
-        entering &&
-        kind === 'script' &&
-        state()?.completed &&
-        state().tutorial === 'depart-again' &&
-        !session.journey.selectedNode?.replay
-      ) {
-        const gate = context.contentUpdates?.requestGate(TUTORIAL_GATE, { retry: true });
-        if (gate?.state === 'waiting') return false;
       }
       return true;
     },
@@ -810,8 +1329,8 @@ export function createOnboarding(context) {
       if (visible && state()?.tutorial === 'summon-return') advance('summon-guide');
     },
     actionQueued() {
+      if (!inPrologue()) return;
       if (
-        learning(session.ai.library) &&
         state().tutorial === 'swap' &&
         session.battle.forecast.valid &&
         session.battle.forecast.events.some((event, index, events) => {
@@ -834,33 +1353,23 @@ export function createOnboarding(context) {
       )
         advance('swap-confirm');
       else if (
-        learning(session.ai.library) &&
-        ['vulnerable', 'slow', 'boss'].includes(state().tutorial) &&
-        session.battle.plan.some((action) =>
-          state().tutorial === 'vulnerable'
-            ? action.kind === 'skill' &&
-              (action.target === TUTORIAL_TARGETS.vulnerable ||
-                context.roster.ability(action.actor, action.skill)?.target === 'allEnemies')
-            : action.kind === 'item' &&
-              action.item === (state().tutorial === 'slow' ? 'slow-potion' : 'mana-potion'),
+        state().tutorial === 'slow' &&
+        session.battle.plan.some(
+          (action) => action.kind === 'item' && action.item === 'slow-potion',
         )
       )
-        advance(`${state().tutorial === 'boss' ? 'mana' : state().tutorial}-confirm`);
+        advance('slow-confirm');
       if (
-        learning(session.ai.library) &&
         ['extra', 'opening-action'].includes(state().tutorial) &&
         session.battle.state.phase === 'opening'
       )
         advance('opening-confirm');
     },
     beforeCommit() {
-      if (
-        quickTestOverlordsEnabled(session.ai.generationOptions) ||
-        session.journey.expedition?.exploration?.quickTestBoss
-      )
-        return true;
-      const issue = tutorialCommitIssue(
-        session.ai.library,
+      if (!inPrologue()) return true;
+      const issue = prologueCommitIssue(
+        state(),
+        session.journey.expedition.prologueBattle.stage,
         session.battle.state,
         session.battle.forecast,
       );
@@ -869,7 +1378,6 @@ export function createOnboarding(context) {
         return false;
       }
       if (
-        learning(session.ai.library) &&
         ['extra', 'opening-action', 'opening-confirm'].includes(state().tutorial) &&
         session.battle.state.phase === 'opening' &&
         !session.battle.plan.length
@@ -880,112 +1388,242 @@ export function createOnboarding(context) {
       return true;
     },
     intentViewed() {
-      if (!learning(session.ai.library) || session.runtime.mode !== 'battle') return;
+      if (!inPrologue()) return;
       tutorialTasks(state()).intent = true;
-      if (
-        session.battle.state.encounter === 3 ||
-        (state().adventureTutorial &&
-          session.battle.state.encounter === 2 &&
-          tutorialTasks(state()).slow)
-      ) {
+      if (state().tutorial === 'crossfire') {
         tutorialTasks(state()).crossfire = true;
-        if (state().tutorial === 'crossfire') advance('crossfire-done');
-      } else if (state().tutorial === 'timeline') advance('intent');
+        advance('slow');
+      } else if (state().tutorial === 'timeline') {
+        tutorialTasks(state()).journal = true;
+        advance('swap');
+      }
       context.generation.save();
     },
     roundFinished(opening, result) {
-      if (!learning(session.ai.library)) return;
+      if (inFirstMillRun()) {
+        const campaign = state();
+        const tasks = tutorialTasks(campaign);
+        recordTutorialResult(campaign, opening, result);
+        if (
+          session.battle.state.encounter === 4 &&
+          !tasks.millArmourLesson &&
+          result.events.some(
+            (event, idx) =>
+              event.type === 'enemy' &&
+              event.actor === 'millVoleAlpha' &&
+              event.after.units.millVoleAlpha?.block >
+                (idx ? result.events[idx - 1].after.units.millVoleAlpha?.block || 0 : 0),
+          )
+        ) {
+          tasks.millArmourLesson = true;
+          context.generation.save();
+          dialogue.show(EDITH_LESSONS['mill-boss-armour'].lines, () => refresh(), {
+            title: '磨坊首领 · 护盾化解',
+          });
+        }
+        return;
+      }
+      if (!inPrologue()) return;
       recordTutorialResult(state(), opening, result);
-      if (opening && session.battle.state.encounter === 2 && state().tutorial === 'slow-opening')
-        advance('slow');
       if (!opening && state().tutorial === 'swap-confirm') advance('dodge-done');
-      const lesson = ['vulnerable', 'slow', 'mana'].find(
-        (name) => state().tutorial === name + '-confirm' && tutorialTasks(state())[name],
-      );
-      if (lesson) advance(lesson + '-done');
+      if (state().tutorial === 'slow-confirm' && tutorialTasks(state()).slow) advance('slow-done');
+      const tasks = tutorialTasks(state());
       if (
-        ['boss', 'mana-done'].includes(state().tutorial) &&
-        session.battle.state.phase !== 'victory' &&
-        session.battle.state.phase !== 'defeat' &&
-        result.events.some((event, index, events) => {
-          if (event.type !== 'enemy' || !context.roster.get(event.actor).boss) return false;
-          const before = index ? events[index - 1].after : session.battle.state;
-          return event.after.units[event.actor].block > before.units[event.actor].block;
-        })
-      )
-        advance('boss-armour');
-      else if (
+        session.journey.expedition.prologueBattle.stage === 1 &&
         session.battle.state.phase === 'plan' &&
-        session.battle.state.encounter === 4 &&
-        !tutorialTasks(state()).breakLesson &&
+        !tasks.breakLesson &&
         result.events.some((event) =>
           event.statusTriggers?.some((trigger) => trigger.type === 'break'),
         )
       ) {
-        tutorialTasks(state()).breakLesson = true;
+        tasks.breakLesson = true;
         advance('boss-break');
       }
-      if (
-        learning(session.ai.library) &&
-        opening &&
-        ['extra', 'opening-action', 'opening-confirm'].includes(state().tutorial)
-      )
+      if (opening && ['extra', 'opening-action', 'opening-confirm'].includes(state().tutorial))
         advance('timeline');
     },
     battleStarted() {
-      if (!learning(session.ai.library)) return refresh();
-      const lesson = (
-        state().adventureTutorial
-          ? ['extra', null, 'vulnerable', null, 'boss']
-          : ['extra', 'vulnerable', 'slow-opening', 'crossfire', 'boss']
-      )[session.battle.state.encounter];
-      advance(lesson);
+      if (inPrologue()) {
+        const { stage } = session.journey.expedition.prologueBattle;
+        advance(stage === 0 ? 'extra' : 'crossfire');
+        return;
+      }
+      if (inFirstMillRun()) {
+        const enc = session.battle.state.encounter;
+        const tasks = tutorialTasks(state());
+        const stepByEncounter = {
+          0: 'mill-carryover',
+          1: 'mill-vulnerable',
+          2: 'mill-elite',
+          3: 'mill-synergy',
+          4: 'mill-boss-mana',
+        };
+        const stepKey = stepByEncounter[enc];
+        if (enc === 4) ensureMillManaPotion(true);
+        if (stepKey && !tasks[`mill-step-${enc}`]) {
+          tasks[`mill-step-${enc}`] = true;
+          state().tutorial = stepKey;
+          context.generation.save();
+          if (enc === 4) {
+            // Let the newly awakened corridor ring scene trigger right after Edith's brief mana-potion tip
+            shown = stepKey;
+            dialogue.show(
+              EDITH_LESSONS[stepKey].lines,
+              () => {
+                guide.hidden = true;
+                context.emblems?.check?.();
+              },
+              { title: EDITH_LESSONS[stepKey].title },
+            );
+            return;
+          }
+          shown = stepKey;
+          dialogue.show(EDITH_LESSONS[stepKey].lines, () => refresh(), {
+            title: EDITH_LESSONS[stepKey].title,
+          });
+          return;
+        }
+      }
+      refresh();
+      context.emblems?.check?.();
+      const campaign = state();
+      if (
+        campaign &&
+        session.battle.state.formation.slice(3).some(Boolean) &&
+        !tutorialTasks(campaign).rearSwapTip
+      ) {
+        tutorialTasks(campaign).rearSwapTip = true;
+        context.generation.save();
+        dialogue.show(REAR_SWAP_TIP);
+      }
     },
+    prologueStageWon(stage) {
+      if (stage !== 0) return Promise.resolve();
+      ensurePrologueSlowPotion(false);
+      return new Promise((resolve) => {
+        let launched = false;
+        const launchStage1 = () => {
+          if (launched) return;
+          launched = true;
+          void context.journey?.startPrologueBattle?.(1);
+          resolve();
+        };
+        dialogue.show(PROLOGUE_INTERLUDE, launchStage1, {
+          title: '晴风旷野 · 余波再临',
+          backdrop: {
+            image: rpBackground('wilderness', 2),
+            scale: 1.06,
+            blur: 1,
+            bri: 0.8,
+            sat: 1.04,
+            mood: 'warm',
+            cinemaBars: true,
+          },
+          skipExitAnimation: true,
+          beforeExit: async () => {
+            launchStage1();
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+          },
+        });
+      });
+    },
+    prologueCompleted() {
+      const campaign = state();
+      if (!campaign) return Promise.resolve();
+      tutorialTasks(campaign).prologueDone = true;
+      grantStarterGearAndJewel();
+      diningState(session.ai.library).tutorial = 'buy';
+      campaign.tutorial = 'city-market';
+      context.generation.save();
+      context.daily?.enterCityMarket?.();
+      shown = 'city-market';
+      return new Promise((resolve) => {
+        dialogue.show(
+          PROLOGUE_VICTORY,
+          () => {
+            shown = null;
+            refresh();
+            resolve();
+          },
+          {
+            title: '晴风旷野 · 入城之路',
+            backdrop: {
+              image: rpBackground('wilderness', 2),
+              scale: 1.05,
+              blur: 1,
+              bri: 0.82,
+              sat: 1.05,
+              mood: 'warm',
+            },
+          },
+        );
+      });
+    },
+    skipPrologue,
     battleWon(complete) {
       if (!learning(session.ai.library) || !complete) return;
       state().completed = true;
       state().tutorial = 'ether';
+      shown = null;
       context.generation.save();
       refresh();
     },
-    chatOpened(place) {
-      if (state()?.tutorial === 'table' && ['table', 'table2'].includes(place)) advance('invite');
+    placeOpened(key) {
+      return playPlaceGuide(key);
     },
-    chatFinished(place) {
-      if (state()?.tutorial === 'invite' && ['table', 'table2'].includes(place)) advance('shop');
+    chatOpened() {
+      playPlaceGuide('chat');
     },
+    chatFinished() {},
     purchased() {
-      if (state()?.tutorial === 'shop') {
-        state().tutorial = 'equipment-exchange';
-        context.generation.save();
-      }
+      if (!state()) return;
+      tutorialTasks(state()).prepPotionDone = true;
+      context.generation.save();
+      refresh();
     },
     equipmentExchangeOpened() {
-      return state()?.tutorial === 'equipment-exchange';
+      return false;
     },
-    equipmentExchangeLearned() {
-      if (state()?.tutorial !== 'equipment-exchange') return;
-      state().tutorial = 'depart-again';
+    equipmentExchangeLearned() {},
+    preparationOpened() {
+      playPlaceGuide('prep');
+    },
+    vendingOpened() {
+      playPlaceGuide('potion');
+    },
+    vendingClosed() {},
+    ingredientBought() {
+      if (state()?.tutorial !== 'city-market') return;
+      const dining = diningState(session.ai.library);
+      const inv = dining.inventory;
+      if ((inv.bread || 0) >= 1 && (inv.cheese || 0) >= 1) {
+        dining.tutorial = 'cook';
+        state().tutorial = 'outing-door';
+        context.generation.save();
+        context.shop?.close?.();
+        context.daily?.goHome?.();
+        refresh();
+        context.shell.toast('食材已买齐！回到万象酒馆后可共餐、整备或直接出发。');
+      }
+    },
+    mealCompleted() {
+      if (!state()) return;
+      diningState(session.ai.library).tutorial = 'done';
+      tutorialTasks(state()).prepMealDone = true;
       context.generation.save();
       refresh();
     },
-    preparationOpened() {
-      if (!state()?.completed || !state().firstRecruit || tutorialTasks(state()).equipmentIntro)
-        return;
-      tutorialTasks(state()).equipmentIntro = true;
-      context.generation.save();
-      const slots = EQUIPMENT_SLOT_ORDER.map((category) => EQUIPMENT_CATEGORIES[category].label);
-      dialogue.show([
-        '趁还没动身，先顺手看一眼装备栏吧。平时整备或编排队伍时，只要点一下已经上阵的角色卡就能打开装备页。',
-        `每人有${slots.length}个装备槽，分别是${slots.join('、')}。选择对应类别的装备并确认，选择空位可以卸下。同一件装备只能交给一人带着，属性加成和特殊效果都会带进副本。`,
-        '武器、护甲和挂坠有自带技能与宝珠孔位。装上宝珠可叠加技能等级，摘下或转移都不会损失宝珠。最后一槽的宝石只影响探索检定。',
-        '进副本前可以换装，出发后就不能临时调换。要升级或重铸装备，去城市里的铁匠铺。',
-      ]);
+    prepUpdated,
+    prepTabViewed(tab) {
+      if (tab === 'skill' && state()) {
+        tutorialTasks(state()).prepSkillTab = true;
+        context.generation.save();
+        refresh();
+      }
     },
     tripStarted() {
-      if (state()?.tutorial === 'depart-again') {
-        state().tutorial = 'complete';
-        state().tableTalkCompleted = true;
+      if (state()?.optionalGuides?.open) {
+        state().optionalGuides.open = false;
         context.generation.save();
         refresh();
       }
@@ -997,8 +1635,12 @@ export function createOnboarding(context) {
       )
         return true;
       if (state()?.tutorial === 'ether') {
-        context.shell.toast('先查看以太说明，再带着收获返回酒馆。');
-        return false;
+        const galStage = document.querySelector('#gal-stage');
+        const galVisible = Boolean(galStage && !galStage.hidden);
+        if (dialogue.open && (!context.gal?.enabled || galVisible)) return false;
+        state().tutorial = 'reward';
+        context.generation.save();
+        return true;
       }
       return true;
     },
@@ -1006,6 +1648,7 @@ export function createOnboarding(context) {
       return !!dialogue.open;
     },
     dispose() {
+      playModePrompt.dispose();
       creationMotion.clear();
       highlight(null);
       dialog.remove();

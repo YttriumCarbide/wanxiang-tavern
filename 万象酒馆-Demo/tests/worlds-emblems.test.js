@@ -538,7 +538,7 @@ test('Qingyuan entrySkill triggers opposite strike and self shield, and old save
   const p = defaultProtagonist();
   assert(p.combat.entrySkill, 'Qingyuan must have combat.entrySkill');
   assert.equal(p.combat.entrySkill.target, 'opposite');
-  assert.equal(p.setting.entrySkill.name, '破阵·清影');
+  assert.equal(p.setting.entrySkill.name, '提灯奇袭');
 
   // Test backfilling from old save with missing entrySkill
   const oldSavedQingyuan = {
@@ -547,8 +547,8 @@ test('Qingyuan entrySkill triggers opposite strike and self shield, and old save
     combat: { hp: 68, mp: 24, attack: 9 },
   };
   const restored = defaultProtagonist({ characters: [oldSavedQingyuan] });
-  assert.equal(restored.combat.entrySkill?.name, '破阵·清影');
-  assert.equal(restored.setting.entrySkill?.name, '破阵·清影');
+  assert.equal(restored.combat.entrySkill?.name, '提灯奇袭');
+  assert.equal(restored.setting.entrySkill?.name, '提灯奇袭');
 
   // Test restoreLibrary backfills Qingyuan without entrySkill
   const lib = restoreLibrary({
@@ -595,7 +595,7 @@ test('Qingyuan entrySkill triggers opposite strike and self shield, and old save
   const qyMember = lib.characters.find((c) => c.setting?.name === '青缘');
   assert(qyMember.combat.entrySkill, 'restoreLibrary should backfill combat.entrySkill');
   assert.equal(qyMember.combat.entrySkill.target, 'opposite');
-  assert.equal(qyMember.setting.entrySkill.name, '破阵·清影');
+  assert.equal(qyMember.setting.entrySkill.name, '提灯奇袭');
 
   // Test combat execution of Qingyuan entrySkill
   const w = world();

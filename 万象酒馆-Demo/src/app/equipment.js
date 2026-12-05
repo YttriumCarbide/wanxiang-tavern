@@ -445,6 +445,7 @@ export function createEquipment(context) {
         <p id="forge-lesson-text"></p>
       </div>
       <button id="forge-lesson-next" class="primary"></button>
+      <button id="forge-lesson-skip" type="button">跳过说明</button>
     </section>
     <nav id="forge-category-tabs" class="forge-category-tabs" aria-label="装备分类">
       <button type="button" data-forge-category="all" aria-pressed="true">全部</button>
@@ -593,6 +594,12 @@ export function createEquipment(context) {
     context.onboarding?.equipmentExchangeLearned?.();
     refresh();
     panel.querySelector('#forge-status').textContent = '装备指南已完成。';
+  });
+  events.on(panel.querySelector('#forge-lesson-skip'), 'click', () => {
+    teaching = false;
+    context.onboarding?.equipmentExchangeLearned?.();
+    refresh();
+    panel.querySelector('#forge-status').textContent = '已跳过装备指南。';
   });
   function syncForgeVoucherButton() {
     const voucherBtn = panel.querySelector('#forge-voucher-btn');
@@ -1216,6 +1223,7 @@ export function createEquipment(context) {
       if (session.runtime.disposed || originalLibrary !== library()) return;
       closeSocketDialog();
       refreshParty();
+      context.onboarding?.prepUpdated?.();
       const previous = DECORATION_POOL.find(
         (item) =>
           item.id ===
@@ -1288,6 +1296,7 @@ export function createEquipment(context) {
       if (context.generation.save() === false) throw Error('装备未能保存，请先整理存储空间');
       await context.storage.flush?.();
       context.shell.renderParty();
+      context.onboarding?.prepUpdated?.();
     } catch (failure) {
       context.shell.toast(failure.message);
       context.shell.renderParty();

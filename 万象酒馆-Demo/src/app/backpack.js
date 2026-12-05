@@ -112,11 +112,19 @@ export function createBackpack(context) {
     panel.inert = true;
     button.setAttribute('aria-expanded', 'false');
   }
+  let layoutRaf = 0;
   function render() {
+    const wasHidden = button.hidden;
     button.hidden = session.runtime.mode !== 'battle' || !session.ai.library.inventory.bagUnlocked;
     button.disabled = !context.viewport.canPlan();
     if (button.hidden || button.disabled) close();
     const orb = document.querySelector('#ap-orb').getBoundingClientRect();
+    if (!button.hidden && orb.width <= 0 && !layoutRaf) {
+      layoutRaf = requestAnimationFrame(() => {
+        layoutRaf = 0;
+        render();
+      });
+    }
     button.style.left = `${orb.right + (orb.width < 70 ? 8 : 12)}px`;
     button.style.bottom = `${innerHeight - orb.bottom}px`;
     button.style.setProperty('--bag-size', `${orb.width}px`);
@@ -128,6 +136,7 @@ export function createBackpack(context) {
       panel.style.top = '';
       panel.style.bottom = `${innerHeight - orb.top + 12}px`;
     }
+    if (!button.hidden || button.hidden !== wasHidden) context.battleReading?.render?.();
     if (!panel.classList.contains('expanded')) return;
     const counts = session.battle.forecast.final.items || {};
     const usable = Object.values(ITEMS)
@@ -237,6 +246,7 @@ export function createBackpack(context) {
     close,
     playItem,
     dispose() {
+      cancelAnimationFrame(layoutRaf);
       for (const { image, animation } of flights) {
         animation.cancel();
         image.remove();

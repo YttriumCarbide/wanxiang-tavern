@@ -59,6 +59,7 @@ test('dungeon battle models keep the six card anchors and miniatures have their 
       assert.equal(gltf.extras.biome, id);
       assert.equal(names.filter((name) => anchors.test(name)).length, miniature ? 0 : 6);
       assert.equal(names.includes('Miniature_Plinth'), miniature);
+      assert.equal(gltf.extras.components.Six_Grounded_Foundations ?? 0, miniature ? 0 : 12);
       assert(names.includes(landmarks[index]));
     }
   }
@@ -342,6 +343,29 @@ test('city market and black market arenas and miniature previews keep six cards,
         'Edge_Curb',
       ]),
     },
+    {
+      id: 'wilderness',
+      landmark: 'Landmark_Wilderness_Crossroads',
+      motions: ['Motion_Wilderness_Banner', 'Motion_Wilderness_Weathervane'],
+      centralGroups: new Set([
+        '00_Deep_Earth_Bedrock',
+        '01_Outer_Meadow_Floor',
+        '01_Grassy_Turf_Floor',
+        '02_Winding_Dirt_Road_Floor',
+        '03_Road_Verge_Floor',
+        '04_Road_Pebbles_Floor',
+        '05_Meadow_Tufts_Floor',
+        '05_Meadow_Blossoms_Floor',
+        '06_Sun_Compass_Medallion',
+        '06_Sun_Compass_Rays',
+        '06_Sun_Compass_Core',
+        'Six_Grounded_Foundations',
+        'Revealed_Dais_Engraving',
+        'Dais_Corner_Inlay',
+        'Board_Border_Curb',
+        'Outer_Road_Curb',
+      ]),
+    },
   ];
 
   const cardAnchors = (gltf) =>
@@ -474,6 +498,15 @@ test('city market and black market arenas and miniature previews keep six cards,
           hash: createHash('sha256').update(bytes).digest('hex'),
         });
       }
+    } else if (spec.id === 'wilderness') {
+      for (const group of [
+        'Preview_Relic_Arch',
+        'Preview_Sun_Seal',
+        'Preview_Brook',
+        'Preview_Footbridge',
+      ])
+        assert(previewNames.includes(group), `${previewFilename}: missing ${group}`);
+      assert.equal(cardAnchors(previewGltf).length, 0);
     } else {
       assert(previewNames.includes('Minecart'), `${previewFilename}: missing Minecart`);
     }

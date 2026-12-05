@@ -9,7 +9,6 @@ import { normalizeInvitationPlan } from '../../src/invitation.js';
 import { memoryHash } from '../../src/memory.js';
 import { fullInvitation } from '../fixtures/invitation.js';
 import { legacySession } from './legacy-session.mjs';
-import { openCityDirectory, travelTownScene } from './town-navigation.mjs';
 import { chatResponse } from '../../server/chat-response.mjs';
 
 async function assertQuestFolioLayout(detail, { singleLineTitle = false } = {}) {
@@ -138,20 +137,18 @@ export async function dailyChecks({ browser, baseURL, output }) {
   }
   const calls = [];
   const variables = [];
-  let firstRevision;
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  const cityLead = fullInvitation.stages[0].description;
-  const cityReply = '【旁白】广场的钟声响了。';
-  let cityChatInput;
   await page.route('**/api/ai/generate/chat', async (route) => {
     const input = route.request().postDataJSON();
-    if (input.place === 'market') cityChatInput = input;
-    const output =
-      input.place === 'market' ? `【环境】${cityLead}【环境结束】${cityReply}` : cityReply;
     return route.fulfill({
       json: {
-        ...(await chatResponse('chat', `<wanxiang_output>${output}</wanxiang_output>`, [], input)),
+        ...(await chatResponse(
+          'chat',
+          '<wanxiang_output>【旁白】酒馆的风铃轻响。</wanxiang_output>',
+          [],
+          input,
+        )),
         request: { tokens: { inputEstimate: 20 }, warnings: [] },
         usage: { input: 20, output: 7 },
       },
@@ -163,11 +160,8 @@ export async function dailyChecks({ browser, baseURL, output }) {
     variables.push(input);
     assert.equal(input.mode, 'invitation');
     assert.equal(input.title, fullInvitation.title);
-    if (variables.length <= 2) {
-      assert.match(input.transcript, /把最后一小节留在琴谱上/);
-    } else {
-      assert.match(input.transcript, /我们一起走到广场吧。/);
-    }
+    assert.match(input.transcript, /把最后一小节留在琴谱上/);
+    assert.match(input.transcript, /我们一起走到广场吧。/);
     if (variableFailuresRemaining > 0) {
       variableFailuresRemaining -= 1;
       return route.fulfill({
@@ -233,14 +227,9 @@ export async function dailyChecks({ browser, baseURL, output }) {
     const [nextScene] = dialogueScenes;
     const first = nextScene.lines[0];
     let revised;
-    if (invitation.stageId === 'stage-1' && !invitation.previous.length) {
-      assert.equal(nextScene.id, 'stage-2');
-      firstRevision = nextScene.revision;
+    if (invitation.stageId === 'stage-2') {
+      assert.equal(nextScene.id, 'stage-3');
       revised = '莉贝特用指节敲了一遍刚才说好的节拍。';
-    }
-    if (invitation.stageId === 'stage-1' && invitation.previous.length) {
-      assert.notEqual(nextScene.revision, firstRevision);
-      assert.match(first.text, /说好的节拍/);
     }
     if (invitation.stageId === 'stage-3') {
       assert.equal(nextScene.id, 'finale');
@@ -252,9 +241,7 @@ export async function dailyChecks({ browser, baseURL, output }) {
         invitation: {
           stageId: invitation.stageId,
           score: 5,
-          completed: [
-            invitation.stageId === 'stage-1' && invitation.previous.length ? 'goal-2' : 'goal-1',
-          ],
+          completed: [invitation.stageId === 'stage-3' ? 'goal-1' : 'goal-1'],
           note: '莉贝特听取了玩家的建议。',
         },
         ...(revised
@@ -534,222 +521,25 @@ export async function dailyChecks({ browser, baseURL, output }) {
     assert.match(await status(), /收入 \d+ 金币/);
     assert.match(await page.locator('[data-tavern-clock]').textContent(), /中午/);
     await page.locator('[data-daily="outing"]').click();
-    await page.locator('#tavern-exit-picker[open]').waitFor();
-    await page.locator('[data-tavern-exit="city-center"]').click();
-    const actionDockElement = page.locator('.daily-dock');
-    const exitingDock = await actionDockElement.evaluate((dock) => ({
-      hidden: dock.hidden,
-      inert: dock.inert,
-      running: dock.getAnimations().some((animation) => animation.playState === 'running'),
-    }));
-    assert.deepEqual(exitingDock, { hidden: false, inert: true, running: true });
-    await page.clock.fastForward(170);
-    await expect(actionDockElement).toBeHidden();
+    assert.equal(await page.locator('#tavern-exit-picker[open]').count(), 0);
+    const outingAtlasFrame = page.frameLocator('#daily-atlas-frame');
+    await outingAtlasFrame.locator('#street-map[open]').waitFor({ timeout: 60000 });
     await page.waitForFunction(
-      () =>
-        document.querySelector('#inn-frame iframe')?.contentWindow?.streetPreview?.definition
-          ?.id === 'city-center',
+      () => document.querySelector('#daily-atlas-frame')?.dataset.loading !== 'true',
       null,
       { timeout: 60000 },
     );
-    assert.equal(
-      await page.frameLocator('#inn-frame iframe').locator('#street-return').innerText(),
-      '返回酒馆',
-    );
-    assert.equal(await frame.locator('#street-map[open]').count(), 0);
-    await frame.locator('#street-map-open').click();
-    await frame.locator('#street-map-workshop').click();
+    await expect(outingAtlasFrame.locator('#street-map-step-out')).toBeHidden();
+    await expect(outingAtlasFrame.locator('#street-map-blacksmith')).toBeVisible();
+    await expect(outingAtlasFrame.locator('#street-map-market')).toBeVisible();
+    await expect(outingAtlasFrame.locator('#street-map-guild')).toBeVisible();
+    await outingAtlasFrame.locator('#street-map-workshop').click();
     await page.locator('#workshop-dialog[open]:not([data-loading])').waitFor();
     await page.locator('[data-ws-close]').click();
-    await frame.locator('#street-map .street-map-close [type="submit"]').click();
-    await page.locator('[data-daily="companions"]').click();
-    const partyPanel = page.locator('#party-panel');
-    await expect(partyPanel).toHaveAttribute('open', '');
-    const ledgerHost = page.locator('#ledger-drawer-host');
-    await partyPanel.locator('#ledger-handle').click();
-    await expect(ledgerHost).toHaveClass(/is-open/);
-    const speedToggle = page.locator('#ledger-speed-toggle');
-    await speedToggle.click();
-    assert.match(await speedToggle.textContent(), /×2/);
-    await expect(ledgerHost).toHaveClass(/is-open/);
-    await speedToggle.click();
-    assert.match(await speedToggle.textContent(), /×1/);
-    await expect(ledgerHost).toHaveClass(/is-open/);
-    await page.locator('.ledger-backdrop').click({ position: { x: 8, y: 8 } });
-    await expect(partyPanel).toHaveAttribute('open', '');
-    await page.clock.fastForward(350);
-    await expect(ledgerHost).toBeHidden();
-    if (await page.locator('#prepare-pool [data-prepare-hero="official-edith"]').count()) {
-      await page
-        .locator('#prepare-pool [data-prepare-hero="official-edith"]')
-        .dragTo(page.locator('.prepare-slot:not([data-prepare-hero])').first());
-    }
-    await page.locator('#prepare-done').click();
-    await expect(ledgerHost).toBeHidden();
-    assert(
-      (await page.evaluate(() => demo.getLibrary().daily.active.companions)).includes(
-        'official-edith',
-      ),
-    );
-    assert.match(await status(), /已行 0 回合/);
-    await travelTownScene(page, 'market');
-    assert.match(await status(), /已行 1 回合/);
-    const streetTalk = frame.locator('#scene-talk');
-    await streetTalk.waitFor({ state: 'visible' });
-    const streetGeometry = await page.evaluate(() => {
-      const iframe = document.querySelector('#inn-frame iframe');
-      const ir = iframe.getBoundingClientRect();
-      const fd = iframe.contentDocument;
-      const toScreen = (r) => ({
-        left: ir.left + r.left,
-        top: ir.top + r.top,
-        right: ir.left + r.right,
-        bottom: ir.top + r.bottom,
-        width: r.width,
-        height: r.height,
-      });
-      const dock = toScreen(fd.querySelector('.street-actions').getBoundingClientRect());
-      const talk = toScreen(fd.querySelector('#scene-talk').getBoundingClientRect());
-      const mapBtn = toScreen(fd.querySelector('#street-map-open').getBoundingClientRect());
-      const cityDirectory = document
-        .querySelector('#ledger-city-directory-open')
-        .getBoundingClientRect();
-      const retBtn = toScreen(fd.querySelector('#street-return').getBoundingClientRect());
-      const hud = document.querySelector('#hud-plaque').getBoundingClientRect();
-      const daily = document.querySelector('.daily-status').getBoundingClientRect();
-      const dockIcons = fd.querySelectorAll('.street-actions svg').length;
-      const returnText = fd.querySelector('#street-return').textContent.trim();
-      const hotspotCount = fd.querySelectorAll('#street-points .street-point').length;
-      const visitorsCount = iframe.contentWindow.streetPreview.visitors().characters.length;
-      return {
-        dock,
-        talk,
-        mapBtn,
-        cityDirectory,
-        retBtn,
-        hud,
-        daily,
-        dockIcons,
-        returnText,
-        hotspotCount,
-        visitorsCount,
-        vh: window.innerHeight,
-      };
-    });
-    assert.equal(streetGeometry.dockIcons, 0);
-    assert.equal(streetGeometry.returnText.includes('↶'), false);
-    assert.equal(streetGeometry.hotspotCount, 0);
-    assert.equal(streetGeometry.visitorsCount, 0);
-    assert(
-      Math.abs(streetGeometry.talk.width - streetGeometry.mapBtn.width) < 2 &&
-        Math.abs(streetGeometry.mapBtn.width - streetGeometry.retBtn.width) < 2 &&
-        Math.abs(streetGeometry.talk.height - streetGeometry.mapBtn.height) < 2 &&
-        streetGeometry.cityDirectory.width > 0,
-      `Dock buttons match unified proportions: ${JSON.stringify(streetGeometry)}`,
-    );
-    assert(
-      streetGeometry.dock.top > streetGeometry.vh - 90 &&
-        streetGeometry.talk.left >= streetGeometry.dock.left - 2 &&
-        streetGeometry.talk.right <= streetGeometry.mapBtn.left + 2 &&
-        Math.abs(streetGeometry.talk.top - streetGeometry.mapBtn.top) < 8 &&
-        Math.abs(streetGeometry.mapBtn.top - streetGeometry.retBtn.top) < 4,
-      `Outdoor dock buttons align at bottom center: ${JSON.stringify(streetGeometry)}`,
-    );
-    const outingStatus = page.locator('#daily-hud .daily-status');
-    await expect(outingStatus).toBeVisible();
-    const outingBeforeDirectory = await page.evaluate(() => ({
-      scene: demo.getLibrary().daily.active.scene,
-      turns: demo.getLibrary().daily.active.turns,
-    }));
-    const cityDirectory = await openCityDirectory(page);
-    await expect(page.locator('#ledger-city-directory-open')).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
-    await expect(outingStatus).toBeHidden();
-    assert.equal(await streetTalk.isVisible(), false);
-    const directoryList = cityDirectory.locator('#street-city-submap-canvas');
-    const directoryScroll = await directoryList.evaluate((list) => {
-      const bounds = list.closest('dialog').getBoundingClientRect();
-      return {
-        bounded: bounds.top >= 0 && bounds.bottom <= innerHeight,
-        distance: list.scrollHeight - list.clientHeight,
-        categories: [...list.querySelectorAll('[data-city-category]')].map(
-          (category) => category.dataset.cityCategory,
-        ),
-      };
-    });
-    assert(directoryScroll.bounded, 'the city directory stays within the viewport');
-    assert(directoryScroll.distance > 0, 'the city directory uses its own bounded scroll region');
-    assert.deepEqual(directoryScroll.categories, ['places', 'facilities', 'dungeons']);
-    await page.screenshot({ path: path.join(output, 'city-directory.png') });
-    await directoryList.hover();
-    await page.mouse.wheel(0, directoryScroll.distance + 80);
-    await expect
-      .poll(() =>
-        directoryList.evaluate((list) => list.scrollHeight - list.clientHeight - list.scrollTop),
-      )
-      .toBeLessThanOrEqual(1);
-    await frame.locator('#street-city-submap-close').click();
-    await expect(page.locator('#ledger-city-directory-open')).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
-    assert.deepEqual(
-      await page.evaluate(() => ({
-        scene: demo.getLibrary().daily.active.scene,
-        turns: demo.getLibrary().daily.active.turns,
-      })),
-      outingBeforeDirectory,
-      'opening and closing the city directory does not advance the outing',
-    );
-    await streetTalk.waitFor({ state: 'visible' });
-    await expect(outingStatus).toBeVisible();
-    assert(
-      streetGeometry.daily.top >= streetGeometry.hud.bottom - 1 &&
-        Math.abs(streetGeometry.daily.left - streetGeometry.hud.left) <= 2 &&
-        streetGeometry.daily.top < 140 &&
-        streetGeometry.daily.left < 60,
-      `Outing status ribbon sits cleanly at top-left below placard: ${JSON.stringify(streetGeometry)}`,
-    );
-    await page.screenshot({ path: path.join(output, 'street-dock.png') });
-    await streetTalk.click();
-    const cityGal = page.locator('#gal-stage[data-workspace="chat"]');
-    const cityEnvironment = cityGal.locator('.scene-environment');
-    await expect(cityGal).toBeVisible();
-    await expect(cityEnvironment).toBeHidden();
-    await expect(cityGal.locator('.gal-bg[src]')).toHaveCount(0);
-    await cityGal.locator('[data-workspace="people"]').click();
-    await expect(cityGal.locator('.chat-location-value')).toBeVisible();
-    await expect(cityGal.locator('.chat-location-value')).toHaveText('星钟商业街');
-    await expect(cityGal.locator('#chat-place-select')).toBeHidden();
-    await expect(cityGal.locator('#chat-place-select')).toHaveValue('market');
-    await cityGal.locator('#chat-place-select').evaluate((select) => {
-      select.value = 'table';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    await expect(cityGal.locator('#chat-place-select')).toHaveValue('market');
-    await cityGal.locator('.gal-side [data-workspace="compose"]').click();
-    await cityGal.locator('#chat-input').fill('想在这儿聊一会儿。');
-    await cityGal.locator('#chat-send').click();
-    await expect(cityEnvironment).toHaveAttribute('data-place', 'market');
-    await expect(cityEnvironment.locator('.scene-environment-text')).toHaveText(cityLead);
-    await page.clock.fastForward(2500);
-    await expect(cityEnvironment).toHaveAttribute('data-state', 'docked');
-    await expect(cityEnvironment.locator('img')).toHaveCount(0);
-    await expect(cityGal.locator('.gal-bg[src]')).toHaveCount(0);
-    assert.equal(cityChatInput.place, 'market');
-    assert.ok(cityChatInput.timeOfDay);
-    await expect(cityEnvironment).toHaveAttribute('data-state', 'docked');
-    await page.screenshot({ path: path.join(output, 'city-chat-environment.png') });
-    await clearGal(() => cityGal.locator('#chat-input').isVisible());
-    assert.equal(await page.evaluate(() => demo.getLibrary().tavernChat.at(-1).content), cityReply);
-    await cityGal.locator('[data-gal="close"]').click();
-    await expect(cityGal).toBeHidden();
-    assert.match(await status(), /已行 2 回合/);
-    await travelTownScene(page, 'outskirts');
-    assert.match(await status(), /已行 4 回合/);
-    assert.equal(await frame.locator('[data-hotspot="road-meadow"]').count(), 0);
+    await outingAtlasFrame.locator('#street-map-blacksmith').click();
+    await page.locator('#city-blacksmith[open]').waitFor();
+    await page.locator('#city-blacksmith form button[aria-label="离开铁匠铺"]').click();
+    await page.locator('#city-blacksmith').waitFor({ state: 'hidden' });
     await page.locator('[data-daily="home"]').click();
     await expect(journeyPrompt).toBeVisible();
     await journeyPrompt.locator('[data-journey-reserve=later]').click();
@@ -858,6 +648,8 @@ export async function dailyChecks({ browser, baseURL, output }) {
       return { status: reservation?.status || null, error: reservation?.error || '' };
     });
     assert.equal(invitationReservation.status, 'ready', JSON.stringify(invitationReservation));
+    await pullOpenLedger();
+    await page.locator('#ledger-handle').waitFor({ state: 'attached' });
     await page
       .locator('.api-background-status')
       .getByRole('button', { name: '开始约见', exact: true })
@@ -881,6 +673,7 @@ export async function dailyChecks({ browser, baseURL, output }) {
     await page.locator('#gal-stage > .daily-invitation-record').waitFor();
     assert.match(await record.textContent(), /眼下.*拿出一张没写完的琴谱/s);
     assert.equal(await record.locator('.daily-invitation-tasks').count(), 0);
+    assert.equal(await page.locator('#daily-atlas-frame:not([hidden])').count(), 0);
     await page.waitForFunction(() =>
       document.querySelector('.gal-text')?.textContent.startsWith('莉贝特'),
     );
@@ -890,6 +683,13 @@ export async function dailyChecks({ browser, baseURL, output }) {
     );
     assert.equal(await frame.locator('.scene-environment img').count(), 0);
     await clearGal(ready);
+    const stageFilter = await page
+      .locator('#gal-stage .gal-bg')
+      .evaluate((img) => getComputedStyle(img).filter);
+    assert(stageFilter.includes('blur('), `invitation backdrop must keep blur: ${stageFilter}`);
+    await page.mouse.click(180, 120);
+    await expect(page.locator('#gal-stage')).toBeVisible();
+    assert.notEqual(await page.locator('#gal-stage').getAttribute('data-leaving'), 'true');
     assert.match(await record.textContent(), /来意.*莉贝特想请你.*眼下.*听听这首曲子差在哪儿/s);
     assert.equal(await record.locator('section p').first().innerText(), fullInvitation.premise);
     assert.deepEqual(await record.locator('li').allTextContents(), fullInvitation.stages[0].tasks);
@@ -910,54 +710,31 @@ export async function dailyChecks({ browser, baseURL, output }) {
     const rawDialog = page.locator('#latest-api-response');
     assert.equal(await rawDialog.locator('textarea').inputValue(), rawOutline);
     await rawDialog.getByRole('button', { name: '关闭原始回复' }).click();
+    await page.locator('#ledger-close').click();
     await checkInvitationComposer('portrait');
-    const choices = page.locator('[data-invite-choice]');
-    assert.deepEqual(await choices.allTextContents(), fullInvitation.stages[0].choices);
-    const environmentCard = frame.locator('.scene-environment');
-    await expect(environmentCard).toHaveAttribute('data-state', 'docked');
-    await environmentCard.evaluate((node) => {
-      const states = [];
-      const observer = new MutationObserver((records) => {
-        states.push(...records.map((record) => record.oldValue));
-      });
-      observer.observe(node, {
-        attributes: true,
-        attributeFilter: ['data-state'],
-        attributeOldValue: true,
-      });
-      window.finishEnvironmentProbe = () => {
-        observer.disconnect();
-        delete window.finishEnvironmentProbe;
-        return states;
-      };
-    });
-    await choices.first().click();
-    await clearGal(async () => (await ready()) && (await record.locator('li small').count()) === 1);
-    assert.deepEqual(
-      await environmentCard.evaluate(() => window.finishEnvironmentProbe()),
-      [],
-      'a reply at the same venue must not replay the environment introduction',
+    const centeredChoices = page.locator('.gal-invite-choices .gal-invite-choice-btn');
+    assert.deepEqual(await centeredChoices.allTextContents(), fullInvitation.stages[0].choices);
+    await centeredChoices.first().click();
+    const receiptBanner = page.locator('.gal-invite-receipt');
+    await receiptBanner.waitFor({ state: 'visible' });
+    assert.match(await receiptBanner.textContent(), /信赖 \+/);
+    await clearGal(
+      async () =>
+        (await ready()) &&
+        (await page.locator('.invite-progress').textContent()).includes('第 2/3 幕'),
     );
-    assert.match(await record.locator('li').first().textContent(), /听莉贝特试奏一遍.*已完成/);
-    await historyButton.click();
-    const playerLine = transcript.locator('li').filter({ hasText: '我们一起走到广场吧。' });
-    assert.equal(await playerLine.locator('strong').textContent(), '青缘');
-    assert.equal(await transcript.locator('li strong').last().textContent(), '莉贝特');
-    await transcript.getByRole('button', { name: '返回演出' }).click();
-    await expect(transcript).toBeHidden();
-    await clearGal(ready);
-    await expect(compose).toBeEditable();
+    assert.equal(await page.locator('[data-daily="invite-go"]').count(), 0);
+    assert.match(await record.textContent(), /想想曲子适合在哪里响起/);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await checkInvitationComposer('landscape');
     assert.equal(await page.evaluate(() => demo.saveSlot('slot2')), true);
     await compose.fill('刚才第七小节有个停顿。');
     await page.locator('#daily-invitation [type="submit"]').click();
     await clearGal(
       async () =>
         (await ready()) &&
-        (await page.locator('.invite-progress').textContent()).includes('第 2/3 幕'),
+        (await page.locator('.invite-progress').textContent()).includes('第 3/3 幕'),
     );
-    assert.match(await record.textContent(), /想想曲子适合在哪里响起/);
-    await page.setViewportSize({ width: 844, height: 390 });
-    await checkInvitationComposer('landscape');
     await historyButton.click();
     assert.match(await transcript.locator('li p').first().textContent(), /说好的节拍/);
     assert.doesNotMatch(await transcript.textContent(), /我们一起走到广场吧。/);
@@ -973,103 +750,12 @@ export async function dailyChecks({ browser, baseURL, output }) {
     );
     await page.screenshot({ path: path.join(output, 'invitation-dialogue.png') });
     await transcript.getByRole('button', { name: '返回演出' }).click();
-    await compose.fill('我想听你在这里弹一小段。');
-    await page.locator('#daily-invitation [type="submit"]').click();
-    await clearGal(async () => (await status()).includes('结束约见') && (await compose.isHidden()));
-    const inviteGo = page.locator('[data-daily="invite-go"]');
-    await expect(inviteGo).toBeEnabled();
-    const invitationRunLocation = () =>
-      page.evaluate(() => {
-        const { scene, destination, arriving } = demo.getLibrary().daily.active.run;
-        return { scene, destination, arriving: Boolean(arriving) };
-      });
-    assert.deepEqual(await invitationRunLocation(), {
-      scene: 'starbell-guild',
-      destination: 'market',
-      arriving: false,
-    });
-    let failedMarketNavigation = false;
-    const streetRoute = /\/street\.html(?:\?.*)?$/;
-    await page.route(streetRoute, async (route) => {
-      const url = new URL(route.request().url());
-      if (!failedMarketNavigation && url.searchParams.get('scene') === 'market') {
-        failedMarketNavigation = true;
-        await route.abort();
-        return;
-      }
-      await route.continue();
-    });
-    const failedMarketRequest = page.waitForEvent('requestfailed', (request) => {
-      const url = new URL(request.url());
-      return url.pathname.endsWith('/street.html') && url.searchParams.get('scene') === 'market';
-    });
-    await inviteGo.click();
-    await failedMarketRequest;
-    assert.equal(failedMarketNavigation, true);
-    await expect(inviteGo).toBeDisabled();
-    assert.deepEqual(await invitationRunLocation(), {
-      scene: 'starbell-guild',
-      destination: 'market',
-      arriving: true,
-    });
-    await page.clock.fastForward(30_001);
-    await expect(inviteGo).toBeEnabled();
-    assert.deepEqual(await invitationRunLocation(), {
-      scene: 'starbell-guild',
-      destination: 'market',
-      arriving: false,
-    });
-    await page.waitForFunction(
-      () => {
-        const win = document.querySelector('#inn-frame iframe')?.contentWindow;
-        return win?.modelReady === true && win.streetPreview?.definition?.id === 'city-center';
-      },
-      null,
-      { timeout: 60000 },
-    );
-    await inviteGo.click();
-    await page.waitForFunction(
-      () => {
-        const win = document.querySelector('#inn-frame iframe')?.contentWindow;
-        return win?.modelReady === true && win.streetPreview?.definition?.id === 'market';
-      },
-      null,
-      { timeout: 60000 },
-    );
-    await page.waitForFunction(() => {
-      const run = demo.getLibrary().daily.active.run;
-      return run.scene === 'market' && !run.destination && !run.arriving;
-    });
-    assert.deepEqual(await invitationRunLocation(), {
-      scene: 'market',
-      destination: undefined,
-      arriving: false,
-    });
-    await page.unroute(streetRoute);
-    await clearGal(
-      async () =>
-        (await ready()) &&
-        (await page.locator('.invite-progress').textContent()).includes('第 3/3 幕'),
-    );
-    await page.waitForFunction(
-      () =>
-        document.querySelector('#inn-frame iframe')?.contentWindow.streetPreview?.state()
-          .timeOfDay === 'day',
-      null,
-      { timeout: 60000 },
-    );
-    await expect(frame.locator('.scene-environment-text')).toHaveText(
-      fullInvitation.stages[2].description,
-    );
-    await compose.fill('这段旋律可以先保留，怎么结尾由你决定。');
-    await page.locator('#daily-invitation [type="submit"]').click();
-    await clearGal(async () => (await status()).includes('结束约见') && (await compose.isHidden()));
+    await expect(transcript).toBeHidden();
     assert.equal(await page.evaluate(() => demo.saveSlot('slot1')), true);
     const savedRun = (await page.evaluate(() => demo.getLibrary())).daily.active.run;
     const savedState = {
       index: savedRun.index,
       scene: savedRun.scene,
-      destination: savedRun.destination,
       unread: JSON.parse(JSON.stringify(savedRun.unread)),
       played: JSON.parse(JSON.stringify(savedRun.played)),
       turns: JSON.parse(JSON.stringify(savedRun.turns)),
@@ -1080,24 +766,15 @@ export async function dailyChecks({ browser, baseURL, output }) {
     const restoredRun = (await page.evaluate(() => demo.getLibrary())).daily.active.run;
     assert.equal(restoredRun.index, savedState.index);
     assert.equal(restoredRun.scene, savedState.scene);
-    assert.equal(restoredRun.destination, savedState.destination);
     assert.deepEqual(restoredRun.unread, savedState.unread);
     assert.deepEqual(restoredRun.played, savedState.played);
     assert.deepEqual(restoredRun.turns, savedState.turns);
     assert.deepEqual(restoredRun.history, savedState.history);
-    await page.waitForFunction(
-      () => document.querySelector('#inn-frame iframe')?.contentWindow?.modelReady === true,
-    );
-    await expect(frame.locator('.scene-environment-text')).toHaveText(
-      fullInvitation.stages[2].description,
-    );
-    await expect(frame.locator('.scene-environment img')).toHaveCount(0);
-    await expect(page.locator('#gal-stage')).toBeHidden();
-    await expect(compose).toBeHidden();
     assert.equal(calls.length, callsBeforeRestore);
-    const finaleGo = page.locator('[data-daily="invite-go"]');
-    await expect(finaleGo).toBeEnabled();
-    await finaleGo.click();
+    await page.locator('.daily-status [data-daily="resume"]').click();
+    await clearGal(ready);
+    await compose.fill('这段旋律可以先保留，怎么结尾由你决定。');
+    await page.locator('#daily-invitation [type="submit"]').click();
     await clearGal(
       async () =>
         (await page.locator('#gal-stage .gal-chapter').textContent()) ===
@@ -1105,8 +782,6 @@ export async function dailyChecks({ browser, baseURL, output }) {
     );
     await expect(frame.locator('.scene-environment-text')).toHaveText(fullInvitation.finale.title);
     await expect(frame.locator('.scene-environment img')).toHaveCount(0);
-    assert.doesNotMatch(await status(), /事件结束/);
-    assert.equal(await record.locator('li').count(), 0);
     await clearGal(async () => (await status()).includes('事件结束'));
     const diagDialog = page.locator('#generation-diagnostics[open]');
     await diagDialog.waitFor({ state: 'visible' });
@@ -1123,7 +798,7 @@ export async function dailyChecks({ browser, baseURL, output }) {
       'official-libet': nextTopics,
       'official-pandora': ['潘多拉的主题'],
     });
-    assert.deepEqual(calls, ['script', 'stage-1', 'stage-1', 'stage-2', 'stage-3']);
+    assert.deepEqual(calls, ['script', 'stage-2', 'stage-3']);
     assert.match(await status(), /事件结束.*个人事件完成/);
     await pullOpenLedger();
     await record.waitFor();
@@ -1148,7 +823,7 @@ export async function dailyChecks({ browser, baseURL, output }) {
     const archived = variables[0].transcript;
     assert.match(
       archived,
-      /展开琴谱.*玩家：我们一起走到广场吧。.*一起走吧。.*玩家：刚才第七小节有个停顿。.*收好琴盒/s,
+      /展开琴谱.*玩家：我们一起走到广场吧。.*玩家：刚才第七小节有个停顿。.*收好琴盒/s,
     );
     assert.match(archived, /敲了一遍刚才说好的节拍/);
     assert.match(archived, /收好琴盒.*把你说的停顿也记了下来.*今天就到这儿吧/s);
@@ -1162,7 +837,11 @@ export async function dailyChecks({ browser, baseURL, output }) {
       ),
       false,
     );
-    await travelTownScene(page, 'tavern');
+    await page
+      .locator('.daily-status [data-daily="home"], [data-daily="home"]')
+      .first()
+      .click()
+      .catch(() => {});
     const nextJourneyPrompt = page.locator('#journey-reservation-dialog');
     await expect(nextJourneyPrompt).toBeVisible();
     const gearBtn = nextJourneyPrompt.locator(

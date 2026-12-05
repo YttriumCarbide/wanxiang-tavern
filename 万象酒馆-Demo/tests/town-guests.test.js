@@ -364,17 +364,17 @@ test('changing a confused hero’s selected enemy never rerolls their teammate',
   for (const id of state.enemyIds) assert.equal(first.after.units[id].hp, state.units[id].hp);
 });
 
-test('town residents appear without recruitment, and details separate all skill motion including entry', () => {
+test('outside street scenes no longer spawn town residents, and details separate all skill motion including entry', () => {
   const library = newLibrary();
-  const residents = townResidents(library, 'city-center');
-  assert.equal(residents.length, 3);
+  assert.deepEqual(townResidents(library, 'city-center'), []);
+  assert.deepEqual(townResidents(library, 'lantern-workshop'), []);
+  assert.deepEqual(townResidents(library, 'tavern'), []);
   assert.equal(
     library.characters.some((member) => member.id === 'official-lumi'),
     false,
   );
-  assert.equal(townResidents(library, 'tavern').length, 0);
   library.characters.push(officialCharacter('lumi'));
-  assert.equal(townResidents(library, 'market').length, 2);
+  assert.deepEqual(townResidents(library, 'market'), []);
   for (const key of Object.keys(TOWN_GUESTS)) {
     const entry = officialCharacter(key);
     const model = characterPresentation(entry);

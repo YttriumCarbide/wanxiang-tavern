@@ -2,16 +2,21 @@ import { readFile } from 'node:fs/promises';
 import { atomicWrite } from '../server/disk-store.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { newWorldEntry, normalizeWorldbook } from '../src/ai/worldbook.js';
+import { newWorldEntry, normalizeWorldbook, characterWorldEntry } from '../src/ai/worldbook.js';
 import { isMonsterWorldEntry, monsterNarrativeText } from '../src/ai/monster-narrative.js';
+import { DEFAULT_PROTAGONIST_NAME, buildPresetProtagonist } from '../src/content/qingyuan.js';
 import { COMBAT_ENCYCLOPEDIA_APPEND, MILL_WORLDBOOK_ENTRIES } from '../src/content/mill-lore.js';
 import { QUARRY_WORLDBOOK_ENTRIES } from '../src/content/quarry-lore.js';
 import { BLACK_MARKET_WORLDBOOK_ENTRIES } from '../src/content/black-market-lore.js';
 import { CITY_AND_FACTION_WORLDBOOK_ENTRIES } from '../src/content/city-and-faction-lore.js';
+import { CLOCKTOWER_WORLDBOOK_ENTRIES } from '../src/content/clocktower-lore.js';
 import { MAIN_WORLD_LORE } from '../src/content/main-world-lore.js';
 import { LADDER_ENEMIES, LADDER_BOSSES } from '../src/content/ladder-adversaries.js';
 import { ALL_MONSTER_LORE, monsterWorldbook } from '../src/content/monsters.js';
 import { MILL_DUNGEONS } from '../src/content/official-dungeons.js';
+import { tavernCanonText } from '../src/content/world.js';
+import { EDITH_SETTING } from '../src/content/edith.js';
+import { PANDORA_SETTING } from '../src/content/pandora.js';
 import { DEFINITIONS } from '../src/data.js';
 import { overlordDialoguePack } from '../src/overlord-mechanics.js';
 import {
@@ -277,6 +282,19 @@ export async function buildBuiltinWorld() {
   const assetPath = path.join(root, 'assets/builtin-worldbook.json');
   const raw = JSON.parse(await readFile(assetPath, 'utf8'));
   for (const entry of Object.values(raw.entries || {})) {
+    if (entry.extensions?.wanxiang?.canon === 'tavern') {
+      entry.content = tavernCanonText();
+    } else if (entry.extensions?.wanxiang?.characterId === 'official-edith') {
+      entry.content = String(entry.content || '').replace(
+        /经历：[^\n]+/u,
+        `经历：${EDITH_SETTING.history}`,
+      );
+    } else if (entry.extensions?.wanxiang?.characterId === 'official-pandora') {
+      entry.content = String(entry.content || '').replace(
+        /经历：[^\n]+/u,
+        `经历：${PANDORA_SETTING.history}`,
+      );
+    }
     if (isMonsterWorldEntry(entry)) {
       entry.content = monsterNarrativeText(entry.content);
       if (Array.isArray(entry.key) && entry.key.some(Boolean)) {
@@ -294,6 +312,20 @@ export async function buildBuiltinWorld() {
   const nextUidRef = {
     current: Math.max(-1, ...Object.keys(raw.entries || {}).map(Number)) + 1,
   };
+  upsertEntry(
+    raw,
+    (entry) =>
+      entry.extensions?.wanxiang?.characterId === 'character-qingyuan' &&
+      (entry.extensions?.wanxiang?.characterCategory === 'protagonist' ||
+        /^主角设定[：:]/u.test(entry.comment || '')),
+    (uid) =>
+      characterWorldEntry(
+        buildPresetProtagonist({ gender: 'male', name: DEFAULT_PROTAGONIST_NAME }),
+        uid,
+        'character-qingyuan',
+      ),
+    nextUidRef,
+  );
   for (const id of Object.keys(ALL_MONSTER_LORE)) {
     const def = DEFINITIONS[id];
     if (!def) continue;
@@ -421,6 +453,7 @@ export async function buildBuiltinWorld() {
   for (const [entries, field] of [
     [BLACK_MARKET_WORLDBOOK_ENTRIES, 'blackMarketLore'],
     [CITY_AND_FACTION_WORLDBOOK_ENTRIES, 'cityFactionLore'],
+    [CLOCKTOWER_WORLDBOOK_ENTRIES, 'clocktowerLore'],
   ]) {
     for (const lore of entries) {
       upsertEntry(

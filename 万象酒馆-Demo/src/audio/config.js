@@ -151,6 +151,8 @@ export const OVERLORD_MUSIC = Object.freeze({
   radiantWyvern: 'wyvernBoss',
   arenaQualifierIronCoach: 'arenaBoss',
   silverCrownSyndicateArchon: 'collectorBoss',
+  reliclightClock: 'puppetBoss',
+  firmamentSkyShark: 'wyvernBoss',
 });
 
 /** Select music from the encounter's actual map, including repeated Boss definitions. */

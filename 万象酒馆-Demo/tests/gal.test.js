@@ -48,6 +48,7 @@ test('city chat waits for returned environment text and has no city image backdr
 });
 
 test('Gal NPCs use matching western-fantasy stand-ins and gendered anonymous shadows', () => {
+  assert.equal(galNpcPortrait({ name: '檀虹羽' }), GAL_NPC_PORTRAITS.tanHongyu);
   assert.equal(
     galNpcPortrait({ name: '卫兵', appearance: '成年女性，城门守卫，短发' }),
     GAL_NPC_PORTRAITS.guardWoman,
@@ -370,6 +371,12 @@ test('stage retains actors during narration, handles explicit exit and has safe 
   assert.deepEqual(nextGalStage(stage, { type: 'exit', speaker: 'edith' }, edith), []);
   assert.deepEqual(nextGalStage(stage, { type: 'clear' }, null), []);
   assert.deepEqual(nextGalStage(stage, { type: 'dialogue' }, actors[2]), ['edith', 'pandora']);
+
+  const hero = { ...actors[0], sprite: 'hero.png' };
+  const cast = [hero, ...actors.slice(1)];
+  const player = resolveGalActor('user', cast, 'hero');
+  assert.deepEqual(nextGalStage(stage, { type: 'dialogue' }, player), ['edith', 'hero']);
+  assert.deepEqual(selectedGalStage(['user', 'edith'], cast, 'hero'), ['hero', 'edith']);
 });
 
 function assertGalReactionInstruction(request, kind) {

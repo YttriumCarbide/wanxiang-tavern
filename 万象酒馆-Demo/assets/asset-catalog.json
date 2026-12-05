@@ -257,6 +257,10 @@
       "bytes": 43688,
       "hash": "ae9e2ef5d93de19a683e605280b2c62955f209adf4766ab2caf631a55a699874"
     },
+    "assets/clocktower-radiant.glb": {
+      "bytes": 3635764,
+      "hash": "6ee9499a95b2c6002784f9bfe74c6925b6fe01eab9dcde98c0ee2f1bf3f14b50"
+    },
     "assets/conduit-wisp.glb": {
       "bytes": 21068,
       "hash": "3b555f1fed2635a1a916649b793a33e93e6901c258f65db30a37f528fdb92c02"
@@ -330,8 +334,8 @@
       "hash": "0cb791015eec2951190c5e2075d953c4def3dbaefa4f7cc2bcdead696c715196"
     },
     "assets/duel-arena.glb": {
-      "bytes": 2257452,
-      "hash": "644c897aeafd897575e65d983dbf1e5d08698e56a542f833ab624cf3037ef069"
+      "bytes": 2296096,
+      "hash": "c9b1c5c14ad6b152cce05c4ba802a6c44979d69101a560fd8e17cd34061dd3bf"
     },
     "assets/dust-hexer.glb": {
       "bytes": 126288,
@@ -465,6 +469,14 @@
       "bytes": 394704,
       "hash": "b9f56c99d48526dea45e22c2169766a80c27fa0ae3204aaed22bfb7986dc9698"
     },
+    "assets/events/generic-wilderness-event.png": {
+      "bytes": 2443349,
+      "hash": "6cd52e445be25c8d42b64a17e0f2b1b79b8372e1e08389eb7e02dd8ef05f69a2"
+    },
+    "assets/events/generic-wilderness-quest.png": {
+      "bytes": 2542196,
+      "hash": "2e36823de643eba8889288fb4eabaaf44d07d0f451da0097f161d5fb0362c07b"
+    },
     "assets/events/graystone-quarry-event.webp": {
       "bytes": 397712,
       "hash": "de739fe2f52c17fea3e0a30a8838c4be60d03dc6614f042c8dc80e825060c1b6"
@@ -536,6 +548,14 @@
     "assets/events/wasteland-quest.webp": {
       "bytes": 300644,
       "hash": "936e05ea797749b7f2111be8431fab6c67a9ee137b666ca5fc475ce0ffd52ec0"
+    },
+    "assets/events/wilderness-event.webp": {
+      "bytes": 120800,
+      "hash": "3c8a383938e795814478b91271c3657bf34b8dc008a5429fd174f46158b4965b"
+    },
+    "assets/events/wilderness-quest.webp": {
+      "bytes": 138758,
+      "hash": "9c4a6c7012cb0d06c8b2c2a35e67e6759683bc2126c71f53fb43e381c930ab31"
     },
     "assets/events/xianxia-event.webp": {
       "bytes": 311338,
@@ -1257,6 +1277,74 @@
       "bytes": 45604,
       "hash": "87dc4cb08f7f471bb92e03274488d0b7262f8e8e28e87b31067c3c64922fa0b1"
     },
+    "assets/firmament-abyss-nautilus.glb": {
+      "bytes": 292336,
+      "hash": "1950289da1608f784918c40738b9155078afdc1c96362543d209706d80f60abf"
+    },
+    "assets/firmament-aether-undine.glb": {
+      "bytes": 428508,
+      "hash": "29e3bbc782b73e8e16a9010dd71e65ff4b39a88848c2e63895eb54e94ac8ab0c"
+    },
+    "assets/firmament-cascade-golem.glb": {
+      "bytes": 233928,
+      "hash": "91c76eb5cd05f9cd985d619e83d804c38efb866e0022aaf02753d73488aa5444"
+    },
+    "assets/firmament-cascade.glb": {
+      "bytes": 3030900,
+      "hash": "462ca3879799068a3bfc2cf4a1f1870c344df58e8a1a53dc44e76b2451ef324f"
+    },
+    "assets/firmament-coral-crab.glb": {
+      "bytes": 201252,
+      "hash": "debaafdf1cac9e605c70a11e22d45ede88d73a27a3f6dfcd93efbc29c178fe5b"
+    },
+    "assets/firmament-foam-sprite.glb": {
+      "bytes": 182920,
+      "hash": "d162781aa167b3f5fb16db358f5809e426727d76e2aa7d225f8a5d522bf4ebe0"
+    },
+    "assets/firmament-gale-wisp.glb": {
+      "bytes": 143384,
+      "hash": "f4eaa69e05f842c524e2d9f4bbee942491322cd39a6872cc2da5499f01da772a"
+    },
+    "assets/firmament-gilded-eel.glb": {
+      "bytes": 206048,
+      "hash": "380d5a8b4563cffcb35ced9b95965f25d552bcb55f8aacf0407abbb457882fce"
+    },
+    "assets/firmament-halo-swallow.glb": {
+      "bytes": 114496,
+      "hash": "f4b214f7f9a0b6af00791aefe9fae21501471be05af9abf33d1915b23591809e"
+    },
+    "assets/firmament-leviathan-serpent.glb": {
+      "bytes": 298332,
+      "hash": "3e3113cf3508ba3afe90e49f01e6819bc36868e36d4a344debb2002ed5301d19"
+    },
+    "assets/firmament-mist-ray.glb": {
+      "bytes": 129752,
+      "hash": "72f7ca15db908cb2b00ad475ec838771c0d64f6039d6e900e6a8e85e8899b6ce"
+    },
+    "assets/firmament-ripple-fin.glb": {
+      "bytes": 136856,
+      "hash": "ce9c9cc8842b3ba3fcf792bc390bd89c5560ee3abb8c9b310891540514236953"
+    },
+    "assets/firmament-shark.glb": {
+      "bytes": 1430980,
+      "hash": "acf4433e192fd5f06401c16fe75e53e56c0828c6de9ade75a16c779cac139820"
+    },
+    "assets/firmament-sky-gull.glb": {
+      "bytes": 41072,
+      "hash": "eb50e6e6d8afabef4d0c4e480ead5f981708836d5cce248377b884d35e93c9a3"
+    },
+    "assets/firmament-sky-roc.glb": {
+      "bytes": 148408,
+      "hash": "d64ca0e77eba451f5b9fcc08fd21c441a44094fd89e2e1af9359834afc60069f"
+    },
+    "assets/firmament-tempest-heron.glb": {
+      "bytes": 199760,
+      "hash": "4d1dba2c68fc9839ba086d610f6483e85d2be4b59c938f015a0800c796e04928"
+    },
+    "assets/firmament-tide-lancer.glb": {
+      "bytes": 207308,
+      "hash": "b34b557f339367f5cb449c95fcedf69be09bbc4674eb19f6076c9cb76215839e"
+    },
     "assets/fog-spore.glb": {
       "bytes": 91808,
       "hash": "d32bfff9196b4d5386963c32b55d49ef1c2d5f6f9c88fbdacedfb834a8a4ad2c"
@@ -1384,6 +1472,10 @@
     "assets/gal-npc-cast/shadow-woman.png": {
       "bytes": 1616000,
       "hash": "0cf754d34ec26ce2f899a58b69385fd70c9e33c360e1c67341a3b88995c988ee"
+    },
+    "assets/gal-npc-cast/tan-hongyu.png": {
+      "bytes": 1194859,
+      "hash": "5b44714cba7c52ae35f6bda43d189603d2d9fe596c08b38207a0e68092ecf857"
     },
     "assets/gal-npc-cast/tavern-server-woman.png": {
       "bytes": 1145459,
@@ -2157,6 +2249,70 @@
       "bytes": 9195,
       "hash": "509c01afa8a874e3208b3740993c27e72ddf26fae663ae1cb75473392b147dd1"
     },
+    "assets/portraits/firmament-abyss-nautilus.svg": {
+      "bytes": 69518,
+      "hash": "8adee4f0552d02dbed8fb32d76b84af9b61ebd1efde5f3fefc7ccea212269c70"
+    },
+    "assets/portraits/firmament-aether-undine.svg": {
+      "bytes": 102637,
+      "hash": "066a15a75a67a3e5309ff2a366868f02817f48aa1706fd03fbdd5fdddd1d2d1a"
+    },
+    "assets/portraits/firmament-cascade-golem.svg": {
+      "bytes": 54577,
+      "hash": "5d0dfe19a141a7873e96a842f9d8c7c47a6daab94f0ad07365894351c81ad358"
+    },
+    "assets/portraits/firmament-coral-crab.svg": {
+      "bytes": 47354,
+      "hash": "04f1fc74970bcb50bfb382c895d2a6805e8961f9bd0a431dd362c03c42bdf94a"
+    },
+    "assets/portraits/firmament-foam-sprite.svg": {
+      "bytes": 43617,
+      "hash": "9a0c5668186b9683df89842df7559a34996b60fd32271dca601ab0de69067447"
+    },
+    "assets/portraits/firmament-gale-wisp.svg": {
+      "bytes": 34402,
+      "hash": "66e9803c172d3eceaef479b929ec9c1092d83c6c462f5ace1bd5805614bd8ac8"
+    },
+    "assets/portraits/firmament-gilded-eel.svg": {
+      "bytes": 49094,
+      "hash": "0fccd6281eeeae935ed9f90fe61f7e094813137822e7323c9bb4126cc7f1edc5"
+    },
+    "assets/portraits/firmament-halo-swallow.svg": {
+      "bytes": 26437,
+      "hash": "93732d09e544d0ddf3d6863302647d81fa5e69d388214dcb512d46256781c946"
+    },
+    "assets/portraits/firmament-leviathan-serpent.svg": {
+      "bytes": 71012,
+      "hash": "fe4ea62558a97c65e00e7b9249bd6a468fed397fe800ae8a5e6547551f0945e3"
+    },
+    "assets/portraits/firmament-mist-ray.svg": {
+      "bytes": 29421,
+      "hash": "f3f524efe8617707f041e3354709d2bf978b0ef779cf4285d4ace469af769c4e"
+    },
+    "assets/portraits/firmament-ripple-fin.svg": {
+      "bytes": 31166,
+      "hash": "7e7409800e670513cb0542097aee1efb83b14dd48f5647eaf7556762b5d6831a"
+    },
+    "assets/portraits/firmament-shark.svg": {
+      "bytes": 306697,
+      "hash": "a2cf10e1a682724b42834d7f1ec91609742c391ceed43466b79fc34e699a4a28"
+    },
+    "assets/portraits/firmament-sky-gull.svg": {
+      "bytes": 7509,
+      "hash": "f4ae75d36e273a728e9eafa6f50e49fd714c5edb88756d14899220191c5c2e21"
+    },
+    "assets/portraits/firmament-sky-roc.svg": {
+      "bytes": 32899,
+      "hash": "a79b6dbf45c1619308e4a7f451c82daa1e9e795bb6cbb0c519f39c39fe120e7a"
+    },
+    "assets/portraits/firmament-tempest-heron.svg": {
+      "bytes": 45859,
+      "hash": "edd0c94779d42c5e9fa53a51541f34c1e78c3da759facc5c29d0446439111ffa"
+    },
+    "assets/portraits/firmament-tide-lancer.svg": {
+      "bytes": 47105,
+      "hash": "d489026dd0fedae506ecde538ee48b5fbd6a2fc3d1ac402258417aa5fb230186"
+    },
     "assets/portraits/fog-spore.svg": {
       "bytes": 21405,
       "hash": "3d22501c19566cbddbbd7399949ad42f203f518db363bb7ece9bb5e2832136bd"
@@ -2405,6 +2561,14 @@
       "bytes": 4009,
       "hash": "20543dc25d9181dbcdfd2fe2b4638ed8b48b58fb3998ceb68a122f558c5516b9"
     },
+    "assets/portraits/protagonist-female.jpg": {
+      "bytes": 948536,
+      "hash": "03c0191f5727f0a681a36397cd1edf7cce55bc64425b1d397ac08a6245319922"
+    },
+    "assets/portraits/protagonist-male.jpg": {
+      "bytes": 938322,
+      "hash": "7764b3e6f3da0e42a5f770ac2e5ae0fd5f75408aefcb7806bf0053ab09aea818"
+    },
     "assets/portraits/pure-creation-elemental.svg": {
       "bytes": 12727,
       "hash": "bd99ec0f4b611a0ce02c5f373ad2a28a4ab0b88dcbd1bd46efb21d93c3966a6e"
@@ -2432,6 +2596,82 @@
     "assets/portraits/relic-hermit-crab.svg": {
       "bytes": 27394,
       "hash": "9ff9c72d53cd5fa883d115875ca4e3b183ea0ed3cafe9ffe5becc85aa4e2ad18"
+    },
+    "assets/portraits/reliclight-aegis-pawn.svg": {
+      "bytes": 58064,
+      "hash": "02776d20d36e480d65ccff7302f93a5db33f96dbf91aa609f93c356b1878c82d"
+    },
+    "assets/portraits/reliclight-astrolabe-mage.svg": {
+      "bytes": 58815,
+      "hash": "72cdbc2af274c6e92ae31d6f4635183a021651841382507650ba405c81aaaa33"
+    },
+    "assets/portraits/reliclight-bastion-walker.svg": {
+      "bytes": 29914,
+      "hash": "e7e66632d4ca7d63f21718f21be4e112de0c75caea6e821c2bd91856b8df3d71"
+    },
+    "assets/portraits/reliclight-bell-warden.svg": {
+      "bytes": 29178,
+      "hash": "55491d0720bdb33155d96d194791357e11076020cc0c66cb31751e8191d0355f"
+    },
+    "assets/portraits/reliclight-blade-dancer.svg": {
+      "bytes": 44122,
+      "hash": "21078ccc0d6a7d4e02018f12e945ef9f8d05e77e0518be6ab586105818063e47"
+    },
+    "assets/portraits/reliclight-censer-floater.svg": {
+      "bytes": 34414,
+      "hash": "0e34ed297f73b70b4e0a514acbabf5140dd2e8eda8a98cd2825c503c8512b85d"
+    },
+    "assets/portraits/reliclight-chime-moth.svg": {
+      "bytes": 17182,
+      "hash": "c1aad28b2b8c81f8cf2e1f12fa0b2b676bb6bc6f77c80f64171b8cc60dc0ecbe"
+    },
+    "assets/portraits/reliclight-clock-spider.svg": {
+      "bytes": 48184,
+      "hash": "07f4056cac199e3ea8901277c30e664113aa268c5bab979af308bcd3bba65961"
+    },
+    "assets/portraits/reliclight-clock.svg": {
+      "bytes": 481915,
+      "hash": "439fe5f2c879e095b3f0006b1efd36a5e82161c44e71a7fb5a66e94d65ec2176"
+    },
+    "assets/portraits/reliclight-corona-knight.svg": {
+      "bytes": 68525,
+      "hash": "122837d7f5d69e38ff93f7c763ab94a026199ed8068e48526e803b393acb20d2"
+    },
+    "assets/portraits/reliclight-grand-orrery.svg": {
+      "bytes": 90886,
+      "hash": "0f15c369ffed6d4c7dde7165c1aab63c4438c72e53e5cc2c999e0b7f02d6bbc6"
+    },
+    "assets/portraits/reliclight-halberd-sentry.svg": {
+      "bytes": 35658,
+      "hash": "7ddb440facfe3511952e11efc480c937849603b5d276cc5da3fff15ecc69fe50"
+    },
+    "assets/portraits/reliclight-lantern-hound.svg": {
+      "bytes": 20219,
+      "hash": "4dfd49e5795fca29fdcf5518f3697f223a3b3195ecb2c1f9be0866d666dd7396"
+    },
+    "assets/portraits/reliclight-prism-turret.svg": {
+      "bytes": 35902,
+      "hash": "54df1dc79ec0182b277f09e3a8dda1744eb982eb5510b2b028912157e72b7b11"
+    },
+    "assets/portraits/reliclight-repair-beetle.svg": {
+      "bytes": 20948,
+      "hash": "674bcb5d13759ab724f3996199a24a118f90f71f9f41a0cd60e32c2fe3d8d826"
+    },
+    "assets/portraits/reliclight-scribe-automaton.svg": {
+      "bytes": 26447,
+      "hash": "5e1c2c91445069233ddea639bb0d6f51054dedbb60e214a118a054919f068035"
+    },
+    "assets/portraits/reliclight-solar-valkyrie.svg": {
+      "bytes": 54672,
+      "hash": "88f14831ab75b05dfc0c151927571af00b7a90184b6bd94e7985366fce4c2aef"
+    },
+    "assets/portraits/reliclight-sovereign-automaton.svg": {
+      "bytes": 58289,
+      "hash": "567608da629ca7b61ccfb0c3c66975f95f07234c65acdbe4b864efdd1cddad8b"
+    },
+    "assets/portraits/reliclight-spark-drone.svg": {
+      "bytes": 22204,
+      "hash": "d3682e608d8e4edf1d0430cafaa7ce8cec441768b1ec4172f309134cf7140d09"
     },
     "assets/portraits/repair-overseer.svg": {
       "bytes": 8243,
@@ -2665,6 +2905,10 @@
       "bytes": 905320,
       "hash": "f21bee4775406e5e45c81ccd87bed3e8c36cbf25afd899413a0bb5b0cf671ba8"
     },
+    "assets/preview-clocktower-radiant.glb": {
+      "bytes": 945312,
+      "hash": "acf1af458625ec666048b3d3091c51906feddee1cb1c43ef194029a9e3edc820"
+    },
     "assets/preview-duel-arena.glb": {
       "bytes": 2006132,
       "hash": "b6b3d1fe503f8f0e3a786bb07411f65f7938f73c8d7f9d457235ef65a6b5077c"
@@ -2672,6 +2916,10 @@
     "assets/preview-dynasty.glb": {
       "bytes": 1953548,
       "hash": "fe3afcf49d5d6a5dc75b2d57975dd125a39e682762c169bf3ea67d665c746149"
+    },
+    "assets/preview-firmament-cascade.glb": {
+      "bytes": 711184,
+      "hash": "2596b81b879b9185d46826cc14f349a0c82f362211cd1a0d5ae27812aa0c8c91"
     },
     "assets/preview-forest.glb": {
       "bytes": 1115776,
@@ -2705,6 +2953,10 @@
       "bytes": 487080,
       "hash": "ff5c5a9b6c384d5f01ebe030fa4418f074dd4688fa1ca23e9ccd864af1db856b"
     },
+    "assets/preview-reliclight-clocktower.glb": {
+      "bytes": 912304,
+      "hash": "13034628083b07657af49c314e1de7fad11a0472b5272d04a834012bc3d74d8c"
+    },
     "assets/preview-ruins.glb": {
       "bytes": 974448,
       "hash": "18dac010399bf843eb2ec62b79e5aa68eef02c6ea62a9842d50b18815aff066d"
@@ -2720,6 +2972,10 @@
     "assets/preview-wasteland.glb": {
       "bytes": 640788,
       "hash": "48272705c3a8706101877781ad3689c324b62a761684b4c7e8f8a4e898061e98"
+    },
+    "assets/preview-wilderness.glb": {
+      "bytes": 1178660,
+      "hash": "8049bb4a33c5c671b9aa610b2179d3edad30da3f73335fb1c9f9ecd507cb40e5"
     },
     "assets/preview-xianxia.glb": {
       "bytes": 1512384,
@@ -2748,6 +3004,86 @@
     "assets/relic.glb": {
       "bytes": 4570436,
       "hash": "94eb9b9e3039c0762bb5c42748c28a54dfbddb870ad0232aa8f5d5a5ccebaee2"
+    },
+    "assets/reliclight-aegis-pawn.glb": {
+      "bytes": 257004,
+      "hash": "ba9154324c59ae8607653d4c9126fa906e319d719a1cae6b46b26af2095b9b6f"
+    },
+    "assets/reliclight-astrolabe-mage.glb": {
+      "bytes": 252188,
+      "hash": "7ffcae8c2526df417c676bed954e0e1df35f505abf1e956ed1906cacc67ca7e2"
+    },
+    "assets/reliclight-bastion-walker.glb": {
+      "bytes": 135160,
+      "hash": "1e2f81dff849b0969a0a5d51fa0f500f3cfa0a89a7e72bd541cdc99d628e7729"
+    },
+    "assets/reliclight-bell-warden.glb": {
+      "bytes": 134336,
+      "hash": "e7c80b8a5dc8f8362b92234c30084a87946d61570e9bc3aca7039a06403829a8"
+    },
+    "assets/reliclight-blade-dancer.glb": {
+      "bytes": 195996,
+      "hash": "ef4bf6ae9f039e3eb7c784ebb7899b84c57f345299d429d4132846a1ac5cd36a"
+    },
+    "assets/reliclight-censer-floater.glb": {
+      "bytes": 146872,
+      "hash": "7deb1f91670ac830a67f59f64ab5178f360275347452a6e0908706431b9be2ec"
+    },
+    "assets/reliclight-chime-moth.glb": {
+      "bytes": 78340,
+      "hash": "34fca0580d31dcba8d0fb8609476a7f35be3cdf86da610e85a9bebfc3b804ed8"
+    },
+    "assets/reliclight-clock-spider.glb": {
+      "bytes": 202116,
+      "hash": "764fdcaeff520d9e29529ab9a886e64de85bcdbe0e15f04c2436e6a44d643aaf"
+    },
+    "assets/reliclight-clock.glb": {
+      "bytes": 1491092,
+      "hash": "58ff5eba955be6c34aef7a37c22eff94b4040443ad726b39d7eed5f6e3a24bd7"
+    },
+    "assets/reliclight-clocktower.glb": {
+      "bytes": 3596044,
+      "hash": "a4bf15dbb93ab5c66cdcca0433699bafb26bdf120a2ecb226d2aec872b3d530d"
+    },
+    "assets/reliclight-corona-knight.glb": {
+      "bytes": 300468,
+      "hash": "f20b488f65255c01c1cba047c1f4ffd60c8ed3d258dc4da307c435f5860eb156"
+    },
+    "assets/reliclight-grand-orrery.glb": {
+      "bytes": 377984,
+      "hash": "d7d5e2a635aec3daa7e53dcc43fd9c0d653863c5a166b87eb2c8cd4851de7c81"
+    },
+    "assets/reliclight-halberd-sentry.glb": {
+      "bytes": 160456,
+      "hash": "a6a72378291841211fce6c50e280146e6657222b095817f02696b5e73ffbdca2"
+    },
+    "assets/reliclight-lantern-hound.glb": {
+      "bytes": 95860,
+      "hash": "df8bd620dc3bd1ac77e1c90d8a379cd0c19225e35d120454ec566c17eb6a5611"
+    },
+    "assets/reliclight-prism-turret.glb": {
+      "bytes": 149352,
+      "hash": "7daa26d56cd71da131fe4efa90fe81ab0552c5898e0e7594fcafca84e03b722d"
+    },
+    "assets/reliclight-repair-beetle.glb": {
+      "bytes": 92420,
+      "hash": "2003d631d659ada10151f40a25d4fb288c7c8597208413400c2f4fae4ddc73ba"
+    },
+    "assets/reliclight-scribe-automaton.glb": {
+      "bytes": 124340,
+      "hash": "7a70346239dd187df207779f746817ad3fe2bb7c7bec107a83c3c02f619a66ee"
+    },
+    "assets/reliclight-solar-valkyrie.glb": {
+      "bytes": 243924,
+      "hash": "bfa220a6b0428802287ff8fff8f5ecb288238d5c96869a55059b1be31bb324a2"
+    },
+    "assets/reliclight-sovereign-automaton.glb": {
+      "bytes": 261520,
+      "hash": "abe2898d4489e5bdac34f6b75bf391b907a9c46adb7c880404fc4c1b81982ec2"
+    },
+    "assets/reliclight-spark-drone.glb": {
+      "bytes": 97400,
+      "hash": "27f7c396bf072aa136625a40e33c08d1bc605d01f7f4aa3e109ef48ed379c1b9"
     },
     "assets/repair-overseer.glb": {
       "bytes": 39468,
@@ -2818,8 +3154,8 @@
       "hash": "9174e0816f8bad601695c1a81e629779f67f65d6e165320bbda38dac8b77ed6d"
     },
     "assets/silver-shield-exhibition.glb": {
-      "bytes": 1682340,
-      "hash": "a9851788f49cb9a4f313009b094a871976630b3b4b7e0f8375ca0f449f6ffcc3"
+      "bytes": 1720988,
+      "hash": "3c2317b09ccaa17bcc152ed51c00bd2d6b12e98d7bd5f422207a1d943b76d65d"
     },
     "assets/sprout.glb": {
       "bytes": 27612,
@@ -2873,6 +3209,14 @@
       "bytes": 2964873,
       "hash": "4d81051f7fe89675e6229f277e9c5c05056d58bad437c38d8a111eed1a783478"
     },
+    "assets/tavern-visitors/protagonist-female-full-v1.png": {
+      "bytes": 2739367,
+      "hash": "b332873031475793f4ba85f7e27164b7c5619a25128a9e1a83c99dc089cfd354"
+    },
+    "assets/tavern-visitors/protagonist-male-full-v1.png": {
+      "bytes": 2336288,
+      "hash": "d7dc578b5b8bcfbec28bbd1e6d2397703651939522e68829d1b455522959a5e6"
+    },
     "assets/tavern-visitors/silica-laps-full-v2.png": {
       "bytes": 2541994,
       "hash": "16476b961ea0d8abe7a40c2ae261976109bafaee34ff134120d33d131e7eafcf"
@@ -2924,6 +3268,10 @@
     "assets/wasteland.glb": {
       "bytes": 4648264,
       "hash": "208a427133f24238d00b22b1e33f5273bec532b8f77094e7add49c2f57b649f0"
+    },
+    "assets/wilderness.glb": {
+      "bytes": 2194340,
+      "hash": "bfaa00b0b3a654682940a0d11706aa26225006be2a0abf97a5675a56ab53b159"
     },
     "assets/xianxia.glb": {
       "bytes": 5093728,

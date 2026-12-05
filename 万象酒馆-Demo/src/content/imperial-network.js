@@ -137,6 +137,20 @@ export const IMPERIAL_EXTRA_DUNGEONS = Object.freeze([
     level: 27,
     enemyIds: Object.freeze(['crystalBeetle', 'tideJelly', 'hexer']),
   }),
+  Object.freeze({
+    id: 'clocktower-gallery',
+    name: '遗光时计塔',
+    tier: '中阶',
+    biome: 'clocktower-gallery',
+    imageId: 'road-downs',
+    point: Object.freeze([1380, 1344]),
+    level: 12,
+    enemyIds: Object.freeze([
+      'reliclightSparkDrone',
+      'reliclightAegisPawn',
+      'reliclightCoronaKnight',
+    ]),
+  }),
 ]);
 
 export const IMPERIAL_DUNGEONS = Object.freeze([
@@ -569,5 +583,18 @@ export const IMPERIAL_BRANCH_LEGS = Object.freeze([
     level: 6,
     type: 'battle',
     enemyIds: Object.freeze(['erosionHound', 'erosionCrawler']),
+  }),
+  Object.freeze({
+    id: 'clocktower-approach',
+    from: 'cross-downs',
+    to: 'clocktower-gallery',
+    bends: Object.freeze([
+      [1408, 1344],
+      [1392, 1345],
+    ]),
+    turns: 3,
+    level: 12,
+    type: 'battle',
+    enemyIds: Object.freeze(['reliclightSparkDrone', 'reliclightAegisPawn']),
   }),
 ]);

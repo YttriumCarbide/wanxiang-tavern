@@ -10,6 +10,11 @@ export const DROP_GROUPS = Object.freeze({
     'drake-badland-slime',
     'mill-canal-frog',
     'mill-pale-slug',
+    'firmament-ripple-fin',
+    'firmament-gilded-eel',
+    'firmament-tide-lancer',
+    'firmament-leviathan-serpent',
+    'firmament-shark',
   ],
   'frost-oyster': [
     'sprout',
@@ -22,6 +27,8 @@ export const DROP_GROUPS = Object.freeze({
     'relic-hermit-crab',
     'mill-mini-mold-slime',
     'mill-mold-slime-boss',
+    'firmament-coral-crab',
+    'firmament-abyss-nautilus',
   ],
   'amber-root': [
     'pebble',
@@ -57,6 +64,11 @@ export const DROP_GROUPS = Object.freeze({
     'arena-q-ram',
     'arena-q-boar',
     'arena-q-hound-captain',
+    'firmament-sky-gull',
+    'firmament-mist-ray',
+    'firmament-halo-swallow',
+    'firmament-tempest-heron',
+    'firmament-sky-roc',
   ],
   'jade-honey': [
     'crystal-beetle',
@@ -210,6 +222,10 @@ export const DROP_GROUPS = Object.freeze({
     'overload-destruction-elemental',
     'erosion-rift-tyrant',
     'alchemical-puppet',
+    'firmament-foam-sprite',
+    'firmament-gale-wisp',
+    'firmament-cascade-golem',
+    'firmament-aether-undine',
   ],
   'calamity-scroll': [
     'unmoored-judge',

@@ -226,6 +226,7 @@ export function createDeveloperTools(context) {
       context.shell.renderParty();
       context.onboarding.refresh();
       context.daily?.refresh();
+      context.destinations?.render?.();
     }
     return null;
   }

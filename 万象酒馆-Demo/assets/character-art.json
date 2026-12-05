@@ -172,6 +172,56 @@
       "height": 1536,
       "sha256": "2355b35d042be3b2ce9696bd744d1dc0c33739a8f86bac2046f29bc1fded1fd9",
       "processing": "原始PNG逐字节复制；未缩小、未压缩，保留生成的透明通道。"
+    },
+    {
+      "id": "protagonist-male",
+      "name": "男性主角",
+      "kind": "card",
+      "file": "assets/portraits/protagonist-male.jpg",
+      "transparent": false,
+      "width": 1024,
+      "height": 1536,
+      "sha256": "7764b3e6f3da0e42a5f770ac2e5ae0fd5f75408aefcb7806bf0053ab09aea818"
+    },
+    {
+      "id": "protagonist-male",
+      "name": "男性主角",
+      "kind": "full",
+      "file": "assets/tavern-visitors/protagonist-male-full-v1.png",
+      "transparent": true,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "d7dc578b5b8bcfbec28bbd1e6d2397703651939522e68829d1b455522959a5e6"
+    },
+    {
+      "id": "protagonist-female",
+      "name": "女性主角",
+      "kind": "card",
+      "file": "assets/portraits/protagonist-female.jpg",
+      "transparent": false,
+      "width": 1024,
+      "height": 1536,
+      "sha256": "03c0191f5727f0a681a36397cd1edf7cce55bc64425b1d397ac08a6245319922"
+    },
+    {
+      "id": "protagonist-female",
+      "name": "女性主角",
+      "kind": "full",
+      "file": "assets/tavern-visitors/protagonist-female-full-v1.png",
+      "transparent": true,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "b332873031475793f4ba85f7e27164b7c5619a25128a9e1a83c99dc089cfd354"
+    },
+    {
+      "id": "tan-hongyu",
+      "name": "檀虹羽",
+      "kind": "full",
+      "file": "assets/gal-npc-cast/tan-hongyu.png",
+      "transparent": true,
+      "width": 682,
+      "height": 1024,
+      "sha256": "5b44714cba7c52ae35f6bda43d189603d2d9fe596c08b38207a0e68092ecf857"
     }
   ]
 }

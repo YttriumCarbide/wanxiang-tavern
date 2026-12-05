@@ -197,6 +197,7 @@ export function characterInputSchema(version = 3) {
     name: string(30),
     description: string(1200),
   });
+  schema.properties.setting.properties.mvpLines = array(string(120), 1, 6);
   return schema;
 }
 

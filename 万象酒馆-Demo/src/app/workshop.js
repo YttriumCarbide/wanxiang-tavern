@@ -312,6 +312,7 @@ export function createWorkshop(context) {
     home();
     tick();
     if (owner.daily.unlocks.workshopTutorial === 'ready') lesson.showModal();
+    else context.onboarding?.placeOpened?.('workshop');
   }
   function close() {
     if (!opening) {

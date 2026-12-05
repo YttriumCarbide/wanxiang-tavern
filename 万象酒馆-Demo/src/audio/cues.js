@@ -54,6 +54,16 @@ export function combatCues(event, before, speed = 1, visualDuration = 0) {
     const healing = event.targets.some((id) => event.after.units[id]?.hp > before.units[id]?.hp);
     return [{ name: 'cast', delay: 0 }, { name: healing ? 'heal' : 'shield', delay }, ...deathCues];
   }
+  if (event.sanctumTransform) {
+    const impactFraction = def?.overlordImpactFractions?.[event.clip] ?? 0.46;
+    const impactSec = ((visualDuration || 1850) * impactFraction) / (1000 * speed);
+    const sound = combatSoundStyle(style);
+    return [
+      { name: sound, delay: 0 },
+      { name: 'reliclight-bell-toll', delay: impactSec },
+      ...deathCues,
+    ];
+  }
   const sound = combatSoundStyle(style);
   return [{ name: sound, delay: 0 }, { name: `${sound}-hit`, delay }, ...deathCues];
 }
@@ -109,6 +119,13 @@ export const SOUND_CUES = {
     ['sine', 1175, 880, 1.35, 0.055],
     ['sine', 1568, 1175, 1.15, 0.035, 0.12],
     ['noise', 0, 0, 1.1, 0.035, 0, 800],
+  ],
+  'reliclight-bell-toll': [
+    ['sine', 96, 28, 1.15, 0.24],
+    ['sine', 146.83, 146.83, 2.2, 0.16, 0.01],
+    ['triangle', 293.66, 293.66, 1.85, 0.1, 0.02],
+    ['sine', 587.33, 587.33, 1.3, 0.06, 0.04],
+    ['noise', 0, 0, 0.55, 0.12, 0, 1400],
   ],
   'crystal-ram': [['triangle', 620, 1120, 0.24, 0.06]],
   'crystal-ram-hit': [

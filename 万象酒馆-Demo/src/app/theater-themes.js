@@ -74,6 +74,10 @@ const VERIFIED_ARTWORK = {
     intro: './assets/events/city-market-event.webp',
     epilogue: './assets/events/city-market-quest.webp',
   },
+  wilderness: {
+    intro: './assets/events/wilderness-event.webp',
+    epilogue: './assets/events/wilderness-quest.webp',
+  },
   'black-market': {
     intro: './assets/events/black-market-event.webp',
     epilogue: './assets/events/black-market-quest.webp',
@@ -85,6 +89,18 @@ const VERIFIED_ARTWORK = {
   'silver-shield-exhibition': {
     intro: './assets/events/silver-shield-exhibition-event.webp',
     epilogue: './assets/events/silver-shield-exhibition-quest.webp',
+  },
+  'clocktower-gallery': {
+    intro: './assets/events/arcane-event.webp',
+    epilogue: './assets/events/relic-quest.webp',
+  },
+  'clocktower-radiant': {
+    intro: './assets/events/relic-event.webp',
+    epilogue: './assets/events/arcane-quest.webp',
+  },
+  'firmament-cascade': {
+    intro: './assets/events/tide-event.webp',
+    epilogue: './assets/events/xianxia-quest.webp',
   },
   tavern: {
     intro: './assets/title-tavern.png',
@@ -257,6 +273,16 @@ const BIOME_PROFILE = {
     beams: 'bright',
     glow: 'radial-gradient(ellipse at 52% 46%, rgba(212, 152, 68, 0.24) 0%, rgba(126, 156, 184, 0.1) 42%, transparent 74%)',
   },
+  wilderness: {
+    seal: '野',
+    sealColor: '#6f8749',
+    moteTone: 'gold',
+    petalVariant: 'dawn',
+    cueGroup: 'forest',
+    subtitle: '晴风旷野 · 纪行',
+    beams: 'bright',
+    glow: 'radial-gradient(ellipse at 50% 46%, rgba(168, 186, 98, 0.24) 0%, rgba(244, 224, 152, 0.1) 42%, transparent 74%)',
+  },
   'black-market': {
     seal: '暗',
     sealColor: '#24594c',
@@ -286,6 +312,36 @@ const BIOME_PROFILE = {
     subtitle: '白鸦展览馆 · 秘藏',
     beams: 'soft',
     glow: 'radial-gradient(ellipse at 50% 48%, rgba(86, 174, 168, 0.22) 0%, rgba(212, 180, 96, 0.1) 42%, transparent 74%)',
+  },
+  'clocktower-gallery': {
+    seal: '刻',
+    sealColor: '#8a6828',
+    moteTone: 'gold',
+    petalVariant: 'dawn',
+    cueGroup: 'arcane',
+    subtitle: '遗光时计塔 · 阶梯摆廊',
+    beams: 'bright',
+    glow: 'radial-gradient(ellipse at 50% 46%, rgba(224, 188, 106, 0.24) 0%, rgba(136, 164, 194, 0.12) 42%, transparent 74%)',
+  },
+  'clocktower-radiant': {
+    seal: '辉',
+    sealColor: '#c9962c',
+    moteTone: 'gold',
+    petalVariant: 'dawn',
+    cueGroup: 'ruins',
+    subtitle: '遗光时计塔 · 圣辉钟庭',
+    beams: 'bright',
+    glow: 'radial-gradient(ellipse at 50% 42%, rgba(255, 224, 130, 0.34) 0%, rgba(255, 248, 226, 0.18) 46%, transparent 76%)',
+  },
+  'firmament-cascade': {
+    seal: '瀑',
+    sealColor: '#2d7a96',
+    moteTone: 'gold',
+    petalVariant: 'dawn',
+    cueGroup: 'tide',
+    subtitle: '穹苍天瀑 · 纪行',
+    beams: 'bright',
+    glow: 'radial-gradient(ellipse at 50% 44%, rgba(124, 216, 230, 0.26) 0%, rgba(240, 212, 140, 0.14) 44%, transparent 76%)',
   },
 };
 
@@ -325,6 +381,16 @@ export function resolveTheaterTheme({ map = 'ruins', mode = 'intro', place = '',
   let barRight = '主线剧情报幕';
   let actEn = `CHAPTER ${roman} · PROLOGUE`;
   let veilLabel = '踏 入 舞 台 · ENTERING STAGE';
+
+  const isPrologueChapter =
+    Number(act) === 0 && !isEpilogue && !isInvitation && !isOverland && !isSingleOpening;
+  if (isPrologueChapter) {
+    badge = '泛生界 1463 年 · 第零章';
+    barLeft = 'PROLOGUE · CHAPTER 0';
+    barRight = '序章报幕';
+    actEn = 'CHAPTER 0 · PROLOGUE';
+    veilLabel = '序 幕 启 程 · ENTERING PROLOGUE';
+  }
 
   if (isInvitation) {
     seal = '邀';

@@ -56,21 +56,31 @@ export function prepareCorridorRing(library, expedition, random = Math.random) {
     return false;
   if (library.progression?.corridorRingAcquired) return false;
   library.emblems ||= [];
-  if (library.emblems.includes(EMBLEM_ID)) return false;
-  library.emblems.push(EMBLEM_ID);
-  const recipient = equipStoryRing(
-    library,
-    expedition,
-    EMBLEM_ID,
-    random,
-    library.campaign?.protagonistId || null,
+  if (!library.emblems.includes(EMBLEM_ID)) library.emblems.push(EMBLEM_ID);
+  const party = expedition.partyIds || library.party || [];
+  const protagonistId = library.campaign?.protagonistId || null;
+  const owners = (library.characters || []).filter(
+    (member) => member.emblemId === EMBLEM_ID && party.includes(member.id),
   );
+  const existingOwner = owners.find((member) => member.id === protagonistId) || owners[0];
+  let recipient;
+  if (existingOwner) {
+    const actor = HEROES[party.indexOf(existingOwner.id)]?.id || null;
+    for (const roster of [expedition.heroDefinitions, expedition.carried?.heroDefinitions]) {
+      if (actor && roster?.[actor])
+        roster[actor] = { ...applyEmblemStats(roster[actor], EMBLEM_ID), emblemId: EMBLEM_ID };
+    }
+    recipient = { memberId: existingOwner.id, actor, name: existingOwner.setting.name };
+  } else {
+    recipient = equipStoryRing(library, expedition, EMBLEM_ID, random, protagonistId);
+  }
   expedition.corridorRing = {
     ...recipient,
     actor: recipient?.actor || null,
     encounter: 4,
     bossId: 'millVoleAlpha',
   };
+  library.progression ||= {};
   library.progression.corridorRingAcquired = true;
   library.progression.emblemLesson = 'corridor-intro';
   return true;

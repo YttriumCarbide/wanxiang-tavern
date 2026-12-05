@@ -566,7 +566,7 @@ function simulate(s, plan) {
         targetUnit.collectorBreakUsedTypes.push(damageType);
       }
     }
-    if (baseDelta > 0 && isDamageType(damageType)) {
+    if (baseDelta > 0 && isDamageType(damageType) && damageType !== 'special-weapon') {
       const spKey = targetUnit.speciesKey || speciesKeyOf(definitions[targetId] || targetId);
       if (spKey) {
         const existing = work.revealedWeaknesses[spKey] || [];
@@ -1393,6 +1393,15 @@ function simulate(s, plan) {
         delete u.chargingMove;
       }
       const isOverlord = Boolean(definitions[enemy]?.overlord);
+      const enemyAttacks = move.effects.some((effect) => effect.type === 'damage');
+      const sanctumTransform =
+        enemy === 'reliclightClock' && enemyAttacks && !work.reliclightSanctumAwakened
+          ? 'clocktower-radiant'
+          : null;
+      if (sanctumTransform) {
+        work.reliclightSanctumAwakened = true;
+        currentLogs.push('巨钟初鸣震彻高塔，残破钟庭刹那重焕圣洁金光！');
+      }
       record(
         'enemy',
         enemy,
@@ -1417,6 +1426,7 @@ function simulate(s, plan) {
           ...(newlyLockedUi ? { overlordDomainLock: true } : {}),
           ...(slowClearedCorrupt ? { clearedCorruptedSlot: true } : {}),
           ...(enemyDamageType ? { damageType: enemyDamageType } : {}),
+          ...(sanctumTransform ? { sanctumTransform } : {}),
         },
       );
       if (move.effects.some((effect) => effect.type === 'damage'))

@@ -621,6 +621,130 @@ export const OVERLORD_TUTORIALS = Object.freeze({
       },
     ],
   }),
+  reliclightClock: Object.freeze({
+    id: 'reliclightClock',
+    bossName: '遗光时钟',
+    rankLabel: '遗光时计塔 · 巨钟圣殿霸主',
+    accent: '#e6c36e',
+    portrait: './assets/portraits/reliclight-clock.svg',
+    headline: '巨型吊钟重摆与三阶连鸣',
+    intro:
+      '悬垂于巨钟圣殿穹顶的超巨型遗光造物。当前版本已实装完整巨钟动作演出与三段阶段切换，专属时序机制将在后续版本继续扩充。',
+    keyTakeaway:
+      '留意其 66% 与 33% 血线护盾升阶与高额群体钟鸣，善用雷/暗/斧/拳弱点在破绽窗口触发 BREAK 压制其连动节奏。',
+    diagramSvg: html`<svg viewBox="0 0 360 156" class="overlord-tut-svg" aria-hidden="true">
+      <rect
+        x="8"
+        y="8"
+        width="344"
+        height="140"
+        rx="10"
+        fill="#161822"
+        stroke="#e6c36e"
+        stroke-width="1.5"
+      />
+      <rect x="22" y="24" width="150" height="58" rx="6" fill="#232232" stroke="#f0d388" />
+      <text x="97" y="45" text-anchor="middle" fill="#fff2cc" font-size="11" font-weight="700">
+        遗光巨钟 · 三阶升压
+      </text>
+      <text x="97" y="63" text-anchor="middle" fill="#e8cf90" font-size="9">
+        66% / 33% 护盾切阶段
+      </text>
+      <text x="97" y="76" text-anchor="middle" fill="#e8cf90" font-size="9">
+        全前场钟鸣 + 高额单体摆击
+      </text>
+      <rect x="188" y="24" width="150" height="58" rx="6" fill="#1b2634" stroke="#85bce6" />
+      <text x="263" y="45" text-anchor="middle" fill="#e2f3ff" font-size="11" font-weight="700">
+        弱点破防窗口
+      </text>
+      <text x="263" y="63" text-anchor="middle" fill="#a8d4f5" font-size="9">
+        弱点：雷 / 暗 / 斧 / 拳
+      </text>
+      <text x="263" y="76" text-anchor="middle" fill="#a8d4f5" font-size="9">
+        3 层韧性 · 破防停摆增伤
+      </text>
+      <rect x="22" y="96" width="316" height="36" rx="6" fill="#252116" stroke="#d9b25f" />
+      <text x="180" y="118" text-anchor="middle" fill="#fff0be" font-size="10" font-weight="700">
+        提示：在切阶段前留好护盾与回复，趁破绽回合集中雷/暗属性打断重鸣！
+      </text>
+    </svg>`,
+    mechanics: [
+      {
+        tag: '巨钟重摆',
+        title: '多动横扫与自愈校准',
+        summary: '遗光时钟每回合行动 2～3 次，穿插大范围钟鸣震荡与表盘回血护盾。',
+        counter: '提前用前排高盾位扛住中路重击，并保留减伤或净化处理易伤与流血。',
+      },
+      {
+        tag: '弱点停摆',
+        title: '雷 / 暗 / 斧 / 拳破绽削韧',
+        summary: '进入破绽窗口后可使用雷、暗、斧、拳属性快速敲碎其 3 层韧性。',
+        counter: '破防后巨钟会进入停摆受创状态，集中主力爆发压过阶段护盾。',
+      },
+    ],
+  }),
+  firmamentSkyShark: Object.freeze({
+    id: 'firmamentSkyShark',
+    bossName: '穹苍噬渊鲨',
+    rankLabel: '穹苍天瀑 · 深渊掠食霸主',
+    accent: '#4fc7e8',
+    portrait: './assets/portraits/firmament-shark.svg',
+    headline: '半身潜浮与破水飞跃扑咬',
+    intro:
+      '潜伏在穹苍天瀑深池中的巨型渊鲨霸主。常态半身潜浮于浪环之中，进攻时会整躯跃出水面飞扑目标，咬击后扎入水下并潜游回原位浮现。',
+    keyTakeaway:
+      '留意其 66% 与 33% 血线护盾升阶与高额流血扑咬，善用雷/枪/斧/暗弱点打断其狂澜节奏。',
+    diagramSvg: html`<svg viewBox="0 0 360 156" class="overlord-tut-svg" aria-hidden="true">
+      <rect
+        x="8"
+        y="8"
+        width="344"
+        height="140"
+        rx="10"
+        fill="#101f2d"
+        stroke="#4fc7e8"
+        stroke-width="1.5"
+      />
+      <rect x="22" y="24" width="150" height="58" rx="6" fill="#162d40" stroke="#7fe4ff" />
+      <text x="97" y="45" text-anchor="middle" fill="#e6f9ff" font-size="11" font-weight="700">
+        破水飞跃 · 潜游回位
+      </text>
+      <text x="97" y="63" text-anchor="middle" fill="#9cdcf2" font-size="9">
+        常态半身潜浮 · 攻击全躯腾跃
+      </text>
+      <text x="97" y="76" text-anchor="middle" fill="#9cdcf2" font-size="9">
+        66% / 33% 护盾升阶连动
+      </text>
+      <rect x="188" y="24" width="150" height="58" rx="6" fill="#1d2738" stroke="#f0c969" />
+      <text x="263" y="45" text-anchor="middle" fill="#fff3cf" font-size="11" font-weight="700">
+        弱点破防窗口
+      </text>
+      <text x="263" y="63" text-anchor="middle" fill="#e8cf90" font-size="9">
+        弱点：雷 / 枪 / 斧 / 暗
+      </text>
+      <text x="263" y="76" text-anchor="middle" fill="#e8cf90" font-size="9">
+        3 层韧性 · 翻浪失衡增伤
+      </text>
+      <rect x="22" y="96" width="316" height="36" rx="6" fill="#132535" stroke="#4fc7e8" />
+      <text x="180" y="118" text-anchor="middle" fill="#d8f6ff" font-size="10" font-weight="700">
+        提示：中路承受流血重咬时提前叠盾，趁破绽回合集中雷/枪/斧/暗属性压制！
+      </text>
+    </svg>`,
+    mechanics: [
+      {
+        tag: '飞跃扑咬',
+        title: '破水腾空扑袭与多动潮压',
+        summary: '穹苍噬渊鲨每回合行动 2～3 次，跃出水面扑击目标后潜入水底回位，附带流血与易伤。',
+        counter: '中路保持高护盾或减伤，及时清理流血与易伤避免被三阶连续俯冲收割。',
+      },
+      {
+        tag: '弱点破防',
+        title: '雷 / 枪 / 斧 / 暗削韧打断',
+        summary: '雷、枪、斧、暗属性可迅速击破其 3 层韧性，令其翻浪失衡停滞。',
+        counter: '破防后倾泻爆发技能，快速击穿 66% 与 33% 血线的阶段护盾。',
+      },
+    ],
+  }),
 });
 
 export function normalizeTutorialBossId(id) {

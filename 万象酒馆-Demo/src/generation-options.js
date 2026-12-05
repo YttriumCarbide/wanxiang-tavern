@@ -21,6 +21,7 @@ export function restoreGenerationOptions(value) {
     quickTestApep: quickTestOverlords,
     node2PlayMode: normalizePlayMode(value?.node2PlayMode),
     node4PlayMode: normalizePlayMode(value?.node4PlayMode),
+    invitationPlayMode: normalizePlayMode(value?.invitationPlayMode),
   };
 }
 
@@ -30,6 +31,17 @@ export function node2PlayMode(options) {
 
 export function node4PlayMode(options) {
   return normalizePlayMode(options?.node4PlayMode);
+}
+
+export function invitationPlayMode(options) {
+  return normalizePlayMode(options?.invitationPlayMode);
+}
+
+export function isInvitationModeLocked(session) {
+  return (
+    session?.ai?.library?.daily?.active?.kind === 'invitation' ||
+    Boolean(session?.ai?.library?.daily?.memory?.invitationReservation)
+  );
 }
 
 /** Node 2/4 play style cannot change once a script is generating, prepared, or active. */

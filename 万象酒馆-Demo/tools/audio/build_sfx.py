@@ -722,6 +722,42 @@ def ui_and_game_sounds():
         0.28,
         0.7,
     )
+    def cathedral_bell(frequency, duration, tau=1.35):
+        signal = np.zeros(count(duration))
+        for ratio, level, scale in [
+            (0.5, 0.44, 1.35),
+            (1.0, 0.86, 1.0),
+            (1.189, 0.36, 0.78),
+            (1.498, 0.28, 0.68),
+            (2.0, 0.52, 0.56),
+            (2.51, 0.24, 0.42),
+            (3.01, 0.18, 0.32),
+            (4.06, 0.12, 0.22),
+        ]:
+            signal += (
+                tone(frequency * ratio, duration)
+                * pulse(duration, 0.0025, tau * scale)
+                * level
+            )
+        return signal
+
+    sounds["reliclight-bell-toll"] = reverb(
+        mix(
+            2.35,
+            [
+                (thump(96, 26, 1.18, 0.42), 0.0, 0.82),
+                (spectral(noise(0.24), low=180, high=3800), 0.0, 0.38),
+                (whoosh(1.25, 160, 4200, 0.012, 0.42), 0.01, 0.32),
+                (cathedral_bell(146.83, 2.25, 1.35), 0.0, 0.72),
+                (cathedral_bell(293.66, 2.0, 0.92), 0.018, 0.34),
+                (bell(587.33, 1.45, 0.55, 1.35), 0.045, 0.18),
+                (bell(880.0, 1.25, 0.46, 1.25), 0.11, 0.12),
+                (crackle(0.55, 18, 1200, 7200), 0.03, 0.12),
+            ],
+        ),
+        0.34,
+        0.82,
+    )
     return sounds
 
 

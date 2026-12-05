@@ -387,7 +387,8 @@ export function createArchiveModelStage() {
       }
     }
 
-    const animClips = Object.keys(ANIMATION_LABELS).filter((name) =>
+    const animationLabels = { ...ANIMATION_LABELS, ...item.entry?.archiveAnimationLabels };
+    const animClips = Object.keys(animationLabels).filter((name) =>
       availableClipNames.includes(name),
     );
     if (animClips.length) {
@@ -396,7 +397,7 @@ export function createArchiveModelStage() {
       nav.setAttribute('aria-label', '动作预览');
       nav.innerHTML = animClips
         .map((clip) => {
-          const label = item.entry?.archiveAnimationLabels?.[clip] || ANIMATION_LABELS[clip];
+          const label = animationLabels[clip];
           return `<button type="button" data-stage-anim="${escapeText(clip)}" aria-pressed="${String(clip === 'Idle')}">${escapeText(label)}</button>`;
         })
         .join('');

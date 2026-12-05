@@ -248,7 +248,6 @@ export function createEmblems(context) {
         return;
       }
       const actor = session.journey.expedition?.corridorRing?.actor;
-      const corridorTarget = session.journey.expedition?.corridorRing?.bossId || 'millVoleAlpha';
       if (!actor || !canCombine(session.battle.state, actor)) {
         state.emblemLesson = 'charge';
         context.generation.save();
@@ -257,9 +256,35 @@ export function createEmblems(context) {
       state.emblemLesson = 'combine';
       context.generation.save();
       const name = session.battle.state.heroDefinitions[actor].name;
-      const targetName = definition(session.battle.state, corridorTarget)?.name || '田鼠头鼠';
+      const target = session.journey.expedition?.corridorRing?.bossId || 'millVoleAlpha';
+      const targetName = definition(session.battle.state, target)?.name || '田鼠头鼠';
       speak(
-        `那枚一直戴在${name}手上的传家旧戒……居然在这个时候亮起来了！星光已经连成六格，原来它是均衡纹章士「檀虹羽」的戒指！前头还有田鼠头鼠带着小耗子和毒蛙，刚好拿它们试一试共鸣。\n\n现在连续点${name}两次进入结合，再点左侧的「结合技 · 平衡」，把目标选为${targetName}。结合以后，单体攻击也能波及旁边的敌人，而且结合标记占住的同一格可以接着安排${name}的行动，不用空过先手。\n\n「平衡」会把${targetName}打过来的伤害先削减 15%，再均分到三个前场位置（空位那份会落空）。先完成结合并给${targetName}挂上「平衡」，再确认结算。`,
+        [
+          {
+            speaker: '旁白',
+            portrait: null,
+            text: '面对鼠王逼近的威压，你指节上一直沉寂的鎏金天平古戒骤然绽出温润金芒。六道星环依次点亮，一道流光在身侧凝作身着淡紫轻纱、左眼覆着蓝玫瑰眼罩的纤影。',
+          },
+          {
+            speaker: '檀虹羽',
+            portrait: './assets/gal-npc-cast/tan-hongyu.png',
+            text: '……好久不见啊，老朋友。看来你把从前的事忘得一干二净，连我也一起落在云海后头了？',
+          },
+          {
+            speaker: 'user',
+            text: '你是……「檀虹羽」？嘿，真神奇，脑海里明明一片空白，可一听见你的声音就莫名觉得特踏实！咱俩以前一定特别合得来吧？',
+          },
+          {
+            speaker: '檀虹羽',
+            portrait: './assets/gal-npc-cast/tan-hongyu.png',
+            text: '何止认识——我可是曾与你并肩衡量过无数险局的均衡纹章士。过去的事不急着一口气想起，眼下这头披铁甲的大鼠正冲你扑来，先把力量借你一用吧。',
+          },
+          {
+            speaker: '伊蒂丝',
+            portrait: './assets/portraits/edith.png',
+            text: `哇，一直戴在手上的古戒居然觉醒了！现在连续点击${name}两次进入「结合」，再在同一时间格对${targetName}施放「结合技 · 平衡」——能削减它 15% 伤害并把攻击均分到三个前场位置，空位那份还会直接落空哦！`,
+          },
+        ],
         () => {
           hint.textContent = `双击${name}结合 → 同一时间格使用「平衡」→ 选${targetName} → 确认结算。`;
           hint.hidden = false;

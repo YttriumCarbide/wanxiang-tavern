@@ -18,21 +18,21 @@ export function createRequestControls(
   dock.className = 'api-request-dock';
   const backgroundDock = document.createElement('div');
   backgroundDock.className = 'api-request-dock api-background-only';
-  let stage = null;
   let backgroundHost = null;
   let stateChange = null;
   const backgroundStatuses = new Map();
+  const backgroundStatusMeta = new Map();
   let requestSequence = 0;
+  let recentCompletedCount = 0;
+  let recentFailedCount = 0;
   function notify() {
     stateChange?.();
   }
-  function placeBackgroundDock() {
-    if (!backgroundDock.childElementCount) return;
-    const galVisible = stage && !stage.hidden;
-    const target = galVisible ? stage : backgroundHost || document.body;
-    if (backgroundDock.parentElement !== target) target.append(backgroundDock);
+  function placeDock(requestDock, target) {
+    if (!target) return;
+    if (requestDock.childElementCount && requestDock.parentElement !== target)
+      target.append(requestDock);
   }
-  const stageObserver = new MutationObserver(placeBackgroundDock);
   function generationInput(kind, data, preview = false) {
     if (kind === 'variable') return data;
     const save = library();
@@ -120,43 +120,29 @@ export function createRequestControls(
       button.dataset.requestStop = match[2];
       const waitActivity = getArcade();
       const activityId = `api-request-${++requestSequence}`;
-      const game = document.createElement('button');
-      game.type = 'button';
-      game.textContent = '星隙工坊';
-      game.dataset.workshopWait = match[2];
-      const openArcade = () => waitActivity?.open?.();
       const requestLabel = label.textContent.slice(0, -1);
-      if (waitActivity) game.addEventListener('click', openArcade);
-      control.append(label);
-      if (waitActivity) control.append(game);
-      control.append(button);
-      const host = options.background ? document.body : hostFor(match[2], match[1] === 'models');
+      control.append(label, button);
+      const host = hostFor(match[2], match[1] === 'models');
       const ledgerOnly = Boolean(options.ledgerOnly);
-      const galRequest = !ledgerOnly && host.id === 'gal-stage' && !options.background;
+      const galRequest =
+        !ledgerOnly && !backgroundHost && host.id === 'gal-stage' && !options.background;
       if (galRequest) {
         control.classList.add('gal-request-control');
         label.hidden = true;
         button.title = button.textContent;
         button.setAttribute('aria-label', button.textContent);
         button.textContent = '■';
-        game.title = game.textContent;
-        game.setAttribute('aria-label', game.textContent);
-        game.textContent = '▦';
       }
       if (!ledgerOnly) {
-        if (options.background) {
-          if (!stage) {
-            stage = document.getElementById('gal-stage');
-            if (stage)
-              stageObserver.observe(stage, { attributes: true, attributeFilter: ['hidden'] });
-          }
-          backgroundDock.append(control);
-          placeBackgroundDock();
-        } else if (host === document.body) {
-          if (!dock.isConnected) document.body.append(dock);
-          dock.append(control);
-        } else if (galRequest) host.querySelector('.gal-actionbar').append(control);
-        else host.append(control);
+        if (options.background) backgroundDock.append(control);
+        else if (galRequest && !backgroundHost)
+          host.querySelector('.gal-actionbar').append(control);
+        else dock.append(control);
+        if (backgroundHost) {
+          placeDock(dock, backgroundHost);
+          placeDock(backgroundDock, backgroundHost);
+        } else if (options.background) placeDock(backgroundDock, host);
+        else if (!galRequest) placeDock(dock, host);
       }
       const record = { controller, control, background: Boolean(options.background) };
       active.add(record);
@@ -179,6 +165,7 @@ export function createRequestControls(
         received(match[2], result);
         controller.signal.throwIfAborted();
         outcome = 'success';
+        if (match[1] === 'generate') recentCompletedCount++;
         if (
           match[1] === 'generate' &&
           ['chat', 'quick-chat'].includes(match[2]) &&
@@ -190,7 +177,10 @@ export function createRequestControls(
         }
         return result;
       } catch (failure) {
-        if (!controller.signal.aborted) received(match[2], null, failure);
+        if (!controller.signal.aborted) {
+          recentFailedCount++;
+          received(match[2], null, failure);
+        }
         throw failure;
       } finally {
         if (controller.signal.aborted) outcome = 'cancel';
@@ -198,7 +188,6 @@ export function createRequestControls(
         else waitActivity?.completed?.(requestLabel, outcome === 'success');
         options.signal?.removeEventListener('abort', cancel);
         button.removeEventListener('click', stop);
-        game.removeEventListener('click', openArcade);
         control.remove();
         if (!dock.childElementCount) dock.remove();
         if (!backgroundDock.childElementCount) backgroundDock.remove();
@@ -209,17 +198,23 @@ export function createRequestControls(
     setBackgroundHost(host, onStateChange = null) {
       backgroundHost = host || null;
       stateChange = onStateChange;
-      placeBackgroundDock();
+      placeDock(dock, backgroundHost);
+      placeDock(backgroundDock, backgroundHost);
     },
     setBackgroundStatus(id, status) {
       const previous = backgroundStatuses.get(id);
       if (!status) {
         previous?.remove();
         backgroundStatuses.delete(id);
+        backgroundStatusMeta.delete(id);
         if (!backgroundDock.childElementCount) backgroundDock.remove();
         notify();
         return;
       }
+      const failed = /失败/.test(status.text || '');
+      const ready = !failed && Boolean(status.action || /就绪|完成/.test(status.text || ''));
+      const pending = !failed && !ready;
+      backgroundStatusMeta.set(id, { pending, ready, failed });
       const control = previous || document.createElement('div');
       control.className = 'api-background-status';
       control.replaceChildren();
@@ -245,16 +240,36 @@ export function createRequestControls(
         backgroundStatuses.set(id, control);
         backgroundDock.prepend(control);
       }
-      placeBackgroundDock();
+      placeDock(dock, backgroundHost);
+      placeDock(backgroundDock, backgroundHost);
+      if (status.text?.includes('失败')) recentFailedCount++;
+      if (previous && (status.action || /就绪|完成/.test(status.text || '')))
+        recentCompletedCount++;
       notify();
     },
     activeCount: () => active.size,
+    requestSummary() {
+      const background = [...backgroundStatusMeta.values()];
+      return {
+        activeCount: active.size,
+        pendingBackgroundCount: background.filter((status) => status.pending).length,
+        readyCount: background.filter((status) => status.ready).length,
+        failedCount: background.filter((status) => status.failed).length,
+        recentCompletedCount,
+        recentFailedCount,
+      };
+    },
+    clearCompletedNotice() {
+      recentCompletedCount = 0;
+      recentFailedCount = 0;
+      notify();
+    },
     foregroundCount() {
       let count = 0;
       for (const record of active) if (!record.background) count++;
       return count;
     },
-    backgroundCount: () => backgroundDock.childElementCount,
+    backgroundCount: () => backgroundDock.childElementCount + dock.childElementCount,
     dispose() {
       for (const { controller, control } of active) {
         controller.abort();
@@ -264,7 +279,9 @@ export function createRequestControls(
       dock.remove();
       backgroundDock.remove();
       backgroundStatuses.clear();
-      stageObserver.disconnect();
+      backgroundStatusMeta.clear();
+      recentCompletedCount = 0;
+      recentFailedCount = 0;
       client.dispose();
     },
   };

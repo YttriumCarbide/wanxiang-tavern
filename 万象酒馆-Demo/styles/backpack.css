@@ -2,7 +2,7 @@
 
 #backpack-open {
   position: fixed;
-  z-index: 22;
+  z-index: 23;
   width: var(--bag-size, 100px);
   height: var(--bag-size, 100px);
   border-radius: 50%;

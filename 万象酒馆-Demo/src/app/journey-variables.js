@@ -73,6 +73,7 @@ export function createJourneyVariables(context) {
       input: job.input,
       retryLabel: '重试变量 API',
       disableLocalValidate: true,
+      silent: true,
       onRetry: () => request(job, { force: true }),
     });
   }

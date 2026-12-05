@@ -25,8 +25,9 @@ function countSceneTriangles(object) {
 function trackMountMaterials(object, resources) {
   object.traverse((node) => {
     if (!node.isMesh) return;
-    node.castShadow = true;
-    node.receiveShadow = true;
+    const transient = node.parent?.userData?.transientEffect === true;
+    node.castShadow = !transient;
+    node.receiveShadow = !transient;
     const cloneMat = (mat) => {
       const m = mat.clone();
       m.userData.baseColor = m.color ? m.color.clone() : new THREE.Color('#ffffff');
@@ -228,12 +229,27 @@ function isBranchVisible(node, root) {
   return true;
 }
 
+function isIgnoredInBounds(node, root) {
+  for (let cur = node; cur; cur = cur.parent) {
+    if (cur.userData?.ignoreBounds === true) return true;
+    if (cur === root) break;
+  }
+  return false;
+}
+
 function measureVisibleBounds(object) {
   object.updateMatrixWorld(true);
   const box = new THREE.Box3();
   const itemBox = new THREE.Box3();
   object.traverse((node) => {
-    if (!node.isMesh || !node.geometry || !isBranchVisible(node, object)) return;
+    if (
+      !node.isMesh ||
+      !node.geometry ||
+      !isBranchVisible(node, object) ||
+      isIgnoredInBounds(node, object)
+    ) {
+      return;
+    }
     node.geometry.computeBoundingBox();
     if (!node.geometry.boundingBox) return;
     itemBox.copy(node.geometry.boundingBox).applyMatrix4(node.matrixWorld);
@@ -352,9 +368,9 @@ export async function createOverlordModels({
       const size = bounds.getSize(new THREE.Vector3());
       const center = bounds.getCenter(new THREE.Vector3());
 
-      const targetHeight = def.overlord ? 3.9 : 2.25;
-      const maxFootprintX = def.overlord ? 4.5 : 2.3;
-      const maxFootprintZ = def.overlord ? 3.4 : 2.0;
+      const targetHeight = Number(def.overlordScaleHeight) || (def.overlord ? 3.9 : 2.25);
+      const maxFootprintX = Number(def.overlordFootprintX) || (def.overlord ? 4.5 : 2.3);
+      const maxFootprintZ = Number(def.overlordFootprintZ) || (def.overlord ? 3.4 : 2.0);
       const scale = assembled
         ? assembly.scale
         : Math.min(
@@ -363,7 +379,8 @@ export async function createOverlordModels({
             maxFootprintZ / Math.max(0.01, size.z),
           );
       // Each selectable card carries one anatomical part in the same model coordinates.
-      const baseY = assembled ? 0.008 : -bounds.min.y * scale + 0.008;
+      const liftY = Number(def.overlordLiftY) || 0;
+      const baseY = assembled ? 0.008 : -bounds.min.y * scale + 0.008 + liftY;
       figure.scale.setScalar(scale);
       const baseX = assembled ? -record.goal.x / cardModelScale(def) : -center.x * scale;
       const baseZ = assembled ? 0 : -center.z * scale;
@@ -475,6 +492,13 @@ export async function createOverlordModels({
         duration: Math.max(600, Number(move.casterMotion.durationMs) || 1600),
         dx: (Number(move.casterMotion.dx) || 0) / parentScale,
         dz: (Number(move.casterMotion.dz) || 0) / parentScale,
+        sweepYawFrom: Number.isFinite(move.casterMotion.sweepYawFrom)
+          ? Number(move.casterMotion.sweepYawFrom)
+          : null,
+        sweepYawTo: Number.isFinite(move.casterMotion.sweepYawTo)
+          ? Number(move.casterMotion.sweepYawTo)
+          : null,
+        clipAction: action !== entry.idleAction ? action : null,
       };
     }
     if (action === entry.idleAction) {
@@ -568,7 +592,17 @@ export async function createOverlordModels({
       }
       if (entry.casterMotion) {
         const C = entry.casterMotion;
-        const u = Math.min(1, (now - C.start) / C.duration);
+        const clipSynced = C.style === 'shark-breach' || C.style === 'shark-spit';
+        let u;
+        if (clipSynced && C.clipAction) {
+          const clipDur = Math.max(0.001, C.clipAction.getClip()?.duration || 1);
+          u =
+            entry.activeAction !== C.clipAction
+              ? 1
+              : Math.min(1, Math.max(0, C.clipAction.time / clipDur));
+        } else {
+          u = Math.min(1, (now - C.start) / C.duration);
+        }
         hasAnimation = true;
         if (u >= 1) {
           entry.casterMotion = null;
@@ -606,6 +640,57 @@ export async function createOverlordModels({
           lungeY += 0.34 * forward;
           lungeZ += C.dz * 0.85 * forward;
           rotX = 0.16 * forward;
+        } else if (C.style === 'shark-breach') {
+          const yaw = Math.atan2(C.dx, C.dz);
+          let travel = 0;
+          let lift = 0;
+          let aim;
+          if (u < 0.13) {
+            const p = u / 0.13;
+            aim = Math.sin(p * Math.PI * 0.5);
+          } else if (u < 0.45) {
+            const p = (u - 0.13) / 0.32;
+            const ease = p * p * (3 - 2 * p);
+            travel = ease;
+            lift = Math.sin(p * Math.PI) * 1.25;
+            aim = 1;
+          } else if (u < 0.72) {
+            // Stay right on our hero card through the entire plunge splash (0.43..0.66) and submerge;
+            // Shark_Root stays flush at floor height while Shark_Body_Pivot dives nose-first into ground.
+            const p = (u - 0.45) / 0.27;
+            travel = 1 + 0.04 * Math.sin(p * Math.PI * 0.5);
+            lift = 0;
+            aim = 1;
+          } else {
+            // Body is completely hidden (scale ~ 0) between 0.67..0.76 -> snap straight back to home card
+            // so the shark re-emerges cleanly out of its own card slot!
+            travel = 0;
+            lift = 0;
+            aim = 0;
+          }
+          lungeX += C.dx * travel;
+          lungeY += lift;
+          lungeZ += C.dz * travel;
+          rotY = yaw * aim;
+        } else if (C.style === 'shark-spit') {
+          const yawMid = Math.atan2(C.dx, C.dz);
+          const yawFrom = C.sweepYawFrom ?? yawMid - 0.55;
+          const yawTo = C.sweepYawTo ?? yawMid + 0.55;
+          if (u < 0.34) {
+            const p = u / 0.34;
+            const ease = p * p * (3 - 2 * p);
+            rotY = yawFrom * ease;
+          } else if (u < 0.78) {
+            const p = (u - 0.34) / 0.44;
+            const ease = p * p * (3 - 2 * p);
+            rotY = yawFrom + (yawTo - yawFrom) * ease;
+          } else {
+            const p = (u - 0.78) / 0.22;
+            const ease = p * p * (3 - 2 * p);
+            rotY = yawTo * (1 - ease);
+          }
+          const kick = u > 0.34 && u < 0.78 ? Math.sin(((u - 0.34) / 0.44) * Math.PI) : 0;
+          lungeZ -= 0.22 * kick;
         } else if (C.style === 'shell-coil') {
           const arc = Math.sin(u * Math.PI);
           lungeY += 0.36 * arc;

@@ -1,4 +1,4 @@
-import { MAINLINE_DUNGEONS, EMPIRE_TRANSITION_DUNGEONS, CITY_DUNGEONS } from '../src/worlds.js';
+import { EMPIRE_TRANSITION_DUNGEONS } from '../src/worlds.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -20,7 +20,7 @@ import { newLibrary, restoreLibrary } from '../src/ai/library.js';
 test('regions preserve independent progress and base worlds continue after six sites', () => {
   const routes = newExploration(817);
   assert.equal(Object.keys(routes).length, Object.keys(REGIONS).length);
-  assert.equal(Object.keys(routes).length, 18 + EMPIRE_TRANSITION_DUNGEONS.length);
+  assert.equal(Object.keys(routes).length, 20 + EMPIRE_TRANSITION_DUNGEONS.length);
   const untouched = JSON.stringify(routes.frost);
   const combinations = new Set();
   for (let i = 0; i < 6; i++) {
@@ -199,7 +199,7 @@ test('mainline endless extensions and single-node expanding sub-routes retain hi
   const routes = newExploration(42);
   for (const [map, route] of Object.entries(routes)) {
     const preview = explorationPreview(route, map);
-    const hasAuthoredGraph = MAINLINE_DUNGEONS.includes(map) || CITY_DUNGEONS.includes(map);
+    const hasAuthoredGraph = Boolean(REGIONS[map]?.nodes?.length);
     const authoredCount = hasAuthoredGraph ? REGIONS[map].nodes.length : 1;
     assert.deepEqual(
       preview.map((entry) => entry.sequence),
@@ -225,7 +225,7 @@ test('mainline endless extensions and single-node expanding sub-routes retain hi
   }
   const restored = restoreExploration(routes);
   for (const [map, route] of Object.entries(restored)) {
-    const hasAuthoredGraph = MAINLINE_DUNGEONS.includes(map) || CITY_DUNGEONS.includes(map);
+    const hasAuthoredGraph = Boolean(REGIONS[map]?.nodes?.length);
     const clears = hasAuthoredGraph ? REGIONS[map].nodes.length : 6;
     assert.equal(route.completed, clears);
     assert.equal(route.frontier.length, 1);

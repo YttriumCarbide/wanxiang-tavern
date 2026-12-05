@@ -34,6 +34,8 @@ const OVERLORD_CANONICAL_ORDER = [
   'banditSyndicateKing',
   'silverCrownSyndicateArchon',
   'arenaQualifierIronCoach',
+  'reliclightClock',
+  'firmamentSkyShark',
 ];
 
 export function classifyEnemyArchiveTier(entry, isOfficial = false) {

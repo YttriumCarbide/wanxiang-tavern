@@ -574,6 +574,11 @@ export async function galWorkspaceChecks({ browser, baseURL, output }) {
     const departButton = page
       .locator('.api-background-status button')
       .filter({ hasText: '进入副本' });
+    if (!(await page.locator('#ledger-drawer-host.is-open').count())) {
+      await page.locator('#ledger-handle[data-request-state="ready"]').waitFor();
+      await page.locator('#ledger-handle').click();
+      await page.locator('#ledger-drawer-host.is-open').waitFor();
+    }
     await departButton.waitFor({ state: 'visible' });
     assert.equal(calls.filter((call) => call.kind === 'script').length, 1);
     assert(

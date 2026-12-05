@@ -12,10 +12,10 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 
 export const WANXIANG_LOADING_LORE = Object.freeze([
   {
-    category: '世界秘闻 · CODEX I',
-    title: '万象酒馆 · 界门枢纽',
-    latin: 'TABERNA OMNIUM PORTARUM',
-    body: '万象酒馆矗立在泛生界星灯街深处，既是艾尔特拉旅人歇脚的港湾，亦是连通异境裂隙的观测枢。唯有掌灯契约者，方能以以太与召唤契约延请诸界英灵同行。',
+    category: '旅团据点 · CODEX I',
+    title: '万象酒馆 · 星灯落脚处',
+    latin: 'TABERNA STELLAE LUCIS',
+    body: '坐落于星钟城星灯街角的温旧木石酒馆，是旅团在艾尔特拉各地奔走后的休整据点——在这里用餐、整备装备、邀约伙伴，再整装启程前往大陆四方。',
   },
   {
     category: '地理风物 · CODEX II',

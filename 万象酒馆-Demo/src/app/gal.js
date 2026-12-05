@@ -10,6 +10,7 @@ import {
 import { portraitUrl, UNKNOWN_STANDING } from '../portraits.js';
 import { TAVERN_VISITORS, standingSprite } from '../content/tavern-visitors.js';
 import { GAL_NPC_PORTRAITS, galNpcPortrait } from '../content/gal-npc-portraits.js';
+import { galSpriteFraming } from '../content/gal-sprite-framing.js';
 import { createEventScope } from '../shared/events.js';
 import { createParticleFx } from '../shared/scene-fx.js';
 import { createGalWorkspace } from './gal-workspace.js';
@@ -173,6 +174,8 @@ export function createGalPlayer(context) {
     const wasHidden = panel.hidden;
     // A body-owned popover has no inherited dialog filter/backdrop rectangle.
     surface.hide();
+    if (suspendedModal && (!suspendedModal.isConnected || !suspendedModal.open))
+      suspendedModal = null;
     const modal = suspendedModal ? null : activeModal(document);
     (modal || document.body).append(panel);
     panel.hidden = Boolean(suspendedModal);
@@ -219,24 +222,42 @@ export function createGalPlayer(context) {
     const members = library.characters.map((member) => {
       const official = member.source === 'official';
       const key = member.combat?.id;
-      const sprite = official ? TAVERN_VISITORS.find((entry) => entry.combatId === key) : null;
+      const visitor = official ? TAVERN_VISITORS.find((entry) => entry.combatId === key) : null;
+      const npc = { id: member.id, name: member.setting.name, setting: member.setting.worldbook };
+      let sprite = member.combat?.customStanding;
+      let fullSprite = true;
+      let cardStandin = false;
+      if (!sprite) {
+        if (member.id === protagonistId || key === 'character-qingyuan') {
+          const portrait = member.combat?.portrait;
+          if (member.presetGender === 'male' || portrait === 'protagonist-male.jpg') {
+            sprite = './assets/tavern-visitors/protagonist-male-full-v1.png';
+            fullSprite = true;
+          } else if (member.presetGender === 'female' || portrait === 'protagonist-female.jpg') {
+            sprite = './assets/tavern-visitors/protagonist-female-full-v1.png';
+            fullSprite = true;
+          } else {
+            const customPortrait = member.combat?.customPortrait;
+            sprite = customPortrait || galNpcPortrait(npc);
+            fullSprite = !customPortrait;
+            cardStandin = Boolean(customPortrait);
+          }
+        } else {
+          sprite = member.questRecruit
+            ? UNKNOWN_STANDING
+            : visitor
+              ? standingSprite(visitor)
+              : galNpcPortrait(npc);
+        }
+      }
       return {
         id: member.id,
         name: member.setting.name,
         avatar: portraitUrl(member.combat),
         user: member.id === protagonistId,
-        sprite:
-          member.combat?.customStanding ||
-          (member.questRecruit
-            ? UNKNOWN_STANDING
-            : sprite
-              ? standingSprite(sprite)
-              : galNpcPortrait({
-                  id: member.id,
-                  name: member.setting.name,
-                  setting: member.setting.worldbook,
-                })),
-        fullSprite: true,
+        sprite,
+        fullSprite,
+        cardStandin,
         aliases: official
           ? { edith: ['伊迪斯', '伊蒂丝'], pandora: ['潘多拉'], aegis: ['月汐', '长景月汐'] }[
               key
@@ -266,6 +287,14 @@ export function createGalPlayer(context) {
         aliases: ['罗德里斯陛下', '罗德里斯·迪亚戈·德·维瓦尔', '国王', '国王陛下'],
         npc: true,
         sprite: GAL_NPC_PORTRAITS.kingRodris,
+        fullSprite: true,
+      });
+    if (!members.some((actor) => actor.name === '檀虹羽'))
+      members.push({
+        id: 'emblem-tan-hongyu',
+        name: '檀虹羽',
+        aliases: ['均衡纹章士', '均衡纹章士·檀虹羽', '虹羽'],
+        sprite: GAL_NPC_PORTRAITS.tanHongyu,
         fullSprite: true,
       });
     for (const npc of context.session.ai.activeScript?.npcs || [])
@@ -329,6 +358,7 @@ export function createGalPlayer(context) {
     panel.dataset.playing = 'false';
     panel.classList.remove('gal-ui-hidden');
     surface.hide();
+    if (panel.parentElement !== document.body) document.body.append(panel);
     panel.hidden = true;
     panel.inert = true;
     panel.setAttribute('aria-hidden', 'true');
@@ -430,7 +460,8 @@ export function createGalPlayer(context) {
     finishing = true;
     const epoch = transitionEpoch;
     if (completed && job.beforeExit) await job.beforeExit();
-    const exited = epoch === transitionEpoch && (!completed || (await animateExit()));
+    const exited =
+      epoch === transitionEpoch && (!completed || job.skipExitAnimation || (await animateExit()));
     if (exited) {
       if (closeWorkspace) workspace.close();
       if (workspace.active) {
@@ -570,6 +601,21 @@ export function createGalPlayer(context) {
         image = document.createElement('img');
         image.dataset.actor = id;
         image.dataset.full = String(actor.fullSprite === true);
+        image.dataset.cardStandin = String(actor.cardStandin === true);
+        if (actor.fullSprite === true) {
+          const framing = galSpriteFraming(actor.sprite);
+          image.style.setProperty('--gal-pos-y', `${framing.posY}%`);
+          image.style.setProperty('--gal-scale', String(framing.scale));
+          if (framing.fit) image.style.objectFit = framing.fit;
+          else image.style.removeProperty('object-fit');
+          if (framing.origin) image.style.transformOrigin = framing.origin;
+          else image.style.removeProperty('transform-origin');
+        } else {
+          image.style.removeProperty('--gal-pos-y');
+          image.style.removeProperty('--gal-scale');
+          image.style.removeProperty('object-fit');
+          image.style.removeProperty('transform-origin');
+        }
         image.alt = actor.name;
         if (previous) previous.replaceWith(image);
         else slot.querySelector('.gal-portrait-reaction').prepend(image);
@@ -639,7 +685,7 @@ export function createGalPlayer(context) {
     part('[data-gal="journal"]').hidden =
       current.mandatory === true || !context.session.ai.activeScript || Boolean(workspace.active);
     const slot = renderCast(narration ? null : actor?.id);
-    const emotion = narration || actor?.user || actor?.id === playerId ? '' : beat.emotion;
+    const emotion = narration ? '' : beat.emotion;
     if (playReaction && beat.offset === 0) react(slot, emotion);
     const name = speakerName(beat, actor);
     part('.gal-speaker span').textContent = name;
@@ -649,7 +695,7 @@ export function createGalPlayer(context) {
         ? 'STORY'
         : 'DIALOGUE';
     const avatar = part('.gal-speaker img');
-    avatar.hidden = narration || !actor?.avatar || Boolean(actor?.sprite) || actor?.user;
+    avatar.hidden = narration || !actor?.avatar || Boolean(actor?.sprite);
     if (!avatar.hidden) avatar.src = actor.avatar;
     else avatar.removeAttribute('src');
     const levelPopup = part('.gal-levelup-popup');
@@ -722,13 +768,19 @@ export function createGalPlayer(context) {
     if (
       !panel.classList.contains('gal-ui-hidden') &&
       !event.target.closest(
-        'button, input, textarea, select, a, summary, .scene-environment, .gal-side, .gal-composer, .gal-archive, .gal-tools, .gal-history, .gal-controls, .gal-actionbar',
+        'button, input, textarea, select, a, summary, .scene-environment, .gal-side, .gal-composer, .gal-archive, .gal-tools, .gal-history, .gal-controls, .gal-actionbar, .gal-invite-choices, .gal-invite-receipt',
       ) &&
       event.clientY > innerHeight * 0.12 &&
       event.clientY < innerHeight * 0.74
     ) {
       if (current) advance();
-      else if (workspace.active) part('[data-gal="close"]').click();
+      else if (
+        workspace.active &&
+        !workspace.active.persistent &&
+        workspace.active.owner !== 'daily-invitation'
+      ) {
+        part('[data-gal="close"]').click();
+      }
       return;
     }
     const action = event.target.closest('[data-gal]')?.dataset.gal;
@@ -842,7 +894,7 @@ export function createGalPlayer(context) {
     },
     actors,
     suspendForModal(dialog) {
-      if (panel.hidden || suspendedModal === dialog) return;
+      if (!dialog || dialog.id === 'result' || panel.hidden || suspendedModal === dialog) return;
       suspendedModal = dialog;
       stop();
       clearReaction();
@@ -865,6 +917,18 @@ export function createGalPlayer(context) {
         },
         { once: true },
       );
+    },
+    syncTopLayer() {
+      if (disposed || panel.hidden || suspendedModal || (!current && !workspace.active)) return;
+      const modal = activeModal(document);
+      if (modal && modal.id !== 'result') return;
+      if (modal && !modal.contains(panel)) {
+        surface.hide();
+        modal.append(panel);
+      } else {
+        surface.hide();
+      }
+      surface.show();
     },
     setEnvironment(owner, lead, options) {
       if (workspace.active?.owner === owner) presentEnvironment(lead, options);

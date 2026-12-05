@@ -252,6 +252,7 @@ export function mountInput(context) {
       }
       panel.dataset.mobileView = 'inspect';
       context.shell.renderParty();
+      context.onboarding?.prepTabViewed?.(session.ai.preparationTab);
       panel.querySelector('.prepare-tabpanels')?.scrollTo({ top: 0, left: 0 });
       return;
     }
@@ -338,6 +339,7 @@ export function mountInput(context) {
     if (tabBtn) {
       session.ai.preparationTab = tabBtn.dataset.prepareTab;
       context.shell.renderParty();
+      context.onboarding?.prepTabViewed?.(session.ai.preparationTab);
       panel.querySelector('.prepare-tabpanels')?.scrollTo({ top: 0, left: 0 });
       return;
     }

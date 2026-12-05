@@ -176,6 +176,35 @@ export async function artbookChecks({ browser, baseURL, output }) {
         landmark: 'Landmark_BlackMarket_Auction',
         motions: ['Motion_BlackMarket_Cage', 'Motion_BlackMarket_Pulley'],
       },
+      {
+        id: 'clocktower-gallery',
+        landmark: 'East_Great_Bell',
+        motions: [
+          'Motion_Clocktower_Gear_A',
+          'Motion_Clocktower_Gear_B',
+          'Motion_Clocktower_Pendulum',
+          'Motion_Belfry_Astrolabe',
+          'Motion_Belfry_Weight_L',
+          'Motion_Belfry_Weight_R',
+        ],
+        extraLandmarks: ['West_Pendulum_Gallery', 'East_Carillon_Pipes', 'North_Clock_Gate'],
+      },
+      {
+        id: 'clocktower-radiant',
+        landmark: 'Motion_Belfry_Great_Bell',
+        motions: [
+          'Motion_Clocktower_Gear_A',
+          'Motion_Clocktower_Gear_B',
+          'Motion_Clocktower_Pendulum',
+          'Motion_Clocktower_Bench_Gear',
+          'Motion_Belfry_Astrolabe',
+          'Motion_Belfry_Great_Bell',
+          'Motion_Belfry_Carillon_Halo',
+          'Motion_Belfry_Weight_L',
+          'Motion_Belfry_Weight_R',
+        ],
+        extraLandmarks: ['West_Pendulum_Gallery', 'East_Carillon_Pipes', 'North_Clock_Gate'],
+      },
     ];
     for (const sceneSpec of customScenes) {
       await page.evaluate((sceneId) => window.artbook.select(sceneId), sceneSpec.id);
@@ -191,6 +220,8 @@ export async function artbookChecks({ browser, baseURL, output }) {
       assert(before.outerEnvironment.zones.length >= 5);
       assert(before.landmarks.includes('Six_Grounded_Foundations'));
       assert(before.landmarks.includes(sceneSpec.landmark));
+      for (const landmark of sceneSpec.extraLandmarks || [])
+        assert(before.landmarks.includes(landmark), `${sceneSpec.id} missing ${landmark}`);
       for (const motion of sceneSpec.motions) assert(before.mechanisms.includes(motion));
       await page.waitForFunction(
         (poses) => JSON.stringify(window.artbook.status().mechanismPoses) !== JSON.stringify(poses),
@@ -229,6 +260,11 @@ export async function artbookChecks({ browser, baseURL, output }) {
         element.style.visibility = 'hidden';
       });
       await page.screenshot({ path: path.join(output, `landscape-${sceneSpec.id}.png`) });
+      if (sceneSpec.id === 'clocktower-gallery' || sceneSpec.id === 'clocktower-radiant') {
+        await page.setViewportSize({ width: 844, height: 390 });
+        await page.screenshot({ path: path.join(output, `${sceneSpec.id}-battle-mobile.png`) });
+        await page.setViewportSize({ width: 1904, height: 900 });
+      }
       await page.locator('.artbook-panel').evaluate((element) => {
         element.style.visibility = '';
       });

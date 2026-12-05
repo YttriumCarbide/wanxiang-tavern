@@ -2,6 +2,7 @@ import { rearUnlocked } from './formation-access.js';
 import { restoreGrowth } from './growth.js';
 import { newLibrary, officialCharacter } from './ai/library.js';
 import { normalizeDcAttrs } from './dc.js';
+import { diningState } from './dining.js';
 
 export function newCampaign(protagonist) {
   const library = newLibrary();
@@ -12,8 +13,17 @@ export function newCampaign(protagonist) {
     { rarity: protagonist.growth?.rarity, seed: protagonist.growth?.seed },
     protagonist.id,
   );
-  delete library.characters[0].emblemId;
   delete library.characters[0].equipment;
+  library.inventory.gold = 15;
+  const dining = diningState(library);
+  const staples = ['bread', 'cheese'];
+  dining.stock = [
+    ...staples.map((id) => ({
+      id,
+      left: Math.max(2, dining.stock.find((item) => item.id === id)?.left || 0),
+    })),
+    ...dining.stock.filter((item) => !staples.includes(item.id)).slice(0, 3),
+  ];
   library.party = [protagonist.id, 'official-edith', null, null, null, null];
   library.enabled = true;
   library.campaign = {
@@ -30,16 +40,15 @@ export const learning = (library) => !!library.campaign && !library.campaign.com
 export const guiding = (library) =>
   learning(library) ||
   [
+    'vending-intro',
+    'buy-ingredients',
+    'dining-lesson',
+    'prep-lesson',
     'ether',
     'reward',
     'summon-return',
     'summon-guide',
     'recruit-dialogue',
-    'table',
-    'invite',
-    'shop',
-    'equipment-exchange',
-    'depart-again',
   ].includes(library.campaign?.tutorial);
 
 /** Membership is authoritative; a protagonist can change places but cannot leave the party. */

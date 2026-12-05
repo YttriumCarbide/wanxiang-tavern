@@ -332,6 +332,127 @@
   white-space: normal;
   text-align: left;
 }
+.gal-invite-choices {
+  position: fixed;
+  left: 50%;
+  top: 43%;
+  transform: translate(-50%, -50%);
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  width: min(560px, calc(100vw - 48px));
+  pointer-events: auto;
+}
+.gal-invite-choices[hidden] {
+  display: none;
+}
+#gal-stage .gal-invite-choice-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  width: 100%;
+  padding: 13px 18px;
+  border: 1px solid rgba(226, 192, 120, 0.56);
+  border-radius: 6px;
+  background: linear-gradient(105deg, rgba(16, 22, 48, 0.94), rgba(10, 14, 30, 0.9));
+  color: #f6eed9;
+  text-align: left;
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 241, 196, 0.16);
+  backdrop-filter: blur(8px);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background 160ms ease;
+}
+#gal-stage .gal-invite-choice-btn:hover:not(:disabled),
+#gal-stage .gal-invite-choice-btn:focus-visible:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #ffe29a;
+  background: linear-gradient(105deg, rgba(32, 42, 86, 0.96), rgba(16, 22, 48, 0.94));
+  box-shadow:
+    0 14px 30px rgba(0, 0, 0, 0.65),
+    0 0 18px rgba(243, 210, 133, 0.28);
+}
+.gal-choice-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.gal-choice-stance {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(143, 214, 240, 0.45);
+  background: rgba(143, 214, 240, 0.14);
+  color: #bfeaff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.gal-choice-dc {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.14);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 700;
+}
+.gal-choice-label {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #fff6de;
+}
+.gal-choice-hint {
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgba(215, 226, 232, 0.8);
+}
+.gal-invite-receipt {
+  position: fixed;
+  top: max(68px, 11vh);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: min(640px, calc(100vw - 36px));
+  padding: 9px 16px;
+  border: 1px solid rgba(243, 210, 133, 0.72);
+  border-radius: 999px;
+  background: linear-gradient(100deg, rgba(20, 32, 66, 0.94), rgba(12, 16, 36, 0.92));
+  color: #fff2cc;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow:
+    0 12px 26px rgba(0, 0, 0, 0.56),
+    0 0 18px rgba(243, 210, 133, 0.24);
+  pointer-events: none;
+  animation: gal-slide-up 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.gal-invite-receipt[hidden] {
+  display: none;
+}
+.gal-invite-receipt-chip {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(110, 231, 183, 0.45);
+  background: rgba(110, 231, 183, 0.14);
+  color: #bbf7d0;
+}
+.gal-invite-receipt-chip.is-warn {
+  border-color: rgba(248, 113, 113, 0.5);
+  background: rgba(248, 113, 113, 0.16);
+  color: #fecaca;
+}
 .invite-error {
   margin: 0;
   color: #ff9d94;

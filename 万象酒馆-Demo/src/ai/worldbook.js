@@ -171,6 +171,87 @@ export function characterWorldEntry(character, uid = 0, protagonistId = null) {
     protagonistId,
   );
 }
+
+/** Sync character entries in a worldbook and activate only the current save's protagonist entry. */
+export function syncCharacterWorldEntries(book, library, { retiredIds = new Set() } = {}) {
+  const entries = Object.values(book?.entries || {});
+  const protagonistId = library?.campaign?.protagonistId || null;
+  let nextUid = Math.max(-1, ...Object.keys(book?.entries || {}).map(Number)) + 1;
+  let dirty = false;
+  let libraryDirty = false;
+  let activeProtagonistEntry = null;
+
+  const findEntryForCharacter = (char) => {
+    const name = char.setting?.name;
+    const isProtagonist = char.id === protagonistId || char.id === 'character-qingyuan';
+    if (isProtagonist) {
+      const byName = entries.find(
+        (item) =>
+          (item.comment === `主角设定：${name}` || item.comment === `人物详情：${name}`) &&
+          (!item.extensions?.wanxiang?.characterId ||
+            item.extensions.wanxiang.characterId === char.id),
+      );
+      if (byName) return byName;
+      if (char.id !== 'character-qingyuan') {
+        return entries.find((item) => item.extensions?.wanxiang?.characterId === char.id) || null;
+      }
+      return null;
+    }
+    return (
+      entries.find(
+        (item) =>
+          item.comment === `人物详情：${name}` ||
+          item.extensions?.wanxiang?.characterId === char.id,
+      ) || null
+    );
+  };
+
+  for (const char of library?.characters || []) {
+    if (retiredIds.has(char.id) && char.id !== protagonistId) continue;
+    const name = char.setting?.name;
+    if (!name) continue;
+    let entry = findEntryForCharacter(char);
+    if (entry) {
+      const classified = classifyCharacterEntry(entry, char, protagonistId);
+      if (JSON.stringify(classified) !== JSON.stringify(entry)) {
+        Object.assign(entry, classified);
+        dirty = true;
+      }
+      const canSyncToCharacter =
+        entry.content &&
+        entry.content.trim() &&
+        entry.content !== char.setting?.worldbook &&
+        (entry.extensions?.wanxiang?.userEdited ||
+          char.id !== 'character-qingyuan' ||
+          char.presetGender !== 'female');
+      if (canSyncToCharacter) {
+        char.setting.worldbook = entry.content;
+        char.setting.edited = true;
+        libraryDirty = true;
+      }
+    } else {
+      entry = characterWorldEntry(char, nextUid, protagonistId);
+      book.entries[nextUid] = entry;
+      entries.push(entry);
+      nextUid++;
+      dirty = true;
+    }
+    if (char.id === protagonistId) {
+      activeProtagonistEntry = entry;
+    }
+  }
+
+  for (const entry of Object.values(book?.entries || {})) {
+    if (characterEntryCategory(entry) !== 'protagonist') continue;
+    const shouldDisable = activeProtagonistEntry ? entry !== activeProtagonistEntry : false;
+    if (Boolean(entry.disable) !== shouldDisable) {
+      entry.disable = shouldDisable;
+      dirty = true;
+    }
+  }
+
+  return { dirty, libraryDirty };
+}
 function convertEmbedded(raw) {
   const result = {};
   raw.forEach((entry, index) => {
@@ -426,9 +507,18 @@ function builtinEntryKey(entry) {
       'quarryLore',
       'blackMarketLore',
       'cityFactionLore',
-      'characterId',
     ]) {
       if (marker[field]) return `${field}:${marker[field]}`;
+    }
+    if (marker.characterId) {
+      if (
+        marker.characterId === 'character-qingyuan' ||
+        marker.characterCategory === 'protagonist' ||
+        /^主角设定[：:]/u.test(entry?.comment || '')
+      ) {
+        return `characterId:${marker.characterId}:${entry?.comment || ''}`;
+      }
+      return `characterId:${marker.characterId}`;
     }
     if (marker.dining) return 'dining:true';
   }
@@ -579,7 +669,10 @@ export function syncBuiltinWorldbook(existing, builtin) {
           isOfficialChar &&
           (match.comment !== template.comment ||
             match.content.includes('过期') ||
-            match.content.includes('格雷'));
+            match.content.includes('格雷') ||
+            (wxTemplate.characterId === 'character-qingyuan' &&
+              template.comment === '主角设定：希尔' &&
+              /^姓名：青缘/u.test(match.content || '')));
         // The taxonomy migration changes display text only, not the player's saved lore.
         const preRenameHash = preRenameHashes.get(key);
         const legacyName = ENEMY_LEGACY_DISPLAY_NAME_OVERRIDES[wxTemplate.monsterId];

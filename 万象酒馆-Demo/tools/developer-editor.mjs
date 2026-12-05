@@ -59,6 +59,9 @@ export function mountDeveloperEditor(workshop) {
           <div class="developer-actions">
             <button type="button" data-command="puppet">炼金傀偶</button>
             <button type="button" data-command="apep">阿佩普</button>
+            <button type="button" data-command="clocktower-gallery">遗光时计塔</button>
+            <button type="button" data-command="clocktower-radiant">圣辉钟庭</button>
+            <button type="button" data-command="firmament-cascade">穹苍天瀑</button>
           </div>
         </div>
       </fieldset>
@@ -310,6 +313,12 @@ export function mountDeveloperEditor(workshop) {
       };
     if (action === 'puppet') return { map: 'mill', enemies: ['alchemicalPuppet'] };
     if (action === 'apep') return { map: 'ruins', enemies: ['apepLamb'] };
+    if (action === 'clocktower-gallery')
+      return { map: 'clocktower-gallery', enemies: ['reliclightClock'] };
+    if (action === 'clocktower-radiant')
+      return { map: 'clocktower-radiant', enemies: ['reliclightClock'] };
+    if (action === 'firmament-cascade')
+      return { map: 'firmament-cascade', enemies: ['tideJelly', 'moonMoth'] };
     if (action === 'reset-route') return { map: field('reset-map').value };
     if (action === 'failure') return { kind: field('failure').value };
     if (action === 'level' || action === 'speed') return { [action]: Number(field(action).value) };
@@ -355,7 +364,16 @@ export function mountDeveloperEditor(workshop) {
     setNotice('正在执行…');
     try {
       const value = await request(
-        ['custom', 'puppet', 'apep'].includes(action) ? 'encounter' : action,
+        [
+          'custom',
+          'puppet',
+          'apep',
+          'clocktower-gallery',
+          'clocktower-radiant',
+          'firmament-cascade',
+        ].includes(action)
+          ? 'encounter'
+          : action,
         args,
       );
       if (copy) {

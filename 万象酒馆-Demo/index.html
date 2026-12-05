@@ -481,67 +481,134 @@
           </div>
           <div data-ai-page="general" hidden>
             <p class="ai-hint">通用游玩设置、界面切换、修改器与游戏客户端下载统一在此调整。</p>
-            <section class="ai-card ai-card-layout">
-              <h3 class="ai-card-title">UI 切换</h3>
-              <label class="connection-layout"
-                >界面布局<select id="ai-layout-preference">
-                  <option value="auto">自动检测</option>
-                  <option value="desktop">PC 桌面</option>
-                  <option value="mobile">手机横屏</option>
-                </select></label
-              >
-              <p id="ai-layout-status" class="ai-hint" role="status">
-                布局偏好变更后需刷新页面生效；URL 中的 layout 参数优先。
-              </p>
-            </section>
+            <div class="general-top-grid">
+              <section class="ai-card ai-card-layout">
+                <h3 class="ai-card-title">UI 切换</h3>
+                <label class="connection-layout"
+                  >界面布局<select id="ai-layout-preference">
+                    <option value="auto">自动检测</option>
+                    <option value="desktop">PC 桌面</option>
+                    <option value="mobile">手机横屏</option>
+                  </select></label
+                >
+                <p id="ai-layout-status" class="ai-hint" role="status">
+                  布局偏好变更后需刷新页面生效；URL 中的 layout 参数优先。
+                </p>
+              </section>
+              <section class="ai-card ai-card-modifier">
+                <h3 class="ai-card-title">游戏修改器</h3>
+                <div class="ai-actions">
+                  <button id="game-modifier-open" type="button">打开游戏修改器</button>
+                </div>
+                <p id="game-modifier-lock-hint" class="ai-hint" role="status"></p>
+              </section>
+            </div>
             <section class="ai-card ai-card-nodes">
-              <h3 class="ai-card-title">节点游玩方式（2 / 4 节点各自可选）</h3>
+              <h3 class="ai-card-title">事件游玩方式（新版 / 旧版切换）</h3>
               <p id="ai-node-mode-lock" class="node-mode-lock" role="status" hidden>
                 当前已有剧本正在生成、已筹备或进行中，进入剧本后不可更换；需结束或取消当前剧本后方可切换。
               </p>
               <div class="node-mode-grid">
                 <div class="node-mode-item">
-                  <label for="ai-node2-mode"
-                    >第 2 节点 · 旅途事件<select
+                  <div class="node-mode-header">
+                    <span id="ai-node2-label" class="node-mode-label">第 2 节点 · 旅途事件</span>
+                    <div
                       id="ai-node2-mode"
+                      class="node-mode-switch"
+                      role="group"
+                      aria-labelledby="ai-node2-label"
                       data-node-play-mode="node2PlayMode"
                     >
-                      <option value="new">新版（预设档位与本地判定）</option>
-                      <option value="old">旧版（实时聊天 API 判定）</option>
-                    </select></label
-                  >
+                      <button
+                        type="button"
+                        class="node-mode-btn"
+                        data-mode-value="new"
+                        aria-pressed="true"
+                      >
+                        快速模式
+                      </button>
+                      <button
+                        type="button"
+                        class="node-mode-btn"
+                        data-mode-value="old"
+                        aria-pressed="false"
+                      >
+                        自由模式
+                      </button>
+                    </div>
+                  </div>
                   <p class="node-mode-pros">
-                    <b>新版优点</b
-                    >：剧本预置稳妥/常规/险招档位与既定成败文本，零等待、省流量。<br />
-                    <b>旧版优点</b
-                    >：不预写既定结局，选择后调用聊天接口结合补充发言实时裁定与演出，自由度更高。
+                    <b>快速模式</b>：预设稳妥／常规／险招档位与既定文本，零等待、省流量。<br />
+                    <b>自由模式</b>：调用聊天接口结合补充发言实时裁定与演出，自由度更高。
                   </p>
                 </div>
                 <div class="node-mode-item">
-                  <label for="ai-node4-mode"
-                    >第 4 节点 · 自由探索<select
+                  <div class="node-mode-header">
+                    <span id="ai-node4-label" class="node-mode-label">第 4 节点 · 自由探索</span>
+                    <div
                       id="ai-node4-mode"
+                      class="node-mode-switch"
+                      role="group"
+                      aria-labelledby="ai-node4-label"
                       data-node-play-mode="node4PlayMode"
                     >
-                      <option value="new">新版（变量预生成点击调查）</option>
-                      <option value="old">旧版（自由输入多轮 RP）</option>
-                    </select></label
-                  >
+                      <button
+                        type="button"
+                        class="node-mode-btn"
+                        data-mode-value="new"
+                        aria-pressed="true"
+                      >
+                        快速模式
+                      </button>
+                      <button
+                        type="button"
+                        class="node-mode-btn"
+                        data-mode-value="old"
+                        aria-pressed="false"
+                      >
+                        自由模式
+                      </button>
+                    </div>
+                  </div>
                   <p class="node-mode-pros">
-                    <b>新版优点</b>：变量 API
-                    后台生成可点击调查点，进场即可直接骰点推进、免打字不卡关。<br />
-                    <b>旧版优点</b>：保留剧本 <code>commonState</code> 与旧版 RP
-                    提示词，支持任意输入交涉推理与台词补丁。
+                    <b>快速模式</b>：变量 API 后台生成可点击调查点，进场直接骰点推进。<br />
+                    <b>自由模式</b>：保留 <code>commonState</code> 与自由 RP，支持自由输入交涉推理。
+                  </p>
+                </div>
+                <div class="node-mode-item">
+                  <div class="node-mode-header">
+                    <span id="ai-invitation-label" class="node-mode-label">日常 · 约见事件</span>
+                    <div
+                      id="ai-invitation-mode"
+                      class="node-mode-switch"
+                      role="group"
+                      aria-labelledby="ai-invitation-label"
+                      data-node-play-mode="invitationPlayMode"
+                    >
+                      <button
+                        type="button"
+                        class="node-mode-btn"
+                        data-mode-value="new"
+                        aria-pressed="true"
+                      >
+                        快速模式
+                      </button>
+                      <button
+                        type="button"
+                        class="node-mode-btn"
+                        data-mode-value="old"
+                        aria-pressed="false"
+                      >
+                        自由模式
+                      </button>
+                    </div>
+                  </div>
+                  <p class="node-mode-pros">
+                    <b>快速模式</b>：固定三幕三抉择与专属回馈，点选即演零等待衔接。<br />
+                    <b>自由模式</b>：保留三幕精简框架，每幕交谈实时调用聊天接口互动。
                   </p>
                 </div>
               </div>
-            </section>
-            <section class="ai-card ai-card-modifier">
-              <h3 class="ai-card-title">游戏修改器</h3>
-              <div class="ai-actions">
-                <button id="game-modifier-open" type="button">打开游戏修改器</button>
-              </div>
-              <p id="game-modifier-lock-hint" class="ai-hint" role="status"></p>
             </section>
             <section class="ai-card game-download">
               <h3 class="ai-card-title">下载游戏 · 2.4</h3>
@@ -593,7 +660,7 @@
                   ><span
                     ><strong>跳过AI生成</strong
                     ><small
-                      >使用青缘和本地测试剧本，跳过教程中必须取得AI回复的步骤，并禁用AI生成按钮。</small
+                      >使用预设主角和本地测试剧本，跳过教程中必须取得AI回复的步骤，并禁用AI生成按钮。</small
                     ></span
                   ><input
                     autocomplete="off"
