@@ -1,9 +1,7 @@
 {
-  "generator": "image_gen built-in",
   "assets": [
     {
       "id": "starlamp",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-971cacd3-51f2-4a1f-a62f-68bceb59bfb8.webp",
       "file": "assets/exploration/starlamp-band-v1.webp",
       "width": 2172,
       "height": 724,
@@ -11,7 +9,6 @@
     },
     {
       "id": "city-center",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-e00fb4cc-54ff-4926-8ee5-af0125e39316.webp",
       "file": "assets/exploration/city-center-band-v1.webp",
       "width": 2172,
       "height": 724,
@@ -19,7 +16,6 @@
     },
     {
       "id": "rampart",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-916f30c8-7f9d-41f5-a7a0-05dda76e5db6.webp",
       "file": "assets/exploration/rampart-band-v1.webp",
       "width": 2172,
       "height": 724,
@@ -27,7 +23,6 @@
     },
     {
       "id": "market",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-661d1964-8dff-4c0b-9ddc-739ebec87be7.webp",
       "file": "assets/exploration/market-band-v1.webp",
       "width": 2172,
       "height": 724,
@@ -35,7 +30,6 @@
     },
     {
       "id": "outskirts",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-a81639b5-18f2-4b2e-ac12-f35bdf1b418e.webp",
       "file": "assets/exploration/outskirts-band-v2.webp",
       "width": 2172,
       "height": 724,
@@ -43,18 +37,15 @@
     },
     {
       "file": "assets/exploration/ground-cobble-v1.webp",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-22d3a421-87c9-4144-b0ae-a12ee043dc5d.webp",
       "width": 1254,
       "height": 1254,
       "sha256": "5b5d305cc177bcccfd42e835e5ca28eed2d679367cf3c59243abbf4576923289"
     },
     {
       "file": "assets/exploration/ground-earth-v1.webp",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-c57a3641-5a5e-4177-89a7-e16271f5a55e.webp",
       "width": 1254,
       "height": 1254,
       "sha256": "e21612e8c1371991e8bbbd102985211c7538e9eae6e91fedc10902adbbb747a6"
     }
-  ],
-  "correctionPrompt": "Use case: precise-object-edit. Edit target is this extremely wide 3:1 continuous countryside panorama. Correct ONLY the misplaced close town buildings, ivy-covered stone arch and apothecary storefront at the far RIGHT of the image (roughly the rightmost 20%). This entire location is OUTSIDE the town walls. Replace those close street buildings/arch with the continuation of the same broad country road, low grass, a weathered wooden fence and trees, with only the distant fortified city wall visible behind. NO nearby houses, no pharmacy, no tavern, no stone arch right beside the viewer. Preserve the central watchtower exactly, the far city-wall silhouette, broken empty cart, left forest trail, road height, horizon, warm brown ink/cel-painted style, colors and all the rest of the composition. Preserve the extremely wide3:1 format at maximum native resolution. The left and right borders should both show a matching continuation of trees/country roadside so they wrap seamlessly for a360degree camera. No people, writing, UI, frames. Keep the foreground clear road for character sprites. Do not zoom, crop or turn it into a normal narrow view."
+  ]
 }

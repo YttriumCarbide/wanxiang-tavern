@@ -1,33 +1,26 @@
 {
-  "generator": "image_gen built-in",
-  "geometryReference": "assets/exploration/free-scenes-v1/market.webp",
-  "styleReference": "../建模工具/场景参考/酒馆门前-v2画风.webp",
-  "prompts": "assets/exploration/free-scenes-hd-v2/prompts.md",
+  "geometryReference": "../../free-scenes-v1/market.webp",
   "assets": [
     {
       "file": "assets/exploration/free-scenes-hd-v2/market/tile-0.webp",
-      "source": "C:/Users/Lenovo/.codex/generated_images/01a178f0-bd77-7b10-9f98-ca688a68afab/exec-7515255b-dea0-42de-bb12-a8fb3e622138.webp",
       "width": 1254,
       "height": 1254,
       "sha256": "f3f63007035b77c33a0db420190f184a88d8dbdf1d799a2799f796cbbeafd0a0"
     },
     {
       "file": "assets/exploration/free-scenes-hd-v2/market/tile-1.webp",
-      "source": "C:/Users/Lenovo/.codex/generated_images/01a178f0-bd77-7b10-9f98-ca688a68afab/exec-f77be36b-dd00-4796-8ce5-86113098f78f.webp",
       "width": 1254,
       "height": 1254,
       "sha256": "e690bc0071fe0c1e73c7aa3da6fce7d009c1b125885f872e87acc5123b9aaead"
     },
     {
       "file": "assets/exploration/free-scenes-hd-v2/market/tile-2.webp",
-      "source": "C:/Users/Lenovo/.codex/generated_images/01a178f0-bd77-7b10-9f98-ca688a68afab/exec-87a72814-431f-409e-9eec-d63e9dbb74e4.webp",
       "width": 1254,
       "height": 1254,
       "sha256": "6889bd228f626454afa7ce473a94ec71ba1a04bcfd3b1bbccd7350b1c824a037"
     },
     {
       "file": "assets/exploration/free-scenes-hd-v2/market/tile-3.webp",
-      "source": "C:/Users/Lenovo/.codex/generated_images/01a178f0-bd77-7b10-9f98-ca688a68afab/exec-734467ec-346e-435d-94f7-7eb5a4896ae7.webp",
       "width": 1254,
       "height": 1254,
       "sha256": "dda459263a765dbda6cd7f78d005886444d15c1feef7bcd59abec84a2a9cb154"
@@ -63,7 +56,6 @@
     ]
   },
   "composition": {
-    "generator": "image_gen built-in",
     "composition": "Native tiles at fixed source-crop positions; minimum-error seam and 20px feather. No resizing or camera recomposition.",
     "offsets": [
       0,

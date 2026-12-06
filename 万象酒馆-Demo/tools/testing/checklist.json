@@ -24,7 +24,9 @@
     "tests/content-topology.test.js",
     "tests/clocktower-reliclight.test.js",
     "tests/overland.test.js",
-    "tests/audio.test.js"
+    "tests/audio.test.js",
+    "tests/assets.test.js",
+    "tests/dining.test.js"
   ],
   "browserConcurrency": 2
 }

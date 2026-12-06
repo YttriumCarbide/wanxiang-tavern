@@ -1,16 +1,12 @@
 {
-  "generator": "image_gen built-in",
   "styleReferences": [
-    "assets/exploration/starlamp-corner-front-v5.webp",
-    "assets/exploration/city-center-front-v1.webp"
+    "starlamp-corner-front-v5.webp",
+    "city-center-front-v1.webp"
   ],
-  "panoramaPrompt": "Edit image 1, the wide panorama, completely repainting its rendering to match reference images 2 and 3, the APPROVED existing game backgrounds. Image 1 is the edit target; images 2/3 are only painting-style, color and material references, NOT compositions to copy. Retain image 1's location, landmarks, panorama layout, full 2:1 format and open foreground. Critical style match: crisp and confident dark-brown drawn contours on every stone/roof/window and major leaf clump; illustrated cel-shaded light and shadow shapes, visible stylized painted facets, rich warm amber sunlight on creamy yellow limestone, deep teal blue and violet shadow shapes, bright saturated golden-green ivy and tree foliage, terracotta tile roofs, honey-colored wood, soft golden clouds against blue-violet sky, warm glowing windows where appropriate. It should unmistakably look painted by the same background artist as images 2/3. Remove ALL photorealistic granular/noisy textures, pale desaturated coloring, diffuse gray/brown rendering, realistic material rendering and miniature-diorama appearance from image 1. Preserve perspective, ground level and human scale. Keep the panorama's horizon at its middle and left/right seam consistent for a stationary 360-degree camera. No giant walls of duplicated town skyline behind a foreground gate, no floating/stacked cities. Keep near foreground open for separate human sprites. No people, no writing, no UI, no border, no blur. Native-resolution PNG, do not compress or resize the source into a thumbnail.",
-  "facePrompt": "Edit image1, the exact 90-degree square view projected from the game's panorama. Restore and REDRAW fine detail at the largest native square resolution. Reference image2 is the approved original game background: match its crisp dark-brown ink contours, clean hand-painted cel-shaded stone and foliage facets, warm golden highlights, blue-violet shadows, saturated natural yellow-green plants and terracotta roofs. Preserve image1 composition, perspective, camera angle, silhouettes, every landmark and precise outer edges; these square faces must join each other at their edges. No zoom, crop, re-layout or extra objects. Preserve a clear empty foreground for game characters. No people, no writing, no UI, no frame, no blur, no photorealistic textures. Full native PNG, no compression. The task is to restore clear professional JRPG background detail, not just sharpening a blurry picture.",
   "assets": [
     {
       "scene": "market",
       "face": "panorama",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-59395933-daee-4c9b-aefa-65327a4815c2.webp",
       "file": "assets/exploration/market-panorama-v2.webp",
       "width": 1774,
       "height": 887,
@@ -19,7 +15,6 @@
     {
       "scene": "market",
       "face": "front",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-5fddb0df-02be-4cec-962e-31f29a611c9c.webp",
       "file": "assets/exploration/market-front-v2.webp",
       "width": 1254,
       "height": 1254,
@@ -28,7 +23,6 @@
     {
       "scene": "market",
       "face": "right",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-66f237b3-e38e-4800-a333-7853ec96d16b.webp",
       "file": "assets/exploration/market-right-v2.webp",
       "width": 1254,
       "height": 1254,
@@ -37,7 +31,6 @@
     {
       "scene": "market",
       "face": "back",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-2d8fed96-b8c7-4d7e-8f38-66073e794e00.webp",
       "file": "assets/exploration/market-back-v2.webp",
       "width": 1254,
       "height": 1254,
@@ -46,7 +39,6 @@
     {
       "scene": "market",
       "face": "left",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-81956365-c368-45a7-9663-ed67ae133eab.webp",
       "file": "assets/exploration/market-left-v2.webp",
       "width": 1254,
       "height": 1254,
@@ -55,7 +47,6 @@
     {
       "scene": "rampart",
       "face": "panorama",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-f82d6dbd-1a63-4eab-9a16-a903d54cb34d.webp",
       "file": "assets/exploration/rampart-panorama-v2.webp",
       "width": 1774,
       "height": 887,
@@ -64,7 +55,6 @@
     {
       "scene": "rampart",
       "face": "front",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-4a5b347d-a8e5-464c-8f5a-f6604d67d9bf.webp",
       "file": "assets/exploration/rampart-front-v2.webp",
       "width": 1254,
       "height": 1254,
@@ -73,7 +63,6 @@
     {
       "scene": "rampart",
       "face": "right",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-99ea5ef6-51dd-4623-b43e-033bb72a00bd.webp",
       "file": "assets/exploration/rampart-right-v2.webp",
       "width": 1254,
       "height": 1254,
@@ -82,7 +71,6 @@
     {
       "scene": "rampart",
       "face": "back",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-b4184f8e-a021-4403-a19c-2278bb8c4e11.webp",
       "file": "assets/exploration/rampart-back-v2.webp",
       "width": 1254,
       "height": 1254,
@@ -91,7 +79,6 @@
     {
       "scene": "rampart",
       "face": "left",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-e3f372af-f07d-4e8e-9177-74a16552e26d.webp",
       "file": "assets/exploration/rampart-left-v2.webp",
       "width": 1254,
       "height": 1254,
@@ -100,7 +87,6 @@
     {
       "scene": "outskirts",
       "face": "panorama",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-0375812f-0459-4ae2-b9e8-674a2177d518.webp",
       "file": "assets/exploration/outskirts-panorama-v2.webp",
       "width": 1774,
       "height": 887,
@@ -109,7 +95,6 @@
     {
       "scene": "outskirts",
       "face": "front",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-0f243099-9498-4695-91fb-8ed4e0231df8.webp",
       "file": "assets/exploration/outskirts-front-v2.webp",
       "width": 1254,
       "height": 1254,
@@ -118,7 +103,6 @@
     {
       "scene": "outskirts",
       "face": "right",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-1bada9f9-2a39-4585-868b-65805228a817.webp",
       "file": "assets/exploration/outskirts-right-v2.webp",
       "width": 1254,
       "height": 1254,
@@ -127,7 +111,6 @@
     {
       "scene": "outskirts",
       "face": "back",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-8cedc96a-7cc3-4359-8608-a43832082c1c.webp",
       "file": "assets/exploration/outskirts-back-v2.webp",
       "width": 1254,
       "height": 1254,
@@ -136,7 +119,6 @@
     {
       "scene": "outskirts",
       "face": "left",
-      "source": "C:\\Users\\Lenovo\\.codex\\generated_images\\01a178f0-bd77-7b10-9f98-ca688a68afab\\exec-6c30e2a5-3d51-4a1e-ad57-43fde8c7d93f.webp",
       "file": "assets/exploration/outskirts-left-v2.webp",
       "width": 1254,
       "height": 1254,

@@ -1,357 +1,276 @@
 {
   "schemaVersion": 1,
-  "style": "日式幻想RPG插画，西幻世界观Gal对话透明全身立绘",
   "assets": [
     {
       "id": "shadow-man",
       "role": "成年男性未知身份半影占位",
       "file": "assets/gal-npc-cast/shadow-man.png",
-      "source": "image_gen:exec-41e8bf7d-a38f-4a69-b472-c9f141c86918.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "fb908b932f95bf803f00e8f0941a9577a720ede278383738ef79484539d348e6",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "fb908b932f95bf803f00e8f0941a9577a720ede278383738ef79484539d348e6"
     },
     {
       "id": "shadow-woman",
       "role": "成年女性未知身份半影占位",
       "file": "assets/gal-npc-cast/shadow-woman.png",
-      "source": "image_gen:exec-93483630-7136-400b-b50e-256159870b20.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "0cf754d34ec26ce2f899a58b69385fd70c9e33c360e1c67341a3b88995c988ee",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "0cf754d34ec26ce2f899a58b69385fd70c9e33c360e1c67341a3b88995c988ee"
     },
     {
       "id": "town-guard-man",
       "role": "成年男性城镇守卫",
       "file": "assets/gal-npc-cast/town-guard-man.png",
-      "source": "image_gen:exec-2753ad70-8dea-4eea-8485-7948f5c67eb2.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "79a64c740623278c92dc62f2bc525725f96d148479c3efdc924f6c68ebda816a",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "79a64c740623278c92dc62f2bc525725f96d148479c3efdc924f6c68ebda816a"
     },
     {
       "id": "town-guard-woman",
       "role": "成年女性城镇守卫",
       "file": "assets/gal-npc-cast/town-guard-woman.png",
-      "source": "image_gen:exec-aecb0b88-6703-4333-8444-13c9f7532ced.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "c5711078cdd04ef4d8e0e147cbb6b1acb17faf52245c0dd58ad5e06359812737",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "c5711078cdd04ef4d8e0e147cbb6b1acb17faf52245c0dd58ad5e06359812737"
     },
     {
       "id": "villager-man",
       "role": "成年男性村民",
       "file": "assets/gal-npc-cast/villager-man.png",
-      "source": "image_gen:exec-e2789e15-e8d3-4554-8771-328286b4d556.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "b7b0f40518633fd771f096ab8e82ed7f1051d2004ab8ebc5e8fb6b723e7bbe98",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "b7b0f40518633fd771f096ab8e82ed7f1051d2004ab8ebc5e8fb6b723e7bbe98"
     },
     {
       "id": "villager-woman",
       "role": "成年女性村民",
       "file": "assets/gal-npc-cast/villager-woman.png",
-      "source": "image_gen:exec-9d609e3f-ea48-4a92-b000-4982108a3744.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "3075f541ef7917e922341987a67bb973062860bfc9d34bf4597db9b955d7ff3f",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "3075f541ef7917e922341987a67bb973062860bfc9d34bf4597db9b955d7ff3f"
     },
     {
       "id": "child-boy",
       "role": "男孩村民",
       "file": "assets/gal-npc-cast/child-boy.png",
-      "source": "image_gen:exec-df778d10-cf9a-4116-b31d-ab309659132a.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "9a36c7d98bf41407db7b62b449f8f2528c86fbe59d904cc602b4ecfaf9c45f53",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "9a36c7d98bf41407db7b62b449f8f2528c86fbe59d904cc602b4ecfaf9c45f53"
     },
     {
       "id": "child-girl",
       "role": "女孩村民",
       "file": "assets/gal-npc-cast/child-girl.png",
-      "source": "image_gen:exec-b0d27b2c-bcc5-47f3-8c79-72fd2191bb70.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "d4f1192d0a4483b8b77cb4d6df87ce7577fe94a6c5f97c488b8534ecd926ea62",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "d4f1192d0a4483b8b77cb4d6df87ce7577fe94a6c5f97c488b8534ecd926ea62"
     },
     {
       "id": "elder-scholar",
       "role": "年长男性学者与书记",
       "file": "assets/gal-npc-cast/elder-scholar.png",
-      "source": "image_gen:exec-095bad89-0f70-432d-aaff-1b5031592ac1.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "b2fe5c59c854520f4b81376754f23a2a3e4bb92d4b21511bf80f5becc0a088fa",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "b2fe5c59c854520f4b81376754f23a2a3e4bb92d4b21511bf80f5becc0a088fa"
     },
     {
       "id": "traveling-merchant-woman",
       "role": "中年女性行商",
       "file": "assets/gal-npc-cast/traveling-merchant-woman.png",
-      "source": "image_gen:exec-2a60e065-103c-4373-ba7d-26e1b82f9526.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "3567a32030c9e077db5fbaabd98b5d6eccc7b5fa7fcd85b9dc9e408e661a5950",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "3567a32030c9e077db5fbaabd98b5d6eccc7b5fa7fcd85b9dc9e408e661a5950"
     },
     {
       "id": "alley-informant-man",
       "role": "成年男性暗巷线人",
       "file": "assets/gal-npc-cast/alley-informant-man.png",
-      "source": "新增美术素材-2026-11-20/alley-informant-man.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "9fa971560a585477538671950f69fd1f9679e1b81262577797bf246d1a72f822",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "9fa971560a585477538671950f69fd1f9679e1b81262577797bf246d1a72f822"
     },
     {
       "id": "blacksmith-artisan-man",
       "role": "成年男性铁匠工匠",
       "file": "assets/gal-npc-cast/blacksmith-artisan-man.png",
-      "source": "新增美术素材-2026-11-20/blacksmith-artisan-man.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "c84904d5f577edb6788b7e31fa7ca648fd5a50d86c7074ac3544514b826b521d",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "c84904d5f577edb6788b7e31fa7ca648fd5a50d86c7074ac3544514b826b521d"
     },
     {
       "id": "dragonkin-hunter-man",
       "role": "成年男性龙裔猎人",
       "file": "assets/gal-npc-cast/dragonkin-hunter-man.png",
-      "source": "新增美术素材-2026-11-20/dragonkin-hunter-man.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "1be4dd9960ded06d2772ceb52350dd8c0c590606039c3fe22f37283a771cbbd1",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "1be4dd9960ded06d2772ceb52350dd8c0c590606039c3fe22f37283a771cbbd1"
     },
     {
       "id": "dwarf-artisan-man",
       "role": "成年男性矮人工匠",
       "file": "assets/gal-npc-cast/dwarf-artisan-man.png",
-      "source": "新增美术素材-2026-11-20/dwarf-artisan-man.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "17bb9f6ba501b541ae968c7a4f1889556fdfda966e0920d4d43b4ac82eb62650",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "17bb9f6ba501b541ae968c7a4f1889556fdfda966e0920d4d43b4ac82eb62650"
     },
     {
       "id": "elder-woman",
       "role": "老年女性长者",
       "file": "assets/gal-npc-cast/elder-woman.png",
-      "source": "新增美术素材-2026-11-20/elder-woman.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "c849b1e5c87210199f295fd69e74c7e1affc63fcc3df720b79d78cc8d72050e1",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "c849b1e5c87210199f295fd69e74c7e1affc63fcc3df720b79d78cc8d72050e1"
     },
     {
       "id": "elf-herbalist-woman",
       "role": "成年女性精灵草药师",
       "file": "assets/gal-npc-cast/elf-herbalist-woman.png",
-      "source": "新增美术素材-2026-11-20/elf-herbalist-woman.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "a4722944ffd04096b4a2228c50ba87522da9600d7a9d6cfc646adafc36da6d43",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "a4722944ffd04096b4a2228c50ba87522da9600d7a9d6cfc646adafc36da6d43"
     },
     {
       "id": "goblin-tinker",
       "role": "哥布林修补匠",
       "file": "assets/gal-npc-cast/goblin-tinker.png",
-      "source": "新增美术素材-2026-11-20/goblin-tinker.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "912b56d73f3d41dda16211a2ee553549123bb360c1c8570640b64acaa93cdc7d",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "912b56d73f3d41dda16211a2ee553549123bb360c1c8570640b64acaa93cdc7d"
     },
     {
       "id": "healer-woman",
       "role": "成年女性医者",
       "file": "assets/gal-npc-cast/healer-woman.png",
-      "source": "新增美术素材-2026-11-20/healer-woman.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "02ee7269453746c48e994a23b7cbb21ae2a13b0458fde70a8531322350f556ba",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "02ee7269453746c48e994a23b7cbb21ae2a13b0458fde70a8531322350f556ba"
     },
     {
       "id": "mechanic-woman",
       "role": "成年女性机械师",
       "file": "assets/gal-npc-cast/mechanic-woman.png",
-      "source": "新增美术素材-2026-11-20/mechanic-woman.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "a9d036abaf21826b9264b0d88ed50951e8c5abd3ac6f67659d081d8e3e98002f",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "a9d036abaf21826b9264b0d88ed50951e8c5abd3ac6f67659d081d8e3e98002f"
     },
     {
       "id": "mercenary-knight-man",
       "role": "成年男性佣兵骑士",
       "file": "assets/gal-npc-cast/mercenary-knight-man.png",
-      "source": "新增美术素材-2026-11-20/mercenary-knight-man.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "37203d8288a2b2a0a46781c18cea336855022887e1719fc9d4ab7d5e46b37488",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "37203d8288a2b2a0a46781c18cea336855022887e1719fc9d4ab7d5e46b37488"
     },
     {
       "id": "merchant-man",
       "role": "成年男性商人",
       "file": "assets/gal-npc-cast/merchant-man.png",
-      "source": "新增美术素材-2026-11-20/merchant-man.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "bbcee6748172071bef6136f0c7accf45cf0d4f3a6162b7ed8e0e22c8d3a4288e",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "bbcee6748172071bef6136f0c7accf45cf0d4f3a6162b7ed8e0e22c8d3a4288e"
     },
     {
       "id": "noble-lady-woman",
       "role": "成年女性贵族",
       "file": "assets/gal-npc-cast/noble-lady-woman.png",
-      "source": "新增美术素材-2026-11-20/noble-lady-woman.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "6236f98c69dd3b6ea2089e860bbafd0d585e17d9801f6e9f8dd2ab152d7fad5d",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "6236f98c69dd3b6ea2089e860bbafd0d585e17d9801f6e9f8dd2ab152d7fad5d"
     },
     {
       "id": "noble-official-man",
       "role": "成年男性贵族官员",
       "file": "assets/gal-npc-cast/noble-official-man.png",
-      "source": "新增美术素材-2026-11-20/noble-official-man.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "2f9466c2992ad09d3ece288df9048fccb7d2e0c73aca412daa83793dd4c9cda6",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "2f9466c2992ad09d3ece288df9048fccb7d2e0c73aca412daa83793dd4c9cda6"
     },
     {
       "id": "ranger-scout-woman",
       "role": "成年女性游侠斥候",
       "file": "assets/gal-npc-cast/ranger-scout-woman.png",
-      "source": "新增美术素材-2026-11-20/ranger-scout-woman.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "3e84a48f18c5b76e036f73d34cd1ff55dda990dea5159231364c0e26efa829b8",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "3e84a48f18c5b76e036f73d34cd1ff55dda990dea5159231364c0e26efa829b8"
     },
     {
       "id": "scholar-woman",
       "role": "成年女性学者",
       "file": "assets/gal-npc-cast/scholar-woman.png",
-      "source": "新增美术素材-2026-11-20/scholar-woman.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "7f2e0c05d59642c020bdab5bc924c6d6129fb9d711583daaa2e46f81b24024c1",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "7f2e0c05d59642c020bdab5bc924c6d6129fb9d711583daaa2e46f81b24024c1"
     },
     {
       "id": "tavern-server-woman",
       "role": "成年女性酒馆侍应",
       "file": "assets/gal-npc-cast/tavern-server-woman.png",
-      "source": "新增美术素材-2026-11-20/tavern-server-woman.png",
-      "generator": "OpenAI ImageGen",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "85ee1b7c4b8063d76a1e3b0dc88269b9545922e1ff0dc6a5cc2b39c19cfa86e8",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "85ee1b7c4b8063d76a1e3b0dc88269b9545922e1ff0dc6a5cc2b39c19cfa86e8"
     },
     {
       "id": "rodris-king",
       "role": "艾尔德兰帝国国王罗德里斯·迪亚戈·德·维瓦尔",
       "file": "assets/gal-npc-cast/rodris-king.png",
-      "source": "罗德里斯-角色美术/rodris-de-vivar-full-v3.png",
-      "generator": "built-in imagegen",
+      "source": "../../../罗德里斯-角色美术/rodris-de-vivar-full-v3.png",
       "width": 1024,
       "height": 1536,
       "format": "PNG RGBA",
       "transparentBackground": true,
-      "sha256": "2355b35d042be3b2ce9696bd744d1dc0c33739a8f86bac2046f29bc1fded1fd9",
-      "promptReference": "assets/gal-npc-cast/prompts.md"
+      "sha256": "2355b35d042be3b2ce9696bd744d1dc0c33739a8f86bac2046f29bc1fded1fd9"
     }
   ]
 }

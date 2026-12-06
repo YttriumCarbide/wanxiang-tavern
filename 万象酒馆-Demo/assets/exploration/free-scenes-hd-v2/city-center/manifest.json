@@ -1,33 +1,26 @@
 {
-  "generator": "image_gen built-in",
-  "geometryReference": "assets/exploration/free-scenes-v1/city-center.webp",
-  "styleReference": "../建模工具/场景参考/酒馆门前-v2画风.webp",
-  "prompts": "assets/exploration/free-scenes-hd-v2/prompts.md",
+  "geometryReference": "../../free-scenes-v1/city-center.webp",
   "assets": [
     {
       "file": "assets/exploration/free-scenes-hd-v2/city-center/tile-0.webp",
-      "source": "C:/Users/Lenovo/.codex/generated_images/01a178f0-bd77-7b10-9f98-ca688a68afab/exec-47976f5c-b17d-48d3-b082-a51c1a9f9a8e.webp",
       "width": 1254,
       "height": 1254,
       "sha256": "0f4a68ac7470c6a639a3e45006bf3b74b8a1c39837ba5c9937a3b1a78641d026"
     },
     {
       "file": "assets/exploration/free-scenes-hd-v2/city-center/tile-1.webp",
-      "source": "C:/Users/Lenovo/.codex/generated_images/01a178f0-bd77-7b10-9f98-ca688a68afab/exec-93397463-cd2f-4ca7-af29-3640ecddc0d5.webp",
       "width": 1254,
       "height": 1254,
       "sha256": "ac1c06e3fc9b429efc1d3a060815eb9c60540b97a906b71ec207818d648d8dc3"
     },
     {
       "file": "assets/exploration/free-scenes-hd-v2/city-center/tile-2.webp",
-      "source": "C:/Users/Lenovo/.codex/generated_images/01a178f0-bd77-7b10-9f98-ca688a68afab/exec-3d40bec3-93ac-4556-88bf-8c231f84813c.webp",
       "width": 1254,
       "height": 1254,
       "sha256": "b1145baf55988a9f8eefba3078f5cc818e0621521cc962598688a0d44d836051"
     },
     {
       "file": "assets/exploration/free-scenes-hd-v2/city-center/tile-3.webp",
-      "source": "C:/Users/Lenovo/.codex/generated_images/01a178f0-bd77-7b10-9f98-ca688a68afab/exec-16c55eca-8447-4f21-94fa-031d66adb0b8.webp",
       "width": 1254,
       "height": 1254,
       "sha256": "c5200304b5981207046343d602d39733061ceae62909cf544e7481dbfd26ad61"
@@ -63,7 +56,6 @@
     ]
   },
   "composition": {
-    "generator": "image_gen built-in",
     "composition": "Native tiles at fixed source-crop positions; minimum-error seam and 20px feather. No resizing or camera recomposition.",
     "offsets": [
       0,
