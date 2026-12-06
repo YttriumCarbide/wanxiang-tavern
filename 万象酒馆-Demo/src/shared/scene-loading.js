@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createAssetStore } from './asset-store.js';
+import { createSceneProgress } from './scene-progress.js';
 import { createPopoverSurface } from './top-layer.js';
 import {
   buildAstrolabeBackdropSvg,
@@ -410,9 +411,7 @@ export function createSceneLoading(
   { assetStore = null, persistent = false, onReturn = null } = {},
 ) {
   const assets = assetStore || createAssetStore();
-  const jobs = new Map();
   let terminal = false;
-  let highWater = 0;
   const uid = 'sl-' + Math.random().toString(36).slice(2, 7);
   element.className = 'scene-loading world-loading-scene';
   element.setAttribute('role', 'status');
@@ -467,49 +466,22 @@ export function createSceneLoading(
     }
   }, 4200);
 
-  const phase = element.querySelector('.scene-loading-phase');
-  const meter = element.querySelector('[role="progressbar"]');
-  const pctEl = element.querySelector('[data-wl-percent]');
-  const tagEl = element.querySelector('[data-wl-tag]');
-  const tipEl = element.querySelector('[data-wl-tip]');
+  const progress = createSceneProgress(element);
 
   function cleanup() {
+    progress.cancel();
     clearInterval(rotateTimer);
     surface.hide();
     element.removeEventListener('click', onLoreClick);
     syncLoadingOverlayState(element.ownerDocument || document);
   }
-
-  function progress(value, text) {
-    highWater = Math.max(highWater, Math.min(100, Math.floor(value)));
-    meter.setAttribute('aria-valuenow', String(highWater));
-    meter.querySelector('i').style.width = highWater + '%';
-    if (tipEl) tipEl.style.left = highWater + '%';
-    element.querySelector('.scene-loading-details span').textContent = highWater + '%';
-    if (pctEl) pctEl.innerHTML = `${highWater}<span>%</span>`;
-    if (tagEl) tagEl.textContent = highWater >= 100 ? 'READY' : 'LOADING';
-    if (text) phase.textContent = text;
-  }
   function update(file, state) {
-    if (terminal) return;
-    jobs.set(file, state);
-    const values = [...jobs.values()];
-    const total = values.reduce((sum, item) => sum + (item.total || 1), 0);
-    const loaded = values.reduce((sum, item) => sum + Math.min(item.loaded, item.total || 1), 0);
-    progress((loaded / total) * 88, '正在读取场景资源…');
-    const done = values.filter((item) => item.total && item.loaded >= item.total).length;
-    element.querySelector('.scene-loading-details small').textContent =
-      `${done}/${values.length} 项${values.some((item) => item.cached) ? ' · 已复用本机缓存' : ''}`;
+    if (!terminal) progress.update(file, state);
   }
   async function prepare(files) {
     const catalog = await assets.manifest();
     if (terminal) return;
-    for (const file of new Set(files)) {
-      const path = new URL(file, new URL('../../', import.meta.url)).pathname;
-      const relative = path.slice(new URL('../../', import.meta.url).pathname.length);
-      jobs.set(file, { loaded: 0, total: catalog.files[relative]?.bytes || 1 });
-    }
-    progress(0, '正在读取场景资源…');
+    progress.prepare(files, catalog, new URL('../../', import.meta.url));
   }
   return {
     assets,
@@ -517,7 +489,7 @@ export function createSceneLoading(
     async gltf(file) {
       const blob = await assets.read(file, (state) => update(file, state));
       if (terminal) throw new DOMException('资源载入已取消', 'AbortError');
-      progress(highWater, '正在解析模型…');
+      progress.phase('正在解析模型…');
       const buffer = await blob.arrayBuffer();
       if (terminal) throw new DOMException('资源载入已取消', 'AbortError');
       try {
@@ -538,7 +510,7 @@ export function createSceneLoading(
     },
     async finish(renderer, scene, camera) {
       if (terminal) return;
-      progress(94, '正在准备画面…');
+      progress.phase('正在准备画面…', 94);
       if (!persistent) {
         renderer.setSize(innerWidth, innerHeight, false);
         camera.aspect = innerWidth / innerHeight;
@@ -550,7 +522,7 @@ export function createSceneLoading(
       renderer.render(scene, camera);
       await new Promise((resolve) => requestAnimationFrame(resolve));
       if (terminal) return;
-      progress(100, '准备完成');
+      progress.phase('准备完成', 100);
       element.classList.add('complete');
       syncLoadingOverlayState(element.ownerDocument || document);
       await new Promise((resolve) => setTimeout(resolve, 180));
@@ -569,8 +541,7 @@ export function createSceneLoading(
     fail(error) {
       terminal = true;
       clearInterval(rotateTimer);
-      phase.textContent = '载入失败：' + error.message;
-      if (tagEl) tagEl.textContent = 'ERROR';
+      progress.fail(error);
       element.querySelector('nav').hidden = false;
       element.classList.add('failed');
     },

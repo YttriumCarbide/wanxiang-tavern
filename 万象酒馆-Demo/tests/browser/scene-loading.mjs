@@ -79,6 +79,45 @@ export async function sceneLoadingChecks({ browser, baseURL, output }) {
     await page.locator('canvas').evaluate(() => window.assetPreview.placeNow('bar'));
     await page.locator('#talk-open').waitFor({ state: 'visible' });
     assert.equal(modelRequests, 1, 'outdoor return also reuses the verified model cache');
+    const transfer = await page.evaluate(async () => {
+      const { createSceneLoading } = await import('/src/shared/scene-loading.js');
+      let notify;
+      const file = './assets/inn.glb';
+      const element = document.createElement('div');
+      const loading = createSceneLoading(element, 'Transfer', {
+        assetStore: {
+          manifest: async () => ({ files: { 'assets/inn.glb': { bytes: 100 } } }),
+          image: async (_, progress) => {
+            notify = progress;
+            return new Image();
+          },
+        },
+      });
+      await loading.prepare([file]);
+      const texture = await loading.texture(file);
+      const meter = element.querySelector('[role="progressbar"]');
+      const observer = new MutationObserver(() => {});
+      observer.observe(meter, { attributes: true, attributeFilter: ['aria-valuenow'] });
+      for (let loaded = 1; loaded <= 100; loaded++) notify({ loaded, total: 100, cached: true });
+      const writesBeforeFrame = observer.takeRecords().length;
+      await new Promise(requestAnimationFrame);
+      const value = meter.getAttribute('aria-valuenow');
+      const details = element.querySelector('.scene-loading-details small').textContent;
+      notify({ loaded: 10, total: 100 });
+      loading.fail(Error('test'));
+      await new Promise(requestAnimationFrame);
+      const phase = element.querySelector('.scene-loading-phase').textContent;
+      observer.disconnect();
+      texture.dispose();
+      loading.dispose();
+      return { writesBeforeFrame, value, details, phase };
+    });
+    assert.deepEqual(transfer, {
+      writesBeforeFrame: 0,
+      value: '88',
+      details: '1/1 项 · 已复用本机缓存',
+      phase: '载入失败：test',
+    });
     const guards = await page.evaluate(async () => {
       const { createSceneLoading, createWorldLoadingOverlay } =
         await import('/src/shared/scene-loading.js');
