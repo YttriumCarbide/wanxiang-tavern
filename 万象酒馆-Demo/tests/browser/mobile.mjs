@@ -856,7 +856,15 @@ export async function mobileChecks({ browser, baseURL, output }) {
         '#journey-reservation-dialog',
       ]) {
         const dialog = page.locator(selector);
-        await dialog.evaluate((node) => node.showModal());
+        await dialog.evaluate(async (node) => {
+          node.showModal();
+          await Promise.all(
+            node
+              .getAnimations()
+              .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+              .map((animation) => animation.finished.catch(() => {})),
+          );
+        });
         const bounds = await dialog.evaluate((node) => {
           const rect = node.getBoundingClientRect();
           const probe = document.createElement('div');
@@ -987,6 +995,7 @@ export async function mobileChecks({ browser, baseURL, output }) {
           const box = node.getBoundingClientRect();
           return {
             x: box.x,
+            y: box.y,
             width: box.width,
             height: box.height,
             right: box.right,
@@ -1004,7 +1013,67 @@ export async function mobileChecks({ browser, baseURL, output }) {
           'Reserve character stays in the left-side touch rail',
         );
       }
-      const front = await page.evaluate(() => demo.getState().formation[0]);
+      const touchDragBetween = async (fromBox, toBox) => {
+        const start = { x: fromBox.x + fromBox.width / 2, y: fromBox.y + fromBox.height / 2 };
+        const end = { x: toBox.x + toBox.width / 2, y: toBox.y + toBox.height / 2 };
+        const input = await page.context().newCDPSession(page);
+        try {
+          await input.send('Input.dispatchTouchEvent', {
+            type: 'touchStart',
+            touchPoints: [start],
+          });
+          for (let step = 1; step <= 8; step++) {
+            await input.send('Input.dispatchTouchEvent', {
+              type: 'touchMove',
+              touchPoints: [
+                {
+                  x: start.x + ((end.x - start.x) * step) / 8,
+                  y: start.y + ((end.y - start.y) * step) / 8,
+                },
+              ],
+            });
+            await page.waitForTimeout(16);
+          }
+          await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        } finally {
+          await input.detach();
+        }
+      };
+      const [front, secondFront] = await page.evaluate(() => [
+        demo.getState().formation[0],
+        demo.getState().formation[1],
+      ]);
+      const frontBox = await page.locator(`[data-unit="${front}"]`).boundingBox();
+      if (frontBox && secondFront) {
+        const secondBox = await page.locator(`[data-unit="${secondFront}"]`).boundingBox();
+        if (secondBox) {
+          await touchDragBetween(frontBox, secondBox);
+          await page.locator('#drag-menu [data-drop-swap]').waitFor({ state: 'visible' });
+          await page.locator('#drag-menu [data-drop-swap]').tap();
+          assert(
+            (await page.evaluate(() => demo.getPlan())).some((item) => item.kind === 'reposition'),
+            'Touch dragging a front unit onto another slot opens the drop menu and swaps positions',
+          );
+          await page.locator('#clear').tap();
+          await page.waitForFunction(() => demo.getPlan().length === 0);
+        }
+      }
+      if (reserveBoxes.length > 0 && frontBox) {
+        await touchDragBetween(reserveBoxes[0], frontBox);
+        assert(
+          (await page.evaluate(() => demo.getPlan())).some((item) => item.kind === 'swap'),
+          'Touch dragging a reserve unit onto a front slot queues a swap',
+        );
+        await page.locator('#clear').tap();
+        await page.waitForFunction(() => demo.getPlan().length === 0);
+        await page.waitForFunction(
+          ([id, targetX]) => {
+            const r = document.querySelector(`[data-unit="${id}"]`)?.getBoundingClientRect();
+            return Boolean(r && Math.abs(r.x - targetX) < 6);
+          },
+          [front, frontBox.x],
+        );
+      }
       await page.locator(`[data-unit="${front}"]`).tap();
       await measure('#details', 'battle-details');
       const detailsBox = await page.locator('#details').boundingBox();
@@ -1249,7 +1318,7 @@ export async function androidWindowResizeChecks({ browser, baseURL }) {
       const style = (selector) => getComputedStyle(document.querySelector(selector));
       return {
         tapHighlight: style('#start-journey').webkitTapHighlightColor,
-        mapHeading: style('.destination-map-heading').backdropFilter,
+        mapHeading: style('.destination-heading').backdropFilter,
         storyPanel: style('#story-feed').backdropFilter,
       };
     });
@@ -1265,7 +1334,7 @@ export async function androidWindowResizeChecks({ browser, baseURL }) {
 
     await page.setViewportSize(landscape);
     await page.evaluate(() => window.demo.newAdventure());
-    const name = page.locator('#new-game[open] input[name="name"]');
+    const name = page.locator('#new-game[open] #creation-preset-name');
     await name.tap();
     const configure = page.locator('#creation-api');
     assert.equal(await configure.evaluate((node) => getComputedStyle(node).backdropFilter), 'none');
@@ -1275,6 +1344,10 @@ export async function androidWindowResizeChecks({ browser, baseURL }) {
       await page.locator('#ai-dialog').evaluate((node) => getComputedStyle(node).backdropFilter),
       'none',
     );
+    await page.waitForFunction(() => {
+      const input = document.querySelector('#ai-dialog[open] #ai-key');
+      return Boolean(input && !input.disabled);
+    });
     await key.focus();
     await page.setViewportSize({ ...landscape, height: 121 });
     await page.waitForFunction(() => {

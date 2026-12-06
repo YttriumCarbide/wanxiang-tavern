@@ -261,6 +261,49 @@ export async function preparationChecks({ browser, baseURL, output }) {
     await cdp.detach();
     assert.equal((await page.evaluate(() => demo.getLibrary())).party[3], reserveId);
     assert.equal(await page.locator('.prepare-drag-ghost').count(), 0);
+    // Mobile layout hides .prepare-drag-handle; touch dragging slot cards directly must still swap.
+    const prevGameLayout = await page.evaluate(() => {
+      const prev = document.documentElement.dataset.gameLayout || '';
+      document.documentElement.dataset.gameLayout = 'mobile';
+      return prev;
+    });
+    await page.waitForTimeout(80);
+    const beforeMobileSwap = (await page.evaluate(() => demo.getLibrary())).party;
+    const slot0Box = await page.locator('[data-prepare-slot="0"]').boundingBox();
+    const slot1Box = await page.locator('[data-prepare-slot="1"]').boundingBox();
+    const cdpMobile = await page.context().newCDPSession(page);
+    const slot0Center = {
+      x: slot0Box.x + slot0Box.width / 2,
+      y: slot0Box.y + slot0Box.height / 2,
+    };
+    const slot1Center = {
+      x: slot1Box.x + slot1Box.width / 2,
+      y: slot1Box.y + slot1Box.height / 2,
+    };
+    await cdpMobile.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [slot0Center],
+    });
+    for (let step = 1; step <= 8; step++) {
+      await cdpMobile.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [
+          {
+            x: slot0Center.x + ((slot1Center.x - slot0Center.x) * step) / 8,
+            y: slot0Center.y + ((slot1Center.y - slot0Center.y) * step) / 8,
+          },
+        ],
+      });
+    }
+    await cdpMobile.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdpMobile.detach();
+    const afterMobileSwap = (await page.evaluate(() => demo.getLibrary())).party;
+    assert.equal(afterMobileSwap[0], beforeMobileSwap[1]);
+    assert.equal(afterMobileSwap[1], beforeMobileSwap[0]);
+    await page.evaluate((layout) => {
+      if (layout) document.documentElement.dataset.gameLayout = layout;
+      else delete document.documentElement.dataset.gameLayout;
+    }, prevGameLayout);
     await page.screenshot({ path: path.join(output, 'preparation-portrait-horizontal.png') });
     await page.locator('[data-prepare-slot="0"]').click();
     assert.match(await editor.locator('#prepare-character-title').textContent(), /\S+/);

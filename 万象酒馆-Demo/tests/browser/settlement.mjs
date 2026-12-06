@@ -148,15 +148,15 @@ export async function settlementChecks({ browser, baseURL, output }) {
         rewards: { gold: 40 },
         ether: 2,
         harvest: {
-          currencies: { gold: 95, ether: 3, vouchers: 1 },
+          totals: { gold: 95, ether: 3, equipmentVouchers: 1 },
           equipment: [
             {
               name: '测试星辉长剑',
-              category: 'weapon',
+              categoryLabel: '武器',
+              qualityLabel: '精良',
               quality: 'rare',
               level: 3,
-              effectsSummary: '攻击 +14',
-              skillsSummary: ['裂锋斩 · 攻击附带破甲'],
+              description: '攻击 +14 · 裂锋斩 · 攻击附带破甲',
             },
           ],
           gems: [],
@@ -174,10 +174,11 @@ export async function settlementChecks({ browser, baseURL, output }) {
     });
     const harvestChest = page.locator('[data-settlement-harvest]');
     await harvestChest.waitFor({ state: 'visible' });
+    const resultText = await page.locator('#result').textContent();
     const harvestText = await harvestChest.textContent();
-    assert(harvestText.includes('95 金币') && harvestText.includes('3 以太'));
+    assert(resultText.includes('95 金币') && resultText.includes('3 以太'));
     assert(harvestText.includes('测试星辉长剑') && harvestText.includes('裂锋斩 · 攻击附带破甲'));
-    await page.locator('#continue').click();
+    await page.locator('#result-back').click();
     await page.evaluate(() => {
       window.settlementFixture.settlement.dispose();
       window.settlementFixture.events.dispose();

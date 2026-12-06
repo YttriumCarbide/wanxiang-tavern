@@ -1329,6 +1329,13 @@ body:has(#party-panel[open]) .api-request-dock {
   z-index: 2;
   touch-action: none;
 }
+.prepare-slot[data-prepare-hero],
+#prepare-pool:not([data-scrollable='true']) .prepare-member[data-prepare-hero] {
+  touch-action: none;
+}
+#prepare-pool[data-scrollable='true'] .prepare-member[data-prepare-hero] {
+  touch-action: pan-x;
+}
 .prepare-drag-ghost {
   position: absolute;
   top: 0;

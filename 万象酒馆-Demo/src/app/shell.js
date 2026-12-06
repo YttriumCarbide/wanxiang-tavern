@@ -384,6 +384,15 @@ export function createShell(context) {
           </button>`;
         })
         .join('') || '<p class="prepare-empty">所有成员都已加入阵容</p>';
+    const poolEl = $('#prepare-pool');
+    poolEl.dataset.scrollable = reserve.length > 3 ? 'true' : 'false';
+    if (panel.open) {
+      requestAnimationFrame(() => {
+        if (poolEl.isConnected) {
+          poolEl.dataset.scrollable = String(poolEl.scrollWidth > poolEl.clientWidth + 1);
+        }
+      });
+    }
     const rosterMode = session.ai.preparationRosterMode === 'story' ? 'story' : 'combat';
     panel.dataset.rosterMode = rosterMode;
     const rawStoryIds =

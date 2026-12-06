@@ -1,22 +1,4 @@
 {
-  "scopes": [
-    "quality",
-    "core",
-    "ui",
-    "daily",
-    "overland",
-    "preparation",
-    "destinations",
-    "equipment",
-    "audio",
-    "onboarding",
-    "tutorial-revision",
-    "first-run",
-    "developer-mode",
-    "universal-enemies",
-    "overlord-vfx",
-    "intents",
-    "enemy-progression"
-  ],
-  "notes": "Release verification for v2.5.0 across core rules, maps, onboarding, equipment, music, enemy balance, UI, and download links"
+  "scopes": ["quality", "mobile", "android-ui", "preparation"],
+  "notes": "Phase 3 mobile layout, touch drag-to-swap, dialog sizing, and android UI verification"
 }

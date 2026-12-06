@@ -734,6 +734,7 @@ dialog {
   display: flex;
   gap: 10px;
   align-items: center;
+  touch-action: manipulation;
 }
 .command-controls button {
   flex: 1;
@@ -762,6 +763,7 @@ dialog {
   z-index: 55;
   width: 205px;
   padding: 10px;
+  touch-action: manipulation;
   background: var(--astral-hatch), var(--astral-panel-bg);
   color: var(--astral-text);
   border: 1px solid var(--border-gold);

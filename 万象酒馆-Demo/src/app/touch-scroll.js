@@ -84,7 +84,7 @@ export function mountRotatedScrolling(events) {
       if (!rotated() || event.touches.length !== 1) return;
       if (
         event.target.closest(
-          'input,textarea,select,[contenteditable="true"],[data-mobile-back],#destination-map,.prepare-member,[data-drag-handle],[draggable="true"]',
+          'input,textarea,select,[contenteditable="true"],[data-mobile-back],#destination-map,.prepare-member,.prepare-slot[data-prepare-hero],.prepare-drag-handle,[data-dragunit],[data-drag-handle],[draggable="true"]',
         )
       )
         return;

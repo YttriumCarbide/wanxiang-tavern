@@ -38,7 +38,7 @@ export function mountInput(context) {
         e.pointerId !== session.runtime.drag.pointer
       )
         return;
-      if (session.runtime.drag.moved && !(e.buttons & 1)) {
+      if (session.runtime.drag.moved && e.pointerType === 'mouse' && !(e.buttons & 1)) {
         context.drag.finishDrag(e, true);
         return;
       }
@@ -85,6 +85,14 @@ export function mountInput(context) {
           if (fromReserve) drop?.classList.add('drop-incoming');
         }
       }
+    },
+    { passive: false },
+  );
+  context.events.on(
+    document,
+    'touchmove',
+    (e) => {
+      if (session.runtime.drag && !session.runtime.drag.finished) e.preventDefault();
     },
     { passive: false },
   );

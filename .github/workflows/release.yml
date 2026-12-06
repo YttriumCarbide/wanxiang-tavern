@@ -123,7 +123,7 @@ jobs:
           name: ${{ github.ref_name }}
           fail_on_unmatched_files: true
           body: |
-            万象酒馆 2.5.1 正式发布，包含 2.5.0 新副本与平衡更新，补充稳定性质检修复与防御性交互护栏。
+            万象酒馆 2.5.2 正式发布，全面修复手机网页版整备与战斗触控拖拽换位、拖拽后瞬时点击丢失、弹窗满屏适配、Android 软键盘缩放与多项移动端 UI 错位及交互细节。
             Android APK 使用调试签名；Windows ZIP 解压后运行 WanxiangTavern.exe。
             两端包含完整运行资源，AI 功能仍需自行配置联网接口。
           files: |

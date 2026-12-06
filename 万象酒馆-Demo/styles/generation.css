@@ -953,17 +953,6 @@
     min-width: 0;
   }
 }
-@media (max-height: 240px) and (orientation: landscape) {
-  [data-android-web-view] #ai-dialog[data-tab='settings'][open] {
-    display: block;
-  }
-  [data-android-web-view] #ai-dialog[data-tab='settings'] :is(.ai-workspace, .ai-editor) {
-    overflow: visible;
-  }
-  [data-android-web-view] #ai-dialog[data-tab='settings'] .ai-heading {
-    position: static;
-  }
-}
 
 /* Mobile landscape settings: keep the desktop composition untouched. */
 :root[data-game-layout='mobile'] #ai-dialog[open] {
@@ -1179,5 +1168,22 @@
 
   :root[data-game-layout='mobile'] #ai-dialog .ai-workspace {
     padding-block: 3px;
+  }
+}
+
+@media (max-height: 240px) and (orientation: landscape) {
+  :root[data-game-layout='mobile'][data-android-web-view] #ai-dialog[data-tab='settings'][open] {
+    display: block;
+    overflow-y: auto !important;
+  }
+  :root[data-game-layout='mobile'][data-android-web-view]
+    #ai-dialog[data-tab='settings']
+    :is(.ai-workspace, .ai-editor) {
+    overflow: visible;
+  }
+  :root[data-game-layout='mobile'][data-android-web-view]
+    #ai-dialog[data-tab='settings']
+    .ai-heading {
+    position: static;
   }
 }

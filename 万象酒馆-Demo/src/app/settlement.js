@@ -594,7 +594,7 @@ export function createSettlement(context) {
       : '';
 
     const harvestSection = harvestCards.length
-      ? html`<section class="harvest-chest" aria-label="本次副本全部战利品">
+      ? html`<section class="harvest-chest" data-settlement-harvest aria-label="本次副本全部战利品">
           <header class="settlement-section-head harvest-chest-head">
             <span class="settlement-section-ico">${RESULT_ICONS.chest}</span>
             <div>

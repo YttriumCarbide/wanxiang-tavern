@@ -16,7 +16,8 @@
     #archive-dialog,
     #journey-reservation-dialog,
     #saves-dialog,
-    #world-dialog
+    #world-dialog,
+    #destination-dialog
   ) {
   position: fixed;
   inset: 0 !important;
@@ -1503,6 +1504,31 @@
   touch-action: manipulation;
 }
 
+:root[data-game-layout='mobile']
+  #party-panel:not([data-mobile-view='inspect'])
+  :is(
+    .prepare-slot[data-prepare-hero],
+    #prepare-pool:not([data-scrollable='true']) .prepare-member[data-prepare-hero],
+    .prepare-drag-handle
+  ) {
+  touch-action: none;
+}
+
+:root[data-game-layout='mobile']
+  #party-panel:not([data-mobile-view='inspect'])
+  #prepare-pool[data-scrollable='true']
+  .prepare-member[data-prepare-hero] {
+  touch-action: pan-x;
+}
+
+:root[data-game-layout='mobile']
+  #party-panel:not([data-mobile-view='inspect'])
+  #prepare-pool[data-scrollable='true']
+  .prepare-member[data-prepare-hero]
+  .prepare-drag-handle {
+  touch-action: none;
+}
+
 :root[data-game-layout='mobile'][data-mobile-keyboard='open'] #party-panel .prepare-mobile-topbar {
   display: none;
 }
@@ -1978,7 +2004,7 @@
 :root[data-game-layout='mobile'] #city-blacksmith[open] {
   display: grid;
   grid-template-rows: 40px minmax(0, 1fr) auto;
-  padding: 0;
+  padding: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px);
   overflow: hidden;
   background: radial-gradient(ellipse at 50% 0, rgba(54, 66, 142, 0.28), transparent 58%), #0b0d1f;
 }
@@ -2797,6 +2823,7 @@
   right: auto !important;
   left: max(8px, var(--safe-left)) !important;
   bottom: auto;
+  max-height: calc(100dvh - max(6px, var(--safe-top)) - 44px - 60px);
   z-index: 18;
   display: flex !important;
   flex-direction: column;
@@ -2805,6 +2832,8 @@
   width: 52px !important;
   height: auto !important;
   gap: 5px !important;
+  overflow-y: auto;
+  touch-action: pan-y;
   pointer-events: auto;
 }
 
@@ -2822,7 +2851,7 @@
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
   rotate: none !important;
   translate: none !important;
-  touch-action: manipulation;
+  touch-action: none;
 }
 
 :root[data-game-layout='mobile'] .right-rail .rear-card > img {
@@ -4618,6 +4647,7 @@
     #journey-reservation-dialog,
     #saves-dialog,
     #world-dialog,
+    #destination-dialog,
     #daily-setup,
     #dining-dialog
   ):not(#party-panel):not(#prepare-character-dialog):not(#tavern-quests):not(

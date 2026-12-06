@@ -448,6 +448,7 @@
   animation: hit 0.35s ease;
 }
 .unit-hit.drop-target {
+  z-index: 12;
   border: 3px solid #f5d992;
 }
 .rear-panel {

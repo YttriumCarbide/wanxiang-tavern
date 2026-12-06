@@ -40,6 +40,10 @@ export async function journeyRefreshChecks({ browser, baseURL, output }) {
       library.inventory.summonContracts = 1;
       firstCompanion(library);
       library.campaign.tutorial = 'complete';
+      library.campaign.tasks = {
+        ...(library.campaign.tasks || {}),
+        placeGuides: { potion: true },
+      };
       library.inventory.gold = 200;
       localStorage.setItem('wanxiang.worldbooks.v1', JSON.stringify(library));
     });
