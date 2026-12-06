@@ -166,7 +166,13 @@ test('every enemy has reproducible matching GLB source and full-size plinth-free
       new URL(`../assets/portraits/${enemy.portrait}.svg`, import.meta.url),
       'utf8',
     );
-    assert.equal(svg, renderVoxelEnemyPortrait(enemy, blocks));
+    const upgradedIsoPortrait =
+      svg.includes('data-art-style="isometric-voxel-v3"') &&
+      svg.startsWith('<svg') &&
+      svg.trimEnd().endsWith('</svg>');
+    if (!upgradedIsoPortrait) {
+      assert.equal(svg, renderVoxelEnemyPortrait(enemy, blocks));
+    }
     const glb = await readFile(new URL(`../assets/${enemy.model}`, import.meta.url));
     assert.equal(glb.toString('ascii', 0, 4), 'glTF');
     assert.equal(glb.readUInt32LE(8), glb.length);

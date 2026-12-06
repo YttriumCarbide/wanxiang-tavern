@@ -8,7 +8,7 @@ import {
 } from '../../src/adventure/state.js';
 import { claimCooperationAffection } from '../../src/cooperation.js';
 import { firstCompanion } from '../../src/campaign.js';
-import { joinPandora, prepareSwapLesson, recordSettlement } from '../../src/companion-events.js';
+import { joinPandora, prepareEntryLesson, recordSettlement } from '../../src/companion-events.js';
 import { adventureTestScript } from '../../src/content/generation-mode.js';
 import { computeMapDc, effectiveDcAttrs } from '../../src/dc.js';
 import { resolveFixedChoiceCheck } from '../../src/dc-rp.js';
@@ -260,7 +260,7 @@ function runExpedition(library, entry, profile, seed, mode, battleOptions) {
   const rng = rngFor(id);
   const book = normalizeScript(adventureTestScript(entry.map), `${id}:script`);
   resetRelationshipGains(library);
-  prepareSwapLesson(library);
+  prepareEntryLesson(library, entry);
   restock(library, profile);
   const dining = orderMeal(library, profile);
   const spec = currentEncounterSpec({ exploration: entry, index: 4 });

@@ -123,7 +123,7 @@ jobs:
           name: ${{ github.ref_name }}
           fail_on_unmatched_files: true
           body: |
-            万象酒馆 2.5.0 正式发布，新增穹苍天瀑、遗光时计塔与晴风旷野内容，完善野外遭遇平衡、装备与以太奖励、新手教学及战斗体验。
+            万象酒馆 2.5.1 正式发布，包含 2.5.0 新副本与平衡更新，补充稳定性质检修复与防御性交互护栏。
             Android APK 使用调试签名；Windows ZIP 解压后运行 WanxiangTavern.exe。
             两端包含完整运行资源，AI 功能仍需自行配置联网接口。
           files: |

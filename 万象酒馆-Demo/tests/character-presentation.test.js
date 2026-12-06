@@ -113,17 +113,28 @@ test('legacy routes send the exact cast and their editable bestiary supplies onl
       [...ENEMIES, ...BOSSES].find(
         (enemy) => enemy.name === title || `怪物图鉴：${enemy.name}` === title,
       );
-    const activated = request.worldInfo.report.filter(
-      (entry) => entry.active && Boolean(matchEnemy(entry.title)),
+    const activatedBosses = request.worldInfo.report.filter(
+      (entry) =>
+        entry.active &&
+        BOSSES.some((b) => `怪物图鉴：${b.name}` === entry.title || b.name === entry.title),
     );
     const expected = new Set(
       Array.from({ length: 5 }, (_, index) => encounterSpec(index, boss).enemyIds).flat(),
     );
-    assert.deepEqual(new Set(activated.map((entry) => matchEnemy(entry.title).id)), expected);
+    assert.deepEqual(
+      new Set(activatedBosses.map((entry) => matchEnemy(entry.title).id)),
+      new Set([boss]),
+    );
+    const promptText = request.messages.map((message) => message.content).join('\n');
+    for (const enemyId of expected) {
+      const def = DEFINITIONS[enemyId];
+      if (!def || def.boss) continue;
+      assert(promptText.includes(`- ${def.name}：`), `${boss} prompt includes ${def.name}`);
+    }
     assert(request.messages.some((message) => message.content.includes('习性与能力：')));
     assert(
-      !activated.some((entry) =>
-        BOSSES.some((other) => other.id !== boss && other.name === entry.title),
+      !activatedBosses.some((entry) =>
+        BOSSES.some((other) => other.id !== boss && `怪物图鉴：${other.name}` === entry.title),
       ),
     );
     assert(!request.messages.some((message) => message.content.includes('老舍《断魂枪》')));

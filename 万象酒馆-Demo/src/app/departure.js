@@ -72,7 +72,7 @@ export function createDeparture(context) {
     let confirmed = false;
     const confirm = (event) => {
       if (selection) {
-        if (context.onboarding?.recruitPreparationPending()) {
+        if (context.onboarding?.recruitPreparationPending?.()) {
           event.stopImmediatePropagation();
           context.shell.toast('请按整备页的提示，在参战和故事角色里选中月汐。');
           return;

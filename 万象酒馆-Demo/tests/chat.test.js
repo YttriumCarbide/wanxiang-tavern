@@ -132,6 +132,7 @@ test('normal play always generates; the combined developer switch migrates both 
     scriptApi: true,
     node2PlayMode: 'new',
     node4PlayMode: 'new',
+    invitationPlayMode: 'new',
   };
   assert.deepEqual(restoreGenerationOptions(null), defaults);
   assert.deepEqual(restoreGenerationOptions({ tavernVisitors: false }), defaults);

@@ -14,7 +14,8 @@ import { characterDocument, compactCharacterDocument } from './fixtures/ai.js';
 
 test('new output generates each name once while legacy duplicates remain optional input', () => {
   const raw = compactCharacterDocument();
-  checkOutputSchema(raw, characterOutputSchema({ version: 3 }));
+  const { mvpLines: _mvpLines, ...v3Setting } = raw.setting;
+  checkOutputSchema({ ...raw, setting: v3Setting }, characterOutputSchema({ version: 3 }));
   const schema = characterOutputSchema().properties.data;
   for (const field of ['name', 'title', 'attackName']) assert(!schema.properties[field]);
   assert(!schema.properties.ultimate && !schema.properties.quest);

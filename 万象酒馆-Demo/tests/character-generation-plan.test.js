@@ -47,7 +47,7 @@ test('character requests expose only four authored base references and stable pr
   const references = officialStatReferences();
   assert.deepEqual(
     references.map((hero) => hero.name),
-    ['青缘', '伊蒂丝', '长景月汐', '潘多拉'],
+    ['希尔', '伊蒂丝', '长景月汐', '潘多拉'],
   );
   assert.equal(references[1].hp, 48);
   const input = { brief: '试炼剑士', rollId: 'same-request', purpose: 'protagonist' };

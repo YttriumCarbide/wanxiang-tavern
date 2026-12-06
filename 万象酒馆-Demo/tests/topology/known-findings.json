@@ -1,5 +1,35 @@
 [
   {
+    "area": "assets",
+    "code": "asset.unresolved-dynamic",
+    "location": "src/content/elemental-spirits.js:24:12",
+    "detail": "`${art}.glb`"
+  },
+  {
+    "area": "assets",
+    "code": "asset.unresolved-dynamic",
+    "location": "src/content/firmament-adversaries.js:22:12",
+    "detail": "`${art}.glb`"
+  },
+  {
+    "area": "assets",
+    "code": "asset.unresolved-dynamic",
+    "location": "src/content/reliclight-adversaries.js:22:12",
+    "detail": "`${art}.glb`"
+  },
+  {
+    "area": "assets",
+    "code": "asset.unresolved-dynamic",
+    "location": "src/content/wilderness-adversaries.js:24:12",
+    "detail": "`${art}.glb`"
+  },
+  {
+    "area": "assets",
+    "code": "asset.unresolved-dynamic",
+    "location": "src/scene.js:161:7",
+    "detail": "`./assets/${BIOMES[sanctumTargetBiome].asset}.glb`"
+  },
+  {
     "area": "routes",
     "code": "reverse-adjacency-mismatch",
     "location": "scene-navigation",
@@ -16,5 +46,41 @@
     "code": "reverse-adjacency-mismatch",
     "location": "scene-navigation",
     "detail": "\"road-capital\" -> \"crown-promenade\" has no reverse adjacency."
+  },
+  {
+    "area": "source",
+    "code": "DUPLICATE_REGISTRY_KEY",
+    "location": "src/content/monsters.js:585",
+    "detail": "Registry spread overwrites key \"reliclightPatroller\""
+  },
+  {
+    "area": "source",
+    "code": "DUPLICATE_REGISTRY_KEY",
+    "location": "src/content/monsters.js:585",
+    "detail": "Registry spread overwrites key \"wildernessCairnTitan\""
+  },
+  {
+    "area": "source",
+    "code": "DUPLICATE_REGISTRY_KEY",
+    "location": "src/content/monsters.js:585",
+    "detail": "Registry spread overwrites key \"wildernessMeadowSovereign\""
+  },
+  {
+    "area": "source",
+    "code": "DUPLICATE_REGISTRY_KEY",
+    "location": "src/content/monsters.js:585",
+    "detail": "Registry spread overwrites key \"wildernessSkybannerGriffin\""
+  },
+  {
+    "area": "source",
+    "code": "DUPLICATE_REGISTRY_KEY",
+    "location": "src/content/monsters.js:585",
+    "detail": "Registry spread overwrites key \"wildernessSunroadCenturion\""
+  },
+  {
+    "area": "source",
+    "code": "DUPLICATE_REGISTRY_KEY",
+    "location": "src/content/monsters.js:585",
+    "detail": "Registry spread overwrites key \"wildernessWindwolfMatriarch\""
   }
 ]

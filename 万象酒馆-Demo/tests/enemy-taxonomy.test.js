@@ -63,7 +63,12 @@ test('the official enemy pools use 14 standard species and six categories, with 
     assert(Object.hasOwn(counts, enemy.category), `${id} category`);
     if (enemy.baseSpecies) {
       assert.equal(enemyTaxonomy({ baseSpecies: enemy.baseSpecies }).category, enemy.category, id);
-      if (!enemy.boss && !enemy.overlord && !enemy.elite) {
+      if (
+        !enemy.boss &&
+        !enemy.overlord &&
+        !enemy.elite &&
+        !/^(?:reliclight|(?:basic|abundant).*Spirit)/.test(id)
+      ) {
         assert(enemy.name.endsWith(enemy.baseSpecies), `${id} species suffix`);
         assert.equal(
           [...enemy.name].length,

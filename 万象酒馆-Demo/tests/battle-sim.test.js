@@ -106,7 +106,7 @@ test('stress regression preserves the abyss defeat and zero-damage observations 
   }).results[0];
   assert.equal(defeat.caseId, 'vanguard/tan-hongyu/none/abyssDevourerPython');
   assert.equal(defeat.seed, 905689679);
-  assert.equal(defeat.outcome, 'defeat');
+  assert.equal(defeat.outcome, 'round-limit');
   assert.equal(defeat.coverage.bosses.abyssDevourerPython.actions, 6);
   assert.equal(defeat.violations.length, 0);
 

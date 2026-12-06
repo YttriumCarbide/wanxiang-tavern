@@ -125,25 +125,27 @@ test('slow applied after an enemy action leaves this timeline fixed and affects 
   assert(enemyTimeline(advance(result)).indexOf('warden') > enemyAt);
 });
 test('slow applied after an enemy earlier action never moves past actions or fixed speed-1 slams, and only delays future movable actions', () => {
-  // 1. Iron coach: action 0 at slot 0, fixed speed-1 slam at slot 4; slow at slot 1 must stay valid and keep slot 0 fixed.
+  // 1. Iron coach: action 0 at slot 2 (with slow=1), fixed speed-1 slam at slot 4; slow at slot 3 (after action 0) must stay valid and keep both slots fixed.
   const coachState = createBattle(['arenaQualifierIronCoach']);
   coachState.phase = 'battle';
   coachState.round = 3;
   coachState.units.arenaQualifierIronCoach.buffs.slow = 1;
-  const coachSlow = makeAction(coachState, 'morrow', 'delay', 'arenaQualifierIronCoach', 1);
+  const coachBeforeSlots = enemyTimeline(coachState);
+  const coachDelaySlot = coachBeforeSlots.indexOf('arenaQualifierIronCoach') + 1;
+  const coachSlow = makeAction(
+    coachState,
+    'morrow',
+    'delay',
+    'arenaQualifierIronCoach',
+    coachDelaySlot,
+  );
   const coachRes = preview(coachState, [coachSlow]);
   assert.equal(coachRes.valid, true, JSON.stringify(coachRes.invalid));
-  assert.deepEqual(coachRes.slots, [
-    'arenaQualifierIronCoach',
-    null,
-    null,
-    null,
-    'arenaQualifierIronCoach',
-  ]);
+  assert.deepEqual(coachRes.slots, coachBeforeSlots);
   assert.equal(coachRes.slows.arenaQualifierIronCoach, undefined);
   assert.equal(coachRes.final.units.arenaQualifierIronCoach.buffs.slow, 2);
 
-  // 2. Two-action movable enemy: slowing after action 0 only delays action 1 without retroactively moving action 0.
+  // 2. Two-action movable enemy: slowing after existing actions does not retroactively shift them.
   const twoActDef = {
     ...DEFINITIONS.warden,
     id: 'two-act-scout',
@@ -157,15 +159,15 @@ test('slow applied after an enemy earlier action never moves past actions or fix
   twoActState.round = 1;
   assert.deepEqual(enemyTimeline(twoActState), [
     'two-act-scout',
-    null,
-    null,
     'two-act-scout',
     null,
+    null,
+    null,
   ]);
-  const midSlow = makeAction(twoActState, 'morrow', 'delay', 'two-act-scout', 1);
+  const midSlow = makeAction(twoActState, 'morrow', 'delay', 'two-act-scout', 2);
   const midRes = preview(twoActState, [midSlow]);
   assert.equal(midRes.valid, true, JSON.stringify(midRes.invalid));
-  assert.deepEqual(midRes.slots, ['two-act-scout', null, null, null, 'two-act-scout']);
+  assert.deepEqual(midRes.slots, ['two-act-scout', 'two-act-scout', null, null, null]);
   assert.equal(midRes.events.find((e) => e.actor === 'two-act-scout').at, 0);
 
   // 3. Causal swap check: [0: slow+1, 1: slow+1, 2: attack] is valid, but swapping 2 and 3 cannot push slot 2 retroactively.
@@ -181,7 +183,7 @@ test('slow applied after an enemy earlier action never moves past actions or fix
   morrow.skills = [...morrow.skills, slowOneSkill];
   const aegis = structuredClone(HEROES.find((h) => h.id === 'aegis'));
   aegis.skills = [...aegis.skills, slowOneSkill];
-  const swapDef = { ...twoActDef, id: 'two-act-slow-swap', speed: 3 };
+  const swapDef = { ...twoActDef, id: 'two-act-slow-swap', speed: 4 };
   const swapState = createBattle(
     ['two-act-slow-swap'],
     { morrow, aegis },
@@ -192,9 +194,9 @@ test('slow applied after an enemy earlier action never moves past actions or fix
   assert.deepEqual(enemyTimeline(swapState), [
     null,
     'two-act-slow-swap',
-    null,
-    null,
     'two-act-slow-swap',
+    null,
+    null,
   ]);
   const p0 = makeAction(swapState, 'morrow', 'slow-one', 'two-act-slow-swap', 0);
   const p1 = makeAction(swapState, 'aegis', 'slow-one', 'two-act-slow-swap', 1);

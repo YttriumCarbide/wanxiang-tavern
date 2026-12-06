@@ -317,7 +317,9 @@ export function mountInput(context) {
       library.storyParty = next;
       session.ai.storyCastIds = [...next];
       session.ai.preparationCharacter = storyAddBtn.dataset.storyAdd;
-      if (!context.onboarding?.recruitPreparationSelected('story', session.ai.preparationCharacter))
+      if (
+        !context.onboarding?.recruitPreparationSelected?.('story', session.ai.preparationCharacter)
+      )
         context.generation.save();
       context.shell.renderParty();
       return;
@@ -361,7 +363,7 @@ export function mountInput(context) {
       session.ai.preparationSlot = Number(slot.dataset.prepareSlot);
       if (slot.dataset.prepareHero) {
         session.ai.preparationCharacter = slot.dataset.prepareHero;
-        context.onboarding?.recruitPreparationSelected('combat', slot.dataset.prepareHero);
+        context.onboarding?.recruitPreparationSelected?.('combat', slot.dataset.prepareHero);
       }
       context.shell.renderParty();
       return;
@@ -377,7 +379,7 @@ export function mountInput(context) {
     const storyInspect = e.target.closest('[data-story-inspect]');
     if (storyInspect) {
       session.ai.preparationCharacter = storyInspect.dataset.storyInspect;
-      context.onboarding?.recruitPreparationSelected('story', storyInspect.dataset.storyInspect);
+      context.onboarding?.recruitPreparationSelected?.('story', storyInspect.dataset.storyInspect);
       context.shell.renderParty();
       return;
     }

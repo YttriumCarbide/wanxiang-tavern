@@ -1154,7 +1154,7 @@ export function createDestinations(context) {
       return;
     }
     if (!castPicker.hidden) {
-      if (context.onboarding?.recruitPreparationPending()) {
+      if (context.onboarding?.recruitPreparationPending?.()) {
         const priorCast = session.ai.library.storyParty;
         if (!(await context.departure.choose())) return;
         if (session.ai.library.storyParty !== priorCast) castDraft = null;
