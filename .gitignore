@@ -29,3 +29,21 @@
 
 # GemLatch local snapshots and task reports.
 **/.mcp-trash/
+
+# 本机开发资料与美术创作记录
+/AGENTS.md
+/万象酒馆-Demo/*.md
+!/万象酒馆-Demo/README.md
+!/万象酒馆-Demo/主角开局与新手引导.md
+!/万象酒馆-Demo/道具与角色成长.md
+!/万象酒馆-Demo/星隙工坊.md
+!/万象酒馆-Demo/社区预设使用.md
+!/万象酒馆-Demo/版本更新日志.md
+!/万象酒馆-Demo/角色设定集.md
+!/万象酒馆-Demo/酒馆基础设定.md
+!/万象酒馆-Demo/新增敌人与Boss一览.md
+/万象酒馆-Demo/静态发布验收.json
+/万象酒馆-Demo/tools/battle-sim-report.md
+/万象酒馆-Demo/assets/**/*.md
+!/万象酒馆-Demo/assets/**/README.md
+/万象酒馆-Demo/assets/**/prompts.json

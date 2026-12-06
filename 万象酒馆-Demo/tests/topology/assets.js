@@ -1475,8 +1475,14 @@ export async function auditAssets({ root = DEFAULT_ROOT } = {}) {
       source(name, rootSourceKind(name));
     } else if (entry.isDirectory() && /^assets$/i.test(name)) {
       const files = await listFiles(project, name, issues);
-      assetPaths.push(...files);
       for (const file of files) {
+        // Authoring notes stay on the artist's machine and are absent from a fresh checkout.
+        if (
+          (file.endsWith('.md') && !file.endsWith('/README.md')) ||
+          file.endsWith('/prompts.json')
+        )
+          continue;
+        assetPaths.push(file);
         if (CATALOG_FILE.test(file)) source(file, 'catalog');
       }
     } else if (entry.isDirectory() && /^(?:src|styles|tests?|tools?|server|scripts)$/.test(name)) {
