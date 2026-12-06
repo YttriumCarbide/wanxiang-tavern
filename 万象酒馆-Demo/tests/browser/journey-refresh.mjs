@@ -34,7 +34,7 @@ export async function journeyRefreshChecks({ browser, baseURL, output }) {
     await page.waitForFunction(() => !document.fullscreenElement);
     await page.evaluate(async () => {
       const { newCampaign, firstCompanion } = await import('/src/campaign.js');
-      const { defaultProtagonist } = await import('/src/content/qingyuan.js');
+      const { defaultProtagonist } = await import('/src/content/protagonist.js');
       const library = newCampaign(defaultProtagonist());
       library.campaign.completed = true;
       library.inventory.summonContracts = 1;

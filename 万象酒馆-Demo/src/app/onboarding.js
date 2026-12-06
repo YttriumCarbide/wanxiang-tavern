@@ -24,7 +24,7 @@ import {
   DEFAULT_PROTAGONIST_NAME,
   PRESET_PROTAGONISTS,
   buildPresetProtagonist,
-} from '../content/qingyuan.js';
+} from '../content/protagonist.js';
 import { newCampaign, learning, guiding } from '../campaign.js';
 import { html } from '../shared/html.js';
 import { createDialogExit } from '../shared/dialog-exit.js';
@@ -241,6 +241,7 @@ export function createOnboarding(context) {
           <div class="creation-preset-grid" role="radiogroup" aria-label="预设主角性别">
             ${presetCardsMarkup}
           </div>
+          <p class="creation-preset-description"></p>
           <label class="creation-preset-name-field">
             <span>主角姓名 <em>默认「${DEFAULT_PROTAGONIST_NAME}」· 可取消重写</em></span>
             <div class="creation-preset-name-wrap">
@@ -524,7 +525,7 @@ export function createOnboarding(context) {
     }
     context.generation.save();
   }
-  function playPlaceGuide(key) {
+  function playPlaceGuide(key, onComplete) {
     const campaign = state();
     const lines = PLACE_TUTORIALS[key];
     if (!campaign || !lines || dialogue.open) return false;
@@ -536,7 +537,14 @@ export function createOnboarding(context) {
       campaign.optionalGuides[key] = true;
     }
     context.generation.save();
-    dialogue.show(lines, () => refresh(), { title: '伊蒂丝的简短指引' });
+    dialogue.show(
+      lines,
+      () => {
+        refresh();
+        onComplete?.();
+      },
+      { title: '伊蒂丝的简短指引' },
+    );
     return true;
   }
   function grantStarterGearAndJewel() {
@@ -982,6 +990,8 @@ export function createOnboarding(context) {
     for (const card of dialog.querySelectorAll('[data-preset-gender]')) {
       card.setAttribute('aria-pressed', String(card.dataset.presetGender === presetGender));
     }
+    dialog.querySelector('.creation-preset-description').textContent =
+      PRESET_PROTAGONISTS[presetGender].summary;
     const clearBtn = $('#creation-preset-name-clear');
     if (clearBtn) clearBtn.hidden = presetName.length === 0;
     const hero = buildPresetProtagonist({
@@ -995,6 +1005,7 @@ export function createOnboarding(context) {
   }
   function setCreationTab(nextTab) {
     creationTab = nextTab === 'custom' ? 'custom' : 'preset';
+    dialog.dataset.creationMode = creationTab;
     const isPreset = creationTab === 'preset';
     const apiEnabled = generationEnabled(session.ai.generationOptions, 'protagonistApi');
     for (const tab of dialog.querySelectorAll('[data-creation-tab]')) {
@@ -1641,8 +1652,8 @@ export function createOnboarding(context) {
       context.generation.save();
       refresh();
     },
-    placeOpened(key) {
-      return playPlaceGuide(key);
+    placeOpened(key, onComplete) {
+      return playPlaceGuide(key, onComplete);
     },
     chatOpened() {
       playPlaceGuide('chat');

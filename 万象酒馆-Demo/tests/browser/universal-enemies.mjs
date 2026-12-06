@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { UNIVERSAL_ENEMIES, UNIVERSAL_BOSSES } from '../../src/content/universal-adversaries.js';
+import { LEARNABLE_SKILLS } from '../../src/content/learnable-skills.js';
 import { enemyArchiveIntentText } from '../../src/archive-enemies.js';
 import { ARENA_QUALIFIER_ARCHIVE_DEFINITIONS } from '../../src/content/arena-qualifier-adversaries.js';
 import {
@@ -984,7 +985,7 @@ export async function universalEnemyChecks({ browser, baseURL, output }) {
         route.fulfill({ contentType: 'text/html', body: fixtureHtml }),
       );
       await prepPage.goto(new URL('__mobile-prep-fixture', baseURL).href);
-      await prepPage.evaluate(async () => {
+      const recruitPreparationRenders = await prepPage.evaluate(async () => {
         const [
           { createSession },
           { createShell },
@@ -998,7 +999,7 @@ export async function universalEnemyChecks({ browser, baseURL, output }) {
           import('/src/app/departure.js'),
           import('/src/shared/events.js'),
           import('/src/campaign.js'),
-          import('/src/content/qingyuan.js'),
+          import('/src/content/protagonist.js'),
         ]);
         const session = createSession();
         const library = newCampaign(defaultProtagonist());
@@ -1033,23 +1034,29 @@ export async function universalEnemyChecks({ browser, baseURL, output }) {
         });
         const active = context.departure.equip({ pending: true });
         active.ready();
-        assert(
-          recruitPreparationRenders > 0,
-          'Preparation renders tolerate the test onboarding hook',
-        );
         window.mobilePrepFixture = context;
+        return recruitPreparationRenders;
       });
+      assert(
+        recruitPreparationRenders > 0,
+        'Preparation renders tolerate the test onboarding hook',
+      );
       await prepPage.locator('#party-panel.script-ready').waitFor({ state: 'visible' });
       await prepPage.locator('#prepare-done.depart-ready-fx').waitFor({ state: 'visible' });
       const skillCheck = await prepPage.evaluate(() => ({
         headCount: document.querySelectorAll('.pp-skill-ico.is-dmg-emblem svg.dmg-type-svg').length,
-        universalHead: document.querySelector('.prepare-universal-head small')?.textContent || '',
-        options: [...document.querySelectorAll('.prepare-universal-slot select option')].map(
+        universalHead:
+          document.querySelector('[data-skill-group="universal"] .fe-section-head small')
+            ?.textContent || '',
+        options: [...document.querySelectorAll('select[data-universal-skill-slot] option')].map(
           (o) => o.textContent,
         ),
       }));
       assert(skillCheck.headCount >= 3, 'prep skill cards render damage type icons');
-      assert(skillCheck.universalHead.includes('/18'), skillCheck.universalHead);
+      assert(
+        skillCheck.universalHead.includes(`3/${LEARNABLE_SKILLS.length}`),
+        skillCheck.universalHead,
+      );
       assert(
         skillCheck.options.some((text) => text.includes('[火]')),
         'universal skill options include [type] prefix',

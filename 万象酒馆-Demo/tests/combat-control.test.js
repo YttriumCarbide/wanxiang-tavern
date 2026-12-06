@@ -9,7 +9,7 @@ import {
   DRAGON_EMBLEM_ID,
 } from '../src/emblems.js';
 import { newCampaign } from '../src/campaign.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { prepareCorridorRing, prepareBossEmblem } from '../src/emblem-progression.js';
 import { compileRoster, restoreLibrary } from '../src/ai/library.js';
 import { syncBuiltinWorldbook } from '../src/ai/worldbook.js';

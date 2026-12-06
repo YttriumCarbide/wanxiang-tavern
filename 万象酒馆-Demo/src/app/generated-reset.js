@@ -1,4 +1,4 @@
-import { defaultProtagonist } from '../content/qingyuan.js';
+import { defaultProtagonist } from '../content/protagonist.js';
 import { HEROES } from '../data.js';
 import { EDITH } from '../content/edith.js';
 import { PANDORA } from '../content/pandora.js';
@@ -14,7 +14,7 @@ const portraits = 'wanxiang.portraits.v1';
 const recovery = 'wanxiang.generated-recovery.v1';
 const context = 'wanxiang.generated-context.v1';
 const localKeys = [library, saves, checkpoint, portraits, recovery, context];
-const protagonist = 'character-qingyuan';
+const protagonist = 'character-xier';
 const narrativeLists = [
   'history',
   'invitationHistory',

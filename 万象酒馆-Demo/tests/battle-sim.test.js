@@ -7,7 +7,7 @@ import { runStressMatrixSerial } from '../tools/battle-sim/stress.mjs';
 import { runCampaignMatrix } from '../tools/battle-sim/matrix.mjs';
 import { runParallelMatrix } from '../tools/battle-sim/parallel.mjs';
 import { officialCharacter } from '../src/ai/library-roster.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { HEROES } from '../src/data.js';
 
 function assertDirectDamageSkillForActor(action) {

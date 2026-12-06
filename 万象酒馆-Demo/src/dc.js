@@ -105,7 +105,7 @@ export const DC_PROTAGONIST_PRESETS = Object.freeze([
 ]);
 
 export const OFFICIAL_DC_ATTRS = Object.freeze({
-  'character-qingyuan': Object.freeze({ str: 13, dex: 14, con: 12, int: 11, wis: 12, cha: 10 }),
+  'character-xier': Object.freeze({ str: 13, dex: 14, con: 12, int: 11, wis: 12, cha: 10 }),
   'official-edith': Object.freeze({ str: 10, dex: 13, con: 11, int: 14, wis: 12, cha: 12 }),
   'official-aegis': Object.freeze({ str: 14, dex: 11, con: 15, int: 10, wis: 12, cha: 10 }),
   'official-pandora': Object.freeze({ str: 12, dex: 14, con: 10, int: 13, wis: 11, cha: 12 }),

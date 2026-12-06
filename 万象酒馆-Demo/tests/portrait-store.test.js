@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createPortraitStore } from '../server/portrait-store.mjs';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { restoreGenerationOptions } from '../src/generation-options.js';
 import { packagePortraitAssets, restorePortraitAssets } from '../src/portrait-archive.js';
 
@@ -123,7 +123,7 @@ test('original portrait bytes and color profile survive storage and service rest
   await assert.rejects(() => store.read('../ai-config.json'), /引用/);
 });
 
-test('AI defaults preserve an existing Qingyuan for explicit developer fallback', () => {
+test('AI defaults preserve an existing PresetProtagonist for explicit developer fallback', () => {
   assert.deepEqual(restoreGenerationOptions(null), {
     skipAiGeneration: false,
     protagonistApi: true,
@@ -137,9 +137,10 @@ test('AI defaults preserve an existing Qingyuan for explicit developer fallback'
     quickTestApep: false,
     node2PlayMode: 'new',
     node4PlayMode: 'new',
+    invitationPlayMode: 'new',
   });
   const initial = defaultProtagonist({ characters: [] });
-  assert.equal(initial.setting.name, '青缘');
+  assert.equal(initial.setting.name, '希尔');
   assert.equal(initial.combat.weapon, 'sword');
   initial.combat.customPortrait = '/api/ai/portraits/' + 'a'.repeat(64) + '.png';
   initial.combat.attack = 11;

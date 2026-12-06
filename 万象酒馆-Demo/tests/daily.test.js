@@ -922,7 +922,7 @@ test('invitation chat patches the next scene by version and preserves Gal cues a
   const stage = plan.stages[1];
   stage.intro = '【登场:official-libet】【旁白】琴还在桌上。【对白:official-libet】再试一遍吧。';
   const actors = [
-    { id: 'character-qingyuan', name: '青缘' },
+    { id: 'character-xier', name: '希尔' },
     { id: 'official-libet', name: '莉贝特' },
   ];
   const run = { plan, index: 0, turns: [] };
@@ -974,7 +974,7 @@ test('invitation chat patches the next scene by version and preserves Gal cues a
         op: 'insert',
         after: first.id,
         before: last.id,
-        speaker: 'character-qingyuan',
+        speaker: 'character-xier',
         text: '替玩家说的话。',
       },
       { op: 'replace', id: last.id, speaker: 'official-libet', text: '【清场】' },

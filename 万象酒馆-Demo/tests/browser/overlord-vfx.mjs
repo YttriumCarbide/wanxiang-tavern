@@ -331,6 +331,30 @@ export async function overlordVfxChecks({ browser, baseURL, output }) {
     assert(stanceWidth > 5, `Expected a wide battle stance, measured ${stanceWidth}`);
     await page.screenshot({ path: path.join(output, 'patroller-stance.png') });
 
+    checking = 'Patroller leg separation';
+    const fallingLeg = await page.evaluate(() => {
+      const fixture = window.overlordVfxFixture;
+      const { preview, makeAction, enemyTimeline } = fixture.engine;
+      const state = structuredClone(fixture.session.battle.state);
+      const id = 'reliclightPatroller';
+      state.units[id].patrollerLegWear = state.units[id].maxHp;
+      const slot = enemyTimeline(state).findIndex((unit) => unit === null);
+      const result = preview(state, [makeAction(state, 'aegis', 'bastion', id, slot)]);
+      const index = result.events.findIndex((event) => event.patrollerLegBreak);
+      if (index < 0) throw Error('Expected a weakness hit to break a leg');
+      const event = result.events[index];
+      fixture.view.draw(event.after, result, null, null, true);
+      fixture.view.playEvent(event, result.events[index - 1]?.after || state);
+      const name = `Patroller_Falling_Leg_${event.patrollerLegBreak.legIndex}`;
+      const part = fixture.view.scene.getObjectByName(name);
+      return { name, visible: part?.visible };
+    });
+    assert.equal(fallingLeg.visible, true);
+    await page.waitForFunction(
+      (name) => !window.overlordVfxFixture.view.scene.getObjectByName(name),
+      fallingLeg.name,
+    );
+
     checking = 'Patroller optic lock and laser';
     await page.evaluate(() => {
       const fixture = window.overlordVfxFixture;
@@ -432,7 +456,7 @@ export async function overlordVfxChecks({ browser, baseURL, output }) {
 
     checking = 'Reliclight protagonist self-shield and enemy absorption';
     const shieldAnchors = await page.evaluate(async () => {
-      const { buildPresetProtagonist } = await import('/src/content/qingyuan.js');
+      const { buildPresetProtagonist } = await import('/src/content/protagonist.js');
       const fixture = window.overlordVfxFixture;
       const { engine } = fixture;
       const hero = { ...buildPresetProtagonist().combat, id: 'aegis' };

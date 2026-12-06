@@ -102,7 +102,7 @@ export function characterSheet(entry, equipment = [], options = {}) {
   const isCreation = options.mode === 'creation';
   const attack = ability(combat.id, 'attack', { [combat.id]: combat });
   const identityBadge =
-    entry.presetGender || entry.id === 'character-qingyuan'
+    entry.presetGender || entry.id === 'character-xier'
       ? '天穹坠光者'
       : entry.source === 'official'
         ? '同行伙伴'

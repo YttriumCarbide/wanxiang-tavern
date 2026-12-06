@@ -347,7 +347,7 @@ export function resolveFixedChoiceCheck({
   return {
     choiceId: choice?.id || 'choice-1',
     choiceLabel: choice?.label || '',
-    actorId: member?.id || 'character-qingyuan',
+    actorId: member?.id || 'character-xier',
     actorName: member?.setting?.name || member?.combat?.name || '主角',
     attr: dcSpec.attr,
     attrLabel: dcAttrLabel(dcSpec.attr),
@@ -385,7 +385,7 @@ export function settleNode2ChoiceTier({
   claimId = 'node2',
 }) {
   const tier = ['steady', 'standard', 'risky'].includes(choice?.tier) ? choice.tier : 'standard';
-  const actorId = displayCheck?.actorId || actorMember?.id || 'character-qingyuan';
+  const actorId = displayCheck?.actorId || actorMember?.id || 'character-xier';
   const success = Boolean(displayCheck?.success);
   const isCrit = displayCheck?.outcome === 'crit';
   let reward = null;
@@ -534,7 +534,7 @@ export function normalizeDcTurnOutcome(
     throw Error('<wanxiang_dc> 必须为 JSON 对象');
   }
   const triggered = Boolean(fixedCheck) || raw.triggered === true;
-  const fallbackActorId = fixedCheck?.actorId || actors[0]?.id || 'character-qingyuan';
+  const fallbackActorId = fixedCheck?.actorId || actors[0]?.id || 'character-xier';
   const actorId =
     fixedCheck?.actorId ||
     (typeof raw.actorId === 'string' && actors.some((a) => a.id === raw.actorId)

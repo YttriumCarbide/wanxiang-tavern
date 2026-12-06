@@ -1023,6 +1023,14 @@
   line-height: 0;
 }
 
+:root[data-game-layout='mobile'] #ai-dialog .ai-tabs button > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 :root[data-game-layout='mobile'] #ai-dialog .ai-tabs button::before {
   content: attr(data-mobile-icon);
   color: var(--astral-gold-hi);

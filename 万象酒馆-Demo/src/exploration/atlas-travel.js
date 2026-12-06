@@ -14,8 +14,8 @@ import {
 import { ATLAS_PLACES, ATLAS_ROUTES, ATLAS_SILVER_ROAD } from '../content/atlas-geography.js';
 import { edgeExploreKey } from '../skirmishes.js';
 import { animatePathWalk, MAP_WALKER_SVG } from '../destination-map.js';
-import { MAP_API_ONLY_DUNGEONS, REGIONS } from '../content/regions.js';
-import { WILDERNESS_LEVEL_RANGE } from '../content/wilderness-encounters.js';
+import { MAP_API_ONLY_DUNGEONS } from '../content/regions.js';
+import { WILDERNESS_LEVEL_RANGE, wildernessCleared } from '../content/wilderness-encounters.js';
 
 const ALL_ATLAS_NODES = [...IMPERIAL_CROSSROADS, ...IMPERIAL_DUNGEONS];
 
@@ -23,25 +23,9 @@ const CROSSROAD_BY_ID = Object.freeze(
   Object.fromEntries(ALL_ATLAS_NODES.map((node) => [node.id, node])),
 );
 
-function isDungeonClearedInExploration(dungeonId, exploration) {
-  if (!dungeonId || !exploration || typeof exploration !== 'object') return false;
-  const route = exploration[dungeonId];
-  if (!route || typeof route !== 'object') return false;
-  const cleared = Array.isArray(route.cleared) ? route.cleared : [];
-  const overlord = REGIONS[dungeonId]?.nodes?.find((node) => node.overlord);
-  if (overlord && cleared.some((entry) => entry?.nodeId === overlord.id)) return true;
-  if (
-    dungeonId === 'wilderness' &&
-    cleared.some((entry) => entry?.nodeId === 'wilderness-outpost')
-  ) {
-    return true;
-  }
-  return (route.completed || 0) > 0;
-}
-
 export function deriveClearedDungeons(clearedDungeons, exploration) {
-  const result = new Set(Array.isArray(clearedDungeons) ? clearedDungeons : []);
-  if (isDungeonClearedInExploration('wilderness', exploration)) {
+  const result = new Set(clearedDungeons || []);
+  if (wildernessCleared(exploration)) {
     result.add('wilderness');
   }
   return result;
@@ -53,7 +37,7 @@ export function isCrossroadVisible(
 ) {
   const entry = typeof place === 'string' ? CROSSROAD_BY_ID[place] : place;
   if (!entry?.requiresCleared) return true;
-  if (includeLockedDungeons) return true;
+  if (includeLockedDungeons && entry.id !== 'clocktower-gallery') return true;
   const clearedSet =
     clearedDungeons instanceof Set
       ? clearedDungeons
@@ -145,14 +129,14 @@ export function createAtlasTravel({ dialog, events, scene, onTravel }) {
     }
     for (const el of dialog.querySelectorAll('[data-atlas-landmark]')) {
       const id = el.dataset.atlasLandmark;
-      el.hidden = hiddenHiddenNodes.has(id);
+      el.style.display = hiddenHiddenNodes.has(id) ? 'none' : '';
     }
     for (const el of dialog.querySelectorAll(
       '[data-atlas-road], [data-atlas-edge], [data-atlas-preview-leg]',
     )) {
       const key = el.dataset.atlasRoad || el.dataset.atlasEdge || el.dataset.atlasPreviewLeg || '';
       const [a, b] = key.split(':');
-      el.hidden = hiddenHiddenNodes.has(a) || hiddenHiddenNodes.has(b);
+      el.style.display = hiddenHiddenNodes.has(a) || hiddenHiddenNodes.has(b) ? 'none' : '';
     }
   }
 

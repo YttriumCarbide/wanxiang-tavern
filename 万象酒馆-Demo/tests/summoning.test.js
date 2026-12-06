@@ -7,7 +7,7 @@ import {
   knownNpcSummonPool,
 } from '../src/summoning.js';
 import { newCampaign } from '../src/campaign.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 
 test('official summons use worldbook prose, skip owned characters and ignore arbitrary imported identities', () => {
   const library = newCampaign(defaultProtagonist());

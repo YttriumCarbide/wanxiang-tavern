@@ -89,8 +89,8 @@ test('NPC request decision is stable with approximately twenty percent of indepe
 
 test('loading discards only unfinished script records and associated archive sources, retaining earned data', () => {
   const library = {
-    scripts: [{ id: 'done' }, { id: 'active' }],
-    prepared: null,
+    scripts: [{ id: 'done' }, { id: 'active' }, { id: 'ready' }],
+    prepared: 'ready',
     history: [
       { scriptId: 'done', runId: 'done-run', complete: true },
       { scriptId: 'active', runId: 'active-run', complete: false },
@@ -123,7 +123,8 @@ test('loading discards only unfinished script records and associated archive sou
   });
   assert.equal(checkpoint.pending(), null);
   assert.equal(storage.has('wanxiang.battle-checkpoint.v1'), false);
-  assert.deepEqual(library.scripts, [{ id: 'done' }]);
+  assert.deepEqual(library.scripts, [{ id: 'done' }, { id: 'ready' }]);
+  assert.equal(library.prepared, 'ready');
   assert.equal(library.history.length, 1);
   assert.equal(library.archives.items.length, 1);
   assert.deepEqual(library.archives.npcs, [{ name: 'shared', sources: [{ runId: 'done-run' }] }]);

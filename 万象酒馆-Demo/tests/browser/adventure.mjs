@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { legacySession } from './legacy-session.mjs';
 import { newCampaign } from '../../src/campaign.js';
-import { defaultProtagonist } from '../../src/content/qingyuan.js';
+import { defaultProtagonist } from '../../src/content/protagonist.js';
 import { adventureTestScript } from '../../src/content/generation-mode.js';
 import { normalizeScript } from '../../src/ai/contracts.js';
 import { abilityFor } from '../../src/catalog.js';

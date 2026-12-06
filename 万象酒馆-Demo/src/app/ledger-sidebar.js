@@ -121,6 +121,7 @@ export function createLedgerSidebar(context) {
   const savesBtn = $('#saves-open');
   const audioBtn = $('#audio-toggle');
   const fullscreenBtn = $('#fullscreen-toggle');
+  const worldbookBtn = $('#ai-worldbooks');
   const aiOpenBtn = $('#ai-open');
   installCornerIcons({ savesBtn, audioBtn, fullscreenBtn, aiBtn: aiOpenBtn });
 
@@ -162,8 +163,16 @@ export function createLedgerSidebar(context) {
     backInnBtn.dataset.cornerGroup = 'developer';
     moveWithAnchor(backInnBtn, corner);
   }
-  for (const btn of [returnTavern, backInnBtn].filter(Boolean)) btn.dataset.cornerIcon = '';
-  for (const btn of [savesBtn, audioBtn, fullscreenBtn, aiOpenBtn, atlasCloseBtn].filter(Boolean)) {
+  for (const btn of [returnTavern, visitorRefresh, backInnBtn].filter(Boolean))
+    btn.dataset.cornerIcon = '';
+  for (const btn of [
+    savesBtn,
+    audioBtn,
+    fullscreenBtn,
+    worldbookBtn,
+    aiOpenBtn,
+    atlasCloseBtn,
+  ].filter(Boolean)) {
     btn.dataset.cornerGroup = 'system';
     btn.dataset.cornerIcon = '';
     moveWithAnchor(btn, corner);

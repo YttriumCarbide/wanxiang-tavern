@@ -22,6 +22,7 @@ import {
   migrateLegacyEquipmentArchives,
 } from '../equipment.js';
 import { ENCOUNTER_COUNT } from '../content/journey-rules.js';
+import { resolveNodeActs } from '../adventure/definition.js';
 import { REGIONS } from '../content/regions.js';
 import { OFFICIAL_VISITORS } from '../content/official-visitors.js';
 import { stripRetiredLore } from './retired-abilities.js';
@@ -38,7 +39,7 @@ import {
 import { restoreInventory } from '../rewards.js';
 
 import { hydrateArchiveMaps } from '../archives.js';
-import { defaultProtagonist } from '../content/qingyuan.js';
+import { defaultProtagonist } from '../content/protagonist.js';
 import { normalizeDcAttrs } from '../dc.js';
 import { restoreEquippedSkills, restoreLearnedSkills } from '../learnable-skills.js';
 import { mergeRevealedWeaknessMap } from '../octopath.js';
@@ -219,7 +220,7 @@ export function restoreLibrary(value) {
         }
       }
       if (
-        (restored.setting?.name === '青缘' || restored.id === 'character-qingyuan') &&
+        (restored.presetGender || restored.id === 'character-xier') &&
         (!restored.combat.entrySkill ||
           !restored.setting.entrySkill ||
           !restored.setting.mvpLines?.length)
@@ -340,6 +341,7 @@ export function restoreLibrary(value) {
         ),
         ...(book.display ? { display: structuredClone(book.display) } : {}),
         ...(book.generationInput ? { generationInput: structuredClone(book.generationInput) } : {}),
+        ...(book.nodeModes ? { nodeModes: { ...book.nodeModes } } : {}),
         party: book.party,
         ...(book.runId ? { runId: book.runId } : {}),
         boss: book.boss,
@@ -392,9 +394,12 @@ export function restoreLibrary(value) {
     library.scripts.some(
       (book) =>
         book.id === value.prepared &&
-        (book.story || book.scenes).length === ENCOUNTER_COUNT &&
+        (book.story || book.scenes).length === resolveNodeActs(book).length &&
         (!book.exploration ||
           book.exploration.world ||
+          REGIONS[book.exploration.map]?.nodes?.some(
+            (node) => node.id === book.exploration.nodeId,
+          ) ||
           book.exploration.sequence >= 6 ||
           book.exploration.sequence < REGIONS[book.exploration.map]?.sites.length),
     ) && !(campaign && value.campaign.version < 3)

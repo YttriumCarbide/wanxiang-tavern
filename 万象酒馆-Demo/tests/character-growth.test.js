@@ -6,7 +6,7 @@ import { restoreAdventureResources } from '../src/adventure/restore-resources.js
 import { createAdventureState } from '../src/adventure/state.js';
 import { normalizeScript } from '../src/ai/contracts.js';
 import { adventureTestScript } from '../src/content/generation-mode.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { OFFICIAL_VISITORS } from '../src/content/official-visitors.js';
 import {
   DEFAULT_LEVEL_LINES,
@@ -482,5 +482,5 @@ test('pure integer growth labels exclude percentages and all 6 remaining officia
     assert.equal(lines.length, 5, `${id} should have 5 special level-up lines`);
     assert.notDeepEqual(lines, DEFAULT_LEVEL_LINES);
   }
-  assert.equal(Object.hasOwn(OFFICIAL_LEVEL_LINES, 'character-qingyuan'), false);
+  assert.equal(Object.hasOwn(OFFICIAL_LEVEL_LINES, 'character-xier'), false);
 });

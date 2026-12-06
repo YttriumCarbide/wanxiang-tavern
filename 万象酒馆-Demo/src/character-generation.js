@@ -1,4 +1,4 @@
-import { defaultProtagonist } from './content/qingyuan.js';
+import { defaultProtagonist } from './content/protagonist.js';
 import { EDITH } from './content/edith.js';
 import { PANDORA } from './content/pandora.js';
 import { CHANGJING_YUEXI } from './content/changjing-yuexi.js';

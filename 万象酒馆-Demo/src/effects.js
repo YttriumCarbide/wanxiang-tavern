@@ -622,29 +622,6 @@ export function createEffects(layer, center, getSpeed, options = {}) {
         pixelFx.spawn('parry', { x: point.x, y: point.y, scale: 1.45, delay: 70 });
         spawned = true;
       }
-    } else if (e.patrollerLegBreak) {
-      const targetPt = center('reliclightPatroller') || source;
-      if (targetPt) {
-        const sparkCount = reduced ? 6 : 18;
-        ring(targetPt, '#ffe484', 'impact-ring', impactDelay);
-        sparks(targetPt, '#fff6c7', sparkCount, impactDelay);
-        sparks(targetPt, '#ffd15c', Math.max(4, Math.floor(sparkCount * 0.65)), impactDelay + 45);
-        pixelFx.spawn('spark-arc', {
-          x: targetPt.x,
-          y: targetPt.y,
-          palette: SANCTUM_GOLD_PALETTE,
-          scale: 1.65,
-          delay: impactDelay,
-        });
-        pixelFx.spawn('crit-hit', {
-          x: targetPt.x,
-          y: targetPt.y,
-          palette: BRASS_SHARD_PALETTE,
-          scale: 1.45,
-          delay: impactDelay + 50,
-        });
-        spawned = true;
-      }
     } else if (e.sharkStanceChange) {
       const targetPt = center('firmamentSkyShark') || source;
       if (targetPt) {
@@ -1512,8 +1489,25 @@ export function createEffects(layer, center, getSpeed, options = {}) {
       }
     }
     if (e.patrollerLegBreak) {
-      const legPt = center('reliclightPatroller') || source;
+      const legPt =
+        options.onPatrollerLegBreak?.(e, impactDelay) || center('reliclightPatroller') || source;
       if (legPt) {
+        ring(legPt, '#ffe484', 'impact-ring', impactDelay);
+        sparks(legPt, '#ffd15c', reduced ? 5 : 18, impactDelay);
+        pixelFx.spawn('spark-arc', {
+          x: legPt.x,
+          y: legPt.y,
+          palette: SANCTUM_GOLD_PALETTE,
+          scale: 1.65,
+          delay: impactDelay,
+        });
+        pixelFx.spawn('crit-hit', {
+          x: legPt.x,
+          y: legPt.y,
+          palette: BRASS_SHARD_PALETTE,
+          scale: 1.45,
+          delay: impactDelay + 50,
+        });
         const legIdx = Number(e.patrollerLegBreak.legIndex);
         const brokenCount = Number(e.patrollerLegBreak.brokenCount) || 1;
         const remaining = Math.max(0, 6 - brokenCount);

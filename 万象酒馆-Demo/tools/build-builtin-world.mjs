@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { newWorldEntry, normalizeWorldbook, characterWorldEntry } from '../src/ai/worldbook.js';
 import { isMonsterWorldEntry, monsterNarrativeText } from '../src/ai/monster-narrative.js';
-import { DEFAULT_PROTAGONIST_NAME, buildPresetProtagonist } from '../src/content/qingyuan.js';
+import { DEFAULT_PROTAGONIST_NAME, buildPresetProtagonist } from '../src/content/protagonist.js';
 import { COMBAT_ENCYCLOPEDIA_APPEND, MILL_WORLDBOOK_ENTRIES } from '../src/content/mill-lore.js';
 import { QUARRY_WORLDBOOK_ENTRIES } from '../src/content/quarry-lore.js';
 import { BLACK_MARKET_WORLDBOOK_ENTRIES } from '../src/content/black-market-lore.js';
@@ -774,14 +774,14 @@ export async function buildBuiltinWorld() {
   upsertEntry(
     raw,
     (entry) =>
-      entry.extensions?.wanxiang?.characterId === 'character-qingyuan' &&
+      entry.extensions?.wanxiang?.characterId === 'character-xier' &&
       (entry.extensions?.wanxiang?.characterCategory === 'protagonist' ||
         /^主角设定[：:]/u.test(entry.comment || '')),
     (uid) =>
       characterWorldEntry(
         buildPresetProtagonist({ gender: 'male', name: DEFAULT_PROTAGONIST_NAME }),
         uid,
-        'character-qingyuan',
+        'character-xier',
       ),
     nextUidRef,
   );

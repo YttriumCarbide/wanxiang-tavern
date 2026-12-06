@@ -4,7 +4,7 @@ import { REQUEST_TIMEOUT_MS } from '../src/ai/request-policy.js';
 import { compatibleRequest, completionURL } from '../src/ai/compatible.js';
 import { createConnectionStore } from '../src/ai/connection-store.js';
 import { newCampaign, assignParty } from '../src/campaign.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { restoreLibrary } from '../src/ai/library.js';
 import { rearUnlocked } from '../src/formation-access.js';
 import { recordSettlement, pandoraEligible, joinPandora } from '../src/companion-events.js';

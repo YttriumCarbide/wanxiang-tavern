@@ -246,7 +246,7 @@ test('variable request supports quest mode spots and v6 script schema excludes c
       { location: '铁门前', detail: '锁孔泛锈' },
     ],
     goals: [{ id: 'goal-1', title: '查明机关', required: true }],
-    party: [{ id: 'character-qingyuan', name: '青鸢' }],
+    party: [{ id: 'character-xier', name: '青鸢' }],
   };
   const req = buildVariableRequest(
     input,
@@ -361,21 +361,21 @@ test('variable request supports quest mode spots and v6 script schema excludes c
 test('readGenerationResult resolves v6 adventure choice actor names in party and rejects outsiders', async () => {
   const input = {
     party: [
-      { id: 'character-qingyuan', name: '青缘' },
+      { id: 'character-xier', name: '希尔' },
       { id: 'official-aegis', name: '长景月汐' },
       { id: 'official-edith', name: '伊蒂丝' },
       { id: 'official-pandora', name: '潘多拉' },
     ],
-    protagonistId: 'character-qingyuan',
+    protagonistId: 'character-xier',
   };
   const v6Script = (actorsByChoice) => ({
     schemaVersion: 6,
     story: [
-      '【@npc:书记官·艾尔文|nobleMan】准备上场。【@character-qingyuan】多谢登记。',
+      '【@npc:书记官·艾尔文|nobleMan】准备上场。【@character-xier】多谢登记。',
       '【@official-edith|question】下一场怎么打？【@旁】潘多拉悄悄靠过来。',
       '【@npc:护具剑士·加雷斯|knightMan】站稳了。【@official-aegis】手底下见真章。',
       '【@npc:退役老兵·凯尔|villagerMan】留神暗道。【@official-pandora|hop:alert】东边有味道。',
-      '【@npc:石锤壮汉·巴克|knightMan】来吧！【@character-qingyuan】迎战。',
+      '【@npc:石锤壮汉·巴克|knightMan】来吧！【@character-xier】迎战。',
     ],
     data: {
       title: '黄沙初鸣，冷门入阵',
@@ -412,8 +412,8 @@ test('readGenerationResult resolves v6 adventure choice actor names in party and
               attr: 'cha',
               dc: 13,
               actors: actorsByChoice[2],
-              successText: '【@character-qingyuan】照单全收便是。',
-              failText: '【@character-qingyuan】大可亲自来改。',
+              successText: '【@character-xier】照单全收便是。',
+              failText: '【@character-xier】大可亲自来改。',
             },
           ],
         },
@@ -447,12 +447,12 @@ test('readGenerationResult resolves v6 adventure choice actor names in party and
 
   const { entry } = readGenerationResult(
     'script',
-    JSON.stringify(v6Script([['伊蒂丝'], ['潘多拉'], ['青缘']])),
+    JSON.stringify(v6Script([['伊蒂丝'], ['潘多拉'], ['希尔']])),
     input,
   );
   assert.deepEqual(
     entry.adventure.event.choices.map((c) => c.actors),
-    [['official-edith'], ['official-pandora'], ['character-qingyuan']],
+    [['official-edith'], ['official-pandora'], ['character-xier']],
   );
 
   assert.throws(
@@ -465,7 +465,7 @@ test('readGenerationResult resolves v6 adventure choice actor names in party and
     /旅途选项指定了本次剧组以外的角色/,
   );
 
-  const oldOldScript = v6Script([['伊蒂丝'], ['潘多拉'], ['青缘']]);
+  const oldOldScript = v6Script([['伊蒂丝'], ['潘多拉'], ['希尔']]);
   for (const choice of oldOldScript.data.adventure.event.choices) {
     delete choice.tier;
     delete choice.successText;

@@ -4,7 +4,7 @@ import { travelTownScene } from './town-navigation.mjs';
 import { legacySession } from './legacy-session.mjs';
 import { newCampaign } from '../../src/campaign.js';
 import { officialCharacter } from '../../src/ai/library.js';
-import { defaultProtagonist } from '../../src/content/qingyuan.js';
+import { defaultProtagonist } from '../../src/content/protagonist.js';
 import { DRAGON_EMBLEM_ID, EMBLEMS, OVERLOAD_EMBLEM_ID } from '../../src/emblems.js';
 import { ITEMS } from '../../src/content/items.js';
 import { normalizeEquipment } from '../../src/equipment.js';

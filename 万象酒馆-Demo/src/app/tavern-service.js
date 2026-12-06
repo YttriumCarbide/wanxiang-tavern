@@ -32,10 +32,20 @@ import {
   isDcSuccess,
 } from '../dc.js';
 import { escapeText } from '../ui.js';
-import { dieMarkup } from './dice-stage.js';
+import { dieMarkup, playDcImpact } from './dice-stage.js';
 import { foodArt } from './food-art.js';
 import { paintCookingTrail } from './service-cooking-view.js';
 import { paintServiceActivity, serviceGameMarkup } from './service-game-view.js';
+
+const ROLL_MS = 1500;
+const SECOND_DIE_DELAY = 80;
+
+function serviceDiceRow(check, skin) {
+  return `<div class="ls-dice-row">
+    ${dieMarkup(check.dice[0], skin, 0, [900, -720, 360], '', ROLL_MS)}
+    ${dieMarkup(check.dice[1], skin, SECOND_DIE_DELAY, [-900, 720, -360], '', ROLL_MS)}
+  </div>`;
+}
 
 function dishArt(dish) {
   const dining = dish?.artId && DISHES[dish.artId];
@@ -64,6 +74,8 @@ export function createServiceBoard(context, closeShift) {
   let savedAt = 0;
   let gesture = null;
   let cookingCloseTimer = 0;
+  let renderedCheck = null;
+  let revealTimer = 0;
 
   function save() {
     if (!shift) return;
@@ -217,14 +229,11 @@ export function createServiceBoard(context, closeShift) {
     if (shift.activeCookDc) {
       const { dish, dc, mod, check } = shift.activeCookDc;
       const win = isDcSuccess(check.outcome);
-      return `<div class="ls-modal-mask"><div class="ls-modal tv-panel" role="dialog" aria-modal="true" aria-label="特色火候 2D6 检定">
+      return `<div class="ls-modal-mask"><div class="ls-modal tv-panel" data-rolling role="dialog" aria-modal="true" aria-label="特色火候 2D6 检定">
         <small class="ls-kicker">SIGNATURE FLAME CHECK</small>
         <h3>${escapeText(dish.name)} · 火候检定</h3>
         <p class="ls-modal-sub">主厨火候 2D6 ${escapeText(formatMod(mod))} 对抗 难度 DC ${dc}（双6 ✦神品 ×1.75 / 成功 ★极品 ×1.35）</p>
-        <div class="ls-dice-row">
-          ${dieMarkup(check.dice[0], 'ivory', 0, [900, -720, 360])}
-          ${dieMarkup(check.dice[1], 'ivory', 80, [-900, 720, -360])}
-        </div>
+        ${serviceDiceRow(check, 'ivory')}
         <div class="ls-check-result ${check.outcome}">
           <b>${check.dice[0]} + ${check.dice[1]} ${escapeText(formatMod(mod))} = ${check.total}</b>
           <span>${escapeText(dcOutcomeLabel(check.outcome))}</span>
@@ -292,7 +301,7 @@ export function createServiceBoard(context, closeShift) {
       const ev = shift.activeEvent;
       const roll = ev.roll;
       const pickedOpt = ev.def.opts[ev.pickedIndex];
-      return `<div class="ls-modal-mask"><div class="ls-modal tv-panel" role="dialog" aria-modal="true" aria-label="突发事件 2D6 检定">
+      return `<div class="ls-modal-mask"><div class="ls-modal tv-panel" ${roll ? 'data-rolling' : ''} role="dialog" aria-modal="true" aria-label="突发事件 2D6 检定">
         <small class="ls-kicker">TAVERN ENCOUNTER</small>
         <h3>${ev.def.badge} ${escapeText(ev.def.title)}</h3>
         <p class="ls-modal-sub">${escapeText(ev.def.desc)}</p>
@@ -309,10 +318,7 @@ export function createServiceBoard(context, closeShift) {
                   </button>`;
                 })
                 .join('')}</div>`
-            : `<div class="ls-dice-row">
-                ${dieMarkup(roll.dice[0], 'arcane', 0, [900, -720, 360])}
-                ${dieMarkup(roll.dice[1], 'arcane', 80, [-900, 720, -360])}
-              </div>
+            : `${serviceDiceRow(roll, 'arcane')}
               <div class="ls-check-result ${roll.outcome}">
                 <b>${roll.dice[0]} + ${roll.dice[1]} ${escapeText(formatMod(ev.mod || 0))} = ${roll.total} / DC ${pickedOpt.dc}</b>
                 <span>${escapeText(dcOutcomeLabel(roll.outcome))}</span>
@@ -360,6 +366,10 @@ export function createServiceBoard(context, closeShift) {
 
   function render() {
     if (!shift) return;
+    const check = shift.finished ? null : shift.activeCookDc?.check || shift.activeEvent?.roll;
+    if (check && check === renderedCheck) return syncTimersAndHud();
+    clearTimeout(revealTimer);
+    renderedCheck = check;
     if (shift.activeMiniGame && board.querySelector('[data-activity]')) {
       const area = board.querySelector('[data-activity]');
       paintServiceActivity(area, shift.activeMiniGame.activity, Boolean(gesture));
@@ -469,6 +479,15 @@ export function createServiceBoard(context, closeShift) {
     <div class="ls-float-layer" aria-hidden="true"></div>
     <div class="ls-modal-host" data-modal-key="${escapeText(modalKeyForShift())}">${modalMarkup()}</div>`;
     syncTimersAndHud();
+    if (check) {
+      const modal = board.querySelector('.ls-modal[data-rolling]');
+      const reveal = () => {
+        delete modal.dataset.rolling;
+        playDcImpact(modal, modal.querySelector('.ls-check-result'), check.outcome, context.audio);
+      };
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) reveal();
+      else revealTimer = window.setTimeout(reveal, ROLL_MS + SECOND_DIE_DELAY);
+    }
   }
 
   function normalized(area, event) {
@@ -714,6 +733,8 @@ export function createServiceBoard(context, closeShift) {
   function close() {
     cancelAnimationFrame(frame);
     clearTimeout(cookingCloseTimer);
+    clearTimeout(revealTimer);
+    renderedCheck = null;
     cookingCloseTimer = 0;
     gesture = null;
     shift = null;

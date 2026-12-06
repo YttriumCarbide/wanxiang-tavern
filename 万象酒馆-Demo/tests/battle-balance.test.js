@@ -14,7 +14,7 @@ import {
 } from '../src/engine.js';
 import { newExpedition, beginEncounter } from '../src/expedition.js';
 import { newCampaign } from '../src/campaign.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { newLibrary, compileRoster, restoreLibrary } from '../src/ai/library.js';
 import { prepareBossEmblem } from '../src/emblem-progression.js';
 import { OVERLOAD_EMBLEM_ID } from '../src/emblems.js';

@@ -591,6 +591,19 @@ export async function createOverlordModels({
         entry.mixer.update(dt);
         hasAnimation = true;
       }
+      for (const piece of entry.fallingLegs || []) {
+        const progress = Math.max(0, (now - piece.start) / piece.duration);
+        if (progress >= 1) {
+          piece.mesh.removeFromParent();
+          entry.fallingLegs.delete(piece);
+          continue;
+        }
+        hasAnimation = true;
+        piece.mesh.position.copy(piece.origin).addScaledVector(piece.outward, progress * 0.72);
+        piece.mesh.position.y += 0.28 * Math.sin(progress * Math.PI) - 0.8 * progress ** 2;
+        piece.mesh.rotation.z = piece.startRoll - piece.outward.x * progress * 1.3;
+        piece.mesh.scale.copy(piece.scale).multiplyScalar(Math.min(1, (1 - progress) * 3));
+      }
       const hover =
         !entry.mixer && entry.floating ? 0.055 + Math.sin(t * 2.1 + index * 1.15) * 0.032 : 0;
       const casterHover =
@@ -928,6 +941,37 @@ export async function createOverlordModels({
     return playAction(id, { clip: 'Break_Stagger', hasDamage: false });
   }
 
+  function breakPatrollerLeg(legIndex, brokenLegs, delay, speed) {
+    const entry = [...mounted.values()].find((item) => item.id === 'reliclightPatroller');
+    if (!entry) return null;
+    const hip = entry.figure.getObjectByName(`Leg_${legIndex}_Hip`);
+    const joint = hip?.getObjectByName(`Leg_${legIndex}_Knee`) || hip;
+    const point = joint?.getWorldPosition(new THREE.Vector3());
+    if (hip && !reduced) {
+      // Share the original geometry and materials, while the snapshot falls independently of the rig.
+      const mesh = hip.clone(true);
+      mesh.name = `Patroller_Falling_Leg_${legIndex}`;
+      mesh.traverse((node) => {
+        node.visible = true;
+      });
+      hip.parent.add(mesh);
+      entry.mount.attach(mesh);
+      const outward = new THREE.Vector3(mesh.position.x, 0, mesh.position.z).normalize();
+      entry.fallingLegs ||= new Set();
+      entry.fallingLegs.add({
+        mesh,
+        origin: mesh.position.clone(),
+        scale: mesh.scale.clone(),
+        outward,
+        startRoll: mesh.rotation.z,
+        start: performance.now() + delay / speed,
+        duration: 520 / speed,
+      });
+    }
+    syncPatrollerLegsById('reliclightPatroller', brokenLegs);
+    return point;
+  }
+
   function syncPatrollerLegsById(id, brokenLegs = []) {
     const entry = [...mounted.values()].find((item) => item.id === id);
     if (!entry) return 0;
@@ -974,6 +1018,7 @@ export async function createOverlordModels({
     actionDurationMs,
     playAction,
     playBreak,
+    breakPatrollerLeg,
     syncPatrollerLegs: syncPatrollerLegsById,
     setSharkStance,
     update,

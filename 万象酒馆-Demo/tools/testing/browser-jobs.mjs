@@ -22,7 +22,14 @@ export function browserJobs(scopes, results, root) {
   simple('apep-vfx', 'apep-vfx', 'apepVfxChecks');
   simple('overlord-vfx', 'overlord-vfx', 'overlordVfxChecks');
   simple('daily', 'daily', 'dailyChecks');
+  if (!scopes.has('daily')) {
+    add('daily-service', async (options) => {
+      const { dailyChecks } = await import('../../tests/browser/daily.mjs');
+      return dailyChecks({ ...options, serviceOnly: true });
+    });
+  }
   simple('overland', 'overland', 'overlandChecks');
+  simple('wilderness-atlas', 'overland', 'wildernessAtlasChecks');
   simple('disk-storage', 'disk-storage', 'diskStorageChecks', [], true);
   simple('folder-backup', 'folder-backup', 'folderBackupChecks', [], true);
   simple('town-guests', 'town-guests', 'townGuestChecks');

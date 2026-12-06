@@ -18,7 +18,7 @@ import {
   OVERLORD_EMBLEM_UNLOCKS,
 } from '../src/emblem-progression.js';
 import { newCampaign } from '../src/campaign.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import {
   newExploration,
   availableExplorations,

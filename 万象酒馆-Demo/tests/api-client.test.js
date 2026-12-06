@@ -232,7 +232,7 @@ test('persona cleanup keeps the player and canonical companions, retaining histo
       (id, uid) => [
         uid,
         {
-          comment: id === 'player' ? '人物详情：青缘' : '人物详情：' + id,
+          comment: id === 'player' ? '人物详情：希尔' : '人物详情：' + id,
           content: id + '原设定',
           extensions: { wanxiang: { characterId: id } },
         },
@@ -275,7 +275,7 @@ test('persona cleanup refuses to drop official characters when removedIds contai
       (id, uid) => [
         uid,
         {
-          comment: id === 'player' ? '人物详情：青缘' : '人物详情：' + id,
+          comment: id === 'player' ? '人物详情：希尔' : '人物详情：' + id,
           content: id + '原设定',
           extensions: { wanxiang: { characterId: id } },
         },
@@ -304,7 +304,7 @@ test('persona cleanup removes only legacy personal ids while preserving official
       (id, uid) => [
         uid,
         {
-          comment: id === 'player' ? '人物详情：青缘' : '人物详情：' + id,
+          comment: id === 'player' ? '人物详情：希尔' : '人物详情：' + id,
           content: id + '原设定',
           extensions: { wanxiang: { characterId: id } },
         },

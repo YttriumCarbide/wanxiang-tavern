@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { legacySession } from './legacy-session.mjs';
 import { newCampaign, firstCompanion } from '../../src/campaign.js';
-import { defaultProtagonist } from '../../src/content/qingyuan.js';
+import { defaultProtagonist } from '../../src/content/protagonist.js';
 
 /** Current Gal introduction after the second completed trip, then real shopping and cooking. */
 export async function diningOnboardingChecks({ browser, baseURL, output }) {

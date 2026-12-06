@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { dismissAutomaticJournals, finishGalDialogue, legacySession } from './legacy-session.mjs';
 import { newCampaign, firstCompanion } from '../../src/campaign.js';
-import { defaultProtagonist } from '../../src/content/qingyuan.js';
+import { defaultProtagonist } from '../../src/content/protagonist.js';
 import { compileRoster } from '../../src/ai/library.js';
 import {
   newExpedition,

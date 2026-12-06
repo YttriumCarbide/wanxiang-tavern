@@ -29,7 +29,7 @@ export async function settlementChecks({ browser, baseURL, output }) {
         import('/src/app/settlement.js'),
         import('/src/shared/events.js'),
         import('/src/campaign.js'),
-        import('/src/content/qingyuan.js'),
+        import('/src/content/protagonist.js'),
         import('/src/ai/library.js'),
         import('/src/expedition.js'),
         import('/src/growth.js'),

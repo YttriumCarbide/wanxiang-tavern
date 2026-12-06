@@ -940,6 +940,19 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
     return projected || retiredAnchors.get(id) || lastKnownCenters.get(id) || null;
   }
   const fx = createEffects(effects, center, () => animationSpeed, {
+    onPatrollerLegBreak(event, delay) {
+      const brokenLegs =
+        event.patrollerLegsBroken || event.after?.units?.reliclightPatroller?.patrollerLegsBroken;
+      const point = overlords.breakPatrollerLeg(
+        event.patrollerLegBreak.legIndex,
+        brokenLegs,
+        delay,
+        Math.max(0.4, animationSpeed),
+      );
+      if (!point) return null;
+      point.project(camera);
+      return { x: (point.x * 0.5 + 0.5) * width, y: (-point.y * 0.5 + 0.5) * height };
+    },
     onSpawn: schedule,
     plagueFloorPoints: () =>
       [-4.6, 0, 4.6].flatMap((x) =>
@@ -1168,13 +1181,6 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
       if (trig.type === 'break' && trig.id) {
         overlords.playBreak?.(trig.id);
       }
-    }
-    if (e.patrollerLegBreak || Array.isArray(e.patrollerLegsBroken)) {
-      const brokenLegs = Array.isArray(e.patrollerLegsBroken)
-        ? e.patrollerLegsBroken
-        : e.after?.units?.reliclightPatroller?.patrollerLegsBroken;
-      overlords.syncPatrollerLegs?.('reliclightPatroller', brokenLegs);
-      schedule();
     }
     if (e.sharkStanceChange || e.sharkStance) {
       const nextStance =

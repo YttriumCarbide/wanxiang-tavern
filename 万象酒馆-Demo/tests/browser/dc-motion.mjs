@@ -29,9 +29,10 @@ export async function dcMotionChecks({ browser, baseURL, output }) {
         session: { ai: { library, generationOptions: { galMode: true } }, runtime: {} },
         events: createEventScope(),
         assets: createAssetStore(),
+        audio: { play: (cue) => window.dcFixture.sounds.push(cue) },
       };
       context.gal = createGalPlayer(context);
-      window.dcFixture = { context, dice: createDiceStage(context), member };
+      window.dcFixture = { context, dice: createDiceStage(context), member, sounds: [] };
     });
 
     const dice = page.locator('#dc-stage');
@@ -216,6 +217,13 @@ async function verifyResult(
   const ready = page.locator('#dc-stage[data-ready="true"]');
   const proceed = ready.locator('> .dc-continue');
   await proceed.waitFor();
+  assert.equal(await ready.locator('.dc-impact-ring').count(), reducedMotion ? 0 : 1);
+  assert.equal(await ready.locator('.dc-shake, .dc-shake-strong').count(), reducedMotion ? 0 : 1);
+  assert(
+    await page.evaluate(() =>
+      window.dcFixture.sounds.splice(0).some((cue) => cue.startsWith('dc-impact-')),
+    ),
+  );
   assert(
     await proceed.evaluate((button) => {
       const box = button.getBoundingClientRect();

@@ -8,7 +8,6 @@ export function discardUnfinishedTrip(library, activeScript = null) {
       .filter((entry) => entry.complete === false)
       .map((entry) => entry.scriptId),
   );
-  if (library.prepared) scriptIds.add(library.prepared);
   if (activeScript?.id) scriptIds.add(activeScript.id);
   for (const id of completed) scriptIds.delete(id);
   scriptIds.delete(undefined);
@@ -24,7 +23,7 @@ export function discardUnfinishedTrip(library, activeScript = null) {
   library.history = (library.history || []).filter(
     (entry) => !scriptIds.has(entry.scriptId) && !runIds.has(entry.runId),
   );
-  library.prepared = null;
+  if (scriptIds.has(library.prepared)) library.prepared = null;
   if (library.archives) {
     library.archives.items = library.archives.items.filter(
       (entry) => !runIds.has(entry.source?.runId) && !scriptIds.has(entry.source?.scriptId),

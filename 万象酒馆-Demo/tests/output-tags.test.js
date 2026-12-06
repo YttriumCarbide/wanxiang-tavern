@@ -10,7 +10,7 @@ const planning = `<konatan_planning~>
 </konatan_planning~>
 <tucao>这里也提到了<wanxiang_chat>正文</wanxiang_chat>和<wanxiang_actions>{}</wanxiang_actions>。</tucao>
 `;
-const body = '<p>潘多拉将果盘推到青缘面前。</p>\n“先休息一会儿吧。”';
+const body = '<p>潘多拉将果盘推到希尔面前。</p>\n“先休息一会儿吧。”';
 const actions = {
   affection: [
     { id: 'official-pandora', delta: 1 },

@@ -887,6 +887,20 @@ test('pure story acts (Form A) and whole story nodes (Form B) support zero-check
   assert.equal(wholeBook.storyNode, true);
 
   const wholeNode = { ...arenaNode, kind: 'story', acts: storyActs };
+  const prepared = {
+    ...wholeBook,
+    party: library.characters.map(({ id }) => ({ id })),
+    exploration: wholeNode,
+    nodeModes: { node2: 'new', node4: 'old' },
+    reservationSteps: 1,
+  };
+  const restored = restoreLibrary(
+    JSON.parse(JSON.stringify({ ...library, scripts: [prepared], prepared: prepared.id })),
+  );
+  assert.equal(restored.prepared, prepared.id);
+  assert.deepEqual(restored.scripts[0].story, wholeBook.story);
+  assert.deepEqual(restored.scripts[0].nodeModes, prepared.nodeModes);
+  assert.equal(restored.scripts[0].reservationSteps, prepared.reservationSteps);
   const wholeExp = newExpedition('bossGate', compileRoster(library), wholeNode);
   wholeExp.adventure = createAdventureState(wholeBook, wholeExp.id);
   assert.equal(

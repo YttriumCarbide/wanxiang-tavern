@@ -1,7 +1,7 @@
 import { compileRoster, officialCharacter } from '../../src/ai/library.js';
 import { assignParty, firstCompanion, newCampaign } from '../../src/campaign.js';
 import { joinPandora, recordSettlement } from '../../src/companion-events.js';
-import { defaultProtagonist } from '../../src/content/qingyuan.js';
+import { defaultProtagonist } from '../../src/content/protagonist.js';
 import { buyItem, ITEMS } from '../../src/content/items.js';
 import { INGREDIENTS, MEAL_FOODS } from '../../src/content/dining.js';
 import { buyIngredient, diningState, finishMeal, mealCost, prepareMeal } from '../../src/dining.js';

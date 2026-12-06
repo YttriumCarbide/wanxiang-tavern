@@ -6,7 +6,7 @@ import { checkOutputSchema } from '../src/ai/schema-check.js';
 import { normalizeCharacter, parseCharacterOutput } from '../src/ai/contracts.js';
 import { readGenerationResult } from '../src/ai/pipeline/generation-result.js';
 import { newCampaign } from '../src/campaign.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { restoreLibrary } from '../src/ai/library.js';
 import { finalPassiveText } from '../src/skill-text.js';
 import { compactCharacterDocument } from './fixtures/ai.js';

@@ -317,6 +317,14 @@ function displayWinOutcome(outcome) {
   return outcome === 'crit' || outcome === 'success';
 }
 
+export function playDcImpact(frame, result, outcome, audio) {
+  const won = displayWinOutcome(outcome);
+  audio?.play(won ? 'dc-impact-win' : 'dc-impact-loss');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  result.classList.add('dc-impact-ring', won ? 'dc-impact-win' : 'dc-impact-loss');
+  frame.classList.add(outcome === 'crit' || outcome === 'fumble' ? 'dc-shake-strong' : 'dc-shake');
+}
+
 /** Shared theatrical 2D6 dice stage & [[DC_CHECK]] split playback coordinator. */
 export function createDiceStage(context) {
   const { session, events } = context;
@@ -465,15 +473,6 @@ export function createDiceStage(context) {
       signal?.addEventListener('abort', abort, { once: true });
 
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const frameEl = () => overlay.querySelector('.dc-frame');
-      const triggerShake = (strong = false) => {
-        const el = frameEl();
-        if (!el || reduced) return;
-        el.classList.remove('dc-shake', 'dc-shake-strong');
-        void el.offsetWidth;
-        el.classList.add(strong ? 'dc-shake-strong' : 'dc-shake');
-      };
-
       const renderAndAnimate = (replaying = false) => {
         clearScheduledTimers();
         overlay.querySelector(':scope > .dc-continue')?.remove();
@@ -557,6 +556,12 @@ export function createDiceStage(context) {
           }
           overlay.dataset.phase = 'result';
           overlay.dataset.ready = 'true';
+          playDcImpact(
+            overlay.querySelector('.dc-frame'),
+            overlay.querySelector('.ev-result, .fr-stamp, .gl-verdict'),
+            outcome,
+            context.audio,
+          );
           continueButton?.focus({ preventScroll: true });
         };
 
@@ -608,10 +613,7 @@ export function createDiceStage(context) {
               overlay.dataset.phase = 'sum';
               revealEquation();
             });
-            schedule(reduced ? 30 : 2500, () => {
-              revealVerdict();
-              triggerShake(true);
-            });
+            schedule(reduced ? 30 : 2500, revealVerdict);
             return;
           }
 
@@ -776,10 +778,7 @@ export function createDiceStage(context) {
               overlay.dataset.phase = 'sum';
               revealEquation();
             });
-            schedule(summonAt + (reduced ? 30 : 2650), () => {
-              revealVerdict();
-              triggerShake(true);
-            });
+            schedule(summonAt + (reduced ? 30 : 2650), revealVerdict);
           }
           return;
         }
@@ -805,10 +804,7 @@ export function createDiceStage(context) {
             overlay.dataset.phase = 'sum';
             revealEquation();
           });
-          schedule(reduced ? 50 : replaying ? 3200 : 4100, () => {
-            revealVerdict();
-            triggerShake(outcome === 'crit' || outcome === 'fumble');
-          });
+          schedule(reduced ? 50 : replaying ? 3200 : 4100, revealVerdict);
           return;
         }
 

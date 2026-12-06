@@ -33,7 +33,13 @@ export function cleanCharacterEntries(book) {
     const id = entry.extensions?.wanxiang?.characterId;
     const persona = id || entry.comment?.startsWith('人物详情：');
     const isOfficial = typeof id === 'string' && id.startsWith('official-');
-    if (!persona || isOfficial || entry.comment === '人物详情：青缘') continue;
+    if (
+      !persona ||
+      isOfficial ||
+      entry.extensions?.wanxiang?.characterCategory === 'protagonist' ||
+      entry.comment === '人物详情：希尔'
+    )
+      continue;
     removed.push(structuredClone(entry));
     delete book.entries[uid];
   }

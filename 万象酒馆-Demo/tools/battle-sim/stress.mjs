@@ -1,4 +1,4 @@
-import { defaultProtagonist } from '../../src/content/qingyuan.js';
+import { defaultProtagonist } from '../../src/content/protagonist.js';
 import { DEFINITIONS, ENCOUNTERS, HEROES, encounterSpec } from '../../src/data.js';
 import { EMBLEMS } from '../../src/emblems.js';
 import { newEncounter } from '../../src/engine.js';
@@ -39,7 +39,7 @@ function makeRoster(roster, emblemId, equipment) {
       const templateId = roster.members[index];
       if (!templateId) return [slot.id, { ...slot, inactive: true }];
       const template =
-        templateId === 'qingyuan' ? defaultProtagonist().combat : DEFINITIONS[templateId];
+        templateId === 'xier' ? defaultProtagonist().combat : DEFINITIONS[templateId];
       const combat = applyEquipment(template, index === 0 ? equipment : []);
       return [slot.id, { ...combat, id: slot.id, ...(index === 0 ? { emblemId } : {}) }];
     }),

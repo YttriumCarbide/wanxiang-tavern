@@ -28,7 +28,6 @@ import {
   equippedDefinitions,
   equipmentInstanceView,
   favoriteEquipment,
-  hasLegacyCategorizedEquipment,
   resolveEquipmentQuality,
   resolveEquipmentTemplate,
   rollVoucherEquipmentSpec,
@@ -288,14 +287,7 @@ function equipmentBlueprintMarks(item, compact = false) {
 export function preparationEquipment(library, member) {
   const currentEmblem = EMBLEMS[member.emblemId]?.emblem;
   return html`<section class="equipment-slots">
-    <div class="prepare-subhead">
-      装备与纹章
-      ${
-        hasLegacyCategorizedEquipment(library)
-          ? '<small class="prepare-gear-note" title="旧装备已自动归类，可在装备兑换台删除旧方案。">旧装已归类</small>'
-          : '<span>EQUIPMENT</span>'
-      }
-    </div>
+    <div class="prepare-subhead">装备与纹章</div>
     ${library.dining?.pending?.[member.id] ? html`<p class="meal-pending-bonus">下一次参战 · ${escapeText(foodBonusText(library.dining.pending[member.id].bonus))}</p>` : ''}
     <label
       class="prepare-emblem-row"

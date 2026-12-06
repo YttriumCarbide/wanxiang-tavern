@@ -12,7 +12,7 @@ import {
 } from '../src/content/official-dungeons.js';
 import { syncBuiltinWorldbook } from '../src/ai/worldbook.js';
 import { newLibrary, officialCharacter, restoreLibrary, compileRoster } from '../src/ai/library.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { newCampaign } from '../src/campaign.js';
 import { newEncounter, preview, makeAction } from '../src/engine.js';
 import { tutorialSpec } from '../src/content/tutorial.js';

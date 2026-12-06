@@ -17,7 +17,7 @@ export async function summoningChecks({ browser, baseURL, output }) {
     await page.evaluate(async () => {
       const [{ newCampaign, firstCompanion }, { defaultProtagonist }] = await Promise.all([
         import('/src/campaign.js'),
-        import('/src/content/qingyuan.js'),
+        import('/src/content/protagonist.js'),
       ]);
       const library = newCampaign(defaultProtagonist());
       library.campaign.completed = true;

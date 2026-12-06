@@ -8,7 +8,7 @@ import { newWorldEntry, normalizeWorldbook, syncBuiltinWorldbook } from '../src/
 const demoRoot = fileURLToPath(new URL('../', import.meta.url));
 const savePath = path.join(demoRoot, '存档', '当前存档.json');
 const builtinPath = path.join(demoRoot, 'assets', 'builtin-worldbook.json');
-const qingyuanPath = path.join(demoRoot, 'src', 'content', 'qingyuan.js');
+const protagonistPath = path.join(demoRoot, 'src', 'content', 'protagonist.js');
 
 const SKIP_EXTENSION_KEYS = new Set(['userEdited', 'builtinHash', 'monsterKeywordFixed']);
 
@@ -50,15 +50,10 @@ function entryIdentity(entry) {
 
 function isPersonalSaveEntry(entry) {
   const w = entry?.extensions?.wanxiang;
-  if (!w) return false;
-  if (w.characterCategory === 'ai-character') return true;
-  if (w.archivedNpcId) return true;
-  if (
-    w.characterCategory === 'protagonist' &&
-    w.characterId &&
-    w.characterId !== 'character-qingyuan'
-  ) {
-    return true;
+  if (w?.characterCategory === 'ai-character' || w?.archivedNpcId) return true;
+  if (w?.characterId?.startsWith('official-')) return false;
+  if (w?.characterId || /^(主角设定|人物详情)[：:]/u.test(entry?.comment || '')) {
+    return w?.characterId !== 'character-xier' || entry.comment !== '主角设定：希尔';
   }
   return false;
 }
@@ -92,7 +87,7 @@ async function syncProtagonistToCode(saveEntry) {
   const isFemale = /女/.test(sections.get('性别') || '');
   const appearanceBlock = sections.get('外貌');
 
-  let src = await readFile(qingyuanPath, 'utf8');
+  let src = await readFile(protagonistPath, 'utf8');
   if (appearanceBlock) {
     const appearanceText = appearanceBlock.replace(/^外貌：\s*/u, '');
     src = replaceSingleQuotedProp(
@@ -134,7 +129,7 @@ async function syncProtagonistToCode(saveEntry) {
     ].join('\n');
     src = src.slice(0, fnStart) + replacement + src.slice(fnEnd);
   }
-  await atomicWrite(qingyuanPath, src);
+  await atomicWrite(protagonistPath, src);
   return true;
 }
 
@@ -172,7 +167,7 @@ async function syncSaveToBuiltin({ forceAll = false } = {}) {
     const id = entryIdentity(saveEntry);
     const target = id ? builtinById.get(id) : null;
     const isUserEdited = Boolean(saveEntry.extensions?.wanxiang?.userEdited);
-    const isQingyuan = saveEntry.extensions?.wanxiang?.characterId === 'character-qingyuan';
+    const isPresetProtagonist = saveEntry.extensions?.wanxiang?.characterId === 'character-xier';
 
     if (target) {
       if (!forceAll && !isUserEdited) {
@@ -186,7 +181,7 @@ async function syncSaveToBuiltin({ forceAll = false } = {}) {
       let nextComment = saveEntry.comment;
       let nextKeys = Array.isArray(saveEntry.key) ? [...saveEntry.key] : [...(target.key || [])];
 
-      if (isQingyuan) {
+      if (isPresetProtagonist) {
         protagonistSynced = await syncProtagonistToCode(saveEntry);
         const saveSections = parseSections(saveEntry.content);
         const targetSections = parseSections(target.content);
@@ -253,7 +248,7 @@ async function syncSaveToBuiltin({ forceAll = false } = {}) {
   await atomicWrite(builtinPath, JSON.stringify(normalized, null, 2) + '\n');
   console.log(
     `[同步完成] 存档 -> 内置世界书: 更新 ${updatedCount} 条，新增 ${addedCount} 条，跳过个人角色/NPC ${skippedPersonal} 条，保留新版内置未改条目 ${skippedUnedited} 条` +
-      (protagonistSynced ? '（已同步 qingyuan.js）' : ''),
+      (protagonistSynced ? '（已同步 protagonist.js）' : ''),
   );
   for (const line of changedNames) console.log('  -', line);
 }

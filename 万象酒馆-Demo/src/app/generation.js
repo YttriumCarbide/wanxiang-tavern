@@ -29,7 +29,7 @@ import {
   normalizePlayMode,
   quickTestOverlordsEnabled,
 } from '../generation-options.js';
-import { defaultProtagonist } from '../content/qingyuan.js';
+import { defaultProtagonist } from '../content/protagonist.js';
 import { storeBondStory } from '../bond-stories.js';
 
 import { newBattle, preview } from '../engine.js';
@@ -56,7 +56,7 @@ import { syncSummaryWorldbook, syncArchivedNpcEntries } from '../ai/journey-memo
 import { characterEntryCategory, syncCharacterWorldEntries } from '../ai/worldbook.js';
 import { characterSheet } from './character-sheet.js';
 import { scriptRepetitionWarnings } from '../ai/script-prose.js';
-import { applyGeneratedReset, restoreGeneratedRecovery } from './generated-reset.js';
+import { restoreGeneratedRecovery } from './generated-reset.js';
 import { completeExploration } from '../exploration.js';
 import { REGIONS } from '../content/regions.js';
 import { assignParty, firstCompanion, learning } from '../campaign.js';
@@ -87,7 +87,6 @@ export function createGeneration(context) {
   try {
     if (!storage.getItem(libraryKey)) storage.setItem('wanxiang.creation-pending.v1', 'true');
     session.runtime.needsStart = storage.getItem('wanxiang.creation-pending.v1') === 'true';
-    if (!context.apiClient.staticMode) applyGeneratedReset(storage);
     const rawSaved = JSON.parse(storage.getItem(libraryKey));
     session.ai.library = restoreLibrary(rawSaved);
     const strippedRetired =

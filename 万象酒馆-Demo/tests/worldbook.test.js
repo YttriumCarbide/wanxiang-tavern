@@ -878,7 +878,7 @@ test('builtin worldbook includes 希尔 protagonist entry and activates only act
     (entry) => entry.comment === '主角设定：希尔',
   );
   assert(xiErEntry, 'builtin-worldbook.json should contain 主角设定：希尔');
-  assert.equal(xiErEntry.extensions?.wanxiang?.characterId, 'character-qingyuan');
+  assert.equal(xiErEntry.extensions?.wanxiang?.characterId, 'character-xier');
   assert.equal(xiErEntry.extensions?.wanxiang?.characterCategory, 'protagonist');
   assert.match(xiErEntry.content, /姓名：希尔/);
 
@@ -892,11 +892,11 @@ test('builtin worldbook includes 希尔 protagonist entry and activates only act
     {
       ...newWorldEntry(1),
       comment: '主角设定：旧版主角',
-      key: ['character-qingyuan', '旧版主角'],
+      key: ['character-xier', '旧版主角'],
       content: '姓名：旧版主角',
       extensions: {
         wanxiang: {
-          characterId: 'character-qingyuan',
+          characterId: 'character-xier',
           characterCategory: 'protagonist',
         },
       },
@@ -950,12 +950,12 @@ test('builtin worldbook includes 希尔 protagonist entry and activates only act
     true,
   );
 
-  // Save 2: switch to 希尔 (character-qingyuan)
+  // Save 2: switch to 希尔 (character-xier)
   const save2Library = {
-    campaign: { protagonistId: 'character-qingyuan' },
+    campaign: { protagonistId: 'character-xier' },
     characters: [
       {
-        id: 'character-qingyuan',
+        id: 'character-xier',
         source: 'generated',
         presetGender: 'male',
         setting: { name: '希尔', worldbook: '旧文本' },
@@ -1110,4 +1110,29 @@ test('builtin worldbook includes firmament/wilderness lore, clean monster groups
       `missing handwritten lore for ${id}`,
     );
   }
+});
+
+test('a legacy player ID shared with a different worldbook persona keeps its own lore', () => {
+  const id = 'character-legacy-player';
+  const catalog = book([
+    {
+      ...newWorldEntry(0),
+      comment: '主角设定：希尔',
+      content: '姓名：希尔',
+      extensions: { wanxiang: { characterId: id, characterCategory: 'protagonist' } },
+    },
+  ]);
+  const player = {
+    id,
+    source: 'generated',
+    setting: { name: '伊蒂丝', worldbook: '姓名：伊蒂丝' },
+  };
+  const saved = structuredClone(player);
+  syncCharacterWorldEntries(catalog, { campaign: { protagonistId: id }, characters: [player] });
+  assert.deepEqual(player, saved);
+  assert.equal(catalog.entries[0].disable, true);
+  assert.equal(
+    Object.values(catalog.entries).find((entry) => !entry.disable).content,
+    saved.setting.worldbook,
+  );
 });

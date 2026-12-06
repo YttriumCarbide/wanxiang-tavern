@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { createSaveSnapshot } from '../../src/app/saves.js';
 import { newCampaign } from '../../src/campaign.js';
-import { defaultProtagonist } from '../../src/content/qingyuan.js';
+import { defaultProtagonist } from '../../src/content/protagonist.js';
 import { dismissAutomaticJournals } from './legacy-session.mjs';
 
 const CASES = [

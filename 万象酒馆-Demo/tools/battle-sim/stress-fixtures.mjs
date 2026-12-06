@@ -14,7 +14,7 @@ const deepFreeze = (value) => {
 export const STRESS_ROSTERS = deepFreeze([
   {
     id: 'vanguard',
-    members: ['qingyuan', 'morrow', 'vesper'],
+    members: ['xier', 'morrow', 'vesper'],
   },
   {
     id: 'arcanist',

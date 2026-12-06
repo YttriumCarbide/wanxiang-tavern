@@ -3,7 +3,7 @@ import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { newCampaign } from '../../src/campaign.js';
 import { officialCharacter } from '../../src/ai/library.js';
-import { defaultProtagonist } from '../../src/content/qingyuan.js';
+import { defaultProtagonist } from '../../src/content/protagonist.js';
 import { exportDatabase } from '../../src/storage/backup.js';
 import { createSaveSnapshot } from '../../src/app/saves.js';
 import { dismissAutomaticJournals } from './legacy-session.mjs';

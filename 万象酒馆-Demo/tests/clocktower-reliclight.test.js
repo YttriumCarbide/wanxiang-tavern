@@ -29,7 +29,8 @@ import { resolveEnemyBreakProfile } from '../src/octopath.js';
 import { resolveTheaterTheme } from '../src/app/theater-themes.js';
 import { planPeriphery } from '../src/content/periphery.js';
 import { advance, enemyIntents, enemyTimeline, newEncounter, preview } from '../src/engine.js';
-import { IMPERIAL_DUNGEONS } from '../src/content/imperial-network.js';
+import { IMPERIAL_BRANCH_LEGS, IMPERIAL_DUNGEONS } from '../src/content/imperial-network.js';
+import { cityDungeons } from '../src/city-directory.js';
 import { deriveClearedDungeons, isCrossroadVisible } from '../src/exploration/atlas-travel.js';
 import { canAccessOverlandDestination } from '../src/app/destinations.js';
 
@@ -38,8 +39,16 @@ test('clocktower-gallery requires wilderness clear while firmament-cascade remai
   const cascade = IMPERIAL_DUNGEONS.find((entry) => entry.id === 'firmament-cascade');
   assert.equal(clocktower?.requiresCleared, 'wilderness');
   assert.equal(cascade?.requiresCleared, undefined);
+  const wilderness = IMPERIAL_DUNGEONS.find(({ id }) => id === 'wilderness');
+  assert(clocktower.point[0] > wilderness.point[0] && clocktower.point[1] < wilderness.point[1]);
+  assert.equal(IMPERIAL_BRANCH_LEGS.find(({ to }) => to === clocktower.id).from, wilderness.id);
+  assert(
+    !cityDungeons('starbell', [], { includeLocked: true }).some(({ id }) => id === wilderness.id),
+  );
 
   const freshExploration = newExploration(9001);
+  freshExploration.wilderness.completed = 1;
+  freshExploration.wilderness.cleared = [{ nodeId: 'wilderness-ruts' }];
   const lockedLibrary = { unlockedDungeons: ['clocktower-gallery'], exploration: freshExploration };
 
   assert.equal(
@@ -94,11 +103,11 @@ test('clocktower-gallery requires wilderness clear while firmament-cascade remai
       exploration: freshExploration,
       includeLockedDungeons: true,
     }),
-    true,
+    false,
   );
   assert.equal(
     canAccessOverlandDestination(lockedLibrary, 'clocktower-gallery', { quickTest: true }),
-    true,
+    false,
   );
 });
 

@@ -119,11 +119,45 @@ body:has(#dc-stage:not([hidden], [data-exiting]))
   padding: 10px 16px;
   box-sizing: border-box;
 }
-.dc-frame.dc-shake {
+.dc-shake {
   animation: dc-shake 280ms linear both;
 }
-.dc-frame.dc-shake-strong {
+.dc-shake-strong {
   animation: dc-shake-strong 320ms linear both;
+}
+.dc-impact-ring {
+  position: relative;
+}
+.dc-impact-ring::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  top: 50%;
+  left: 50%;
+  width: clamp(64px, 16vmin, 120px);
+  aspect-ratio: 1;
+  border: 2px solid var(--ring-color);
+  border-radius: 50%;
+  box-shadow:
+    0 0 10px var(--ring-color),
+    inset 0 0 5px var(--ring-color);
+  animation: dc-impact-expand 460ms ease-out both;
+}
+.dc-impact-win {
+  --ring-color: #e9bf73;
+}
+.dc-impact-loss {
+  --ring-color: #cd796c;
+}
+@keyframes dc-impact-expand {
+  from {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.22);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.3);
+  }
 }
 @keyframes dc-shake {
   0%,

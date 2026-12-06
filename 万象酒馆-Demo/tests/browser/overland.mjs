@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { newCampaign, firstCompanion } from '../../src/campaign.js';
-import { defaultProtagonist } from '../../src/content/qingyuan.js';
+import { defaultProtagonist } from '../../src/content/protagonist.js';
 import { joinPandora } from '../../src/companion-events.js';
 import { legacySession } from './legacy-session.mjs';
 import { worldFixture } from '../fixtures/multiverse.js';
@@ -13,7 +13,14 @@ import {
 } from './city-facility.mjs';
 import { openCityDirectory } from './town-navigation.mjs';
 
-export async function overlandChecks({ browser, baseURL, output }) {
+export async function wildernessAtlasChecks(options) {
+  for (const cleared of [false, true]) {
+    await overlandChecks({ ...options, wildernessCleared: cleared });
+  }
+  return { cityEntranceRemoved: true, hiddenBeforeOutpost: true, connectedAfterOutpost: true };
+}
+
+export async function overlandChecks({ browser, baseURL, output, wildernessCleared = null }) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 768 } });
   const discoveries = [];
   const retiredOutingRequests = [];
@@ -32,6 +39,14 @@ export async function overlandChecks({ browser, baseURL, output }) {
   joinPandora(library);
   library.characters[0].growth.level = 50;
   library.daily.tutorial = 'done';
+  if (wildernessCleared !== null) {
+    const route = library.exploration.wilderness;
+    route.cleared.push({
+      ...route.frontier[0],
+      nodeId: wildernessCleared ? 'wilderness-outpost' : 'wilderness-ruts',
+    });
+    route.completed = 1;
+  }
   library.unlockedDungeons.push('moss-hollow');
   library.tavernQuests.push({
     id: 'test-social',
@@ -202,10 +217,42 @@ export async function overlandChecks({ browser, baseURL, output }) {
     await page.locator('#tavern-exit-picker[open]').waitFor();
     await chooseExit('city-center').click();
     await waitForStreet('city-center');
+    if (wildernessCleared !== null) {
+      const directory = await openCityDirectory(page);
+      await directory.locator('[data-city-dungeon="black-market"]').waitFor();
+      assert.equal(await directory.locator('[data-city-dungeon="wilderness"]').count(), 0);
+      await directory.locator('#street-city-submap-close').click();
+    }
     const mapFrame = await openAtlas();
     const atlas = mapFrame.getByRole('dialog', { name: '泛生界大地图' });
     await atlas.waitFor({ state: 'visible' });
     const pin = (id) => atlas.locator(`[data-travel-to="${id}"]`);
+    if (wildernessCleared !== null) {
+      await page.mouse.move(640, 365);
+      await page.mouse.wheel(0, 1000);
+      await atlas.locator('[data-detail="region"]').waitFor();
+      const wild = pin('wilderness');
+      const tower = pin('clocktower-gallery');
+      const road = atlas.locator('[data-atlas-road="wilderness:clocktower-gallery"]');
+      await wild.waitFor();
+      assert.equal(await road.count(), 1);
+      assert.equal(await tower.isVisible(), wildernessCleared);
+      assert.equal(await road.isVisible(), wildernessCleared);
+      if (wildernessCleared) {
+        assert(await tower.isEnabled());
+        const [w, t] = await Promise.all([wild.boundingBox(), tower.boundingBox()]);
+        assert(t.x > w.x && t.y < w.y, 'The clocktower is northeast of the wilderness');
+        await tower.hover();
+        await atlas
+          .locator('[data-atlas-preview-leg="wilderness:clocktower-gallery"].previewed')
+          .waitFor();
+      }
+      await page.screenshot({
+        path: path.join(output, wildernessCleared ? 'after-outpost.png' : 'before-outpost.png'),
+      });
+      assert.deepEqual(errors, []);
+      return;
+    }
     const bridge = pin('road-bridge');
     const reeds = pin('road-reeds');
     const capital = pin('road-capital');
@@ -313,7 +360,8 @@ export async function overlandChecks({ browser, baseURL, output }) {
     await page.mouse.wheel(0, 700);
     await atlas.locator('[data-detail="region"]').waitFor();
     const clocktowerPin = pin('clocktower-gallery');
-    assert(!(await clocktowerPin.isDisabled()));
+    assert(await clocktowerPin.isHidden());
+    assert(await atlas.locator('[data-atlas-road="wilderness:clocktower-gallery"]').isHidden());
     const cascadePin = pin('firmament-cascade');
     assert(!(await cascadePin.isDisabled()));
     const wildernessPin = pin('wilderness');

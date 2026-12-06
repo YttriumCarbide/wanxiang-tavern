@@ -2040,7 +2040,7 @@
     "unresolved": []
   },
   {
-    "file": "src/content/qingyuan.js",
+    "file": "src/content/protagonist.js",
     "exports": [
       "DEFAULT_PROTAGONIST_NAME",
       "PRESET_PROTAGONISTS",
@@ -2342,14 +2342,7 @@
   {
     "file": "src/content/retained-lore.json",
     "exports": ["default"],
-    "fieldKeys": [
-      "character-qingyuan",
-      "content",
-      "name",
-      "official-aegis",
-      "official-edith",
-      "official-pandora"
-    ],
+    "fieldKeys": ["content", "name", "official-aegis", "official-edith", "official-pandora"],
     "unresolved": []
   },
   {
@@ -2943,7 +2936,12 @@
   },
   {
     "file": "src/content/wilderness-encounters.js",
-    "exports": ["WILDERNESS_LEVEL_RANGE", "WILDERNESS_NAME", "WILDERNESS_NODES"],
+    "exports": [
+      "WILDERNESS_LEVEL_RANGE",
+      "WILDERNESS_NAME",
+      "WILDERNESS_NODES",
+      "wildernessCleared"
+    ],
     "fieldKeys": [
       "acts",
       "authoredIndex",
@@ -2963,7 +2961,7 @@
     ],
     "unresolved": [
       {
-        "location": "src/content/wilderness-encounters.js:85",
+        "location": "src/content/wilderness-encounters.js:91",
         "detail": "Data call cannot be resolved statically"
       }
     ]

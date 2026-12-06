@@ -3,7 +3,7 @@ import { OFFICIAL_DC_ATTRS, normalizeDcAttrs } from '../dc.js';
 export const DEFAULT_PROTAGONIST_NAME = '希尔';
 
 const SHARED_COMBAT = Object.freeze({
-  id: 'character-qingyuan',
+  id: 'character-xier',
   color: '#e8c474',
   weapon: 'sword',
   attackType: 'sword',
@@ -48,7 +48,7 @@ const SHARED_COMBAT = Object.freeze({
     },
   ],
   entrySkill: {
-    id: 'entry-qingyuan',
+    id: 'entry-xier',
     name: '提灯奇袭',
     text: '换入前场时倾转日冕提灯强光晃目，以奇兵突袭正对位敌人造成12点伤害（固定削减1格破绽韧性），自身获得1层日冕余辉与8点护盾。',
     target: 'opposite',
@@ -119,11 +119,11 @@ export function buildPresetProtagonist({ gender = 'male', name = '', dcAttrs = n
   const cleanName = String(name || '').trim();
   const displayName = cleanName || DEFAULT_PROTAGONIST_NAME;
   const entry = {
-    id: 'character-qingyuan',
+    id: 'character-xier',
     source: 'generated',
     presetGender: key,
     archetype: 'aegis',
-    dcAttrs: normalizeDcAttrs(dcAttrs || OFFICIAL_DC_ATTRS['character-qingyuan']),
+    dcAttrs: normalizeDcAttrs(dcAttrs || OFFICIAL_DC_ATTRS['character-xier']),
     setting: {
       name: displayName,
       worldbook: buildWorldbook(preset, displayName),
@@ -149,10 +149,11 @@ export function defaultProtagonist(library, options = {}) {
     return buildPresetProtagonist(options);
   }
   const saved = library?.characters?.find(
-    (entry) => entry.id === 'character-qingyuan' || entry.setting?.name === '青缘',
+    (entry) => entry.id === (library?.campaign?.protagonistId || 'character-xier'),
   );
   if (saved) {
     const cloned = structuredClone(saved);
+    if (!cloned.presetGender && cloned.id !== 'character-xier') return cloned;
     if (!cloned.combat?.entrySkill) {
       cloned.combat.entrySkill = structuredClone(SHARED_COMBAT.entrySkill);
     }

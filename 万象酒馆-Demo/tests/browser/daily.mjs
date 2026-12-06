@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { expect } from 'playwright/test';
 import { newCampaign, firstCompanion } from '../../src/campaign.js';
-import { defaultProtagonist } from '../../src/content/qingyuan.js';
+import { defaultProtagonist } from '../../src/content/protagonist.js';
 import { joinPandora } from '../../src/companion-events.js';
 import { GUILD_BOUNTIES } from '../../src/guild.js';
 import { normalizeInvitationPlan } from '../../src/invitation.js';
@@ -52,7 +52,7 @@ async function assertQuestFolioLayout(detail, { singleLineTitle = false } = {}) 
   assert(layout.objectiveGap > 0, 'the objectives have a distinct visual break');
 }
 
-export async function dailyChecks({ browser, baseURL, output }) {
+export async function dailyChecks({ browser, baseURL, output, serviceOnly = false }) {
   const page = await browser.newPage({ viewport: { width: 1120, height: 700 } });
   page.setDefaultTimeout(12000);
   await legacySession(page, { dismissJourneyPrompt: false });
@@ -385,6 +385,58 @@ export async function dailyChecks({ browser, baseURL, output }) {
     await page.mouse.up();
     await page.locator('#ledger-drawer-host.is-open').waitFor();
   }
+  const service = page.locator('#daily-service');
+  async function firstServiceShift() {
+    await pullOpenLedger();
+    await page.locator('[data-daily="service"]').click();
+    await expect(page.locator('#gal-stage .gal-chapter')).toHaveText('伊蒂丝的简短指引');
+    await expect(page.locator('#daily-setup')).toBeHidden();
+    await clearGal(() => page.locator('#daily-setup[open]').count());
+    await page.locator('#daily-setup[open]').waitFor();
+    assert.match(await page.locator('#daily-setup .tv-crest-card').textContent(), /LV\.?1/);
+    await page.locator('[data-daily-start]').click();
+    await service.waitFor({ state: 'visible' });
+    assert.equal(await page.evaluate(() => demo.getLibrary().daily.active.shift.mode), 'live');
+    for (let i = 0; i < 6 && !(await service.locator('[data-live-seat]').count()); i++) {
+      await page.clock.fastForward(400);
+    }
+    await service.locator('[data-live-seat]').first().click();
+    await service.locator('[data-live-table="0"]').click();
+    await service.locator('[data-live-minigame="0"]').waitFor();
+    await service.locator('[data-live-minigame="0"]').click();
+    await service.locator('.ls-modal-game [data-activity]').waitFor();
+    await service.locator('[data-live="mg-close"]').click();
+    for (let i = 0; i < 3 && (await service.locator('[data-live-boost="0"]').count()); i++) {
+      await service.locator('[data-live-boost="0"]').click();
+    }
+    await service.locator('.ls-pass [data-live-plate]').first().waitFor();
+    await page.screenshot({ path: path.join(output, 'daily-service.png') });
+    await service.locator('[data-live-table="0"]').click();
+    for (let i = 0; i < 20 && !(await service.locator('[data-live-table="0"].pay').count()); i++) {
+      await page.clock.fastForward(200);
+    }
+    await service.locator('[data-live-table="0"].pay').waitFor();
+    await service.locator('[data-live-table="0"]').click();
+    if (serviceOnly) {
+      for (const viewport of [
+        { width: 844, height: 390 },
+        { width: 390, height: 844 },
+      ]) {
+        await page.setViewportSize(viewport);
+        await expect(service.locator('.ls-tables')).toBeVisible();
+        await expect(service.locator('.ls-hud')).toBeVisible();
+      }
+      await page.setViewportSize({ width: 1120, height: 700 });
+    }
+    await service.locator('[data-live="end"]').click();
+    await service.locator('[data-live="settle-done"]').waitFor();
+    await page.screenshot({ path: path.join(output, 'daily-service-settle.png') });
+    await service.locator('[data-live="settle-done"]').click();
+    await page.clock.fastForward(250);
+    assert.match(await status(), /本班接待 1 桌/);
+    assert.match(await status(), /收入 \d+ 金币/);
+    assert.match(await page.locator('[data-tavern-clock]').textContent(), /中午/);
+  }
   try {
     await page.clock.install();
     await page.goto(baseURL + '/?display=landscape');
@@ -394,6 +446,16 @@ export async function dailyChecks({ browser, baseURL, output }) {
     await expect(journeyPrompt.locator('[data-journey-reserve-confirm]')).toBeVisible();
     await journeyPrompt.locator('[data-journey-reserve=confirm-later]').click();
     await expect(journeyPrompt).toBeHidden();
+    if (serviceOnly) {
+      await firstServiceShift();
+      assert.deepEqual(errors, []);
+      return {
+        tutorialBeforeOpening: true,
+        seatedAndServed: true,
+        shiftSettled: true,
+        mobileLayouts: 2,
+      };
+    }
     const frame = page.frameLocator('#inn-frame iframe');
     const actions = page.locator('.daily-dock button');
     assert.deepEqual(await actions.allTextContents(), ['闲聊', '约见', '冒险', '外出']);
@@ -498,42 +560,7 @@ export async function dailyChecks({ browser, baseURL, output }) {
     await page.locator('[data-daily="dungeon"]').click();
     await page.locator('#destination-dialog[open]').waitFor();
     await page.locator('#destination-close').click();
-    await pullOpenLedger();
-    await page.locator('[data-daily="service"]').click();
-    await page.locator('#daily-setup[open]').waitFor();
-    assert.match(await page.locator('#daily-setup .tv-crest-card').textContent(), /LV\.?1/);
-    await page.locator('[data-daily-start]').click();
-    const service = page.locator('#daily-service');
-    await service.waitFor({ state: 'visible' });
-    assert.equal(await page.evaluate(() => demo.getLibrary().daily.active.shift.mode), 'live');
-    for (let i = 0; i < 6 && !(await service.locator('[data-live-seat]').count()); i++) {
-      await page.clock.fastForward(400);
-    }
-    await service.locator('[data-live-seat]').first().click();
-    await service.locator('[data-live-table="0"]').click();
-    await service.locator('[data-live-minigame="0"]').waitFor();
-    await service.locator('[data-live-minigame="0"]').click();
-    await service.locator('.ls-modal-game [data-activity]').waitFor();
-    await service.locator('[data-live="mg-close"]').click();
-    for (let i = 0; i < 3 && (await service.locator('[data-live-boost="0"]').count()); i++) {
-      await service.locator('[data-live-boost="0"]').click();
-    }
-    await service.locator('.ls-pass [data-live-plate]').first().waitFor();
-    await page.screenshot({ path: path.join(output, 'daily-service.png') });
-    await service.locator('[data-live-table="0"]').click();
-    for (let i = 0; i < 20 && !(await service.locator('[data-live-table="0"].pay').count()); i++) {
-      await page.clock.fastForward(200);
-    }
-    await service.locator('[data-live-table="0"].pay').waitFor();
-    await service.locator('[data-live-table="0"]').click();
-    await service.locator('[data-live="end"]').click();
-    await service.locator('[data-live="settle-done"]').waitFor();
-    await page.screenshot({ path: path.join(output, 'daily-service-settle.png') });
-    await service.locator('[data-live="settle-done"]').click();
-    await page.clock.fastForward(250);
-    assert.match(await status(), /本班接待 1 桌/);
-    assert.match(await status(), /收入 \d+ 金币/);
-    assert.match(await page.locator('[data-tavern-clock]').textContent(), /中午/);
+    await firstServiceShift();
     await page.locator('[data-daily="outing"]').click();
     assert.equal(await page.locator('#tavern-exit-picker[open]').count(), 0);
     const outingAtlasFrame = page.frameLocator('#daily-atlas-frame');

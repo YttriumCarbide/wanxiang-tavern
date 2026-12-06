@@ -13,7 +13,7 @@ import { MILL_DUNGEONS } from '../src/content/official-dungeons.js';
 import { DEFINITIONS, enemySlots } from '../src/data.js';
 import { compileRoster } from '../src/ai/library.js';
 import { newCampaign } from '../src/campaign.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { entryLessonActor, joinPandora, prepareEntryLesson } from '../src/companion-events.js';
 import { beginEncounter, newExpedition } from '../src/expedition.js';
 import { advance, preview } from '../src/engine.js';

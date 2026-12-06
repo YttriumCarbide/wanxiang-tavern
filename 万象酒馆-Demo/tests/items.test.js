@@ -4,7 +4,7 @@ import { newBattle, newEncounter, preview, advance, makeItem, makeAction } from 
 import { restoreInventory } from '../src/rewards.js';
 import { restoreLibrary, compileRoster } from '../src/ai/library.js';
 import { newCampaign } from '../src/campaign.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { tutorialSpec } from '../src/content/tutorial.js';
 import { ITEMS } from '../src/content/items.js';
 import { newExpedition, currentEncounterSpec, beginEncounter } from '../src/expedition.js';

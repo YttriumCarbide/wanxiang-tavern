@@ -31,7 +31,8 @@ export function createTavernVisitors(scene, camera, model, options = {}) {
   let collection = [];
   const refresh = document.createElement('button');
   refresh.id = 'visitor-refresh';
-  refresh.textContent = '换个位置 ↻';
+  refresh.textContent = '↻';
+  refresh.setAttribute('aria-label', '换位');
   refresh.title = '重新分布当前场景中的角色';
   refresh.hidden = true;
   document.body.append(refresh);

@@ -4,7 +4,7 @@ import { openCityFacility } from './city-facility.mjs';
 import { travelTownScene } from './town-navigation.mjs';
 import { legacySession, openShelfPanel } from './legacy-session.mjs';
 import { newCampaign, firstCompanion } from '../../src/campaign.js';
-import { defaultProtagonist } from '../../src/content/qingyuan.js';
+import { defaultProtagonist } from '../../src/content/protagonist.js';
 import { normalizeCharacter, normalizeScript } from '../../src/ai/contracts.js';
 import { adventureTestScript } from '../../src/content/generation-mode.js';
 import { completeExploration } from '../../src/exploration.js';

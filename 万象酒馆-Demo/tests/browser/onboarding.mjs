@@ -177,9 +177,9 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     await page.locator('#creation-preset-name-clear').click();
     assert.equal(await page.locator('#creation-preset-name').inputValue(), '');
     assert.equal(await page.locator('#creation-start').isEnabled(), false);
-    await page.locator('#creation-preset-name').fill('青缘');
+    await page.locator('#creation-preset-name').fill('希尔');
     assert.equal(await page.locator('#creation-start').isEnabled(), true);
-    assert((await page.locator('#creation-review').textContent()).includes('青缘'));
+    assert((await page.locator('#creation-review').textContent()).includes('希尔'));
     assert((await page.locator('#creation-review').textContent()).includes('悬灯照隙'));
     assert.equal(requests.length, 0);
     await page.screenshot({ path: path.join(output, 'new-game-protagonist.png') });
@@ -208,7 +208,7 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     assert.equal(library.characters.length, 2);
     assert.equal(library.party.filter(Boolean).length, 2);
     assert.equal(library.characters[1].setting.name, '伊蒂丝');
-    assert.equal(library.characters[0].setting.name, '青缘');
+    assert.equal(library.characters[0].setting.name, '希尔');
     await page.locator('#chapter-theater').waitFor({ state: 'visible' });
     assert(
       (await page.locator('#chapter-theater').innerText()).includes(
@@ -839,7 +839,7 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     assert(library.party.includes(library.campaign.protagonistId));
     assert.deepEqual(errors, []);
     return {
-      defaultQingyuanWithoutApi: true,
+      defaultPresetProtagonistWithoutApi: true,
       characterApiCalls: 0,
       edithWithoutSummoning: true,
       scriptApiCalls: 0,

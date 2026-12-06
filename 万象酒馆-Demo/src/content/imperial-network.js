@@ -144,7 +144,7 @@ export const IMPERIAL_EXTRA_DUNGEONS = Object.freeze([
     tier: '高阶',
     biome: 'clocktower-gallery',
     imageId: 'road-downs',
-    point: Object.freeze([1380, 1344]),
+    point: Object.freeze([1601, 1303]),
     level: 17,
     requiresCleared: 'wilderness',
     enemyIds: Object.freeze([
@@ -620,11 +620,11 @@ export const IMPERIAL_BRANCH_LEGS = Object.freeze([
   }),
   Object.freeze({
     id: 'clocktower-approach',
-    from: 'cross-downs',
+    from: 'wilderness',
     to: 'clocktower-gallery',
     bends: Object.freeze([
-      [1408, 1344],
-      [1392, 1345],
+      [1571, 1329],
+      [1584, 1313],
     ]),
     turns: 3,
     level: 17,

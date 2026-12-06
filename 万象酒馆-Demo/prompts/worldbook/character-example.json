@@ -3,49 +3,72 @@
   "note": "现有四位角色的1级无装备基础数值。仅供尺度参考，不是完整角色输出示例；新生成输出使用v4档位协议，2AP技能由程序分配更高预算。",
   "characters": [
     {
-      "name": "青缘",
+      "name": "希尔",
       "base": {
-        "hp": 68,
-        "sp": 24,
-        "attack": 9,
+        "hp": 78,
+        "sp": 28,
+        "attack": 12,
         "actions": 2
       },
       "skills": [
         {
-          "name": "素气还元",
+          "name": "悬灯照隙",
           "ap": 1,
-          "spCost": 3,
-          "target": "self",
+          "spCost": 4,
+          "target": "allEnemies",
           "effects": [
             {
-              "type": "heal",
-              "value": 10
+              "type": "damage",
+              "value": 8
             },
             {
-              "type": "shield",
+              "type": "buff",
+              "buff": "blind",
+              "value": 1
+            },
+            {
+              "type": "selfShield",
               "value": 8
+            },
+            {
+              "type": "mark",
+              "value": 1
             }
           ]
         },
         {
-          "name": "疾风断脉",
+          "name": "星轨裁锋",
           "ap": 1,
-          "spCost": 3,
+          "spCost": 5,
           "target": "enemy",
           "effects": [
             {
               "type": "damage",
-              "value": 14
+              "value": 14,
+              "perMark": 6,
+              "consumeMark": true
             },
             {
               "type": "buff",
-              "buff": "bleed",
+              "buff": "vulnerable",
               "value": 1
             },
             {
+              "type": "selfMana",
+              "value": 3,
+              "when": {
+                "type": "mark",
+                "value": 2
+              }
+            },
+            {
               "type": "buff",
-              "buff": "slow",
-              "value": 1
+              "buff": "haste",
+              "value": 1,
+              "target": "self",
+              "when": {
+                "type": "hasShield"
+              }
             }
           ]
         }

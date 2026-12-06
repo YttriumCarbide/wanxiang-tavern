@@ -9,7 +9,7 @@ import { normalizeWorld, restoreWorlds } from '../src/worlds.js';
 import { worldFixture } from './fixtures/multiverse.js';
 import { tavernPresetFixture } from './fixtures/ai.js';
 import { newCampaign } from '../src/campaign.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { compileRoster } from '../src/ai/library.js';
 import { applyEncounterGrowth, gainExperience, xpToNext } from '../src/growth.js';
 import { newExpedition, beginEncounter, completeEncounter } from '../src/expedition.js';

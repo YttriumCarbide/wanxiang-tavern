@@ -164,7 +164,7 @@ test('character reference contains only approved official base numbers while the
       assert.equal(reference.purpose, 'official-base-stat-reference');
       assert.deepEqual(
         reference.characters.map((entry) => entry.name),
-        ['青缘', '伊蒂丝', '长景月汐', '潘多拉'],
+        ['希尔', '伊蒂丝', '长景月汐', '潘多拉'],
       );
       assert.equal(reference.characters.find((entry) => entry.name === '伊蒂丝').base.hp, 48);
       assert.equal(reference.setting, undefined);

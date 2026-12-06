@@ -30,6 +30,7 @@ import { canRecall } from '../recollections.js';
 
 import { IMPERIAL_CROSSROADS, IMPERIAL_DUNGEONS } from '../content/imperial-network.js';
 import { clearedCityDungeonIds } from '../city-directory.js';
+import { wildernessCleared } from '../content/wilderness-encounters.js';
 
 const SUMMARY_LIMIT = 78;
 
@@ -43,24 +44,19 @@ const CROSSROAD_PREREQS = Object.freeze(
 
 export function isDungeonClearedInLibrary(library, dungeonId) {
   if (!library || !dungeonId) return false;
+  if (dungeonId === 'wilderness') return wildernessCleared(library.exploration);
   if (clearedCityDungeonIds(library).includes(dungeonId)) return true;
   const route = library.exploration?.[dungeonId];
   if (!route || typeof route !== 'object') return false;
   const cleared = Array.isArray(route.cleared) ? route.cleared : [];
   const overlord = REGIONS[dungeonId]?.nodes?.find((node) => node.overlord);
   if (overlord && cleared.some((entry) => entry?.nodeId === overlord.id)) return true;
-  if (
-    dungeonId === 'wilderness' &&
-    cleared.some((entry) => entry?.nodeId === 'wilderness-outpost')
-  ) {
-    return true;
-  }
   return (route.completed || 0) > 0;
 }
 
 export function canAccessOverlandDestination(library, id, { quickTest = false } = {}) {
   if (!id || MAP_API_ONLY_DUNGEONS.includes(id)) return false;
-  if (quickTest) return true;
+  if (quickTest && id !== 'clocktower-gallery') return true;
   const prerequisite = CROSSROAD_PREREQS[id];
   if (!prerequisite) return true;
   return isDungeonClearedInLibrary(library, prerequisite);

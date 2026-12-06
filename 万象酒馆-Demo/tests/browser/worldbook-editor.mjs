@@ -7,7 +7,6 @@ import { legacySession } from './legacy-session.mjs';
 /** One session covers row editing, recipient combinations and both real editor widths. */
 export async function worldbookEditorChecks({ page, output }) {
   await page.waitForFunction(() => !!window.demo);
-  await page.locator('#ai-open').click();
   await page.locator('#ai-worldbooks').click();
   await page.locator('[data-world-format="script"]').click();
   for (const kind of ['character', 'script', 'chat', 'variable', 'map'])
@@ -169,7 +168,6 @@ export async function worldbookEditorChecks({ page, output }) {
     originalBookName,
   );
   await page.locator('#world-close').click();
-  await page.locator('#ai-close').click();
   return {
     inlineEditableHeaders: true,
     blueGreenStrategies: true,

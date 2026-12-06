@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newCampaign, firstCompanion } from '../src/campaign.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { compileRoster, restoreLibrary } from '../src/ai/library.js';
 import { prepareCorridorRing, prepareBossEmblem } from '../src/emblem-progression.js';
 import { newExpedition, beginEncounter, completeEncounter, chooseRest } from '../src/expedition.js';

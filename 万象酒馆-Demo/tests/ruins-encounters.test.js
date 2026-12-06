@@ -10,7 +10,7 @@ import { readFile } from 'node:fs/promises';
 import { generationInput } from '../src/ai/pipeline/prompts.js';
 import { syncBuiltinWorldbook } from '../src/ai/worldbook.js';
 import { newCampaign } from '../src/campaign.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { settingOnly } from '../src/ai/contracts.js';
 
 test('six authored ruins trips use their own fixed cast in both engine and generation requests', () => {

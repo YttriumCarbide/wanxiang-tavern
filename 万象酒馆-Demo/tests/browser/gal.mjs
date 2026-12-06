@@ -409,7 +409,7 @@ export async function galChecks({ browser, baseURL, output }) {
       library.characters.unshift({
         id: 'gal-player',
         source: 'generated',
-        setting: { name: '青缘' },
+        setting: { name: '希尔' },
         combat: { id: 'gal-player', portrait: 'guardian.svg' },
       });
       library.campaign = { protagonistId: library.characters[0].id };
@@ -472,7 +472,7 @@ export async function galChecks({ browser, baseURL, output }) {
       '伊蒂丝',
       '旁白',
       '长景月汐',
-      '青缘',
+      '希尔',
       '守门人',
     ]);
     assert.equal(await transcript.locator('li p').first().textContent(), '你好。');

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newCampaign } from '../src/campaign.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { archiveMilestone, settleEther, relevantArchives } from '../src/archives.js';
 import { applyRelationshipActions, resetRelationshipGains } from '../src/relationships.js';
 import { normalizeScript } from '../src/ai/contracts.js';
@@ -80,12 +80,12 @@ const document = () => ({
 test('new script schema rejects party NPCs and incomplete archive fields; reached entries merge and settle once', () => {
   const library = newCampaign(defaultProtagonist());
   const raw = document();
-  const input = { party: [{ id: 'player', name: '青缘' }] };
+  const input = { party: [{ id: 'player', name: '希尔' }] };
   const { entry: book } = readGenerationResult('script', JSON.stringify(raw), input);
   assert.equal(book.schemaVersion, 4);
   assert(!('map' in book.nextHook));
   const bad = structuredClone(raw);
-  bad.data.npcs[0].name = '青缘';
+  bad.data.npcs[0].name = '希尔';
   assert.throws(() => readGenerationResult('script', JSON.stringify(bad), input));
   bad.data.npcs[0] = { ...raw.data.npcs[0], history: '过短' };
   assert.throws(() => readGenerationResult('script', JSON.stringify(bad), input));

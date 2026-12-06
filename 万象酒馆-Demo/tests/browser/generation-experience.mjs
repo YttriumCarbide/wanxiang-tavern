@@ -253,7 +253,6 @@ export async function generationExperienceChecks({ browser, baseURL, output }) {
     assert.match(await page.locator('.records-reading-content').textContent(), /整趟副本摘要：/);
     await page.locator('#archive-close').click();
 
-    await page.locator('#ai-open').click();
     await page.locator('#ai-worldbooks').click();
     await page.locator('#world-book-select').selectOption('tavern-summary');
     const memories = page.locator('#world-entry-list [data-world-row]');
@@ -268,7 +267,6 @@ export async function generationExperienceChecks({ browser, baseURL, output }) {
       ),
     );
     await page.locator('#world-close').click();
-    await page.locator('#ai-close').click();
     await frame.locator('canvas').evaluate(() => window.assetPreview.placeNow('table'));
     await page.locator('[data-daily="chat"]').click();
     await page.locator('#chat-input').fill('我在这里等下一段故事。');
@@ -344,6 +342,10 @@ export async function generationExperienceChecks({ browser, baseURL, output }) {
     assert(readyBannerBox && viewport);
     assert.equal(await readyBanner.evaluate((node) => getComputedStyle(node).position), 'fixed');
     assert(readyBannerBox.x > viewport.width / 2 && readyBannerBox.y > viewport.height / 2);
+    const preparedId = await page.evaluate(() => demo.getLibrary().prepared);
+    await page.reload();
+    await readyBanner.waitFor({ state: 'visible' });
+    assert.equal(await page.evaluate(() => demo.getLibrary().prepared), preparedId);
     await page.locator('#ledger-handle').click();
     await page.locator('#ledger-drawer-host.is-open').waitFor();
     const departButton = page

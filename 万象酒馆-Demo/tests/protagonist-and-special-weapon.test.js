@@ -9,7 +9,7 @@ import {
   PRESET_PROTAGONISTS,
   buildPresetProtagonist,
   defaultProtagonist,
-} from '../src/content/qingyuan.js';
+} from '../src/content/protagonist.js';
 import {
   breakImpactDelta,
   resolveEnemyBreakProfile,
@@ -40,9 +40,9 @@ test('special-weapon (奇兵) never appears in monster weaknesses and always red
   assert.equal(synthetic.weaknesses.includes('special-weapon'), false);
 
   const coachPicked = pickIronCoachWeaknesses(
-    { seed: 7, round: 2, formation: ['character-qingyuan', 'edith', 'aegis'] },
+    { seed: 7, round: 2, formation: ['character-xier', 'edith', 'aegis'] },
     {
-      'character-qingyuan': buildPresetProtagonist({ gender: 'male', name: '测试剑士' }).combat,
+      'character-xier': buildPresetProtagonist({ gender: 'male', name: '测试剑士' }).combat,
       edith: EDITH,
       aegis: CHANGJING_YUEXI,
     },
@@ -128,7 +128,7 @@ test('companion and preset protagonist damage types match updated rules', () => 
   assert.match(male.setting.worldbook, /混沌云幕|星钟城/);
   assert.match(male.setting.worldbook, /日冕提灯|星轨|八芒星/);
   assert.match(male.setting.worldbook, /纯净阳光.*金色星轨纹路/s);
-  assert.doesNotMatch(male.setting.worldbook, /沧澜界|行云剑宗|多元宇宙/);
+  assert.doesNotMatch(male.setting.worldbook, /多元宇宙/);
 
   // Verify Sun-Lantern -> Star-Track Finisher combat loop executes natively in engine
   const heroCombat = { ...male.combat, id: 'lyria' };

@@ -8,7 +8,7 @@ import {
   restoreGrowth,
 } from '../src/growth.js';
 import { newCampaign } from '../src/campaign.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { newExpedition, beginEncounter, completeEncounter, chooseRest } from '../src/expedition.js';
 import { newBattle, preview, makeReposition, advance, campRest } from '../src/engine.js';
 import { performedRetreat } from '../src/companion-events.js';

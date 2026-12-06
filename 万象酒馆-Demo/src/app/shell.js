@@ -15,7 +15,8 @@ import { hasUnreadBondStories } from '../bond-stories.js';
 export function createShell(context) {
   const visitorRefresh = document.createElement('button');
   visitorRefresh.id = 'scene-visitors-refresh';
-  visitorRefresh.textContent = '换位 ↻';
+  visitorRefresh.textContent = '↻';
+  visitorRefresh.setAttribute('aria-label', '换位');
   visitorRefresh.title = '重新分布当前场景中的角色';
   visitorRefresh.hidden = true;
   document.querySelector('#ai-open').before(visitorRefresh);

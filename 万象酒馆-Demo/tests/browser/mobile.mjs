@@ -431,7 +431,6 @@ export async function mobileChecks({ browser, baseURL, output }) {
       assert.equal(saveColumns, 2, 'Mobile saves keep a compact two-column slot grid');
       await page.locator('#saves-close').tap();
       await page.locator('#saves-dialog').waitFor({ state: 'hidden' });
-      await page.locator('#ai-open').tap();
       await page.locator('#ai-worldbooks').tap();
       await page.locator('#world-dialog[open]').waitFor({ state: 'visible' });
       await measure('#world-dialog', 'worldbook');
@@ -446,7 +445,6 @@ export async function mobileChecks({ browser, baseURL, output }) {
       assert(await page.locator('#world-mobile-detail .world-editor').isVisible());
       await page.locator('#world-close').tap();
       await page.locator('#world-dialog').waitFor({ state: 'hidden' });
-      await page.locator('#ai-close').tap();
       const handleBox = await visibleBox(page.locator('#ledger-handle'));
       await openLedgerByDrag(page, handleBox);
       const wallet = page.locator('#ledger-drawer #inn-resources');
@@ -1300,7 +1298,7 @@ export async function mobileChecks({ browser, baseURL, output }) {
   };
 }
 
-export async function androidWindowResizeChecks({ browser, baseURL }) {
+export async function androidWindowResizeChecks({ browser, baseURL, output }) {
   const tablet = { width: 1200, height: 900 };
   const landscape = { width: 667, height: 375 };
   const page = await browser.newPage({ viewport: tablet, hasTouch: true });
@@ -1335,11 +1333,55 @@ export async function androidWindowResizeChecks({ browser, baseURL }) {
     await page.setViewportSize(landscape);
     await page.evaluate(() => window.demo.newAdventure());
     const name = page.locator('#new-game[open] #creation-preset-name');
+    for (const size of [{ width: 390, height: 844 }, landscape]) {
+      await page.setViewportSize(size);
+      await page.waitForFunction(
+        ({ width, height }) =>
+          innerWidth === width &&
+          innerHeight === height &&
+          document.documentElement.dataset.gameLayout === 'mobile',
+        size,
+      );
+      const start = page.locator('#creation-start');
+      await name.waitFor({ state: 'visible' });
+      await page.screenshot({ path: path.join(output, 'creation-' + size.width + '.png') });
+      for (const control of [name, start]) {
+        const bounds = await control.boundingBox();
+        assert(
+          bounds && bounds.y >= 0 && bounds.y + bounds.height <= size.height,
+          (await control.getAttribute('id')) +
+            ' at ' +
+            JSON.stringify(bounds) +
+            ' in ' +
+            JSON.stringify(size),
+        );
+      }
+      const dossier = await page.locator('.creation-preview-body').evaluate((pane) => ({
+        scrollable:
+          pane.scrollHeight > pane.clientHeight && getComputedStyle(pane).overflowY === 'auto',
+        bottom: pane.getBoundingClientRect().bottom,
+        footerTop: pane.nextElementSibling.getBoundingClientRect().top,
+      }));
+      assert(dossier.scrollable && dossier.bottom <= dossier.footerTop, JSON.stringify(dossier));
+      await page.locator('[data-preset-gender="female"]').tap();
+      assert.equal(
+        await page.locator('.creation-preset-description').innerText(),
+        await page.locator('[data-preset-gender="female"] .creation-preset-meta p').textContent(),
+      );
+      assert.equal(await start.isEnabled(), true);
+    }
     await name.tap();
     const configure = page.locator('#creation-api');
     assert.equal(await configure.evaluate((node) => getComputedStyle(node).backdropFilter), 'none');
     await configure.tap();
     const key = page.locator('#ai-dialog[open] #ai-key');
+    const navRows = await page
+      .locator('.ai-tabs button')
+      .first()
+      .evaluate((tab) => {
+        return getComputedStyle(tab).gridTemplateRows.split(' ').length;
+      });
+    assert.equal(navRows, 2, 'Each sidebar button centers its icon and label in two rows');
     assert.equal(
       await page.locator('#ai-dialog').evaluate((node) => getComputedStyle(node).backdropFilter),
       'none',

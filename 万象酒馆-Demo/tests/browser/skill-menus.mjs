@@ -22,7 +22,7 @@ export async function skillMenuChecks({ browser, baseURL, output }) {
       ] = await Promise.all([
         import('/src/engine.js'),
         import('/src/data.js'),
-        import('/src/content/qingyuan.js'),
+        import('/src/content/protagonist.js'),
         import('/src/content/edith.js'),
         import('/src/app/planning.js'),
         import('/src/app/drag.js'),

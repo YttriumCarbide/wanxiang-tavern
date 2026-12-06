@@ -29,7 +29,7 @@ import {
 import { HEROES, DEFINITIONS } from '../src/data.js';
 import { EMBLEM_ID, OVERLOAD_EMBLEM_ID, OVERLOAD_SKILL, COMBINE_SKILL } from '../src/emblems.js';
 import { newLibrary, restoreLibrary, compileRoster } from '../src/ai/library.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { mergeFutureScript } from '../src/chat.js';
 import { mapInput, mapResponse } from '../src/ai/pipeline/map-request.js';
 import { combatCues } from '../src/audio/cues.js';
@@ -598,77 +598,43 @@ test('rear character gains entryReady after staying in rear for a full round, an
   assert(signals.some((s) => s.id === 'enemy-1' && s.type === 'vulnerable'));
 });
 
-test('Qingyuan entrySkill triggers opposite strike and self shield, and old saves backfill entrySkill', () => {
+test('PresetProtagonist entrySkill triggers opposite strike and self shield, and old saves backfill entrySkill', () => {
   const p = defaultProtagonist();
-  assert(p.combat.entrySkill, 'Qingyuan must have combat.entrySkill');
+  assert(p.combat.entrySkill, 'PresetProtagonist must have combat.entrySkill');
   assert.equal(p.combat.entrySkill.target, 'opposite');
   assert.equal(p.setting.entrySkill.name, '提灯奇袭');
 
   // Test backfilling from old save with missing entrySkill
-  const oldSavedQingyuan = {
-    id: 'character-qingyuan',
-    setting: { name: '青缘', title: '灵枢行剑者', worldbook: '旧世界书' },
-    combat: { hp: 68, mp: 24, attack: 9 },
-  };
-  const restored = defaultProtagonist({ characters: [oldSavedQingyuan] });
+  const oldSavedHero = structuredClone(p);
+  oldSavedHero.id = 'character-legacy-player';
+  oldSavedHero.combat.id = oldSavedHero.id;
+  delete oldSavedHero.combat.entrySkill;
+  delete oldSavedHero.setting.entrySkill;
+  const campaign = { version: 3, protagonistId: oldSavedHero.id };
+  const restored = defaultProtagonist({ campaign, characters: [oldSavedHero] });
+  assert.equal(restored.id, oldSavedHero.id);
   assert.equal(restored.combat.entrySkill?.name, '提灯奇袭');
   assert.equal(restored.setting.entrySkill?.name, '提灯奇袭');
 
-  // Test restoreLibrary backfills Qingyuan without entrySkill
   const lib = restoreLibrary({
     version: 1,
-    campaign: { version: 3, protagonistId: 'character-qingyuan' },
-    characters: [
-      {
-        id: 'character-qingyuan',
-        source: 'generated',
-        archetype: 'aegis',
-        setting: { name: '青缘', title: '灵枢行剑者', worldbook: '旧设定' },
-        combat: {
-          hp: 68,
-          mp: 24,
-          attack: 9,
-          attackName: '清影破隙',
-          limit: 2,
-          weapon: 'sword',
-          skills: [
-            {
-              id: 's1',
-              name: '素气',
-              text: '1',
-              ap: 1,
-              mp: 1,
-              target: 'self',
-              effects: [{ type: 'heal', value: 5 }],
-            },
-            {
-              id: 's2',
-              name: '疾风',
-              text: '2',
-              ap: 1,
-              mp: 1,
-              target: 'enemy',
-              effects: [{ type: 'damage', value: 5 }],
-            },
-          ],
-        },
-      },
-    ],
-    party: ['character-qingyuan', null, null, null, null, null],
+    campaign,
+    characters: [oldSavedHero],
+    party: [oldSavedHero.id, null, null, null, null, null],
   });
-  const qyMember = lib.characters.find((c) => c.setting?.name === '青缘');
-  assert(qyMember.combat.entrySkill, 'restoreLibrary should backfill combat.entrySkill');
-  assert.equal(qyMember.combat.entrySkill.target, 'opposite');
-  assert.equal(qyMember.setting.entrySkill.name, '提灯奇袭');
+  const member = lib.characters.find((entry) => entry.id === oldSavedHero.id);
+  assert(member.combat.entrySkill, 'restoreLibrary should backfill combat.entrySkill');
+  assert.equal(member.combat.entrySkill.target, 'opposite');
+  assert.equal(member.setting.entrySkill.name, '提灯奇袭');
 
-  // Test combat execution of Qingyuan entrySkill
+  // Test combat execution of PresetProtagonist entrySkill
   const w = world();
-  const qingyuanCombat = {
-    ...qyMember.combat,
+  const xierCombat = {
+    ...member.combat,
     id: HEROES[3].id,
   };
   const heroDefs = {
-    [HEROES[3].id]: qingyuanCombat,
+    [HEROES[3].id]: xierCombat,
   };
   const b = newBattle(w.enemyIds, heroDefs, w.enemyDefinitions);
   b.units[HEROES[3].id] = {
@@ -685,5 +651,5 @@ test('Qingyuan entrySkill triggers opposite strike and self shield, and old save
   assert.equal(result.final.units[targetEnemyId].hp, targetInitialHp - 12); // 12 opposite damage
   const entryEvent = result.events.find((e) => e.type === 'entrySkill' && e.actor === HEROES[3].id);
   assert(entryEvent);
-  assert.equal(entryEvent.skill, 'entry-qingyuan');
+  assert.equal(entryEvent.skill, 'entry-xier');
 });

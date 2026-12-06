@@ -798,8 +798,7 @@
 :root[data-game-layout='mobile'] #party-panel[data-mobile-view='inspect'] .prepare-stage-col,
 :root[data-game-layout='mobile'] #party-panel[data-mobile-view='inspect'] .prepare-mobile-overview,
 :root[data-game-layout='mobile'] #party-panel[data-mobile-view='inspect'] .departure-guidance,
-:root[data-game-layout='mobile'] #party-panel[data-mobile-view='inspect'] .prepare-subhead span,
-:root[data-game-layout='mobile'] #party-panel[data-mobile-view='inspect'] .prepare-gear-note {
+:root[data-game-layout='mobile'] #party-panel[data-mobile-view='inspect'] .prepare-subhead span {
   display: none !important;
 }
 

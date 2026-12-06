@@ -221,16 +221,16 @@ export async function firstRunApplyChecks({ browser, baseURL, output }) {
     );
     assert.equal(await creation.locator('#creation-preset-pane').isVisible(), true);
     assert.equal(await creation.locator('#creation-form').isVisible(), false);
-    await creation.locator('#creation-preset-name').fill('青缘');
-    assert.match(await creation.locator('#creation-review').innerText(), /青缘/);
+    await creation.locator('#creation-preset-name').fill('希尔');
+    assert.match(await creation.locator('#creation-review').innerText(), /希尔/);
     await creation.locator('[data-creation-tab="custom"]').click();
     await creation.locator('#creation-form').waitFor({ state: 'visible' });
     assert.equal(await creation.locator('#creation-preset-pane').isVisible(), false);
     const name = creation.locator('#creation-form input[name="name"]');
-    await name.fill('青缘');
+    await name.fill('希尔');
     await page.setViewportSize({ width: 375, height: 667 });
     await name.click();
-    assert.equal(await name.inputValue(), '青缘');
+    assert.equal(await name.inputValue(), '希尔');
     await page.screenshot({ path: path.join(output, 'native-creation-portrait.png') });
   } finally {
     await page.close();
@@ -479,6 +479,7 @@ export async function apiSettingsChecks({ browser, baseURL, output }) {
     await page.locator('#ai-requestMode').selectOption('local');
     await page.locator('#ai-baseUrl').fill('http://127.0.0.1:9999/v1');
     await page.locator('#ai-profile-save').click();
+    await page.locator('#ai-close').click();
     await page.locator('#ai-worldbooks').click();
     await page.locator('#world-dialog').waitFor({ state: 'visible' });
     await page.locator('#world-entry-list .world-expand').first().click();

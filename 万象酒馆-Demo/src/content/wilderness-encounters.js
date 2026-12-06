@@ -1,6 +1,12 @@
 export const WILDERNESS_NAME = '晴风旷野';
 export const WILDERNESS_LEVEL_RANGE = Object.freeze([8, 13]);
 
+export function wildernessCleared(exploration) {
+  return (
+    exploration?.wilderness?.cleared?.some(({ nodeId }) => nodeId === 'wilderness-outpost') === true
+  );
+}
+
 const acts = Object.freeze(['battle', 'battle', 'battle', 'battle', 'boss']);
 const routes = [
   {

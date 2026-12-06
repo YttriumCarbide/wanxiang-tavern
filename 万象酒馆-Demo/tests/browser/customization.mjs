@@ -61,7 +61,6 @@ export async function customizationChecks({ browser, baseURL, output }) {
     );
     assert.equal(restored.customPortrait, card);
     assert.equal(restored.customStanding, standing);
-    await page.locator('#ai-open').click();
     await page.locator('#ai-worldbooks').click();
     await page.locator('#world-category').selectOption('character');
     const characterNames = await page

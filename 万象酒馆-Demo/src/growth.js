@@ -7,7 +7,7 @@ import { combatRank } from './combat-scale.js';
 import { equippedUniversalSkills, isUniversalSkill } from './learnable-skills.js';
 import { applyCharacterModifier } from './game-modifier.js';
 import { HEROES } from './data.js';
-import { defaultProtagonist } from './content/qingyuan.js';
+import { defaultProtagonist } from './content/protagonist.js';
 import { battleResourceLimits } from './engine.js';
 
 // Revision 11 replaces percentage multipliers with Fire Emblem pure-integer growth,
@@ -388,7 +388,7 @@ function baseEntrySkill(member) {
       effects: [{ type: 'damage', value: 8 }],
     };
   }
-  if (member.id === 'character-qingyuan' || member.setting?.name === '青缘')
+  if (member.presetGender || member.id === 'character-xier')
     return defaultProtagonist().combat.entrySkill;
   return (HEROES.find((hero) => hero.id === member.archetype) || HEROES[0]).entrySkill;
 }
@@ -763,8 +763,8 @@ export function applyEncounterGrowth(expedition, members) {
     };
     if (old.entrySkill) {
       const entryIds = [`entry-${member.id}`, `${member.id}-entry`];
-      // The authored Qingyuan also used a short ID before library normalization.
-      if (member.id === 'character-qingyuan') entryIds.push('entry-qingyuan');
+      // The authored PresetProtagonist also used a short ID before library normalization.
+      if (member.id === 'character-xier') entryIds.push('entry-xier');
       next.entrySkill = refreshMove(old.entrySkill, combat.entrySkill, markName, entryIds);
     } else if (
       migrate &&

@@ -339,12 +339,6 @@ export function createRecords(context) {
 
     const summary = document.createElement('div');
     summary.className = 'skyrim-enemy-summary';
-    if (entry.title && entry.title !== entry.name) {
-      const moniker = document.createElement('p');
-      moniker.className = 'skyrim-enemy-moniker';
-      moniker.textContent = entry.title;
-      summary.append(moniker);
-    }
     if (entry.description) {
       const desc = document.createElement('p');
       desc.className = 'skyrim-folio-desc';

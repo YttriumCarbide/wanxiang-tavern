@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { newCampaign, firstCompanion } from '../../src/campaign.js';
-import { defaultProtagonist } from '../../src/content/qingyuan.js';
+import { defaultProtagonist } from '../../src/content/protagonist.js';
 import { compileRoster } from '../../src/ai/library.js';
 import { newExpedition, beginEncounter } from '../../src/expedition.js';
 import { DRAGON_EMBLEM_ID, EMBLEMS } from '../../src/emblems.js';

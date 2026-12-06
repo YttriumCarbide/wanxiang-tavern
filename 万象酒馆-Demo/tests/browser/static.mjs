@@ -217,7 +217,7 @@ export async function staticChecks({ browser, output }) {
         '角色条目：伊蒂丝',
         '角色条目：潘多拉',
         '角色条目：长景月汐',
-        '主角设定：青缘',
+        '主角设定：希尔',
         '角色条目：骆公绪',
         '角色条目：西莉卡·梵·拉普斯',
         '角色条目：悠托-纳卡希',
@@ -388,7 +388,7 @@ export async function staticChecks({ browser, output }) {
         new URL('./src/campaign.js', location.href).href
       );
       const { defaultProtagonist } = await import(
-        new URL('./src/content/qingyuan.js', location.href).href
+        new URL('./src/content/protagonist.js', location.href).href
       );
       const { normalizeEquipment, buyEquipment, equip } = await import(
         new URL('./src/equipment.js', location.href).href

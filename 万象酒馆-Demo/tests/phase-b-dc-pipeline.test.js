@@ -41,7 +41,7 @@ import {
   computeProtagonistMapDc,
   protagonistDcReduction,
 } from '../src/dc.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { normalizePromptPreset } from '../src/ai/presets.js';
 import { normalizeWorldSettings, syncBuiltinWorldbook } from '../src/ai/worldbook.js';
 import { tavernPresetFixture } from './fixtures/ai.js';
@@ -353,7 +353,7 @@ test('script and overland preserve optional category, DC choices and reject gem 
 
 test('chatRequest hides fixed-choice numbers, exposes free 2D6 pool, and chatResponse parses wanxiang_dc + signed affection', async () => {
   const library = newLibrary();
-  const qingyuan = library.characters[0];
+  const xier = library.characters[0];
   const preset = normalizePromptPreset(tavernPresetFixture()).preset;
   const worldInfo = { books: [], settings: normalizeWorldSettings({}), state: {} };
   const opts = {
@@ -390,7 +390,7 @@ test('chatRequest hides fixed-choice numbers, exposes free 2D6 pool, and chatRes
   exp.adventure = createAdventureState(book, 'ep-1');
   const fixedCheck = resolveFixedChoiceCheck({
     library,
-    member: qingyuan,
+    member: xier,
     choice: book.adventure.event.choices[0],
     rng: () => 0.99, // double 6 -> crit!
   });
@@ -401,8 +401,8 @@ test('chatRequest hides fixed-choice numbers, exposes free 2D6 pool, and chatRes
     'quick-chat',
     {
       text: '飞身跃过',
-      characters: [{ id: qingyuan.id, name: qingyuan.setting.name, worldbook: '主角' }],
-      selected: [qingyuan.id],
+      characters: [{ id: xier.id, name: xier.setting.name, worldbook: '主角' }],
+      selected: [xier.id],
       history: [],
       adventure: turn,
       dcContext: { mode: 'fixed', choiceCheck: fixedCheck },
@@ -415,14 +415,14 @@ test('chatRequest hides fixed-choice numbers, exposes free 2D6 pool, and chatRes
   assert.doesNotMatch(fixedText, /dcCheck|"dc":12/);
 
   // Free mode injects pre-rolled 2D6 pool & rules
-  const freeCtx = prepareFreeDcContext(library, [qingyuan], () => 0.5);
+  const freeCtx = prepareFreeDcContext(library, [xier], () => 0.5);
   const freeReq = await chatRequest(
     'chat',
     {
       text: '我试图单手掰弯酒馆铁叉。',
       place: 'bar',
-      characters: [{ id: qingyuan.id, name: qingyuan.setting.name, worldbook: '主角' }],
-      selected: [qingyuan.id],
+      characters: [{ id: xier.id, name: xier.setting.name, worldbook: '主角' }],
+      selected: [xier.id],
       history: [],
       dcContext: { mode: 'free', ...freeCtx },
     },
@@ -436,11 +436,11 @@ test('chatRequest hides fixed-choice numbers, exposes free 2D6 pool, and chatRes
   // chatResponse parses signed -5..5 affection & [[DC_CHECK]] split + <wanxiang_dc>
   const res = await chatResponse(
     'chat',
-    `<wanxiang_output>【旁白】你捏紧了叉柄。\n${DC_SPLIT_MARKER}\n【旁白】咔哒一声，铁叉反而刮伤了你的指节。</wanxiang_output><wanxiang_actions>{"affection":[{"id":"official-edith","delta":-3}],"agreeToAdventure":[]}</wanxiang_actions><wanxiang_dc>{"triggered":true,"actorId":"${qingyuan.id}","attr":"str","dc":13,"outcome":"fail","reward":{"tier":"none","kind":"none"},"penalty":{"hpLoss":6,"mpLoss":0,"debuff":"bleed","goldLoss":5,"affection":[{"id":"official-edith","delta":-2}],"ambush":false,"summary":"指节擦伤并赔了杯钱"}}</wanxiang_dc>`,
+    `<wanxiang_output>【旁白】你捏紧了叉柄。\n${DC_SPLIT_MARKER}\n【旁白】咔哒一声，铁叉反而刮伤了你的指节。</wanxiang_output><wanxiang_actions>{"affection":[{"id":"official-edith","delta":-3}],"agreeToAdventure":[]}</wanxiang_actions><wanxiang_dc>{"triggered":true,"actorId":"${xier.id}","attr":"str","dc":13,"outcome":"fail","reward":{"tier":"none","kind":"none"},"penalty":{"hpLoss":6,"mpLoss":0,"debuff":"bleed","goldLoss":5,"affection":[{"id":"official-edith","delta":-2}],"ambush":false,"summary":"指节擦伤并赔了杯钱"}}</wanxiang_dc>`,
     [],
     {
       characters: [
-        { id: qingyuan.id, name: qingyuan.setting.name },
+        { id: xier.id, name: xier.setting.name },
         { id: 'official-edith', name: '伊蒂丝' },
       ],
     },
@@ -464,7 +464,7 @@ test('chatRequest hides fixed-choice numbers, exposes free 2D6 pool, and chatRes
   // Black-box math reconciliation keeps UI math consistent with prose outcome
   const reconciled = buildDcDisplayCheck({
     library,
-    member: qingyuan,
+    member: xier,
     dcOutcome: res.dcOutcome,
     preRoll: freeCtx,
     seed: 'reconcile-1',
@@ -477,7 +477,7 @@ test('chatRequest hides fixed-choice numbers, exposes free 2D6 pool, and chatRes
   library.inventory.gold = 20;
   const reward = settleDcReward(library, 'dc-claim-1', { tier: 'medium', kind: 'gold' });
   assert.ok(reward.gold >= 16 && reward.gold <= 28);
-  const actorId = qingyuan.id;
+  const actorId = xier.id;
   const id = newBattle(['mossSlime']).formation[library.party.indexOf(actorId)];
   const expedition = {
     partyIds: [...library.party],
@@ -522,8 +522,8 @@ test('choice events always synthesize DC outcome/split while free events suppres
   const fixedCheck = {
     choiceId: 'choice-1',
     choiceLabel: '硬撬铁链',
-    actorId: 'hero-qingyuan',
-    actorName: '青缘',
+    actorId: 'hero-xier',
+    actorName: '希尔',
     attr: 'str',
     attrLabel: '力量',
     dc: 10,
@@ -539,25 +539,25 @@ test('choice events always synthesize DC outcome/split while free events suppres
   };
   const choiceRes = await chatResponse(
     'quick-chat',
-    '<wanxiang_output>【旁白】青缘握紧铁链。\n\n【旁白】锈锁应声崩开。</wanxiang_output>',
+    '<wanxiang_output>【旁白】希尔握紧铁链。\n\n【旁白】锈锁应声崩开。</wanxiang_output>',
     [],
     {
-      characters: [{ id: 'hero-qingyuan', name: '青缘' }],
+      characters: [{ id: 'hero-xier', name: '希尔' }],
       dcContext: { mode: 'fixed', choiceCheck: fixedCheck },
     },
     passthroughRegex,
   );
   assert.equal(choiceRes.dcOutcome.triggered, true);
   assert.equal(choiceRes.dcOutcome.outcome, 'success');
-  assert.equal(choiceRes.dcSplit.beforeText, '【旁白】青缘握紧铁链。');
+  assert.equal(choiceRes.dcSplit.beforeText, '【旁白】希尔握紧铁链。');
   assert.equal(choiceRes.dcSplit.afterText, '【旁白】锈锁应声崩开。');
 
   const questReq = await chatRequest(
     'quick-chat',
     {
       text: '我试着推开石门。',
-      characters: [{ id: 'hero-qingyuan', name: '青缘', worldbook: '主角' }],
-      selected: ['hero-qingyuan'],
+      characters: [{ id: 'hero-xier', name: '希尔', worldbook: '主角' }],
+      selected: ['hero-xier'],
       history: [],
       adventure: {
         mode: 'quest',
@@ -574,10 +574,10 @@ test('choice events always synthesize DC outcome/split while free events suppres
 
   const questRes = await chatResponse(
     'quick-chat',
-    `<wanxiang_output>【旁白】石门沉重。\n${DC_SPLIT_MARKER}\n【旁白】门缝纹丝不动。</wanxiang_output><wanxiang_adventure>{"episodeId":"ep-1","revision":1,"tasks":[],"patches":[]}</wanxiang_adventure><wanxiang_dc>{"triggered":true,"actorId":"hero-qingyuan","attr":"str","dc":10,"outcome":"fail"}</wanxiang_dc>`,
+    `<wanxiang_output>【旁白】石门沉重。\n${DC_SPLIT_MARKER}\n【旁白】门缝纹丝不动。</wanxiang_output><wanxiang_adventure>{"episodeId":"ep-1","revision":1,"tasks":[],"patches":[]}</wanxiang_adventure><wanxiang_dc>{"triggered":true,"actorId":"hero-xier","attr":"str","dc":10,"outcome":"fail"}</wanxiang_dc>`,
     [],
     {
-      characters: [{ id: 'hero-qingyuan', name: '青缘' }],
+      characters: [{ id: 'hero-xier', name: '希尔' }],
       adventure: {
         mode: 'quest',
         episodeId: 'ep-1',

@@ -116,7 +116,7 @@ function withCharacterKeys(keys, character) {
 
 export function classifyCharacterEntry(entry, character, protagonistId = null) {
   const category =
-    character.id === protagonistId || character.id === 'character-qingyuan'
+    character.id === protagonistId || character.id === 'character-xier'
       ? 'protagonist'
       : character.source === 'generated' || character.id?.startsWith('character-')
         ? 'ai-character'
@@ -183,7 +183,7 @@ export function syncCharacterWorldEntries(book, library, { retiredIds = new Set(
 
   const findEntryForCharacter = (char) => {
     const name = char.setting?.name;
-    const isProtagonist = char.id === protagonistId || char.id === 'character-qingyuan';
+    const isProtagonist = char.id === protagonistId || char.id === 'character-xier';
     if (isProtagonist) {
       const byName = entries.find(
         (item) =>
@@ -192,9 +192,7 @@ export function syncCharacterWorldEntries(book, library, { retiredIds = new Set(
             item.extensions.wanxiang.characterId === char.id),
       );
       if (byName) return byName;
-      if (char.id !== 'character-qingyuan') {
-        return entries.find((item) => item.extensions?.wanxiang?.characterId === char.id) || null;
-      }
+      // A shared preset ID can occur in multiple saves with different names and lore.
       return null;
     }
     return (
@@ -221,9 +219,7 @@ export function syncCharacterWorldEntries(book, library, { retiredIds = new Set(
         entry.content &&
         entry.content.trim() &&
         entry.content !== char.setting?.worldbook &&
-        (entry.extensions?.wanxiang?.userEdited ||
-          char.id !== 'character-qingyuan' ||
-          char.presetGender !== 'female');
+        (entry.extensions?.wanxiang?.userEdited || char.presetGender !== 'female');
       if (canSyncToCharacter) {
         char.setting.worldbook = entry.content;
         char.setting.edited = true;
@@ -518,7 +514,7 @@ function builtinEntryKey(entry) {
     }
     if (marker.characterId) {
       if (
-        marker.characterId === 'character-qingyuan' ||
+        marker.characterId === 'character-xier' ||
         marker.characterCategory === 'protagonist' ||
         /^主角设定[：:]/u.test(entry?.comment || '')
       ) {
@@ -692,10 +688,7 @@ export function syncBuiltinWorldbook(existing, builtin) {
           isOfficialChar &&
           (match.comment !== template.comment ||
             match.content.includes('过期') ||
-            match.content.includes('格雷') ||
-            (wxTemplate.characterId === 'character-qingyuan' &&
-              template.comment === '主角设定：希尔' &&
-              /^姓名：青缘/u.test(match.content || '')));
+            match.content.includes('格雷'));
         // The taxonomy migration changes display text only, not the player's saved lore.
         const preRenameHash = preRenameHashes.get(key);
         const legacyName = ENEMY_LEGACY_DISPLAY_NAME_OVERRIDES[wxTemplate.monsterId];

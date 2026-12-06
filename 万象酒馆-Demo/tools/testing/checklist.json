@@ -1,4 +1,30 @@
 {
-  "scopes": ["quality", "mobile", "android-ui", "preparation"],
-  "notes": "Phase 3 mobile layout, touch drag-to-swap, dialog sizing, and android UI verification"
+  "scopes": [
+    "quality",
+    "core",
+    "daily-service",
+    "dc-motion",
+    "android-ui",
+    "equipment",
+    "universal-enemies",
+    "worldbook-editor",
+    "generation-experience",
+    "wilderness-atlas",
+    "overlord-vfx"
+  ],
+  "coreFiles": [
+    "tests/portrait-store.test.js",
+    "tests/worldbook.test.js",
+    "tests/worlds-emblems.test.js",
+    "tests/protagonist-and-special-weapon.test.js",
+    "tests/presets.test.js",
+    "tests/adventure.test.js",
+    "tests/continuity-policy.test.js",
+    "tests/free-script.test.js",
+    "tests/content-topology.test.js",
+    "tests/clocktower-reliclight.test.js",
+    "tests/overland.test.js",
+    "tests/audio.test.js"
+  ],
+  "browserConcurrency": 2
 }

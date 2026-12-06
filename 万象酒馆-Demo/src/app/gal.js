@@ -228,7 +228,7 @@ export function createGalPlayer(context) {
       let fullSprite = true;
       let cardStandin = false;
       if (!sprite) {
-        if (member.id === protagonistId || key === 'character-qingyuan') {
+        if (member.id === protagonistId || key === 'character-xier') {
           const portrait = member.combat?.portrait;
           if (member.presetGender === 'male' || portrait === 'protagonist-male.jpg') {
             sprite = './assets/tavern-visitors/protagonist-male-full-v1.png';

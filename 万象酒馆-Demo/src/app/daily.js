@@ -43,6 +43,7 @@ import {
   TAVERN_EXITS,
 } from '../content/silver-crown-scenes.js';
 import { townResidents } from '../town-residents.js';
+import { wildernessCleared } from '../content/wilderness-encounters.js';
 import {
   CITIES,
   cityDungeons,
@@ -74,6 +75,11 @@ export function createDaily(context) {
   const library = () => session.ai.library;
   const state = () => library().daily;
   const active = () => state().active;
+  function clearedAtlasDungeons() {
+    const cleared = clearedCityDungeonIds(library());
+    if (wildernessCleared(library().exploration)) cleared.push('wilderness');
+    return cleared;
+  }
   const enabled = () => dailyUnlocked(library());
   const frame = () => document.querySelector('#inn-frame iframe');
   const atlasFrame = () => document.getElementById('daily-atlas-frame');
@@ -657,7 +663,7 @@ export function createDaily(context) {
         exploration: library().overlandExploration,
         skirmishes: library().skirmishes,
         unlockedDungeons: library().unlockedDungeons,
-        clearedDungeons: clearedCityDungeonIds(library()),
+        clearedDungeons: clearedAtlasDungeons(),
         includeLockedDungeons: quickTestOverlordsEnabled(session.ai.generationOptions),
         invitation: false,
         outing: {
@@ -998,7 +1004,7 @@ export function createDaily(context) {
         exploration: library().overlandExploration,
         skirmishes: library().skirmishes,
         unlockedDungeons: library().unlockedDungeons,
-        clearedDungeons: clearedCityDungeonIds(library()),
+        clearedDungeons: clearedAtlasDungeons(),
         includeLockedDungeons: quickTestOverlordsEnabled(session.ai.generationOptions),
         invitation:
           entry?.kind === 'invitation' &&
@@ -1077,7 +1083,6 @@ export function createDaily(context) {
     let statusLine = message;
     let body;
     if (kind === 'service') {
-      context.onboarding?.placeOpened?.('service');
       const menus = defaultHubMenus(state().serviceGrowth, library().dining.inventory);
       body = serviceSetupView({
         library: library(),
@@ -1179,6 +1184,15 @@ export function createDaily(context) {
   function openSetup() {
     const entry = active();
     if (!entry || entry.kind === 'dungeon' || setup.open) return;
+    if (
+      entry.kind === 'service' &&
+      !state().serviceGrowth.shifts &&
+      !library().campaign?.optionalGuides?.service &&
+      context.onboarding?.placeOpened?.('service', () => {
+        if (active() === entry) openSetup();
+      })
+    )
+      return;
     const memory = state().memory[entry.kind] || {};
     if (entry.kind === 'service' && serviceDraftEntry !== entry) {
       serviceDraftEntry = entry;

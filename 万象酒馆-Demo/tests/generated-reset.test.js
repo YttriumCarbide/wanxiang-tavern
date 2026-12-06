@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { officialCharacter } from '../src/ai/library-roster.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import {
   applyGeneratedReset,
   applyGeneratedDatabaseReset,
@@ -15,7 +15,7 @@ const API_KEY = 'api.config';
 const MARKER_KEY = 'game.wanxiang.generated-reset.v1';
 
 const edith = officialCharacter('edith');
-const qingyuan = defaultProtagonist();
+const xier = defaultProtagonist();
 const copy = {
   ...edith,
   id: 'character-fixture-copy',
@@ -63,14 +63,14 @@ test('local migration removes generated copy and restores default protagonist', 
   assert.equal(library.characters.length, 2);
   const ids = library.characters.map((c) => c.id);
   assert.ok(ids.includes(edith.id));
-  assert.ok(ids.includes(qingyuan.id));
+  assert.ok(ids.includes(xier.id));
   assert.ok(!ids.includes(copy.id));
 
-  assert.equal(library.party[0], qingyuan.id);
+  assert.equal(library.party[0], xier.id);
   assert.equal(library.party[1], edith.id);
   assert.deepEqual(library.party.slice(2), [null, null, null, null]);
 
-  assert.equal(library.campaign.protagonistId, qingyuan.id);
+  assert.equal(library.campaign.protagonistId, xier.id);
   assert.equal(library.campaign.tasks.accepted, true);
   assert.equal(library.inventory.gold, 326);
 
@@ -134,7 +134,7 @@ test('database restore corrects library, saves, world and writes a single batch'
   const restoredLibrary = JSON.parse(writeMap.get(LIBRARY_KEY));
   assert.equal(restoredLibrary.inventory.gold, 326);
   assert.equal(restoredLibrary.characters.length, 2);
-  assert.equal(restoredLibrary.party[0], qingyuan.id);
+  assert.equal(restoredLibrary.party[0], xier.id);
   assert.equal(restoredLibrary.party[1], edith.id);
 
   const restoredSaves = JSON.parse(writeMap.get(SAVES_KEY));
@@ -142,9 +142,9 @@ test('database restore corrects library, saves, world and writes a single batch'
   assert.equal(slot.timestamp, 123);
   assert.equal(slot.note, '保留备注');
   assert.equal(slot.data.library.inventory.gold, 326);
-  assert.equal(slot.data.library.party[0], qingyuan.id);
+  assert.equal(slot.data.library.party[0], xier.id);
   assert.ok(!slot.data.customPortraits || !slot.data.customPortraits[copy.id]);
-  assert.deepEqual(slot.summary.partyNames, [qingyuan.setting.name, edith.setting.name]);
+  assert.deepEqual(slot.summary.partyNames, [xier.setting.name, edith.setting.name]);
 
   assert.deepEqual(writeMap.get(WORLD_KEY).entries, { 0: world.entries[0] });
   assert.equal(writeMap.get(MARKER_KEY), GENERATED_RESET_REVISION);

@@ -52,7 +52,7 @@ function rebornFixture() {
 function compose(preset) {
   return composePromptPreset(
     preset,
-    { user: '青缘' },
+    { user: '希尔' },
     { taskContext: [{ role: 'user', content: '倒一杯茶。' }], chatHistory: [] },
   );
 }
@@ -73,7 +73,7 @@ test('Reborn keeps every prompt intact and declares its active game_content tool
   const preset = rebornFixture();
   const before = structuredClone(preset);
   const messages = compose(preset);
-  assert.equal(messages[0].content, '对白自然，保留青缘的选择。');
+  assert.equal(messages[0].content, '对白自然，保留希尔的选择。');
   assert(messages[1].content.startsWith('写作要求：中文，保留场景细节。'));
   assert(messages[1].content.endsWith('每次写出人物动作。'));
   assert.equal(messages[1].content, preset.prompts[1].content);

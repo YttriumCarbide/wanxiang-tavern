@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { legacySession, openShelfPanel } from './legacy-session.mjs';
 import { newCampaign, firstCompanion } from '../../src/campaign.js';
-import { defaultProtagonist } from '../../src/content/qingyuan.js';
+import { defaultProtagonist } from '../../src/content/protagonist.js';
 import { completeExploration } from '../../src/exploration.js';
 import { normalizeCharacter } from '../../src/ai/contracts.js';
 import { characterDocument } from '../fixtures/ai.js';

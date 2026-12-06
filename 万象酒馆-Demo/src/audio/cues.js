@@ -34,6 +34,7 @@ export function combatCues(event, before, speed = 1, visualDuration = 0) {
   if (event.type === 'sinkingPlague' && event.actor === APEP_ID)
     return [{ name: 'apep-plague-tick', delay: 0 }, ...deathCues];
   const mechanicCues = [];
+  if (event.patrollerLegBreak) mechanicCues.push({ name: 'patroller-leg-break', delay: timing });
   if (event.clockRewind) {
     mechanicCues.push({ name: 'clock-rewind', delay: 0 });
   } else if (event.clockBellToll?.kind === 'six') {
@@ -487,6 +488,16 @@ export const SERVICE_CUES = {
     ['sine', 1318, 1318, 0.2, 0.032, 0.13],
   ],
   'service-fail': [['triangle', 190, 105, 0.22, 0.055]],
+  'dc-impact-win': [
+    ['sine', 130, 46, 0.24, 0.16],
+    ['noise', 0, 0, 0.1, 0.055, 0, 1600],
+    ['triangle', 524, 784, 0.2, 0.055, 0.035],
+  ],
+  'dc-impact-loss': [
+    ['sine', 124, 38, 0.28, 0.16],
+    ['noise', 0, 0, 0.12, 0.06, 0, 900],
+    ['triangle', 262, 146, 0.2, 0.055, 0.035],
+  ],
   'service-coin': [
     ['triangle', 880, 1320, 0.1, 0.04],
     ['triangle', 1320, 1320, 0.08, 0.025, 0.055],

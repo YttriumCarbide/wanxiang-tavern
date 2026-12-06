@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newLibrary, officialCharacter, restoreLibrary } from '../src/ai/library.js';
 import { OFFICIAL_VISITORS } from '../src/content/official-visitors.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { buildExpeditionHarvest, recordExpeditionHarvest } from '../src/expedition-harvest.js';
 import { claimBattleRewards } from '../src/rewards.js';
 import { HEROES } from '../src/data.js';
@@ -49,7 +49,7 @@ test('all official characters include multiple mvpLines across creation and rest
     ],
   };
   const restored = restoreLibrary(saved);
-  const restoredProtag = restored.characters.find((item) => item.id === 'character-qingyuan');
+  const restoredProtag = restored.characters.find((item) => item.id === 'character-xier');
   assert.ok(restoredProtag?.setting?.mvpLines?.length >= 3);
   const restoredAegis = restored.characters.find((item) => item.id === 'official-aegis');
   assert.ok(restoredAegis?.setting?.mvpLines?.length >= 3);

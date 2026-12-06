@@ -1012,6 +1012,10 @@
     0 0 18px rgba(255, 168, 56, 0.75);
   animation: ls-flicker 1.4s ease-in-out infinite alternate;
 }
+#daily-service button.ls-table:enabled:hover {
+  background: linear-gradient(180deg, #4b3020, #2d1c12);
+  border-color: var(--table-state-border, #9e794e);
+}
 @keyframes ls-flicker {
   from {
     opacity: 0.75;
@@ -1052,14 +1056,17 @@
   }
 }
 #daily-service .ls-table.action {
-  border-color: #ffe484;
+  --table-state-border: #ffe484;
+  border-color: var(--table-state-border);
   box-shadow: 0 0 12px rgba(255, 228, 132, 0.22);
 }
 #daily-service .ls-table.pay {
-  border-color: #6fcf8a;
+  --table-state-border: #6fcf8a;
+  border-color: var(--table-state-border);
 }
 #daily-service .ls-table.urgent {
-  border-color: #ff6b4a;
+  --table-state-border: #ff6b4a;
+  border-color: var(--table-state-border);
 }
 #daily-service .ls-table.locked {
   opacity: 0.45;
@@ -1339,6 +1346,9 @@
   display: flex;
   justify-content: center;
   gap: 12px;
+}
+.ls-modal[data-rolling] :is(.ls-check-result, .ls-ev-outcome, .ls-modal-actions) {
+  visibility: hidden;
 }
 .ls-check-result.crit,
 .ls-check-result.success {

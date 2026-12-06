@@ -847,12 +847,6 @@
   gap: 10px;
   min-width: 0;
 }
-.skyrim-enemy-moniker {
-  margin: 0;
-  color: var(--astral-gold);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-}
 #archive-dialog .skyrim-folio-desc {
   margin: 0;
   color: var(--astral-text);

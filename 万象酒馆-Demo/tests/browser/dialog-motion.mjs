@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { legacySession } from './legacy-session.mjs';
 import { newCampaign, firstCompanion } from '../../src/campaign.js';
-import { defaultProtagonist } from '../../src/content/qingyuan.js';
+import { defaultProtagonist } from '../../src/content/protagonist.js';
 import { joinPandora } from '../../src/companion-events.js';
 import { normalizeInvitationPlan } from '../../src/invitation.js';
 import { fullInvitation } from '../fixtures/invitation.js';

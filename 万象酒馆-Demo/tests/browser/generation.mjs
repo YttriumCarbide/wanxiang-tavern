@@ -215,6 +215,7 @@ export async function generationChecks({ browser, baseURL, output }) {
     assert(!promptPreview.includes('{{brief}}'));
     assert.equal(calls.length, 0, 'Prompt previews never call the upstream API');
     assert((await page.locator('#ai-token-summary').textContent()).includes('TK'));
+    await page.locator('#ai-close').click();
     await page.locator('#ai-worldbooks').click();
     await page.locator('#world-dialog').waitFor({ state: 'visible' });
     await page.locator('#world-import-file').setInputFiles({
@@ -295,6 +296,8 @@ export async function generationChecks({ browser, baseURL, output }) {
     await page.screenshot({ path: path.join(output, 'worldbook-editor-landscape.png') });
     await page.setViewportSize({ width: 1440, height: 836 });
     await page.locator('#world-close').click();
+    await page.locator('#ai-open').click();
+    await page.locator('[data-ai-tab="prompts"]').click();
     const download = page.waitForEvent('download');
     await page.locator('#prompt-export').click();
     await (await download).saveAs(path.join(output, 'exported-prompt.json'));
@@ -440,7 +443,6 @@ export async function generationChecks({ browser, baseURL, output }) {
       assert(uid, `Worldbook row missing: ${comment}`);
       return page.locator(`#world-entry-list [data-world-row="${uid}"]`);
     };
-    await page.locator('#ai-open').click();
     await page.locator('#ai-worldbooks').click();
     await page.locator('#world-dialog').waitFor({ state: 'visible' });
     await page.locator('#world-book-select').selectOption('tavern-world');
@@ -461,10 +463,8 @@ export async function generationChecks({ browser, baseURL, output }) {
       document.querySelector('#world-status').textContent.includes('已保存'),
     );
     await page.locator('#world-close').click();
-    await page.locator('#ai-close').click();
     await page.reload();
     await page.waitForFunction(() => !!window.demo);
-    await page.locator('#ai-open').click();
     await page.locator('#ai-worldbooks').click();
     await page.locator('#world-dialog').waitFor({ state: 'visible' });
     await page.locator('#world-book-select').selectOption('tavern-world');
@@ -482,7 +482,6 @@ export async function generationChecks({ browser, baseURL, output }) {
         ?.setting.worldbook.includes('玩家补充'),
     );
     await page.locator('#world-close').click();
-    await page.locator('#ai-close').click();
     const gateFrame = page.frames().find((frame) => frame.url().includes('tavern.html'));
     await gateFrame.evaluate(() => window.assetPreview.placeNow('gate'));
     await gateFrame.locator('#enter').waitFor({ state: 'visible', timeout: 15000 });

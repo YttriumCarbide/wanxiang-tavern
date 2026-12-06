@@ -15,7 +15,7 @@ import {
 } from '../src/adventure/state.js';
 import { newCampaign } from '../src/campaign.js';
 import { adventureTestScript } from '../src/content/generation-mode.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { applyDcPenalty } from '../src/dc-rp.js';
 import { createJourney } from '../src/app/journey.js';
 import {

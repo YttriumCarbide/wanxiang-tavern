@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newCampaign, firstCompanion } from '../src/campaign.js';
-import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { defaultProtagonist } from '../src/content/protagonist.js';
 import { INGREDIENTS } from '../src/content/dining.js';
 import { tavernPromotion } from '../src/daily.js';
 import {

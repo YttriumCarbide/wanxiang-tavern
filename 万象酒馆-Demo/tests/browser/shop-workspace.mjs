@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { openCityFacility } from './city-facility.mjs';
 import { newCampaign } from '../../src/campaign.js';
-import { defaultProtagonist } from '../../src/content/qingyuan.js';
+import { defaultProtagonist } from '../../src/content/protagonist.js';
 import { grantGem, instantiateEquipmentFromDescriptor } from '../../src/equipment.js';
 import { ITEMS } from '../../src/content/items.js';
 import { INGREDIENTS } from '../../src/content/dining.js';

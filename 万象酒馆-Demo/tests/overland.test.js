@@ -78,7 +78,7 @@ test('chat accepts one optional lead and high-level recruits keep a later party 
   };
   assert(!questRecruitmentReady(library, { plan, affection: 100 }));
   assert(questRecruitmentReady(library, { plan, affection: 100, negotiated: true }));
-  assert.throws(() => normalizeSocialQuest({ acts: [] }, {}), /五幕/);
+  assert.throws(() => normalizeSocialQuest({ acts: [] }, {}), /社交见闻任务需要2～5幕/);
 });
 
 test('discoveries sample every fixed route point including destinations, then exhaust in either direction', () => {
