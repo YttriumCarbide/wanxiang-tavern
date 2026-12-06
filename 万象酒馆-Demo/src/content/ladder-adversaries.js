@@ -97,8 +97,8 @@ export const LADDER_ENEMIES = [
     3,
     '汲取天梯龙气后角质化的荒地史莱姆，体表凝出金褐龙鳞结晶，弹跳撞击裹挟灼热龙压。',
     [
-      move('龙压扑弹', '扑向中位造成15伤害、1易伤。', [hit(15), buff('vulnerable', 1)]),
-      move('鳞泥喷溅', '左中位各11伤害，自身获得10护盾。', [hit(11)], {
+      move('扑撞', '扑向中位造成15伤害、1易伤。', [hit(15), buff('vulnerable', 1)]),
+      move('喷泥', '左中位各11伤害，自身获得10护盾。', [hit(11)], {
         slots: [0, 1],
         selfShield: 10,
       }),
@@ -114,8 +114,8 @@ export const LADDER_ENEMIES = [
     4,
     '受龙力异化的巨螯毒蝎，尾刺泛着淡金毒芒，专盯护盾薄弱的目标连续蜇刺。',
     [
-      move('龙毒尾刺', '对薄盾目标造成14伤害、5中毒。', [hit(14), buff('poison', 5)]),
-      move('双螯钳碎', '对右侧目标造成17伤害、2虚弱。', [hit(17), buff('weak', 2)], { slot: 2 }),
+      move('毒尾刺', '对薄盾目标造成14伤害、5中毒。', [hit(14), buff('poison', 5)]),
+      move('钳击', '对右侧目标造成17伤害、2虚弱。', [hit(17), buff('weak', 2)], { slot: 2 }),
     ],
   ),
   ladderMob(
@@ -128,8 +128,8 @@ export const LADDER_ENEMIES = [
     4,
     '尾环化成晶质龙骨铃铛的荒地蝰蛇，震铃扰乱心神后迅猛撕咬渗血。',
     [
-      move('晶铃突咬', '对伤者造成14伤害、4流血。', [hit(14), buff('bleed', 4)]),
-      move('蜕鳞闪避', '自身获11护盾，扫击两侧各10伤害。', [hit(10)], {
+      move('突咬', '对伤者造成14伤害、4流血。', [hit(14), buff('bleed', 4)]),
+      move('甩尾', '自身获11护盾，扫击两侧各10伤害。', [hit(10)], {
         slots: [0, 2],
         selfShield: 11,
       }),
@@ -146,8 +146,8 @@ export const LADDER_ENEMIES = [
     5,
     '翅羽生出金属龙翎的高空猛禽，顺着天梯上升气流高速俯冲掠杀。',
     [
-      move('龙翎俯冲', '高速猛扑目标造成18伤害、2易伤。', [hit(18), buff('vulnerable', 2)]),
-      move('罡风掠翼', '横扫左中右三格各10伤害。', [hit(10)], { slots: [0, 1, 2] }),
+      move('俯冲', '高速猛扑目标造成18伤害、2易伤。', [hit(18), buff('vulnerable', 2)]),
+      move('风翼扫', '横扫左中右三格各10伤害。', [hit(10)], { slots: [0, 1, 2] }),
     ],
   ),
   ladderMob(
@@ -160,8 +160,8 @@ export const LADDER_ENEMIES = [
     5,
     '栖息在天梯暗窟岩壁的食腐飞蝠，翼膜挂着坠落者的骨片，借吸血维生。',
     [
-      move('蚀血蝠吻', '造成14伤害并吸取7点生命。', [hit(14), heal(7)]),
-      move('尖啸震荡', '音波震击两侧各11伤害、2虚弱。', [hit(11), buff('weak', 2)], {
+      move('吸血', '造成14伤害并吸取7点生命。', [hit(14), heal(7)]),
+      move('尖啸', '音波震击两侧各11伤害、2虚弱。', [hit(11), buff('weak', 2)], {
         slots: [0, 2],
       }),
     ],
@@ -176,8 +176,8 @@ export const LADDER_ENEMIES = [
     3,
     '生有吸盘巨爪的石崖猎手，在禁飞井道的垂直浮石间如履平地般突袭攀登者。',
     [
-      move('岩壁飞扑', '造成18伤害、3流血。', [hit(18), buff('bleed', 3)]),
-      move('石脊反冲', '撞击中位造成15伤害并获得12护盾。', [hit(15)], { slot: 1, selfShield: 12 }),
+      move('飞扑', '造成18伤害、3流血。', [hit(18), buff('bleed', 3)]),
+      move('反撞', '撞击中位造成15伤害并获得12护盾。', [hit(15)], { slot: 1, selfShield: 12 }),
     ],
   ),
   ladderMob(
@@ -190,8 +190,8 @@ export const LADDER_ENEMIES = [
     2,
     '啃食天梯结晶岩髓生长的甲虫，背壳镶满黑白色龙晶簇，防御极厚。',
     [
-      move('晶铠冲撞', '获得15护盾并撞击中位17伤害。', [hit(17)], { slot: 1, selfShield: 15 }),
-      move('龙晶折射', '散射晶刺击伤左中位各12伤害。', [hit(12)], { slots: [0, 1] }),
+      move('冲撞', '获得15护盾并撞击中位17伤害。', [hit(17)], { slot: 1, selfShield: 15 }),
+      move('折光刺', '散射晶刺击伤左中位各12伤害。', [hit(12)], { slots: [0, 1] }),
     ],
     { buffs: { iron: 1 } },
   ),
@@ -205,8 +205,8 @@ export const LADDER_ENEMIES = [
     4,
     '白龙清圣乙太聚拢而成的棱光核心体，能以纯粹创生辉光修补同伴并灼烧外敌。',
     [
-      move('清光脉动', '造成15伤害、2虚弱。', [hit(15), buff('weak', 2)]),
-      move('生息调律', '为生命最低友方回复16生命，自身获12护盾。', [heal(16, 'lowestAlly')], {
+      move('清光击', '造成15伤害、2虚弱。', [hit(15), buff('weak', 2)]),
+      move('生息愈', '为生命最低友方回复16生命，自身获12护盾。', [heal(16, 'lowestAlly')], {
         selfShield: 12,
       }),
     ],
@@ -222,8 +222,8 @@ export const LADDER_ENEMIES = [
     4,
     '黑龙终焉乙太凝成的深紫裂解核，边缘绕着旋转暗环，专攻高护盾与高强化目标。',
     [
-      move('寂灭射线', '对强化最多者造成19伤害、2易伤。', [hit(19), buff('vulnerable', 2)]),
-      move('暗能裂环', '轰击全体前场各12伤害。', [hit(12)], { slots: [0, 1, 2] }),
+      move('暗射线', '对强化最多者造成19伤害、2易伤。', [hit(19), buff('vulnerable', 2)]),
+      move('暗能环', '轰击全体前场各12伤害。', [hit(12)], { slots: [0, 1, 2] }),
     ],
     { tactic: { target: 'empowered' } },
   ),
@@ -351,20 +351,20 @@ export const LADDER_BOSSES = [
     4,
     '因黑白龙气失衡而吞噬同类融合成的双头龙蜥霸主，脊背高耸晶化棘刺，交替喷吐灼光与蚀暗吐息。',
     [
-      move('奇点双颚咬', '对中位造成26伤害、4流血。', [hit(26), buff('bleed', 4)], { slot: 1 }),
+      move('双颚咬', '对中位造成26伤害、4流血。', [hit(26), buff('bleed', 4)], { slot: 1 }),
       move(
-        '黑白吐息扫掠',
+        '黑白吐息',
         '对全前场造成15伤害、2易伤，自身获18护盾。',
         [hit(15), buff('vulnerable', 2)],
         { slots: [0, 1, 2], selfShield: 18 },
       ),
     ],
     [
-      move('极昼极夜狂咬', '对伤者造成34伤害、5流血。', [hit(34), buff('bleed', 5)], {
+      move('昼夜狂咬', '对伤者造成34伤害、5流血。', [hit(34), buff('bleed', 5)], {
         slot: 0,
       }),
       move(
-        '奇点坍缩啸叫',
+        '奇点咆哮',
         '全体20伤害、2虚弱、2易伤。',
         [hit(20), buff('weak', 2), buff('vulnerable', 2)],
         { slots: [0, 1, 2] },
@@ -380,20 +380,20 @@ export const LADDER_BOSSES = [
     2,
     '起源纪镇守天梯残碑石门的巨型守门构装体，胸口嵌着日蚀金环核心，举戟裁决一切擅闯门扉者。',
     [
-      move('日轮光戟斩', '对左中位各19伤害，自身获20护盾。', [hit(19)], {
+      move('光戟斩', '对左中位各19伤害，自身获20护盾。', [hit(19)], {
         slots: [0, 1],
         selfShield: 20,
       }),
-      move('日蚀聚能束', '瞄准中位发射裁决射线31伤害、2虚弱。', [hit(31), buff('weak', 2)], {
+      move('日蚀光束', '瞄准中位发射裁决射线31伤害、2虚弱。', [hit(31), buff('weak', 2)], {
         slot: 1,
       }),
     ],
     [
-      move('天蚀全周扫描', '全体22伤害、2易伤，自身获1铁皮。', [hit(22), buff('vulnerable', 2)], {
+      move('天蚀扫射', '全体22伤害、2易伤，自身获1铁皮。', [hit(22), buff('vulnerable', 2)], {
         slots: [0, 1, 2],
         selfBuff: { iron: 1 },
       }),
-      move('起源断罪重劈', '轰击中位38伤害、1禁锢。', [hit(38), buff('bind', 1)], { slot: 1 }),
+      move('断罪重劈', '轰击中位38伤害、1禁锢。', [hit(38), buff('bind', 1)], { slot: 1 }),
     ],
     { buffs: { iron: 1 } },
   ),
@@ -406,19 +406,19 @@ export const LADDER_BOSSES = [
     3,
     '盘踞在攀升通道背光深窟中的吞石古蟒，腹腔吞咽着半消化的浮岩与晶骸，每一次翻身都在啃蚀崖壁。',
     [
-      move('深窟吞噬咬', '咬碎右位28伤害并吸取15生命。', [hit(28), heal(15)], { slot: 2 }),
-      move('暗渊毒雾吐息', '全前场15伤害、5中毒。', [hit(15), buff('poison', 5)], {
+      move('噬骨咬', '咬碎右位28伤害并吸取15生命。', [hit(28), heal(15)], { slot: 2 }),
+      move('毒雾吐息', '全前场15伤害、5中毒。', [hit(15), buff('poison', 5)], {
         slots: [0, 1, 2],
       }),
     ],
     [
       move(
-        '噬岩风暴卷',
+        '噬岩风暴',
         '全前场19伤害、4流血、1禁锢。',
         [hit(19), buff('bleed', 4), buff('bind', 1)],
         { slots: [0, 1, 2] },
       ),
-      move('巨蟒绝命吞', '扑咬中位37伤害并回复22生命。', [hit(37), heal(22)], { slot: 1 }),
+      move('绝命吞噬', '扑咬中位37伤害并回复22生命。', [hit(37), heal(22)], { slot: 1 }),
     ],
   ),
   ladderBoss(
@@ -445,12 +445,12 @@ export const LADDER_BOSSES = [
     ],
     [
       move(
-        '正午白昼降临',
+        '白昼降临',
         '全前场22伤害、2虚弱、2易伤，自身获1力量。',
         [hit(22), buff('weak', 2), buff('vulnerable', 2)],
         { slots: [0, 1, 2], selfBuff: { strength: 1 } },
       ),
-      move('辉光龙爪裂天', '高空俯冲撕裂中位42伤害、5流血。', [hit(42), buff('bleed', 5)], {
+      move('裂天龙爪', '高空俯冲撕裂中位42伤害、5流血。', [hit(42), buff('bleed', 5)], {
         slot: 1,
       }),
     ],
@@ -466,13 +466,13 @@ export const LADDER_BOSSES = [
       buffs: { flying: 1 },
       finalPhaseIntents: [
         move(
-          '极昼炽阳坠落',
+          '炽阳坠落',
           '天阶耀光倾泻全前场各25伤害、2虚弱、2易伤，自身获得1力量与24护盾。',
           [hit(25), buff('weak', 2), buff('vulnerable', 2)],
           { slots: [0, 1, 2], selfShield: 24, selfBuff: { strength: 1 }, enraged: true },
         ),
         move(
-          '圣炎断罪俯冲',
+          '圣炎俯冲',
           '真龙扑碎中位46伤害、5流血与1禁锢。',
           [hit(46), buff('bleed', 5), buff('bind', 1)],
           { slot: 1, enraged: true },
@@ -493,13 +493,13 @@ export const LADDER_BOSSES = [
         slots: [0, 1],
         selfShield: 24,
       }),
-      move('龙气吞吐震波', '全前场17伤害、4中毒、1力量加身。', [hit(17), buff('poison', 4)], {
+      move('龙气震波', '全前场17伤害、4中毒、1力量加身。', [hit(17), buff('poison', 4)], {
         slots: [0, 1, 2],
         selfBuff: { strength: 1 },
       }),
     ],
     [
-      move('沙暴绞肉涡旋', '全前场21伤害、4流血。', [hit(21), buff('bleed', 4)], {
+      move('沙暴涡旋', '全前场21伤害、4流血。', [hit(21), buff('bleed', 4)], {
         slots: [0, 1, 2],
       }),
       move('巨颚碾压', '猛噬中位39伤害并恢复20生命。', [hit(39), heal(20)], { slot: 1 }),
@@ -515,7 +515,7 @@ export const LADDER_BOSSES = [
     '栖息于攀升通道悬壁石隙与浮石阴影间的巨型魔蛛首领，背甲刻满暗金龙纹，能吐出堪比精钢的龙丝布下覆崖天罗，将误触丝网的攀登者拖入暗巢吞食。',
     [
       move(
-        '龙丝天罗网',
+        '天罗丝网',
         '横扫全前场造成16伤害与1层禁锢，自身获20护盾。',
         [hit(16), buff('bind', 1)],
         {
@@ -524,21 +524,18 @@ export const LADDER_BOSSES = [
         },
       ),
       move(
-        '深窟蚀毒牙',
+        '蚀毒牙',
         '重咬中位造成26伤害与5中毒、2易伤。',
         [hit(26), buff('poison', 5), buff('vulnerable', 2)],
         { slot: 1 },
       ),
     ],
     [
+      move('千丝阵', '全前场20伤害、2虚弱、1禁锢。', [hit(20), buff('weak', 2), buff('bind', 1)], {
+        slots: [0, 1, 2],
+      }),
       move(
-        '千丝裂甲阵',
-        '全前场20伤害、2虚弱、1禁锢。',
-        [hit(20), buff('weak', 2), buff('bind', 1)],
-        { slots: [0, 1, 2] },
-      ),
-      move(
-        '巨蛛噬髓穿刺',
+        '噬髓穿刺',
         '贯刺中位36伤害并回复18生命，施加6中毒。',
         [hit(36), heal(18), buff('poison', 6)],
         { slot: 1 },
@@ -555,13 +552,13 @@ export const LADDER_BOSSES = [
     '潜伏在攀升通道迷雾与背光石台间的诡谲鸟首人形首领，咽喉能逼真模仿人类攀登者的求救与呼喊声，将闻声驰援的旅人诱入浮石死角后俯冲猎食。',
     [
       move(
-        '拟声哀鸣诱捕',
+        '拟声诱捕',
         '模仿人类求救呼喊惑乱战阵，对全前场造成16伤害、2虚弱、1易伤。',
         [hit(16), buff('weak', 2), buff('vulnerable', 1)],
         { slots: [0, 1, 2] },
       ),
       move(
-        '黑羽断喉袭',
+        '断喉袭',
         '自盲区骤扑中位28伤害与4流血，自身获1层飞行与18护盾。',
         [hit(28), buff('bleed', 4)],
         { slot: 1, selfShield: 18, selfBuff: { flying: 1 } },
@@ -569,13 +566,13 @@ export const LADDER_BOSSES = [
     ],
     [
       move(
-        '百口同悲回响',
+        '百口悲鸣',
         '多重拟人惨叫震荡浮石井道，全前场20伤害、2易伤、1禁锢。',
         [hit(20), buff('vulnerable', 2), buff('bind', 1)],
         { slots: [0, 1, 2] },
       ),
       move(
-        '鸦喙裂心俯冲',
+        '裂心俯冲',
         '收翼俯冲撕裂右位37伤害、5流血，并吸取16生命。',
         [hit(37), buff('bleed', 5), heal(16)],
         { slot: 2 },

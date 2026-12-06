@@ -26,18 +26,16 @@ import { roundBanner } from '../motion.js';
 import { query as $ } from './dom.js';
 import { encounterMusic, locationMusic } from '../audio/config.js';
 import { claimBattleRewards } from '../rewards.js';
-import { dungeonLoot, settleEther } from '../archives.js';
+import { dungeonLoot } from '../archives.js';
 import { awardPartyPairAffection, resetRelationshipGains } from '../relationships.js';
-import { recordSettlement } from '../companion-events.js';
+import { entryLessonActor, recordSettlement } from '../companion-events.js';
 import { developerOption } from '../generation-options.js';
 import {
   grantVictoryOverlordEmblem,
   prepareBossEmblem,
   prepareCorridorRing,
 } from '../emblem-progression.js';
-import { encounterLevel } from '../enemy-growth.js';
 import { EMBLEM_ID, EMBLEMS } from '../emblems.js';
-import { recollectionEther } from '../recollections.js';
 import { worldBattleTransition } from './world-battle-transition.js';
 import { refreshWorldSkirmishes } from '../skirmishes.js';
 import { mergeRevealedWeaknessMap } from '../octopath.js';
@@ -175,11 +173,6 @@ export function createJourney(context) {
           session.ai.library.campaign
         )
           session.ai.library.campaign.adventureTutorial = true;
-        if (session.journey.selectedNode?.replay)
-          session.journey.expedition.recollectionEther = recollectionEther(
-            session.ai.library,
-            session.journey.selectedNode,
-          );
         context.daily?.departed();
       } catch (failure) {
         if (!current()) return;
@@ -220,7 +213,10 @@ export function createJourney(context) {
     if (continuing) applyEncounterGrowth(trip, session.ai.library.characters);
     const corridorRingGranted = prepareCorridorRing(session.ai.library, trip);
     const bossEmblemGranted = prepareBossEmblem(session.ai.library, trip);
-    session.battle.state = beginEncounter(trip);
+    const entryActor = entryLessonActor(session.ai.library, trip);
+    session.battle.state = beginEncounter(trip, {
+      initialEntryReady: entryActor ? [entryActor] : [],
+    });
     if (!continuing && !trip.developerEncounter)
       context.journeyVariables?.startDungeon(session.ai.activeScript, trip);
     if (corridorRingGranted) {
@@ -477,6 +473,9 @@ export function createJourney(context) {
       context.backpack?.render();
       context.battleReading?.render();
       context.overlordBattle?.sync();
+      if (session.battle.state?.phase === 'plan' && Number(session.battle.state?.round) >= 1) {
+        context.overlordBattle?.checkMechanicTutorial?.({ events: [] }, session.battle.state);
+      }
       context.generation.refreshReview();
       if (
         session.journey.expedition.prologueBattle ||
@@ -500,6 +499,7 @@ export function createJourney(context) {
       if (resuming) {
         context.generation.refreshStory();
         context.onboarding?.resumed();
+        context.companionEvents?.battleStarted();
         context.emblems?.check();
         context.overlordBattle?.sync();
         return true;
@@ -700,10 +700,12 @@ export function createJourney(context) {
       if (session.journey.expedition?.prologueBattle) {
         const { stage } = session.journey.expedition.prologueBattle;
         if (battle.phase === 'defeat') {
+          context.audio.play('defeat');
           return await context.settlement.show({
             won: false,
             complete: false,
             encounter: stage,
+            hideDefeatGuide: true,
             back: () => {
               $('#result').open && $('#result').close();
               void startPrologueBattle(stage);
@@ -779,7 +781,6 @@ export function createJourney(context) {
     if (!won || (!isAmbush && testRun)) {
       purgeScriptFromLibrary(session.ai.library, session.ai.activeScript);
     }
-    const spec = currentEncounterSpec(trip, battle.encounter);
     const explored = trip.exploration;
     const replay = explored?.replay;
     const runId = session.ai.activeScript?.runId;
@@ -825,33 +826,6 @@ export function createJourney(context) {
       session.ai.library,
       `${session.journey.expedition.id}:${session.battle.state.encounter}`,
     );
-    if (
-      complete &&
-      !replay &&
-      !explored?.quickTestBoss &&
-      runId &&
-      session.ai.library.campaign &&
-      !session.ai.library.campaign.completed &&
-      !dungeonLoot(session.ai.library, runId).some((item) => item.value > 0)
-    ) {
-      session.ai.library.archives.items.push({
-        id: `tutorial-ether-${runId}`,
-        name: '磨坊残晶',
-        map: spec.map,
-        level: encounterLevel(spec),
-        quality: 'uncommon',
-        description: '绿蕨磨坊鼠王留下的以太残晶',
-        value: 10,
-        source: {
-          runId,
-          scriptId: session.ai.activeScript.id,
-          title: session.ai.activeScript.title,
-          encounter: FINAL_ENCOUNTER,
-          map: spec.map,
-        },
-        converted: false,
-      });
-    }
     const levelUps = complete
       ? claimCompletionExperience(session.ai.library, session.journey.expedition)
       : [];
@@ -859,13 +833,6 @@ export function createJourney(context) {
     session.journey.expedition.experienceAwards = [];
     session.journey.expedition.levelUps = [];
     const loot = runId ? dungeonLoot(session.ai.library, runId) : [];
-    const ether = replay
-      ? complete
-        ? session.journey.expedition.recollectionEther
-        : 0
-      : complete && runId
-        ? settleEther(session.ai.library, runId)
-        : 0;
     if (complete && !replay) {
       if (session.journey.expedition.adventure) {
         const record = session.ai.library.history.find((item) => item.runId === runId);
@@ -874,14 +841,8 @@ export function createJourney(context) {
       recordSettlement(session.ai.library, runId || session.journey.expedition.id);
     }
     const mvp = won && complete ? battleMvp(battle, trip) : null;
-    const harvest = complete
-      ? buildExpeditionHarvest(
-          session.ai.library,
-          trip,
-          runId,
-          replay ? session.journey.expedition.recollectionEther || 0 : ether,
-        )
-      : null;
+    const harvest = complete ? buildExpeditionHarvest(session.ai.library, trip, runId) : null;
+    const ether = (harvest?.totals || next?.rewards)?.ether || 0;
     const result = {
       ...(mvp ? { mvp } : {}),
       won,
@@ -928,6 +889,7 @@ export function createJourney(context) {
         void startBattle(true);
       },
       back: returnInn,
+      exitToInn: returnInn,
       backLabel: '返回酒馆',
       journal: session.ai.activeScript ? context.generation.openStory : null,
       retreat: developerOption(session.ai.generationOptions, 'allowRetreat'),
@@ -993,12 +955,12 @@ export function createJourney(context) {
       recordSettlement(session.ai.library, runId || expedition.id);
     }
     const awards = replay ? [] : claimCompletionExperience(session.ai.library, expedition);
+    const harvest = buildExpeditionHarvest(session.ai.library, expedition, runId);
     if (explored && !replay && !explored.quickTestBoss) {
       refreshWorldSkirmishes(session.ai.library, runId || Date.now());
-      context.generation.explorationWon(explored, { ether: 0 });
+      context.generation.explorationWon(explored, { ether: harvest.totals.ether || 0 });
       context.quests?.battleWon(explored);
     }
-    const harvest = buildExpeditionHarvest(session.ai.library, expedition, runId, 0);
     const result = {
       won: true,
       complete: true,

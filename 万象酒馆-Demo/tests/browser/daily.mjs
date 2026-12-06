@@ -472,11 +472,25 @@ export async function dailyChecks({ browser, baseURL, output }) {
     await expect(journal).toBeHidden();
     await pullOpenLedger();
     await page.locator('#inn-backpack-open').click();
-    await page.locator('#inn-backpack[open]').waitFor();
+    const backpack = page.locator('#inn-backpack[open]');
+    await backpack.waitFor();
     await page.clock.fastForward(350);
-    await page.locator('#inn-backpack [data-bag-tab="ingredients"]').click();
-    assert.match(await page.locator('#inn-backpack').textContent(), /鲜奶|霜脆蕈/);
-    await page.locator('#inn-backpack [data-bag-tab="potions"]').click();
+    await expect(page.locator('#ledger-drawer-host')).toBeHidden();
+    await backpack.evaluate((dialog) =>
+      Promise.all(
+        dialog
+          .getAnimations({ subtree: true })
+          .filter(({ effect }) => Number.isFinite(effect?.getComputedTiming().endTime))
+          .map((animation) => animation.finished.catch(() => {})),
+      ),
+    );
+    const ingredientsTab = backpack.locator('[data-bag-tab="ingredients"]');
+    await ingredientsTab.click();
+    await expect(ingredientsTab).toHaveAttribute('aria-pressed', 'true');
+    await expect(backpack.locator('.inn-bag-content')).toContainText('鲜奶');
+    const potionsTab = backpack.locator('[data-bag-tab="potions"]');
+    await potionsTab.click();
+    await expect(potionsTab).toHaveAttribute('aria-pressed', 'true');
     await page.screenshot({ path: path.join(output, 'inn-backpack.png') });
     await page.locator('#inn-backpack .bag-close').click();
     await frame.locator('#status').waitFor({ state: 'detached', timeout: 60000 });
@@ -529,17 +543,14 @@ export async function dailyChecks({ browser, baseURL, output }) {
       null,
       { timeout: 60000 },
     );
-    await expect(outingAtlasFrame.locator('#street-map-step-out')).toBeHidden();
-    await expect(outingAtlasFrame.locator('#street-map-blacksmith')).toBeVisible();
-    await expect(outingAtlasFrame.locator('#street-map-market')).toBeVisible();
-    await expect(outingAtlasFrame.locator('#street-map-guild')).toBeVisible();
-    await outingAtlasFrame.locator('#street-map-workshop').click();
-    await page.locator('#workshop-dialog[open]:not([data-loading])').waitFor();
-    await page.locator('[data-ws-close]').click();
-    await outingAtlasFrame.locator('#street-map-blacksmith').click();
-    await page.locator('#city-blacksmith[open]').waitFor();
-    await page.locator('#city-blacksmith form button[aria-label="离开铁匠铺"]').click();
-    await page.locator('#city-blacksmith').waitFor({ state: 'hidden' });
+    await expect(outingAtlasFrame.locator('.street-map-close')).toBeHidden();
+    const outingCornerBox = await page.locator('#ledger-corner').boundingBox();
+    assert(
+      outingCornerBox && outingCornerBox.y <= 24,
+      'ledger corner stays at its original top-right position while the atlas is open',
+    );
+    await page.locator('#ledger-corner #street-atlas-close').click();
+    await expect(page.locator('#daily-atlas-frame')).toBeHidden();
     await page.locator('[data-daily="home"]').click();
     await expect(journeyPrompt).toBeVisible();
     await journeyPrompt.locator('[data-journey-reserve=later]').click();
@@ -971,7 +982,13 @@ export async function dailyChecks({ browser, baseURL, output }) {
         { message: 'the atlas centers the selected quest pin after opening' },
       )
       .toBeLessThan(2);
-    await atlas.locator('.street-map-close [type="submit"]').click();
+    await expect(atlas.locator('.street-map-close')).toBeHidden();
+    const atlasCornerBox = await page.locator('#ledger-corner').boundingBox();
+    assert(
+      atlasCornerBox && atlasCornerBox.y <= 24,
+      'ledger corner is not pushed downward when the embedded atlas opens',
+    );
+    await page.locator('#ledger-corner #street-atlas-close').click();
     await expect(page.locator('#daily-atlas-frame')).toBeHidden();
 
     // Reopening the same iframe for a locked target must not retain the old marker.
@@ -984,7 +1001,8 @@ export async function dailyChecks({ browser, baseURL, output }) {
       'false',
     );
     await expect(questTarget).toHaveCount(0);
-    await atlas.locator('.street-map-close [type="submit"]').click();
+    await expect(atlas.locator('.street-map-close')).toBeHidden();
+    await page.locator('#ledger-corner #street-atlas-close').click();
     await expect(page.locator('#daily-atlas-frame')).toBeHidden();
     assert.deepEqual(
       await page.evaluate(() => {

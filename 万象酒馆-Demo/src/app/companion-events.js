@@ -1,9 +1,5 @@
-import {
-  pandoraEligible,
-  joinPandora,
-  performedFrontRearSwap,
-  performedRetreat,
-} from '../companion-events.js';
+import { entryLessonActor, pandoraEligible, joinPandora } from '../companion-events.js';
+import { tutorialTasks } from '../tutorial-progress.js';
 import { createDialogue } from './dialogue.js';
 import { portraitUrl } from '../portraits.js';
 
@@ -13,8 +9,7 @@ export function createCompanionEvents(context) {
   const reminder = document.createElement('aside');
   reminder.id = 'formation-lesson';
   reminder.hidden = true;
-  reminder.textContent =
-    '前后场与入场技：后场待满一个正式回合后，换入前场会自动触发入场技。先完成交换，再练习后撤。';
+  reminder.setAttribute('role', 'status');
   document.body.append(reminder);
   let showing = false;
   function returned() {
@@ -92,7 +87,7 @@ export function createCompanionEvents(context) {
                 context.generation.save();
                 context.shell.renderParty();
                 void context.generation.syncCharacters();
-                context.shell.toast('潘多拉加入酒馆。下一趟副本将学习前后场交换。');
+                context.shell.toast('潘多拉加入酒馆。磨坊二楼首战会练习她的入场技。');
                 context.emblems?.returned();
                 void context.daily?.rescued();
               }
@@ -105,126 +100,57 @@ export function createCompanionEvents(context) {
       true,
     );
   }
-  function battleStarted() {
-    const progress = session.ai.library.progression;
-    if (
-      progress?.entryLesson === 'ready' &&
-      !Object.values(session.battle.state.units).some(
-        (unit) => unit.side === 'hero' && unit.entryReady,
-      )
-    )
-      progress.entryLesson = 'pending';
-    if (!progress || !['pending', 'active', 'retreat'].includes(progress.swapLesson)) return;
-    if (progress.swapLesson === 'retreat') {
-      reminder.textContent = '将一名前场角色拖到后场空位，确认结算，练习避开攻击。';
-      reminder.hidden = false;
-      return;
+  const lessonActor = () => entryLessonActor(session.ai.library, session.journey.expedition);
+  const usedEntry = (result, actor) =>
+    result.events.some((event) => event.type === 'entrySkill' && event.actor === actor);
+  function showEntryReminder(state, opening = state.phase === 'opening') {
+    const actor = lessonActor();
+    reminder.hidden = !actor || !state.formation.slice(3).includes(actor);
+    if (reminder.hidden) return;
+    if (!state.units[actor]?.entryReady) {
+      reminder.textContent = '让潘多拉在后场待满一个正式回合，再换她上场发动入场技。';
+    } else if (opening) {
+      reminder.textContent = '潘多拉的入场技已就绪。先确认先手准备，进入正式回合后再换她上场。';
+    } else if (state.units.millShellBeetle?.hp > 0) {
+      reminder.textContent =
+        '点选后场的潘多拉，把她换到大壳甲虫正对的前场位置。把换人排在甲虫行动前并结算，入场技会自动发动。';
+    } else {
+      reminder.textContent = '点选后场的潘多拉，再点一个前场位置并确认结算，发动一次入场技。';
     }
-    progress.swapLesson = 'active';
-    context.generation.save();
-    dialogue.show(
-      [
-        {
-          speaker: '伊蒂丝',
-          text: '现在后场开放了。前场负责出手，后场暂时休息。伙伴在后场待满一个完整的正式回合，入场技就会就绪；之后花1 AP换入前场，会自动触发，不额外消耗行动次数。',
-        },
-        {
-          speaker: '潘多拉',
-          portrait: './assets/portraits/pandora.png',
-          text: '潘多拉在这里……主人，点一下后场的伙伴，再点想换入的前场位置就可以了。拖过去也一样。',
-        },
-        {
-          speaker: '伊蒂丝',
-          text: '先试一次交换，确认结算后才真正完成。之后记得让伙伴在后场待满一个正式回合，再看卡牌上的“入场”提示；潘多拉换入时，玩偶会扑击正对面的敌人，并让它停住尚未执行的行动。',
-        },
-      ],
-      () => {
-        reminder.hidden = false;
-      },
-    );
+  }
+  function battleStarted() {
+    const state = session.battle.state;
+    if (['opening', 'plan'].includes(state.phase)) showEntryReminder(state);
+    const campaign = session.ai.library.campaign;
+    if (!reminder.hidden && campaign) tutorialTasks(campaign).rearSwapTip = true;
   }
   function beforeCommit() {
-    if (
-      session.ai.library.progression?.entryLesson === 'ready' &&
-      session.ai.library.progression.swapLesson === 'done'
-    ) {
-      if (!session.battle.forecast.events.some((event) => event.type === 'entrySkill')) {
-        context.shell.toast('将入场技就绪的后场伙伴换入前场，再确认结算。');
-        return false;
-      }
-    }
-    if (!['active', 'retreat'].includes(session.ai.library.progression?.swapLesson)) return true;
-    if (session.ai.library.progression.swapLesson === 'retreat') {
-      if (performedRetreat(session.battle.state, session.battle.forecast)) return true;
-      context.shell.toast('把一名前场角色拖到后场空位，留空前场以躲避攻击，再确认结算。');
+    const actor = lessonActor();
+    const { state, forecast } = session.battle;
+    if (!actor || !state.units[actor]?.entryReady || !state.formation.slice(3).includes(actor))
+      return true;
+    const queued = usedEntry(forecast, actor);
+    if (state.phase === 'opening') {
+      if (!queued) return true;
+      context.shell.toast('先结束先手准备，等大壳甲虫的行动出现后再让潘多拉换入。');
       return false;
     }
-    if (!performedFrontRearSwap(session.battle.state, session.battle.forecast)) {
-      context.shell.toast('先安排一次后场换入前场，再确认结算。');
-      return false;
-    }
-    return true;
+    if (queued) return true;
+    context.shell.toast('先将入场技就绪的潘多拉换入前场，再确认结算。');
+    return false;
   }
-  function checkEntryLesson(result) {
-    const progress = session.ai.library.progression;
-    if (
-      !progress ||
-      progress.swapLesson !== 'done' ||
-      !['pending', 'ready'].includes(progress.entryLesson)
-    )
-      return;
-    if (result.events.some((event) => event.type === 'entrySkill')) {
-      progress.entryLesson = 'done';
+  function accepted(result) {
+    const actor = lessonActor();
+    if (!actor) return;
+    if (usedEntry(result, actor)) {
+      session.ai.library.progression.entryLesson = 'done';
+      session.ai.library.progression.swapLesson = 'done';
       reminder.hidden = true;
       context.generation.save();
-      dialogue.show([
-        {
-          speaker: '伊蒂丝',
-          text: '这就是入场技：后场蓄势，换入时自动发动。它不额外消耗 AP 或行动次数；用过以后，再到后场待满一个正式回合就能重新准备。',
-        },
-      ]);
-      return;
-    }
-    if (result.outcome || dialogue.open) return;
-    const ready = result.final.formation
-      .slice(3)
-      .some((id) => id && result.final.units[id].entryReady);
-    if (ready && progress.entryLesson === 'pending') {
-      progress.entryLesson = 'ready';
-      reminder.textContent = '入场技就绪：将带“入场”提示的后场角色换入前场，再确认结算。';
-      reminder.hidden = false;
-      context.generation.save();
-      dialogue.show([
-        {
-          speaker: '潘多拉',
-          portrait: './assets/portraits/pandora.png',
-          text: '主人……后场伙伴的入场技准备好了。把带“入场”提示的伙伴换入前场，看看它怎样自动发动吧。',
-        },
-      ]);
-    }
-  }
-  function accepted(state, result) {
-    checkEntryLesson(result);
-    const progress = session.ai.library.progression;
-    if (progress?.swapLesson === 'active' && performedFrontRearSwap(state, result)) {
-      progress.swapLesson = 'retreat';
-      reminder.textContent = '将一名前场角色拖到后场空位，确认结算，练习避开攻击。';
-      dialogue.show(
-        [
-          {
-            speaker: '伊蒂丝',
-            text: '换入做得很好。现在再试试主动后撤：把一名前场伙伴拖到后场空位，花费一点行动力就能退下，不必叫另一位顶上。前场可以全部留空，敌人瞄准空位时就会扑空；要进攻时再换回来。',
-          },
-        ],
-        () => {
-          reminder.hidden = false;
-        },
-      );
-      context.generation.save();
-    } else if (progress?.swapLesson === 'retreat' && performedRetreat(state, result)) {
-      progress.swapLesson = 'done';
+    } else if (result.outcome) {
       reminder.hidden = true;
-      context.generation.save();
+    } else {
+      showEntryReminder(result.final, false);
     }
   }
   function arrival(entry, lines) {

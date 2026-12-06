@@ -203,7 +203,7 @@ export function assertGameData() {
         new Set(spec.enemyIds).size !== spec.enemyIds.length ||
         spec.enemyIds.some((id) => !DEFINITIONS[id])
       )
-        throw Error(`Invalid encounter ${index + 1}`);
+        throw Error(`Invalid encounter ${index + 1} (${spec.map}, boss ${boss.id})`);
     }
   }
 }

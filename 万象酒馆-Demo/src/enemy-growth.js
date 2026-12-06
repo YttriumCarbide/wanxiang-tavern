@@ -1,6 +1,7 @@
 import { BASE_WORLDS, EMPIRE_TRANSITION_DUNGEONS } from './worlds.js';
 import { enemyIntentText } from './enemy-intent-text.js';
 import { combatScale, scaleLevelEffects } from './combat-scale.js';
+import { WILDERNESS_LEVEL_RANGE } from './content/wilderness-encounters.js';
 
 const MAP_LEVELS = Object.freeze({
   mill: 1,
@@ -19,9 +20,10 @@ const MAP_LEVELS = Object.freeze({
   forge: 21,
   'astral-sanctum': 25,
   tide: 26,
-  'clocktower-gallery': 12,
-  'clocktower-radiant': 16,
-  'firmament-cascade': 5,
+  'clocktower-gallery': 17,
+  'clocktower-radiant': 20,
+  'firmament-cascade': 11,
+  wilderness: WILDERNESS_LEVEL_RANGE[0],
 });
 const MAIN_OFFSETS = [0, 1, 1, 2, 2, 3];
 
@@ -46,15 +48,16 @@ export function encounterLevel(entry) {
   return Math.min(99, base + (official ? 3 : 0) + 5 * tier);
 }
 
-export function enemyGrowth(entry, index, id, boss = false, elite = false) {
+export function enemyGrowth(entry, index, id, boss = false, elite = false, growthRate = 1) {
   const level = encounterLevel(entry);
   const unitIndex = Number.isInteger(index) && index >= 0 ? index : 0;
   const roll =
     level === 1 || boss || elite || entry?.tutorial
       ? 0
       : (seedOf(`${entry.seed}:${unitIndex}:${id}`) % 3) - 1;
-  const unitLevel = Math.max(1, Math.min(99, level + roll));
-  const scale = combatScale(unitLevel);
+  const [minLevel, maxLevel] = entry?.enemyLevelRange || [1, 99];
+  const unitLevel = Math.max(minLevel, Math.min(maxLevel, level + roll));
+  const scale = combatScale(unitLevel) ** growthRate;
   return { level: unitLevel, hpScale: scale, damageScale: scale };
 }
 

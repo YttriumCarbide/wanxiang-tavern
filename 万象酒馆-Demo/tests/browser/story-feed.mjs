@@ -239,6 +239,17 @@ export async function storyFeedChecks({ browser, baseURL, output }) {
     const phoneToggle = await page.locator('#story-toggle').boundingBox();
     const phoneRound = await page.locator('#round-label').boundingBox();
     assert(phoneRound.x + phoneRound.width <= phoneToggle.x);
+    assert(
+      await page.locator('#story-toggle').evaluate((button) => {
+        const bounds = button.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          bounds.x + bounds.width / 2,
+          bounds.y + bounds.height / 2,
+        );
+        return button.contains(hit);
+      }),
+      'The landscape journal button remains reachable below the battle header',
+    );
     await page.locator('#story-toggle').click();
     const box = await page.locator('#story-feed').boundingBox();
     assert(box.x > 0 && box.y > 0 && box.width > 844 * 0.75 && box.width < 844 && box.height < 390);

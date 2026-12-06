@@ -101,7 +101,8 @@ test('Overlord metadata, dialogues, tutorials, music, camera framing and data va
     assert(trackKey && MUSIC[trackKey]?.file?.endsWith('.mp3'));
   }
 
-  assert.equal(DEFINITIONS.arenaQualifierIronCoach.speed, 6);
+  assert.equal(DEFINITIONS.arenaQualifierIronCoach.speed, 4);
+  assert.equal(DEFINITIONS.silverCrownSyndicateArchon.speed, 4);
   assert.equal(DEFINITIONS.silverCrownSyndicateArchon.intents[0].effects[0].value, 5);
   assert.equal(BIOMES['duel-arena'].battleHeadroom, undefined);
   assert.equal(BIOMES['silver-shield-exhibition'].battleHeadroom, undefined);

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { REGIONS } from '../../src/content/regions.js';
 
-/** Centered environment → hand-drawn parchment; no dungeon is replayed in this interface suite. */
+/** Destination catalogue → hand-drawn parchment; no dungeon is replayed in this interface suite. */
 export async function destinationPagerChecks({ browser, baseURL, output }) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 836 }, hasTouch: true });
   const errors = [];
@@ -32,7 +32,7 @@ export async function destinationPagerChecks({ browser, baseURL, output }) {
     await page.locator('#destination-preview[data-ready="' + map + '"]').waitFor();
     await page.waitForTimeout(650);
   }
-  async function centeredWindow() {
+  async function gateLayout() {
     const selector = '#destination-dialog[open]';
     // Playwright can see the window while its entry transition still translates it.
     // Only wait for motion on the dialog itself, not the animated world preview.
@@ -49,11 +49,22 @@ export async function destinationPagerChecks({ browser, baseURL, output }) {
     const box = await page.locator(selector).boundingBox();
     const viewport = page.viewportSize();
     assert(box && viewport, 'The open destination dialog must have a viewport box');
-    assert(box.x >= 8 && box.y >= 8, 'Keep the tavern visible around the window');
-    assert(box.width < viewport.width && box.height < viewport.height);
+    const compact =
+      viewport.width < viewport.height ? viewport.width <= 720 : viewport.height <= 540;
     const measured = JSON.stringify({ box, viewport });
-    assert(Math.abs(box.x * 2 + box.width - viewport.width) < 2, 'Horizontal center: ' + measured);
-    assert(Math.abs(box.y * 2 + box.height - viewport.height) < 2, 'Vertical center: ' + measured);
+    if (compact) {
+      assert.deepEqual(box, { x: 0, y: 0, width: viewport.width, height: viewport.height });
+    } else {
+      assert(box.x >= 8 && box.y >= 8, 'Keep the tavern visible around the window');
+      assert(
+        Math.abs(box.x * 2 + box.width - viewport.width) < 2,
+        'Horizontal center: ' + measured,
+      );
+      assert(
+        Math.abs(box.y * 2 + box.height - viewport.height) < 2,
+        'Vertical center: ' + measured,
+      );
+    }
   }
   async function expandMap() {
     const regionId = await page.locator('#destination-dialog').getAttribute('data-region');
@@ -69,12 +80,15 @@ export async function destinationPagerChecks({ browser, baseURL, output }) {
     assert(!(await page.locator('#destination-region-confirm').isVisible()));
     const dialog = await page.locator('#destination-dialog').boundingBox();
     const map = await page.locator('#destination-map').boundingBox();
-    const sites = await page.locator('#destination-sites').boundingBox();
-    assert(map.width > dialog.width * 0.9 && map.height > dialog.height * 0.55);
-    assert(
-      sites.y >= map.y + map.height - 2,
-      'Bottom summary bar must sit cleanly below map viewport',
-    );
+    const panel = await page.locator('.destination-route-panel').boundingBox();
+    const viewport = page.viewportSize();
+    assert(map.height > dialog.height * 0.55, 'The parchment takes most of the available height');
+    if (viewport.height > viewport.width) {
+      assert(map.width > dialog.width * 0.9 && panel.y >= map.y + map.height);
+    } else {
+      assert(map.width > dialog.width * 0.6 && panel.x >= map.x + map.width);
+    }
+    await reachable(['#destination-details', '#destination-start', '#destination-center']);
     const background = await page
       .locator('.destination-map-canvas')
       .evaluate((element) => getComputedStyle(element).backgroundImage);
@@ -111,73 +125,23 @@ export async function destinationPagerChecks({ browser, baseURL, output }) {
           box.y + box.height <= viewport.height,
         selector + ' must stay reachable',
       );
-      assert(box.width >= 32 && box.height >= 32);
+      assert(box.width >= 44 && box.height >= 44, selector + ' needs a 44px target');
     }
   }
-  async function rightFooterActions(primarySelector, { withBackground = false } = {}) {
-    const selectors = withBackground
-      ? ['#destination-description', primarySelector]
-      : [primarySelector];
-    await reachable(selectors);
-    const footer = page.locator('#destination-dialog footer');
-    const visibleIds = await footer
-      .locator(
-        'button:is(#destination-description, #destination-region-confirm, #destination-start):visible',
-      )
-      .evaluateAll((buttons) => buttons.map((button) => button.id));
-    assert.deepEqual(
-      visibleIds,
-      selectors.map((selector) => selector.slice(1)),
-    );
-    const [bar, ...buttons] = await Promise.all([
-      footer.boundingBox(),
-      ...selectors.map((selector) => footer.locator(selector).boundingBox()),
-    ]);
-    assert(bar && buttons.every(Boolean), 'The actions must be visible in the footer');
-    for (const box of buttons) {
-      assert(box.x >= bar.x && box.x + box.width <= bar.x + bar.width);
-      assert(box.y >= bar.y && box.y + box.height <= bar.y + bar.height);
-    }
-    const primary = buttons[buttons.length - 1];
-    assert(
-      bar.x + bar.width - (primary.x + primary.width) <= 16,
-      'The primary action anchors to the lower-right',
-    );
-    if (withBackground) {
-      const background = buttons[0];
-      const gap = primary.x - (background.x + background.width);
-      assert(gap >= 0 && gap <= 16, 'The world background button precedes the primary action');
-      assert(
-        Math.abs(primary.y + primary.height / 2 - (background.y + background.height / 2)) < 4,
-        'World background and primary action stay on one row',
-      );
-    }
-  }
-  async function selectRegionFromStrip(regionId) {
-    const selector = `#destination-regions [data-region="${regionId}"]`;
-    for (let pageNumber = 0; pageNumber < 8; pageNumber++) {
-      const region = page.locator(selector);
-      if (await region.count()) {
-        await region.click();
-        return;
-      }
-      const nextPage = page.locator('.destination-strip > button[aria-label="下一页地图"]');
-      assert.equal(
-        await nextPage.isDisabled(),
-        false,
-        `${regionId} must be present in the destination map pages`,
-      );
-      await nextPage.click();
-    }
-    throw new Error(`Cannot find ${regionId} in the destination map strip`);
-  }
-  async function readBlackMarketBackground() {
+  async function readBlackMarketBackground({ fromRoute = false } = {}) {
     const lore = page.locator('#destination-lore');
-    await page.locator('#destination-description').click();
+    const details = page.locator('#destination-intel');
+    const opener = page.locator(fromRoute ? '#destination-details' : '#destination-description');
+    await opener.click();
+    if (fromRoute) {
+      await details.locator('[data-destination-lore]').click();
+    }
     await lore.waitFor({ state: 'visible' });
     assert.equal(await lore.locator('article').textContent(), REGIONS['black-market'].description);
     await lore.getByRole('button', { name: '关闭世界背景' }).click();
     await lore.waitFor({ state: 'hidden' });
+    if (fromRoute) await details.getByRole('button', { name: '关闭地点详情' }).click();
+    assert.equal(await opener.evaluate((el) => el === document.activeElement), true);
   }
   const routeNodes = () =>
     page
@@ -186,18 +150,28 @@ export async function destinationPagerChecks({ browser, baseURL, output }) {
         nodes.map((node) => [node.dataset.mapNode, node.getAttribute('aria-pressed')]),
       );
   try {
-    await legacySession(page);
+    await legacySession(page, { enableAi: true });
     await page.goto(baseURL);
     await page.waitForFunction(() => !!window.demo);
+    await page.locator('#audio-toggle').click();
+    await page.locator('#audio-music-mute').click();
+    await page.locator('#audio-close').click();
     await openGate();
-    await centeredWindow();
-    assert(
-      !(await page.locator('#destination-description').isVisible()),
-      'Short lore stays hidden',
+    await gateLayout();
+    const initialMap = await page.locator('#destination-dialog').getAttribute('data-region');
+    const fullDescription = REGIONS[initialMap].description;
+    const summary = await page.locator('#destination-summary').textContent();
+    assert.equal(
+      await page.locator('#destination-description').isVisible(),
+      summary !== fullDescription,
+      'A truncated description must link to the full world background',
     );
-    await rightFooterActions('#destination-region-confirm');
+    await reachable(['#destination-region-confirm']);
     const before = await page.evaluate(() => demo.getExploration());
     await expandMap();
+    await page.waitForFunction(() => demo.getAudioStatus().rms < 0.00001);
+    await page.locator('#destination-center').click();
+    await page.waitForFunction(() => demo.getAudioStatus().rms > 0.0001);
     assert.equal(await page.locator('[data-map-node] em').first().textContent(), '1');
     assert(!(await page.locator('[data-map-node]').first().innerText()).includes('新手教程'));
     const lockedNodes = page.locator('.destination-node.locked');
@@ -240,10 +214,9 @@ export async function destinationPagerChecks({ browser, baseURL, output }) {
     for (const [index, map] of BASE_WORLDS.entries()) {
       await ready(map);
       assert.equal(await page.locator('#destination-region-name').textContent(), REGIONS[map].name);
-      assert(
-        (await page.locator('#destination-region-confirm').textContent()).includes(
-          REGIONS[map].name,
-        ),
+      assert.equal(
+        await page.locator('#destination-region-confirm').getAttribute('aria-label'),
+        '查看' + REGIONS[map].name + '的路线',
       );
       const selectedRegion = page.locator(`[data-region="${map}"][aria-pressed="true"]`);
       assert.equal(await selectedRegion.count(), 1);
@@ -378,16 +351,32 @@ export async function destinationPagerChecks({ browser, baseURL, output }) {
           cleared ? '回忆' : '预约这趟旅程',
         ),
       );
-      assert((await page.locator('.destination-trail.selected-trail').count()) >= 0);
-      await page.screenshot({ path: path.join(output, 'destination-selected-landmark.png') });
+      if (label !== '1')
+        assert((await page.locator('.destination-trail.selected-trail').count()) > 0);
     }
+    await page.screenshot({ path: path.join(output, 'destination-selected-landmark.png') });
+    const waypoint = page.locator('[data-waypoint]').last();
+    await waypoint.tap();
+    const waypointId = await waypoint.getAttribute('data-waypoint');
+    assert.equal(await waypoint.getAttribute('aria-pressed'), 'true');
+    assert.equal(
+      await page.locator('[data-map-node][aria-pressed="true"]').getAttribute('data-map-node'),
+      waypointId,
+    );
+    await page.locator('#destination-details').click();
+    await page.keyboard.press('Escape');
+    assert(await page.locator('#destination-route-screen').isVisible());
+    assert.equal(
+      await page.locator('#destination-details').evaluate((el) => el === document.activeElement),
+      true,
+    );
     for (const viewport of [
       { width: 844, height: 390 },
       { width: 667, height: 375 },
     ]) {
       await page.setViewportSize(viewport);
       await page.waitForTimeout(200);
-      await centeredWindow();
+      await gateLayout();
       await reachable([
         '#destination-back',
         '#destination-center',
@@ -418,9 +407,12 @@ export async function destinationPagerChecks({ browser, baseURL, output }) {
     const selected = await page
       .locator('[aria-pressed="true"][data-map-node]')
       .getAttribute('data-map-node');
-    await page.mouse.move(540, 180);
+    const compactMap = await page.locator('#destination-map').boundingBox();
+    await page.mouse.move(compactMap.x + compactMap.width * 0.78, compactMap.y + 120);
     await page.mouse.down();
-    await page.mouse.move(190, 240, { steps: 10 });
+    await page.mouse.move(compactMap.x + compactMap.width * 0.21, compactMap.y + 160, {
+      steps: 10,
+    });
     assert.equal(
       await page
         .locator('#destination-map')
@@ -461,6 +453,14 @@ export async function destinationPagerChecks({ browser, baseURL, output }) {
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await touch.detach();
     await ready('tide');
+    const singularity = page.locator('#destination-regions [data-region="singularity"]');
+    await singularity.scrollIntoViewIfNeeded();
+    await singularity.tap();
+    await page.locator('#destination-dialog[data-region="singularity"]').waitFor({ timeout: 5000 });
+    await page.locator('#destination-region-confirm').tap();
+    await page.locator('#world-construction').waitFor({ timeout: 5000 });
+    await page.keyboard.press('Escape');
+    assert(await page.locator('#destination-world-screen').isVisible());
     await page.locator('#destination-close').click();
     await openGate();
     assert(
@@ -482,7 +482,6 @@ export async function destinationPagerChecks({ browser, baseURL, output }) {
     await page.reload();
     await page.waitForFunction(() => !!window.demo);
     await openGate();
-    await page.locator('.destination-strip > button').last().click();
     await page.locator('[data-region="tide"]').click();
     await ready('tide');
     await page.locator('#destination-region-confirm').click();
@@ -493,7 +492,6 @@ export async function destinationPagerChecks({ browser, baseURL, output }) {
     await page.screenshot({ path: path.join(output, 'destination-six-sites-complete.png') });
 
     await page.locator('#destination-back').click();
-    await page.locator('.destination-strip > button').first().click();
     await page.locator('[data-region="mill"]').click();
     await ready('mill');
     await page.locator('#destination-region-confirm').click();
@@ -525,12 +523,11 @@ export async function destinationPagerChecks({ browser, baseURL, output }) {
     const expectedBlackMarketLabels = REGIONS['black-market'].nodes.map(({ label }) => label);
     const confirm = '#destination-region-confirm';
     await page.locator('#destination-back').click();
-    await page.locator('.destination-strip > button').last().click();
-    await selectRegionFromStrip('graystone-quarry');
+    await page.locator('[data-region="graystone-quarry"]').click();
     await ready('graystone-quarry');
     assert(loadedPreviews.has(previewUrl('graystone-quarry')), 'Quarry loads its own miniature');
     await page.screenshot({ path: path.join(output, 'destination-quarry-miniature.png') });
-    await selectRegionFromStrip('black-market');
+    await page.locator('[data-region="black-market"]').click();
     await ready('black-market');
     assert(
       loadedPreviews.has(previewUrl('black-market')),
@@ -544,31 +541,37 @@ export async function destinationPagerChecks({ browser, baseURL, output }) {
       { width: 390, height: 844 },
     ]) {
       await page.setViewportSize(viewport);
-      await centeredWindow();
-      await rightFooterActions(confirm, { withBackground: true });
+      await gateLayout();
+      await reachable(['#destination-description', confirm]);
       await readBlackMarketBackground();
       await page.locator(confirm).click();
       await page.locator('#destination-dialog[data-stage="route"]').waitFor();
-      await rightFooterActions('#destination-start', { withBackground: true });
+      await reachable(['#destination-details', '#destination-start']);
       assert.deepEqual(
         await page.locator('.destination-node-mark em').allTextContents(),
         expectedBlackMarketLabels,
       );
       const nodes = await routeNodes();
       assert.equal(nodes.filter(([, pressed]) => pressed === 'true').length, 1);
-      await readBlackMarketBackground();
+      await readBlackMarketBackground({ fromRoute: true });
       assert.deepEqual(
         await routeNodes(),
         nodes,
         'Opening lore must not change the route or selection',
       );
+      if (viewport.width < viewport.height) {
+        const map = await page.locator('#destination-map').boundingBox();
+        const panel = await page.locator('.destination-route-panel').boundingBox();
+        assert(map.width > viewport.width * 0.9 && panel.y >= map.y + map.height);
+        await page.screenshot({ path: path.join(output, 'destination-mobile-portrait.png') });
+      }
       await page.locator('#destination-back').click();
     }
 
     assert.equal(generations, 0);
     assert.deepEqual(errors, []);
     return {
-      centeredSteps: 2,
+      catalogueAndRoute: true,
       stableScatteredLandmarks: true,
       windingTrails: true,
       dragWithoutSelection: true,
@@ -579,7 +582,8 @@ export async function destinationPagerChecks({ browser, baseURL, output }) {
     };
   } catch (error) {
     await page.screenshot({ path: path.join(output, 'destination-pager-error.png') });
-    error.message += '\nPage errors: ' + errors.join(' | ');
+    if (errors.length)
+      throw new Error(error.message + '\nPage errors: ' + errors.join(' | '), { cause: error });
     throw error;
   } finally {
     await page.close();

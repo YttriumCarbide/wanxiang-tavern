@@ -198,10 +198,10 @@ export function normalizeCharacter(raw, id, input = {}) {
     setting.protagonistBond = {
       title: text(bond.title, '主角羁绊标题', 80),
       lines:
-        Array.isArray(bond.lines) && bond.lines.length >= 3 && bond.lines.length <= 5
+        Array.isArray(bond.lines) && bond.lines.length >= 3 && bond.lines.length <= 24
           ? bond.lines.map((line) => ({
               speaker: choice(line.speaker, ['self', 'player'], '主角羁绊发言人'),
-              text: text(line.text, '主角羁绊台词', 240),
+              text: text(line.text, '主角羁绊台词', 400),
             }))
           : fail('主角羁绊台词'),
     };

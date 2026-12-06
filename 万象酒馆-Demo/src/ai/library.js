@@ -18,6 +18,7 @@ import {
   EQUIPMENT_CATEGORIES,
   EQUIPMENT_SLOT_ORDER,
   resolveEquipmentTemplate,
+  deliverJourneyEquipment,
   migrateLegacyEquipmentArchives,
 } from '../equipment.js';
 import { ENCOUNTER_COUNT } from '../content/journey-rules.js';
@@ -410,5 +411,6 @@ export function restoreLibrary(value) {
   hydrateArchiveMaps(library);
   lockUnopenedRear(library);
   migrateLegacyEquipmentArchives(library);
+  deliverJourneyEquipment(library);
   return library;
 }

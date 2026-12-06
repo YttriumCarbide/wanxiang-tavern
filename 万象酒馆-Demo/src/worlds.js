@@ -1,5 +1,5 @@
 import { isPositiveEnemyEffect } from './enemy-targets.js';
-import { REGIONS } from './content/regions.js';
+import { MAP_API_ONLY_DUNGEONS, REGIONS } from './content/regions.js';
 import { MAP_IDS } from './content/biomes.js';
 import { DEFINITIONS, BUFFS } from './data.js';
 import { EXCLUSIVE_BUFFS } from './triggers.js';
@@ -30,11 +30,13 @@ export const MAINLINE_DUNGEONS = Object.freeze([
   'tide',
 ]);
 export const BASE_WORLDS = MAINLINE_DUNGEONS;
+export const CONTINUATION_DUNGEONS = Object.freeze([...MAINLINE_DUNGEONS, 'wilderness']);
 export const EMPIRE_TRANSITION_DUNGEONS = Object.freeze([
   'moss-hollow',
   'graystone-quarry',
   'border-watch',
   'whisper-grove',
+  'firmament-cascade',
   'silver-cistern',
   'ash-foundry',
   'astral-sanctum',
@@ -45,11 +47,11 @@ export const CITY_DUNGEONS = Object.freeze([
   'black-market',
   'silver-shield-exhibition',
   'duel-arena',
-  'firmament-cascade',
+  'wilderness',
 ]);
 export const UNLOCKABLE_DUNGEONS = Object.freeze([
   ...MAINLINE_DUNGEONS,
-  ...EMPIRE_TRANSITION_DUNGEONS,
+  ...EMPIRE_TRANSITION_DUNGEONS.filter((id) => !MAP_API_ONLY_DUNGEONS.includes(id)),
   ...CITY_DUNGEONS,
 ]);
 export const routeKey = (entry) => entry.world?.id || entry.map;
@@ -83,6 +85,7 @@ export function worldReference() {
       name: REGIONS[id].name,
       architecture: REGIONS[id].description,
       atmosphere: REGIONS[id].atmosphere,
+      ...(REGIONS[id].levelRange ? { levelRange: [...REGIONS[id].levelRange] } : {}),
     })),
     enemies: Object.values(DEFINITIONS)
       .filter((entry) => entry.speed)
@@ -314,7 +317,7 @@ export function normalizeWorld(
 ) {
   if (!raw || typeof raw !== 'object') throw Error('地图数据无效');
   const id = existing?.id || text(raw.id, 1, 80, '地图ID');
-  if (!/^(?:world-[a-z0-9-]+|mill|ruins|forest|frost|forge|tide)$/.test(id))
+  if (!/^world-[a-z0-9-]+$/.test(id) && !CONTINUATION_DUNGEONS.includes(id))
     throw Error('地图ID无效');
   if (!MAP_IDS.includes(raw.map)) throw Error('地图背景无效');
   if (existing && raw.map !== existing.map) throw Error('扩充不能更换已有地图背景');

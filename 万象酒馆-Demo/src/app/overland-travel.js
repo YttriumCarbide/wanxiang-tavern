@@ -1,7 +1,8 @@
 import { actHistory, createOverlandWorkspace } from './overland-workspace.js';
 import { escapeText } from '../ui.js';
 import { overlandOrigin, overlandPlan, overlandRunPlan } from '../overland-travel.js';
-import { archiveOverlandLoot, dungeonLoot, settleEther } from '../archives.js';
+import { archiveOverlandLoot, dungeonLoot } from '../archives.js';
+import { battleCurrency, claimBattleRewards } from '../rewards.js';
 
 import { gameTime, memoryChat } from '../memory.js';
 import { settingOnly } from '../ai/contracts.js';
@@ -21,6 +22,7 @@ import { EMBLEMS } from '../emblems.js';
 import { learning } from '../campaign.js';
 import { carrySkirmishWave } from '../expedition.js';
 import { recordGuildSparringWin } from '../guild.js';
+import { MAP_API_ONLY_DUNGEONS } from '../content/regions.js';
 
 export function createOverlandTravel(
   context,
@@ -149,7 +151,8 @@ export function createOverlandTravel(
     if (!reachedDungeon && !reachedDiscovery) context.daily.closeAtlasOverlay?.();
     if (!reachedDungeon && entry) navigate(entry.scene);
     if (reachedDiscovery && discoveryId) context.daily.arriveDiscovery(discoveryId);
-    if (reachedDungeon) context.daily.arriveDungeon?.(reachedDungeon);
+    if (reachedDungeon && !MAP_API_ONLY_DUNGEONS.includes(reachedDungeon))
+      context.daily.arriveDungeon?.(reachedDungeon);
     context.shell.toast(
       reachedDungeon
         ? newlyUnlocked
@@ -477,6 +480,7 @@ export function createOverlandTravel(
       render();
     }
     if (dcOutcomeSummary?.ambush && run() === current && !fighting && leg) {
+      const seed = lastResponseId.length * 97 + current.index;
       const ambushPlan = buildSkirmishEncounterPlan(
         {
           id: `ambush-${lastResponseId}`,
@@ -484,7 +488,7 @@ export function createOverlandTravel(
           ecology: 'plains',
           level: leg.level || 2,
           tier: 'elite',
-          seed: lastResponseId.length * 97 + current.index,
+          seed,
         },
         leg.level || 2,
       );
@@ -498,10 +502,11 @@ export function createOverlandTravel(
             name: `${act.title} · 突发遭遇`,
             map: 'forest',
             enemyIds: wave.enemies,
+            enemyDefinitions: wave.enemyDefinitions,
             level: wave.level,
             growthEntry: {
               level: wave.level,
-              seed: ambushPlan.rewards.ether * 31,
+              seed,
               sequence: 0,
               map: 'forest',
             },
@@ -579,6 +584,7 @@ export function createOverlandTravel(
           name: `${plan.label} · 第 ${waveIndex + 1}/${plan.encounters.length} 波 (${wave.name})`,
           map,
           enemyIds: wave.enemies,
+          enemyDefinitions: wave.enemyDefinitions,
           level: wave.level,
           boss: wave.boss,
           growthEntry: {
@@ -670,6 +676,13 @@ export function createOverlandTravel(
           context.checkpoint.saveNow();
           context.guild?.open?.('trials');
         },
+        exitToInn() {
+          document.querySelector('#result')?.open && document.querySelector('#result').close();
+          const exited = context.journey.returnInn();
+          context.daily.refresh?.();
+          context.checkpoint.saveNow();
+          return exited;
+        },
       });
       return;
     }
@@ -680,11 +693,10 @@ export function createOverlandTravel(
       const isFinalWave = skirmishRun.waveIndex + 1 >= totalWaves;
       if (!expedition.pendingResult) {
         if (won) await context.battleBarks?.battleWon();
-        let settled = false;
+        let rewards;
         if (won && isFinalWave) {
-          settleSkirmishVictory(session.ai.library, skirmishRun.plan);
+          ({ rewards } = settleSkirmishVictory(session.ai.library, skirmishRun.plan));
           context.quests?.skirmishWon?.(skirmishRun.plan.nodeId);
-          settled = true;
         } else if (won) {
           carrySkirmishWave(expedition, session.battle.state);
         }
@@ -694,8 +706,8 @@ export function createOverlandTravel(
           complete: !won || isFinalWave,
           encounter: skirmishRun.waveIndex,
           awards: expedition.experienceAwards || [],
-          ether: settled ? skirmishRun.plan.rewards.ether : 0,
-          rewards: settled ? skirmishRun.plan.rewards : undefined,
+          ether: rewards?.ether || 0,
+          rewards,
           loot: [],
         };
         context.audio.play(won ? 'victory' : 'defeat');
@@ -726,6 +738,17 @@ export function createOverlandTravel(
             context.daily.refresh?.();
             context.checkpoint.saveNow();
           }
+        },
+        exitToInn() {
+          if (session.journey.expedition !== expedition || session.runtime.mode !== 'battle')
+            return false;
+          document.querySelector('#result')?.open && document.querySelector('#result').close();
+          if (context.journey.returnInn({ skirmishRetreat: expedition })) {
+            context.daily.refresh?.();
+            context.checkpoint.saveNow();
+            return true;
+          }
+          return false;
         },
       });
       return;
@@ -765,7 +788,13 @@ export function createOverlandTravel(
         if (!(await context.lootConflicts.resolve(runId)) || !isCurrentBattle()) return;
       }
       const loot = won && runId ? dungeonLoot(session.ai.library, runId) : [];
-      const ether = won && runId ? settleEther(session.ai.library, runId) : 0;
+      const ether = won ? battleCurrency(expedition.overlandBattle.spec.boss).ether : 0;
+      if (won) {
+        claimBattleRewards(session.ai.library, `${expedition.id}:overland-victory`, {
+          summonContracts: 0,
+          ether,
+        });
+      }
       expedition.status = won ? 'complete' : 'failed';
       expedition.pendingResult = {
         won,
@@ -812,6 +841,18 @@ export function createOverlandTravel(
         }
         context.journey.returnInn();
         context.checkpoint.saveNow();
+      },
+      exitToInn() {
+        if (
+          current?.id === expedition.overlandBattle.overland.run &&
+          stage(current).id === expedition.overlandBattle.overland.leg
+        ) {
+          void settle(current, won, false);
+          expedition.overlandBattle.returnScene = outing()?.scene;
+        }
+        const exited = context.journey.returnInn();
+        context.checkpoint.saveNow();
+        return exited;
       },
     });
   }

@@ -8,6 +8,7 @@ import { claimBattleRewards } from '../src/rewards.js';
 
 test('only confirmed expedition completion grants one contract and claims are idempotent', () => {
   const library = newCampaign(defaultProtagonist());
+  const startingGold = library.inventory.gold;
   const node = { ...library.exploration.ruins.frontier[0], tutorial: true };
   const trip = newExpedition('bossGate', compileRoster(library), node);
   for (let room = 0; room < 5; room++) {
@@ -20,7 +21,9 @@ test('only confirmed expedition completion grants one contract and claims are id
     assert(claimBattleRewards(library, result.rewardId, result.rewards));
     assert.equal(claimBattleRewards(library, result.rewardId, result.rewards), false);
     assert.equal(library.inventory.summonContracts, room === 4 ? 1 : 0);
-    assert.equal(library.inventory.gold, room < 4 ? (room + 1) * 20 : 180);
+    const earned = room < 4 ? (room + 1) * 20 : 180;
+    assert.equal(library.inventory.gold, startingGold + earned);
+    assert.equal(library.inventory.ether, earned);
   }
   const restored = restoreLibrary(JSON.parse(JSON.stringify(library)));
   assert.deepEqual(restored.inventory, library.inventory);

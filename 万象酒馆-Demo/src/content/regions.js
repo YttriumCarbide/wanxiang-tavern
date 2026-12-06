@@ -1,8 +1,15 @@
 import { MILL_ROUTES, MILL_ENEMY_IDS } from './mill-encounters.js';
 import { RUINS_ROUTES, RUINS_ENEMY_IDS } from './ruins-encounters.js';
 import { FOREST_ROUTES } from './forest-encounters.js';
+import {
+  WILDERNESS_LEVEL_RANGE,
+  WILDERNESS_NAME,
+  WILDERNESS_NODES,
+} from './wilderness-encounters.js';
 import { ARENA_QUALIFIER_ENEMIES } from './arena-qualifier-adversaries.js';
 import { SILVER_CROWN_SYNDICATE_ENEMIES } from './silver-crown-syndicate-adversaries.js';
+
+export const MAP_API_ONLY_DUNGEONS = Object.freeze(['clocktower-radiant']);
 export const DUNGEON_SCENE_IDS = Object.freeze(['duel-arena', 'silver-shield-exhibition']);
 
 /** Existing art themes, fixed environment rules and mainline/regional exploration graphs. */
@@ -1267,19 +1274,59 @@ export const REGIONS = Object.freeze({
     boss: 'banditSyndicateKing',
   },
   wilderness: {
-    name: '晴风旷野',
+    name: WILDERNESS_NAME,
     biome: 'wilderness',
+    tier: '中阶',
     description:
-      '星钟城东郊风声掠过牧草与缓坡的开阔原野，旧碎石车辙蜿蜒通向远丘与稀疏栎林，零星风化界碑静立在草色深处。',
-    atmosphere: '白昼天光澄净微暖，野风卷起白野花与草叶微尘，车辙边偶有旧铜机件反光。',
-    sites: ['荒野车辙', '风化界碑', '浅草缓坡', '枯树路标', '林缘石坎', '远丘哨岗'],
+      '星钟城东郊风声掠过牧草的开阔原野，旧驿道与风化界碑静立在草色深处；近来起源成谜的古老遗光机械突然扩大警戒半径拦阻商旅，远丘尽头正回荡着指向「遗光时计塔」的微弱钟鸣。',
+    atmosphere: '白昼天光澄净微暖，野风卷起白野花与草叶微尘，古道边偶有遗光校验光束与铜机反光。',
+    sites: WILDERNESS_NODES.map(({ name }) => name),
+    level: WILDERNESS_LEVEL_RANGE[0],
+    levelRange: WILDERNESS_LEVEL_RANGE,
+    nodes: WILDERNESS_NODES,
     enemies: [
+      'wildernessGrassHound',
+      'wildernessGaleHawk',
+      'wildernessMeadowViper',
+      'wildernessCloverSlime',
+      'wildernessPebbleBeetle',
+      'wildernessBreezeWasp',
+      'wildernessSuncapShroom',
+      'wildernessCairnGolem',
+      'wildernessRoadScout',
+      'wildernessSteppeRam',
+      'wildernessPackAlpha',
+      'wildernessSuncrestRoc',
+      'wildernessBrambleBoar',
+      'wildernessMilepostColossus',
+      'wildernessThornShaman',
+      'wildernessGaleStag',
+      ...WILDERNESS_NODES.filter(({ overlord }) => !overlord).map(({ boss }) => boss),
       'reliclightSparkDrone',
       'reliclightLanternHound',
-      'reliclightAegisPawn',
-      'reliclightChimeMoth',
     ],
-    boss: 'reliclightSolarValkyrie',
+    boss: 'reliclightPatroller',
+    npcPool: [
+      '旧驿站看守·老巴克（东郊驿道口）：守在星钟城东郊残旧驿站棚下的退伍驿卒，偶向路过旅人提醒远丘界碑一带最近总有无法控制的六足遗光机械越界扫瞄。',
+    ],
+    taskHooks: [
+      ...WILDERNESS_NODES.filter(({ overlord }) => !overlord).map(({ id, name, boss }) => ({
+        id: `${id}-hook`,
+        nodeId: id,
+        title: `${WILDERNESS_NAME} · ${name}`,
+        boss,
+      })),
+      {
+        id: 'wilderness-patroller-overlord',
+        nodeId: 'wilderness-outpost',
+        title: '晴风旷野 · 远丘哨岗',
+        boss: 'reliclightPatroller',
+        bossName: '遗光巡逻者',
+        overlord: true,
+        description:
+          '直面游荡在晴风旷野旧界碑间的六足自律霸主「遗光巡逻者」，逐条打断其机械足令其瘫倒，并从残存独眼投射的金蓝光标获取通往近旁「遗光时计塔」的考核指引。',
+      },
+    ],
   },
   'black-market': {
     name: '暗巷黑市',
@@ -1746,11 +1793,11 @@ export const REGIONS = Object.freeze({
   'clocktower-gallery': {
     name: '遗光时计塔',
     biome: 'clocktower-gallery',
-    tier: '中阶',
-    level: 12,
+    tier: '高阶',
+    level: 17,
     description:
-      '耸立在风草长坡北侧断崖之上的遗光文明高塔遗迹。象牙白石砌筑的阶梯摆廊间，巨型黄铜齿轮与沉重钟摆历劫千载仍未停歇；越过星盘回廊直抵塔顶巨钟圣殿，便能听见那尊悬垂于穹顶之下的超巨型吊钟霸主「遗光时钟」发出的悠长鸣响。',
-    atmosphere: '象牙白石阶、低沉齿轮咬合声、缓摆黄铜巨摆与暖金八芒星灯微尘。',
+      '紧邻晴风旷野断崖之上、起源成谜的古老遗光授时高塔。通过旷野巡逻者留下的星轨指引方才显露山道，塔内并非废墟而是精密运转的刻律考场；唯有登上塔顶巨钟圣殿唤醒终极考官「遗光时钟」并令十二刻巨钟停摆，方能通过这场超越20级的最终考核。',
+    atmosphere: '象牙白石阶、低沉齿轮咬合声、缓摆黄铜巨摆与随刻律苏醒的鎏金星灯微尘。',
     sites: [
       '时计塔外廊阶梯',
       '黄铜齿阵偏厅',
@@ -1823,7 +1870,7 @@ export const REGIONS = Object.freeze({
         step: 2,
         parentId: 'clocktower-2-pendulum',
         authoredIndex: 3,
-        levelOffset: 4,
+        levelOffset: 3,
         boss: 'reliclightGrandOrrery',
         overlord: false,
         name: '穹顶悬钟前阶',
@@ -1837,7 +1884,7 @@ export const REGIONS = Object.freeze({
         step: 3,
         parentId: 'clocktower-3-orrery',
         authoredIndex: 4,
-        levelOffset: 6,
+        levelOffset: 5,
         boss: 'reliclightClock',
         overlord: true,
         name: '巨钟圣殿',
@@ -1846,7 +1893,7 @@ export const REGIONS = Object.freeze({
       },
     ]),
     npcPool: [
-      '钟表考据学者·霍拉斯（外廊石阶）：随身背着拓印铜板与听音筒的帝国学者，专注追查遗光文明高塔为何在千年后再度鸣钟。',
+      '钟表考据学者·霍拉斯（外廊石阶）：随身背着拓印铜板与听音筒的帝国学者，追查这座自蚀世纪后便运转至今的古老古塔为何再度鸣钟。',
       '测绘师·安妮卡（齿阵偏厅）：负责绘制塔内黄铜齿轮运转周期的工坊技师，清楚哪些摆廊在整点前后最为凶险。',
       '迷路的寻宝佣兵·布莱克（摆锤连廊）：误触遗光哨戒机关后躲在石柱后喘气，愿以塔顶钟室的捷径情报换取护送脱身。',
     ],
@@ -1858,7 +1905,7 @@ export const REGIONS = Object.freeze({
         boss: 'reliclightCoronaKnight',
         bossName: '遗光日冕骑士',
         description:
-          '踏入遗光时计塔阶梯摆廊，突破列阵守阶的遗光机械与遗光日冕骑士，查明高塔骤然鸣响的缘由。',
+          '依晴风旷野巡逻者投射的星轨路标登临外廊阶梯，突破守阶的遗光机械，迈出刻律考核的第一步。',
       },
       {
         id: 'clocktower-sq1',
@@ -1889,12 +1936,13 @@ export const REGIONS = Object.freeze({
       {
         id: 'clocktower-mq4',
         nodeId: 'clocktower-4-belfry',
-        levelOffset: 6,
+        levelOffset: 5,
         title: '遗光时钟的千年回响',
         boss: 'reliclightClock',
         bossName: '遗光时钟',
+        overlord: true,
         description:
-          '步入塔顶八芒星表盘构成的巨钟圣殿，直面悬垂于穹顶之下的超巨型吊钟霸主「遗光时钟」。',
+          '步入塔顶八芒星表盘圣殿迎战终极考官「遗光时钟」——首击瞬间圣殿蜕变为耀金圣辉钟庭，以破韧令十二刻表盘停摆、通过终极考核。',
       },
     ],
   },
@@ -1902,9 +1950,9 @@ export const REGIONS = Object.freeze({
     name: '遗光时计塔·圣辉钟庭',
     biome: 'clocktower-radiant',
     tier: '高阶',
-    level: 16,
+    level: 20,
     description:
-      '重现失落遗光文明鼎盛荣光的圣白鎏金钟庭。洁净象牙大理石铺展日冕刻度，抛光曜金齿轮、长柄日冕钟摆、穹顶圣钟与浮空编钟共鸣环在炽暖天光下齐鸣运转。',
+      '重现古老遗光高塔鼎盛神韵的圣白鎏金钟庭。洁净象牙大理石铺展日冕刻度，抛光曜金齿轮、长柄日冕钟摆、穹顶圣钟与浮空编钟共鸣环在炽暖天光下齐鸣运转。',
     atmosphere:
       '圣白大理石映照暖金晨辉、圣钟与编钟光环悠然共振、金白齿轮与配重垂链在圣殿两侧律动不息。',
     sites: [
@@ -1928,9 +1976,10 @@ export const REGIONS = Object.freeze({
   'firmament-cascade': {
     name: '穹苍天瀑',
     biome: 'firmament-cascade',
-    level: 5,
+    tier: '中阶',
+    level: 11,
     description:
-      '悬于晴空云海之上的白金大理石天瀑圣台。三联跌水自浮空天门倾泻入镜面浅池，星金环轮在薄雾与浪花之间缓缓流转。',
+      '独立于主线的云海白金大理石奇观支线（目前仅可探索天瀑前半段，上方直入云霄的断崖天梯已被狂暴主瀑封死、无法通过）。因酒馆流传“涨潮时可采极品虹沫水珀，水潭还藏着会飞大鲨鱼”的趣闻，趁着晴好上山逛图看景、摸到水珀便潇洒回头。',
     atmosphere: '天光澄明，水雾轻扬，白石与鎏金倒映在蓝青阶梯水域之上。',
     sites: [
       '白石引水前阶',
@@ -1955,14 +2004,144 @@ export const REGIONS = Object.freeze({
       'firmamentCascadeGolem',
     ],
     boss: 'firmamentSkyShark',
+    nodes: Object.freeze([
+      {
+        id: 'firmament-1-steps',
+        label: '1',
+        kind: 'mainline',
+        step: 0,
+        parentId: null,
+        authoredIndex: 0,
+        levelOffset: 0,
+        boss: 'firmamentTideLancer',
+        overlord: false,
+        name: '白石引水前阶',
+        subtitle: '跌水前阶的持戟守卫',
+        pos: [155, 255],
+      },
+      {
+        id: 'firmament-a-wings',
+        label: 'a',
+        kind: 'branch',
+        step: 1,
+        parentId: 'firmament-1-steps',
+        authoredIndex: 1,
+        levelOffset: 1,
+        boss: 'firmamentCascadeGolem',
+        overlord: false,
+        name: '双翼浮空水台',
+        subtitle: '失控的叠水星核',
+        pos: [390, 105],
+      },
+      {
+        id: 'firmament-2-pool',
+        label: '2',
+        kind: 'mainline',
+        step: 1,
+        parentId: 'firmament-1-steps',
+        authoredIndex: 2,
+        levelOffset: 2,
+        boss: 'firmamentLeviathanSerpent',
+        overlord: false,
+        name: '星环叠水浅池',
+        subtitle: '浅池深涡中的沧蛟',
+        pos: [390, 255],
+      },
+      {
+        id: 'firmament-b-corridor',
+        label: 'b',
+        kind: 'branch',
+        step: 2,
+        parentId: 'firmament-2-pool',
+        authoredIndex: 3,
+        levelOffset: 2,
+        boss: 'firmamentSkyRoc',
+        overlord: false,
+        name: '天瀑跌水长廊',
+        subtitle: '倒卷风瀑的金羽猎手',
+        pos: [625, 420],
+      },
+      {
+        id: 'firmament-3-gate',
+        label: '3',
+        kind: 'mainline',
+        step: 2,
+        parentId: 'firmament-2-pool',
+        authoredIndex: 4,
+        levelOffset: 3,
+        boss: 'firmamentAetherUndine',
+        overlord: false,
+        name: '晴空神门圣坛',
+        subtitle: '三重金环下的潮汐圣灵',
+        pos: [635, 255],
+      },
+      {
+        id: 'firmament-4-source',
+        label: '4',
+        kind: 'mainline',
+        step: 3,
+        parentId: 'firmament-3-gate',
+        authoredIndex: 5,
+        levelOffset: 5,
+        boss: 'firmamentSkyShark',
+        overlord: true,
+        name: '穹苍悬瀑源心',
+        subtitle: '深池渊海的噬渊霸主',
+        pos: [870, 255],
+      },
+    ]),
+    npcPool: [],
     taskHooks: [
       {
-        id: 'firmament-shark-overlord',
-        title: '穹苍天瀑 · 噬渊巨鲨试战',
+        id: 'firmament-mq1',
+        nodeId: 'firmament-1-steps',
+        title: '跌水前阶的持戟守卫',
+        boss: 'firmamentTideLancer',
+        bossName: '碎浪戟鱼卫',
+        description: '登上白石引水前阶，突破镇守引水闸口的碎浪戟鱼卫，打开通往镜面浅池的水道。',
+      },
+      {
+        id: 'firmament-sq1',
+        nodeId: 'firmament-a-wings',
+        title: '失控的叠水星核',
+        boss: 'firmamentCascadeGolem',
+        bossName: '叠水星核灵',
+        description: '绕道双翼浮空水台，制服失衡暴走的叠水星核灵并稳住星金引水环。',
+      },
+      {
+        id: 'firmament-mq2',
+        nodeId: 'firmament-2-pool',
+        title: '浅池深涡中的沧蛟',
+        boss: 'firmamentLeviathanSerpent',
+        bossName: '瀑渊沧蛟',
+        description: '涉过星环叠水浅池，迎战掀起漩涡阻断圣台通道的瀑渊沧蛟。',
+      },
+      {
+        id: 'firmament-sq2',
+        nodeId: 'firmament-b-corridor',
+        title: '倒卷风瀑的金羽猎手',
+        boss: 'firmamentSkyRoc',
+        bossName: '晴穹金羽鹏',
+        description: '深入天瀑跌水长廊，击退盘踞云门、借风倒卷瀑布的晴穹金羽鹏。',
+      },
+      {
+        id: 'firmament-mq3',
+        nodeId: 'firmament-3-gate',
+        title: '三重金环下的潮汐圣灵',
+        boss: 'firmamentAetherUndine',
+        bossName: '穹源潮汐圣灵',
+        description: '在晴空神门圣坛破解三重金环水幕，击败守护深池源心的穹源潮汐圣灵。',
+      },
+      {
+        id: 'firmament-mq4',
+        nodeId: 'firmament-4-source',
+        levelOffset: 5,
+        title: '深池渊海的噬渊霸主',
         boss: 'firmamentSkyShark',
         bossName: '穹苍噬渊鲨',
         overlord: true,
-        description: '直面潜伏于穹苍天瀑深池中的超巨型渊海霸主「穹苍噬渊鲨」。',
+        description:
+          '在尽头「穹苍圣台」仰望彻底封死上层去路的万丈天瀑与测绘师劝返木牌，采完虹沫水珀准备折返时，惊动了把下层深潭当澡盆的霸主「穹苍噬渊鲨」，将其打服后潇洒满载而归。',
       },
     ],
   },
@@ -2036,11 +2215,13 @@ export function regionTaskHookFor(exploration, bossId = null) {
   const worldHooks = Array.isArray(exploration?.world?.taskHooks)
     ? exploration.world.taskHooks
     : null;
+  const regionalHooks =
+    exploration?.world && MAP_API_ONLY_DUNGEONS.includes(exploration.map)
+      ? []
+      : REGIONS[exploration?.map]?.taskHooks || [];
   const hooks =
     worldHooks ||
-    (isJacobsLadderExploration(exploration)
-      ? JACOBS_LADDER_CONFIG.taskHooks
-      : REGIONS[exploration?.map]?.taskHooks || []);
+    (isJacobsLadderExploration(exploration) ? JACOBS_LADDER_CONFIG.taskHooks : regionalHooks);
   if (!hooks.length) return null;
   if (exploration?.taskHookId) {
     const byId = hooks.find((hook) => hook.id === exploration.taskHookId);

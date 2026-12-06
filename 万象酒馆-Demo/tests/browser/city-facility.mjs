@@ -2,32 +2,28 @@ import assert from 'node:assert/strict';
 import { cityFacilities } from '../../src/city-directory.js';
 import { REGIONS } from '../../src/content/regions.js';
 import { guildBountyBoard } from '../../src/guild.js';
-import { openCityDirectory } from './town-navigation.mjs';
+import { openCityDirectory, travelTownScene } from './town-navigation.mjs';
 
 export async function openCityFacility(page, facility, options = {}) {
   const { cityId = null, verify = facility === 'blacksmith', tap = false } = options;
   await page.waitForFunction(
-    () => document.querySelector('#inn-frame iframe')?.contentWindow?.modelReady,
+    () => document.querySelector('#inn-frame iframe')?.contentWindow?.modelReady === true,
   );
-  const atlas = page.frameLocator('#daily-atlas-frame');
-  const map = atlas.locator('#street-map');
-  if (!(await map.isVisible())) {
-    const outingBtn = page.locator('[data-daily="outing"]');
-    await outingBtn.waitFor({ state: 'visible' });
-    if (tap) await outingBtn.tap();
-    else await outingBtn.click();
-    await map.waitFor({ state: 'visible', timeout: 20000 });
+  const inTavern = await page.evaluate(() =>
+    Boolean(document.querySelector('#inn-frame iframe')?.contentWindow?.assetPreview),
+  );
+  if (inTavern) {
+    await travelTownScene(page, 'city-center');
   }
-  await page.waitForFunction(
-    () => document.querySelector('#daily-atlas-frame')?.dataset.loading !== 'true',
-  );
+  const directory = await openCityDirectory(page);
   if (cityId) {
-    const citySelect = atlas.locator('#street-map-city');
-    if (await citySelect.isVisible()) await citySelect.selectOption(cityId);
+    assert.equal(await directory.getAttribute('data-city'), cityId);
   }
-  const facilityButton = atlas.locator(`[data-atlas-facility="${facility}"]`);
+  const facilityButton = directory.locator(`[data-city-facility="${facility}"]`);
   if (tap) await facilityButton.tap();
   else await facilityButton.click();
+  await directory.waitFor({ state: 'hidden' });
+  await page.locator(FACILITY_DIALOGS[facility].dialog).waitFor({ state: 'visible' });
   if (facility === 'blacksmith' && verify) await verifyBlacksmithWorkspace(page);
 }
 
@@ -79,7 +75,8 @@ async function verifyMarketRules(shop) {
 async function verifyGuildNoticeBoard(guild, cityId) {
   const notices = guild.locator('.guild-notice-board .guild-notice');
   assert((await notices.count()) > 0);
-  assert.equal(await notices.locator('.guild-card-meta h3, .guild-card-desc').count(), 0);
+  assert.equal(await notices.locator('.guild-card-meta h3').count(), await notices.count());
+  assert.equal(await notices.locator('.guild-card-desc').count(), await notices.count());
   assert.equal(await notices.locator('.guild-card-obj').count(), await notices.count());
   assert.equal(await guild.locator('[data-guild-tab="supplies"], [data-guild-buy]').count(), 0);
   const { day, tavernQuests } = await guild.evaluate(() => {
@@ -88,13 +85,16 @@ async function verifyGuildNoticeBoard(guild, cityId) {
   });
   const expected = guildBountyBoard({ daily: { day }, tavernQuests }).map((bounty) => {
     const targets = bounty.targetMaps.map((id) => REGIONS[id].name);
-    if (bounty.targetKind === 'any-road') targets.unshift('大地图游荡敌群');
+    if (bounty.spawnSkirmish?.label) targets.unshift(bounty.spawnSkirmish.label);
+    else if (bounty.targetKind === 'any-road') targets.unshift('大地图游荡敌群');
     const active = tavernQuests.find(
       ({ bountyId, status }) => bountyId === bounty.id && status === 'active',
     );
     const current = active?.objectives?.[0]?.current ?? 0;
     return {
       id: bounty.id,
+      title: bounty.title,
+      description: bounty.description,
       objective: targets.join(' / ') + ' ' + current + '/' + bounty.targetCount,
     };
   });
@@ -103,6 +103,8 @@ async function verifyGuildNoticeBoard(guild, cityId) {
       const objective = card.querySelector('.guild-card-obj')?.innerText ?? '';
       return {
         id: card.dataset.bountyId,
+        title: card.querySelector('.guild-card-meta h3')?.innerText ?? '',
+        description: card.querySelector('.guild-card-desc')?.innerText ?? '',
         objective: objective.trim().replace(/^◆\s*/u, '').replace(/\s+/gu, ' '),
       };
     }),
@@ -473,8 +475,7 @@ export async function verifyCityFacilityDistribution(page, cityId) {
     const config = FACILITY_DIALOGS[facility];
     const expectedHeading = `${expectation.name} · ${config.label}`;
 
-    const directory = await openCityDirectory(page);
-    await directory.locator(`[data-city-facility="${facility}"]`).click();
+    await openCityFacility(page, facility, { cityId, verify: false });
 
     const serviceDialog = page.locator(config.dialog);
     await serviceDialog.waitFor({ state: 'visible' });

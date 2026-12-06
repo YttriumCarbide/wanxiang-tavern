@@ -1,6 +1,30 @@
 {
   "version": 1,
   "files": {
+    "assets/abundant-dark-spirit.glb": {
+      "bytes": 418576,
+      "hash": "fefe9dd233f2f5d7e0f2d61b2da9e59ba83b0da73c107992397ecc6b80049d2e"
+    },
+    "assets/abundant-fire-spirit.glb": {
+      "bytes": 420320,
+      "hash": "698c415b70e1fadc8f4f9a6c2ee5b5a05441cca696426f4a36951a7435087213"
+    },
+    "assets/abundant-light-spirit.glb": {
+      "bytes": 403976,
+      "hash": "4d57ca6a338b9b571c3c35d06befbf9ae15c454a056cb6610236afae7f2ec9b6"
+    },
+    "assets/abundant-lightning-spirit.glb": {
+      "bytes": 422116,
+      "hash": "5b8591a360f28e5ce078083cd3621dd1cf9db4c01f5de95c850f323838ca2b7c"
+    },
+    "assets/abundant-water-spirit.glb": {
+      "bytes": 438592,
+      "hash": "a3198d20c5ee033f9800b3eceb7d4a82847f6781b8c6ee23b27c5dc7df5120ea"
+    },
+    "assets/abundant-wind-spirit.glb": {
+      "bytes": 428480,
+      "hash": "cb2022c9b0eb37edc9706021e6186e52afa7fe77cd7085ff026980de25801268"
+    },
     "assets/abyss-devourer-python.glb": {
       "bytes": 216480,
       "hash": "033b62ec7b4a16073fb593a20fbeb9485bf122589cef73e73c33f094b73094d0"
@@ -193,6 +217,30 @@
       "bytes": 133304,
       "hash": "f52ff594902fe70f5721d9c4015bf2a6ddd0ac6a0fe1aecdccbaef0a5e17a4c0"
     },
+    "assets/basic-dark-spirit.glb": {
+      "bytes": 161096,
+      "hash": "d08475d2d3ae2e9a88d966ee4b5adb95123bb80810c0faebaa0512c70d5ed612"
+    },
+    "assets/basic-fire-spirit.glb": {
+      "bytes": 163756,
+      "hash": "5c4a1d07785bfd36a35c0bb95218bff8b744d2e91b9a8bb24638c474e3c022c7"
+    },
+    "assets/basic-light-spirit.glb": {
+      "bytes": 152792,
+      "hash": "615add212c3a1411eb31114a1ebba2ca8f4529d85ffe233c40ba00c107817e89"
+    },
+    "assets/basic-lightning-spirit.glb": {
+      "bytes": 176844,
+      "hash": "66dae74e6cf9b28574023b38beb0fb29e66a75be1a8f9cb5e7a55a21a9131b32"
+    },
+    "assets/basic-water-spirit.glb": {
+      "bytes": 151788,
+      "hash": "b4cb3426b26f52f563214b5fb4757c84b14874a5cd00d37942e0d81d0b4bc6bd"
+    },
+    "assets/basic-wind-spirit.glb": {
+      "bytes": 220360,
+      "hash": "8d23792796996dbba15e5107828bf01ec842ba75b4d76e00fff02357fd7e7f10"
+    },
     "assets/battle.glb": {
       "bytes": 7766124,
       "hash": "2613492da6c09d684498ad78f8edc9c1f20863f16d9526ef96e919c81b78c2d8"
@@ -258,12 +306,12 @@
       "hash": "ae9e2ef5d93de19a683e605280b2c62955f209adf4766ab2caf631a55a699874"
     },
     "assets/clocktower-radiant.glb": {
-      "bytes": 3635764,
-      "hash": "6ee9499a95b2c6002784f9bfe74c6925b6fe01eab9dcde98c0ee2f1bf3f14b50"
+      "bytes": 3748472,
+      "hash": "1df2d7fac88bb61f0c7977f074fdea4cd18a95d3452e666f994965f8b404bef1"
     },
     "assets/conduit-wisp.glb": {
-      "bytes": 21068,
-      "hash": "3b555f1fed2635a1a916649b793a33e93e6901c258f65db30a37f528fdb92c02"
+      "bytes": 202472,
+      "hash": "afc8a95b69bbd1228cccc8fcd8c15f59481455c3bbcf698fcb6943a1f5555d2d"
     },
     "assets/corridor.glb": {
       "bytes": 510024,
@@ -280,6 +328,10 @@
     "assets/crystal-miner.glb": {
       "bytes": 41768,
       "hash": "94aaa061c09c4d0aa9413ff395f7dc74e2405e1a3364fe9eda525499c5c1ecf6"
+    },
+    "assets/cultist-specter.glb": {
+      "bytes": 170600,
+      "hash": "312b0a3b77d7008905cfdfb00c4e1b6b3530fc2dbc6142b53ebd773a5b52b724"
     },
     "assets/darkscale-warlord.glb": {
       "bytes": 3976796,
@@ -429,6 +481,22 @@
       "bytes": 315744,
       "hash": "cffe73f8a95a3cbc4d3b601fb26feeab77e57ca8253092de887ea38a2a479c9d"
     },
+    "assets/events/clocktower-gallery-event.webp": {
+      "bytes": 432824,
+      "hash": "9b840a16b27523fac109d85178e9443c6ee5f30dee98e0486fc57b59edde56c5"
+    },
+    "assets/events/clocktower-gallery-quest.webp": {
+      "bytes": 483864,
+      "hash": "f23885299b299b9c78bddd9cc49905f4018ffade9215e3db0699b50069292e91"
+    },
+    "assets/events/clocktower-radiant-event.webp": {
+      "bytes": 448964,
+      "hash": "22e0deab144df39c985004c1afdc10a1c756dde75ec966818e8db122087ca3eb"
+    },
+    "assets/events/clocktower-radiant-quest.webp": {
+      "bytes": 511764,
+      "hash": "9f88fcb63b335b7e597748d39cb2a75b2f71488ce7a9c72a4156b94b41540984"
+    },
     "assets/events/duel-arena-event.webp": {
       "bytes": 174266,
       "hash": "cf9927a226ea0933720224b7d4f14f47d22a0243a3f5f3cf478b517b80e04eb0"
@@ -444,6 +512,14 @@
     "assets/events/dynasty-quest.webp": {
       "bytes": 292372,
       "hash": "13b137c2cb55c88557cc63d12a7ad880c81db9f9cb5360c3c2a21b5f56cf3adc"
+    },
+    "assets/events/firmament-cascade-event.webp": {
+      "bytes": 378046,
+      "hash": "d4dbf1eb3489b211fada6e422d082d8e2192b5fac5d17ab54202ba79f2d520ef"
+    },
+    "assets/events/firmament-cascade-quest.webp": {
+      "bytes": 439808,
+      "hash": "b96acd6ad09477ef63d0c1a5f078f8a123f3ae96ba9fb2a8dbba64c8866ac5a0"
     },
     "assets/events/forest-event.webp": {
       "bytes": 379934,
@@ -1326,8 +1402,8 @@
       "hash": "ce9c9cc8842b3ba3fcf792bc390bd89c5560ee3abb8c9b310891540514236953"
     },
     "assets/firmament-shark.glb": {
-      "bytes": 1430980,
-      "hash": "acf4433e192fd5f06401c16fe75e53e56c0828c6de9ade75a16c779cac139820"
+      "bytes": 1247376,
+      "hash": "566a796eb511bd73336420d4fd8159146f2515166e7b9427588c6400817242dd"
     },
     "assets/firmament-sky-gull.glb": {
       "bytes": 41072,
@@ -1846,8 +1922,32 @@
       "hash": "0d809f285c5b6f124b00118982e98e3ce89789ce91badb0d8ea44a6969f516f1"
     },
     "assets/pebble.glb": {
-      "bytes": 19232,
-      "hash": "06884b438456df39eb3bf04b5b8da77f9d5730c369a714f60daa4bf61c03f3c4"
+      "bytes": 124548,
+      "hash": "956e95e23209f3dca6ae1eb0923583ec826d3179d2f06569918aa16f369b6152"
+    },
+    "assets/portraits/abundant-dark-spirit.svg": {
+      "bytes": 99394,
+      "hash": "b0fc1834a9d6eca4ee9e2b7bfefd260224fb2de2ebb22351126e07cd8402c28e"
+    },
+    "assets/portraits/abundant-fire-spirit.svg": {
+      "bytes": 99892,
+      "hash": "0797ee479e4a8ab6b7d230815d2c9a62278390865f1d59a1f1c75825d6a94660"
+    },
+    "assets/portraits/abundant-light-spirit.svg": {
+      "bytes": 95909,
+      "hash": "4f786ce4160aad0e5766469350d04e08ca9149c91e836034cfb8c94580c6f39b"
+    },
+    "assets/portraits/abundant-lightning-spirit.svg": {
+      "bytes": 100395,
+      "hash": "3f0285b0397863cb41340710c2dd7ddc6ba565f30738a9b6b740dd6b7a704b79"
+    },
+    "assets/portraits/abundant-water-spirit.svg": {
+      "bytes": 104375,
+      "hash": "34f85ebcfae20ed4638feaf530b0b50c6e88e914f8c0ccf4624ad47e3717646f"
+    },
+    "assets/portraits/abundant-wind-spirit.svg": {
+      "bytes": 101884,
+      "hash": "10217eecb80f6ffe17f832e484aa84a5e382c2355aff5d129f1c02d19181fa27"
     },
     "assets/portraits/abyss-devourer-python.svg": {
       "bytes": 49863,
@@ -2037,6 +2137,30 @@
       "bytes": 24933,
       "hash": "794e080efd899a2a27988b24568c390e86bd9d61b899c3e709afd9a36e9df6f0"
     },
+    "assets/portraits/basic-dark-spirit.svg": {
+      "bytes": 37889,
+      "hash": "29ccb563fe881a6b00da4c06fa5167d60ebaf7737f701989edad0782bdc54cfa"
+    },
+    "assets/portraits/basic-fire-spirit.svg": {
+      "bytes": 39134,
+      "hash": "09082aff78b5f0f07a04a8d1fa0feb6d337335da74046dff145c30666464450a"
+    },
+    "assets/portraits/basic-light-spirit.svg": {
+      "bytes": 35898,
+      "hash": "aaa29dd77de43cbfe2ec989b0efe39828190b2f090eb52f9bfb6b95827c64f72"
+    },
+    "assets/portraits/basic-lightning-spirit.svg": {
+      "bytes": 42127,
+      "hash": "78dc323467d3551022260ae29965971f2f6d5f22f2abd273a7dc5df3e7b2fb8e"
+    },
+    "assets/portraits/basic-water-spirit.svg": {
+      "bytes": 35898,
+      "hash": "b209aa687f37f14c473c22d39a40b4004b8cee41b19d0ba6c75e2d6892fbc6e5"
+    },
+    "assets/portraits/basic-wind-spirit.svg": {
+      "bytes": 52580,
+      "hash": "37c48116243dfc65a32d94669f236c136664ca004c881fcfcc64736971d445a7"
+    },
     "assets/portraits/bicolor-scale-python.svg": {
       "bytes": 27210,
       "hash": "5eaf9d45eb7d656a354679713a7e8f1df90141f5e6302a367d8923ba9934e139"
@@ -2114,8 +2238,8 @@
       "hash": "6481daa3d0737c7e0b85d684d3dc01a0361bb7d948c9dd1425d11846dac7c55c"
     },
     "assets/portraits/conduit-wisp.svg": {
-      "bytes": 4755,
-      "hash": "f193341b1ebc351af74ee88666cfd23bd918454f846a21b253c6ab5720ce36f8"
+      "bytes": 47842,
+      "hash": "27a417aad4c2bb035f66d9aa3d8bdc6ae5d6a142007f7bb63339378be6c4e37e"
     },
     "assets/portraits/corridor-guard.svg": {
       "bytes": 4511,
@@ -2134,8 +2258,8 @@
       "hash": "e2dcd6d27e815aeea3f01a159283eb99dea696c561308c10caa0c818c0c2b711"
     },
     "assets/portraits/cultist-specter.svg": {
-      "bytes": 4757,
-      "hash": "ef48cf7797fa170f24ceac9929e8fa431ebaf77a27fd8c745d0787724576555f"
+      "bytes": 39129,
+      "hash": "465826c2a4dd7f44c43506047629ce03fb294ea6f3071c32506139d76def9ab9"
     },
     "assets/portraits/cultist.svg": {
       "bytes": 5748,
@@ -2294,8 +2418,8 @@
       "hash": "7e7409800e670513cb0542097aee1efb83b14dd48f5647eaf7556762b5d6831a"
     },
     "assets/portraits/firmament-shark.svg": {
-      "bytes": 306697,
-      "hash": "a2cf10e1a682724b42834d7f1ec91609742c391ceed43466b79fc34e699a4a28"
+      "bytes": 275352,
+      "hash": "13b90f11e38947afee1d254c1eb8b74242f504a97d45ed2b2ede6dd354d4f86d"
     },
     "assets/portraits/firmament-sky-gull.svg": {
       "bytes": 7509,
@@ -2558,8 +2682,8 @@
       "hash": "eb61605dd28f862f5c0bb02f8ffe4007684e9502736cb2f42a145436c4e1c3f3"
     },
     "assets/portraits/pebble.svg": {
-      "bytes": 4009,
-      "hash": "20543dc25d9181dbcdfd2fe2b4638ed8b48b58fb3998ceb68a122f558c5516b9"
+      "bytes": 29162,
+      "hash": "7f40bb138cf536d88be226e276a17142bff181366912ed02a6a53da1648043c4"
     },
     "assets/portraits/protagonist-female.jpg": {
       "bytes": 948536,
@@ -2649,6 +2773,10 @@
       "bytes": 20219,
       "hash": "4dfd49e5795fca29fdcf5518f3697f223a3b3195ecb2c1f9be0866d666dd7396"
     },
+    "assets/portraits/reliclight-patroller.svg": {
+      "bytes": 1494910,
+      "hash": "780b4b4d97ca6537b930eb7bb971b5a46664615abc2af2a245738622f481fe60"
+    },
     "assets/portraits/reliclight-prism-turret.svg": {
       "bytes": 35902,
       "hash": "54df1dc79ec0182b277f09e3a8dda1744eb982eb5510b2b028912157e72b7b11"
@@ -2681,9 +2809,13 @@
       "bytes": 20428,
       "hash": "9407ba6f2cd37d3988c70f3103337e64fac20897afd60c8f85e845e754c8f118"
     },
+    "assets/portraits/rift-dark-dust.svg": {
+      "bytes": 50084,
+      "hash": "921bceddf1f55fa7a1290501070fb25e801b8eb5bb7dc8abc16fddc3c569750d"
+    },
     "assets/portraits/rift-mote.svg": {
-      "bytes": 10170,
-      "hash": "2064d9a1a7dd946a60dca0c4a513f2fb1ceaaa823fec455f10d9dbf9f9fbec6c"
+      "bytes": 61036,
+      "hash": "1b17f0e050272e8f153dad85a3ae1ec66b70a1e4e6e14b8e7beddaba2cd828dc"
     },
     "assets/portraits/rodris-de-vivar-v3.png": {
       "bytes": 2587375,
@@ -2746,8 +2878,8 @@
       "hash": "c4121a2996fdf40cd46f8294f4ee83548b1f1460ea6e81115324e863fa54c62f"
     },
     "assets/portraits/shard-sprite.svg": {
-      "bytes": 4755,
-      "hash": "1c09bd077e8e5d491bedd559813271427f264952268b26c547bdfea6d7867121"
+      "bytes": 27424,
+      "hash": "1ef1ba11638f7a764c927eab4c7a463180a3d76f7a4e2a73885fa7970c7b1b9d"
     },
     "assets/portraits/shell-gatherer.svg": {
       "bytes": 9940,
@@ -2885,6 +3017,90 @@
       "bytes": 1330,
       "hash": "b4319d1cdf31ebe77e53da30f5d35533d11ea152ed0b8903ca6b8a8b6a86b6c3"
     },
+    "assets/portraits/wilderness-bramble-boar.svg": {
+      "bytes": 29426,
+      "hash": "495688707569c67a9c5a971933f2e74984ed9681f66642de9ee0ca7372474767"
+    },
+    "assets/portraits/wilderness-breeze-wasp.svg": {
+      "bytes": 13240,
+      "hash": "4b0c9a668de3f39d7c780e21fe30018fb366042b741eb56cb5b7882a1201edf6"
+    },
+    "assets/portraits/wilderness-cairn-golem.svg": {
+      "bytes": 5023,
+      "hash": "c7688b0b9fb93ba743f1b828faf968d8d7b51c904d5abc2bfc2b159b18bf7878"
+    },
+    "assets/portraits/wilderness-cairn-titan.svg": {
+      "bytes": 50097,
+      "hash": "3d52655ae310f0d8ad685c5e0472ad0e2bd27b6eee15097d8aa40b7ff4ee7169"
+    },
+    "assets/portraits/wilderness-clover-slime.svg": {
+      "bytes": 4031,
+      "hash": "a5b88afdc071f80b1475883fe1cb8687314ce264b0b4f02a130cb9819dca3f9d"
+    },
+    "assets/portraits/wilderness-gale-hawk.svg": {
+      "bytes": 11246,
+      "hash": "a2a23beb64a8b2b4e5091e85c919ad886b9b76a25af0e12afb16b25281f37363"
+    },
+    "assets/portraits/wilderness-gale-stag.svg": {
+      "bytes": 34153,
+      "hash": "008e0d9ae96b1da105555e9a790b6322b912bbb94bd879dbd4883d864e6bd0a3"
+    },
+    "assets/portraits/wilderness-grass-hound.svg": {
+      "bytes": 9007,
+      "hash": "24a6b66814246b3519b7f4bbb91a64c80f177fe2b2252138850236453fef0db0"
+    },
+    "assets/portraits/wilderness-meadow-sovereign.svg": {
+      "bytes": 64544,
+      "hash": "0e0b7912736f02ebef437490941cb51f3cb099b4fdf85df9acf053f4ee761d48"
+    },
+    "assets/portraits/wilderness-meadow-viper.svg": {
+      "bytes": 12743,
+      "hash": "dc59a390f5e5c0ba42479b05469583e669fd028ac03e80a45c969621f2dc8e95"
+    },
+    "assets/portraits/wilderness-milepost-colossus.svg": {
+      "bytes": 25446,
+      "hash": "c8cfbc15264feef48c13ac201f7d811ac9e11775a335f09497f4826e69ba7254"
+    },
+    "assets/portraits/wilderness-pack-alpha.svg": {
+      "bytes": 28677,
+      "hash": "301d57f3fbbfa191fd0ca5d07446fa3f285e90b079b97fef144ab0d2430e3654"
+    },
+    "assets/portraits/wilderness-pebble-beetle.svg": {
+      "bytes": 8760,
+      "hash": "7974f77580f9343bc3e78271333eb7176a5a5f8e9b96d4aa0306fab60b2bd151"
+    },
+    "assets/portraits/wilderness-road-scout.svg": {
+      "bytes": 11496,
+      "hash": "ff2c75e88c999129265ba6b5ba34c55892a33c9693f2ae8ebebbed4e66f1a4e6"
+    },
+    "assets/portraits/wilderness-skybanner-griffin.svg": {
+      "bytes": 41133,
+      "hash": "d0bf59c45dfbfadb960f606ee4ed22bdd927264d632baccaf04791512bb33a7c"
+    },
+    "assets/portraits/wilderness-steppe-ram.svg": {
+      "bytes": 5271,
+      "hash": "c2d9de5fb412bd5134a9bb2e7095efaaba1759dd9f89820f1ca0fb9759d75e86"
+    },
+    "assets/portraits/wilderness-suncap-shroom.svg": {
+      "bytes": 5025,
+      "hash": "1cbbd09a38475a8bac5e0fa8ca6dce4caf969fe951cb4283da4f0a5c9086a61a"
+    },
+    "assets/portraits/wilderness-suncrest-roc.svg": {
+      "bytes": 43120,
+      "hash": "bf9e401ff236fe7c556ff3dec4a3effc317a6866b675c2ba990bb59820de12c9"
+    },
+    "assets/portraits/wilderness-sunroad-centurion.svg": {
+      "bytes": 34170,
+      "hash": "09d9e497226e4157371dcca02b6365710d658f4ff24cbbea0892514cd1cf38af"
+    },
+    "assets/portraits/wilderness-thorn-shaman.svg": {
+      "bytes": 37145,
+      "hash": "3d27d85a4552c34ccd90e93216479565eccb0b10c6308658830315ed4749def3"
+    },
+    "assets/portraits/wilderness-windwolf-matriarch.svg": {
+      "bytes": 57820,
+      "hash": "bb37605eb2cb0c43373eb4e8db88e78a952afb2f0868513af1e721f5ac0f4ada"
+    },
     "assets/portraits/yuto-nakashi-v1.png": {
       "bytes": 2246191,
       "hash": "6b5d6c4bd52550ed99c82358c63f14be457c7dd0b45eb567a7f2f970434454e2"
@@ -2906,8 +3122,8 @@
       "hash": "f21bee4775406e5e45c81ccd87bed3e8c36cbf25afd899413a0bb5b0cf671ba8"
     },
     "assets/preview-clocktower-radiant.glb": {
-      "bytes": 945312,
-      "hash": "acf1af458625ec666048b3d3091c51906feddee1cb1c43ef194029a9e3edc820"
+      "bytes": 952380,
+      "hash": "17240bce43835645c356bc795ed150d876e885fb6825d7e21d736b7fbdf178fd"
     },
     "assets/preview-duel-arena.glb": {
       "bytes": 2006132,
@@ -2954,8 +3170,8 @@
       "hash": "ff5c5a9b6c384d5f01ebe030fa4418f074dd4688fa1ca23e9ccd864af1db856b"
     },
     "assets/preview-reliclight-clocktower.glb": {
-      "bytes": 912304,
-      "hash": "13034628083b07657af49c314e1de7fad11a0472b5272d04a834012bc3d74d8c"
+      "bytes": 919356,
+      "hash": "935964219c16d56d7e159ab94af5d02515cc2eee1673e88648415439f0176170"
     },
     "assets/preview-ruins.glb": {
       "bytes": 974448,
@@ -2974,8 +3190,8 @@
       "hash": "48272705c3a8706101877781ad3689c324b62a761684b4c7e8f8a4e898061e98"
     },
     "assets/preview-wilderness.glb": {
-      "bytes": 1178660,
-      "hash": "8049bb4a33c5c671b9aa610b2179d3edad30da3f73335fb1c9f9ecd507cb40e5"
+      "bytes": 1202640,
+      "hash": "7e87bccd3ac263ba447f0ce78395c5e2af0b2dec56ac139dc87801169b34ec2d"
     },
     "assets/preview-xianxia.glb": {
       "bytes": 1512384,
@@ -3038,12 +3254,12 @@
       "hash": "764fdcaeff520d9e29529ab9a886e64de85bcdbe0e15f04c2436e6a44d643aaf"
     },
     "assets/reliclight-clock.glb": {
-      "bytes": 1491092,
-      "hash": "58ff5eba955be6c34aef7a37c22eff94b4040443ad726b39d7eed5f6e3a24bd7"
+      "bytes": 1445640,
+      "hash": "df4a199a41eb0cd4c18250f81c57fd9ab4e3e50c4da7efb25ab73c04bd3549be"
     },
     "assets/reliclight-clocktower.glb": {
-      "bytes": 3596044,
-      "hash": "a4bf15dbb93ab5c66cdcca0433699bafb26bdf120a2ecb226d2aec872b3d530d"
+      "bytes": 3573416,
+      "hash": "2187999a25f01fa820fefc2b6a2607cebb879f7d9e332a7f4f22f76cec7d74d7"
     },
     "assets/reliclight-corona-knight.glb": {
       "bytes": 300468,
@@ -3060,6 +3276,10 @@
     "assets/reliclight-lantern-hound.glb": {
       "bytes": 95860,
       "hash": "df8bd620dc3bd1ac77e1c90d8a379cd0c19225e35d120454ec566c17eb6a5611"
+    },
+    "assets/reliclight-patroller.glb": {
+      "bytes": 4017548,
+      "hash": "3fac230301a0d3e0f2bcbf370470334718ab9e801595eeaa6f9fcd8b12859495"
     },
     "assets/reliclight-prism-turret.glb": {
       "bytes": 149352,
@@ -3093,9 +3313,13 @@
       "bytes": 88732,
       "hash": "6aecdb9da809733e510a7fcd30700022455cf14aa06feb09242466b74263a475"
     },
+    "assets/rift-dark-dust.glb": {
+      "bytes": 213656,
+      "hash": "4726ab50128ec0b9b7707eb4182f8e02fe54197a089d9a5bd05f306af253e7d5"
+    },
     "assets/rift-mote.glb": {
-      "bytes": 44284,
-      "hash": "83d2f9a0d25bcb49a3ef3ff41210f43dbdfd409825d5513a4d828bc0a71ddb61"
+      "bytes": 254740,
+      "hash": "3783414ec5875c288d930493d64edc841f6965ce4abe9bcb58c5c1331252dca2"
     },
     "assets/rogue-arm.glb": {
       "bytes": 36388,
@@ -3142,8 +3366,8 @@
       "hash": "ea4e4506ee3e71b9d9b731057b4b2c24c6c3626eaab72a0decd9aca6fe9ba1f7"
     },
     "assets/shard-sprite.glb": {
-      "bytes": 21068,
-      "hash": "f05f62a79eaaa2cec381b08f4257230b245691ac5e909c6c519206cd38b94f13"
+      "bytes": 117244,
+      "hash": "0f2dbd95a21ef3632590ca93a3b59e44e7634cdbec859a11fef48e8e94f32006"
     },
     "assets/shell-gatherer.glb": {
       "bytes": 48644,
@@ -3268,6 +3492,90 @@
     "assets/wasteland.glb": {
       "bytes": 4648264,
       "hash": "208a427133f24238d00b22b1e33f5273bec532b8f77094e7add49c2f57b649f0"
+    },
+    "assets/wilderness-bramble-boar.glb": {
+      "bytes": 127572,
+      "hash": "c9372c0de68f5e9c31fce3a21607d16c02c094c9645624344d2c63074bfd4812"
+    },
+    "assets/wilderness-breeze-wasp.glb": {
+      "bytes": 60968,
+      "hash": "a95ac78e3e694e09d90b7cd4d08a8d021d01a5eedcc5d71228e5fba963c0a915"
+    },
+    "assets/wilderness-cairn-golem.glb": {
+      "bytes": 27716,
+      "hash": "2369c9646042e83ab21f8bbedd7ed82273f9775061f790dcac1309ce93993a47"
+    },
+    "assets/wilderness-cairn-titan.glb": {
+      "bytes": 217132,
+      "hash": "e25c350ed72f4527ad8c457452da829234dfaac6212afda1dce4510213f07d61"
+    },
+    "assets/wilderness-clover-slime.glb": {
+      "bytes": 22548,
+      "hash": "58c82f4d73a88695b49141a2829f562413030b789a264b1ec8e376036cfabb87"
+    },
+    "assets/wilderness-gale-hawk.glb": {
+      "bytes": 56172,
+      "hash": "ba2c6a3aa6457abee768814d303ed82c9d65d9e6e3d9f8c703faba94cb163685"
+    },
+    "assets/wilderness-gale-stag.glb": {
+      "bytes": 146892,
+      "hash": "c3a2791c4f6084e4f32e159bbf564bb3129b74bcdbbbd8a75ca10c85ed3ab9df"
+    },
+    "assets/wilderness-grass-hound.glb": {
+      "bytes": 47104,
+      "hash": "ad52239f1895aed1da0cd4758d7397982c55061087957fe338532948dbf0e1ef"
+    },
+    "assets/wilderness-meadow-sovereign.glb": {
+      "bytes": 274644,
+      "hash": "d7e01907a21ea1d6224b206449eee3acd6106375c891923aae09df3f73971856"
+    },
+    "assets/wilderness-meadow-viper.glb": {
+      "bytes": 57808,
+      "hash": "b99d7740db16649ebf9ea2e1a8ea0fedf49edce23c0755feb1bf4c778d74d90b"
+    },
+    "assets/wilderness-milepost-colossus.glb": {
+      "bytes": 112728,
+      "hash": "c91ec43ea85f6f4a80f3ae6d2f4682f80801b77f726a5afba9af020fc6f84b6a"
+    },
+    "assets/wilderness-pack-alpha.glb": {
+      "bytes": 130224,
+      "hash": "e05450ba555a0cc9ee0c9564bb92ad0228a2d96394fead4c602c074bb2d9380a"
+    },
+    "assets/wilderness-pebble-beetle.glb": {
+      "bytes": 40596,
+      "hash": "53bd7f8c41fcd09f235e07631777f318d51613045584070aede53607293a33fc"
+    },
+    "assets/wilderness-road-scout.glb": {
+      "bytes": 57184,
+      "hash": "d8fc682737c9d0ef950a1721080014e03a3a138d06842c49330a54fb6c23bd95"
+    },
+    "assets/wilderness-skybanner-griffin.glb": {
+      "bytes": 180692,
+      "hash": "91716446ab1258dea248f6ffee203d02aa46cdb399adb08ad6602d9457c9439a"
+    },
+    "assets/wilderness-steppe-ram.glb": {
+      "bytes": 27496,
+      "hash": "3b556dfc93575188fe9cc474a9dbf01006cf93bb875616dbea724d9cf310245c"
+    },
+    "assets/wilderness-suncap-shroom.glb": {
+      "bytes": 25512,
+      "hash": "6946e02b9ce92c4dff9ff003532e605c32f2a92a107d9a777041fefd5a3a979c"
+    },
+    "assets/wilderness-suncrest-roc.glb": {
+      "bytes": 187520,
+      "hash": "4b848fc1d86f211a0a531c230ed9fe137146c5ed002a5441415314bb7315ac6b"
+    },
+    "assets/wilderness-sunroad-centurion.glb": {
+      "bytes": 154916,
+      "hash": "eca8249c2d73bda3b4486f2718166b6c11ce317c7a54ef8a4994871a373ab4b5"
+    },
+    "assets/wilderness-thorn-shaman.glb": {
+      "bytes": 161304,
+      "hash": "d9ed2990008cc959d3693d1ca8c427b7e3c6e20e52c3483148fa1aedabcf1be0"
+    },
+    "assets/wilderness-windwolf-matriarch.glb": {
+      "bytes": 248308,
+      "hash": "e027fe46083d5f30bf3a9a0668bbfa15e5105d7e3a62eac4cc37052c7ef3dbfb"
     },
     "assets/wilderness.glb": {
       "bytes": 2194340,

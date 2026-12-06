@@ -2,7 +2,14 @@
 export {
   createOverlordMechanics,
   lockHiddenWeapons,
+  patrollerActionAdjustment,
+  patrollerBrokenCount,
+  patrollerDamageMultiplier,
+  patrollerShieldMultiplier,
+  patrollerSpeedPenalty,
   refreshIronCoachFrontWeakness,
+  reliclightClockRoman,
+  sharkStanceOf,
   syncCollectorArchive,
 } from './battle-overlord-mechanics.js';
 
@@ -402,16 +409,19 @@ export const OVERLORD_DIALOGUES = (() => {
   const reliclightClock = Object.freeze({
     rankLabel: '遗光时计塔 · 巨钟圣殿霸主',
     entrance: Object.freeze([
-      '咚——沉闷而悠长的钟声自穹顶垂落，整座巨钟圣殿的鎏金表盘应声亮起。',
-      '失落纪元的指针再度咬合。外来者，你们的脚步已被记入时计塔的下一声敲鸣。',
+      '咚——沉闷而悠长的钟声自穹顶垂落，起源成谜的遗光巨钟圣殿在蚀世纪后再度点亮鎏金表盘。',
+      '失落纪元的指针再度咬合。外来者，你们的脚步已被记入时计塔的终极刻律考核。',
     ]),
+    xierResonance:
+      '同源星轨共鸣：希尔腰间与圣殿穹顶的遗光时序纹章同时亮起，十二刻星轨与古刻律微微呼应。',
     domainLock:
-      '圣殿四周的黄铜星环齐齐合拢！钟声未歇之前，界面外一切退路、账簿与存档均被时序力场隔绝。',
-    phase2: '铛——！！外圈日冕齿轮骤然提速，巨钟摆幅拉满，圣殿上空的鎏金星摆开始剧烈回荡！',
-    phase3: '咚——咚——咚——！！十二时辰刻度齐燃金焰，悬垂于穹顶之下的遗光时钟进入终末连鸣！',
+      '圣殿四周的黄铜星环齐齐合拢！刻律考核未歇之前，界面外一切退路、账簿与存档均被时序力场隔绝。',
+    phase2: '铛——！！外圈日冕齿轮骤然提速，巨钟摆幅拉满，圣殿上空的鎏金星摆进入加速刻律！',
+    phase3:
+      '咚——咚——咚——！！十二时辰刻度齐燃金焰，悬垂于穹顶之下的遗光时钟进入终末连鸣与双刻钟鸣！',
     chargeStart: '钟体缓缓高扬，八芒日冕表盘聚集刺目金辉——趁鸣钟砸落前击破其弱点！',
-    breakShatter: '咔锵——！！悬锤骤然卡死在钟壁一侧，激荡的钟鸣被硬生生震断！',
-    broken: '嗡……失衡的指针在表盘上剧烈打滑……巨型吊钟暂时垂落停摆……',
+    breakShatter: '咔锵——！！悬锤骤然卡死在钟壁一侧，激荡的钟鸣被硬生生震断，刻律停摆！',
+    broken: '嗡……失衡的指针在表盘上剧烈打滑……巨型吊钟暂时垂落停摆，破盾易伤暴露！',
     pageReload: Object.freeze([
       '咚……即使按下【刷新网页】，时计塔的发条也不会替你们倒拨半格。',
       '再次重开页面依旧停在同一声钟响之间。抬头吧，巨钟正悬在你们头顶。',
@@ -443,15 +453,46 @@ export const OVERLORD_DIALOGUES = (() => {
     arenaQualifierIronCoach,
     silverCrownSyndicateArchon,
     reliclightClock,
+    reliclightPatroller: Object.freeze({
+      rankLabel: '晴风旷野 · 遗光自律巡逻霸主',
+      entrance: Object.freeze([
+        '旧纪元之后再现身于界碑与旷野之间——未曾铭刻人类籍贯的遗光构装，只认越界与蚀鳞。',
+        '六条黑曜鎏金长足切开草坡，炮塔赤金独眼转动锁定：凡越界者，视作清除目标。',
+      ]),
+      domainLock: '旧遗光警戒阵列随巡逻者启动而升起光壁，退路、账簿与存档皆被警戒力场封锁！',
+      phase2:
+        '嘀——！！独眼瞄准光环骤然缩紧变红，六足液压增压提速，逐一打断长足可削弱其冲势与护盾！',
+      phase3: '警告——最高警戒协议启动！炮塔过载锁定全前场，六足尽断前切勿让其维持完整机动！',
+      chargeStart: '六足深扎草坡稳住重心，炮塔独眼射出赤金瞄准线——趁高压激光齐射前击破弱点！',
+      breakShatter: '锵轰——！！重击震裂了炮塔聚焦光圈，蓄能激光失控爆散，长足关节应声崩断！',
+      broken: '滋滋……独眼红光剧烈闪烁后骤然黯淡，外张的机械长足在裂纹中失去平衡……',
+      pageReload: Object.freeze([
+        '即便按下【刷新网页】，自律巡逻者的警戒雷达也早已将你们的坐标刻进核心。',
+        '重开页面躲不开赤金瞄准线。盯紧炮塔转向，准备规避下一道激光。',
+      ]),
+      reenterAfterReload: '古道碎石上仍留着灼焦的激光焦痕，遗光巡逻者再度转过炮塔锁定来路。',
+      defeat:
+        '轰隆一声闷响，白瓷炮塔冒出缕缕金白余烟，六条机械长足缓缓收折，越界清场协议终告终止……',
+      sealedButtons: Object.freeze({
+        saves: '警戒光壁已截断外界链路，激光瞄准期间无法使用【存档】！',
+        settings: '巡逻协议运行中，外界【设置】入口已被遗光力场屏蔽！',
+        ledger: '现在翻看【账簿】只会白白挨上一发瞄准激光！',
+        story: '旷野【手记】等拆掉这座巡逻构装再记不迟！',
+        retreat: '六足机兵已封死古道去路，此刻无法【撤退】！',
+        party: '警戒雷达封锁了外围草坡，场外同伴暂且无法支援！',
+        review: '别分神翻旧页，赤金瞄准线正锁在你们前排身上！',
+        default: '遗光巡逻者的独眼正死死锁定战阵，请专心迎战！',
+      }),
+    }),
     firmamentSkyShark: Object.freeze({
       rankLabel: '穹苍天瀑 · 深渊掠食霸主',
       entrance: Object.freeze([
-        '轰隆——镜面浅池骤然炸开漫天白沫，一头背负鎏金星环的巨型渊鲨破水浮现半身！',
+        '轰隆——镜面浅池骤然炸开漫天白沫，一头巨型渊鲨破水浮现半身，鎏金背鳍劈开浪头！',
         '水流在它周身盘成漩涡，冰冷的暗金竖瞳已牢牢锁定前排每一位来客。',
       ]),
       domainLock: '三联天瀑水幕轰然合拢！深渊潮压封锁了圣台边界，退路、账簿与存档皆被水幕隔绝。',
       phase2: '哗啦——！！渊鲨沉腰掀翻浅池，鎏金背鳍劈开浪涛，准备发动更高频的破水飞跃扑杀！',
-      phase3: '吼——！！穹苍星环剧烈旋转，整座天瀑深池沸腾翻涌，穹苍噬渊鲨进入狂澜终末捕猎！',
+      phase3: '吼——！！鎏金背鳍劈开浪峰，整座天瀑深池沸腾翻涌，穹苍噬渊鲨进入狂澜终末捕猎！',
       chargeStart: '巨鲨微沉入沸腾浪环，双颚大张蓄积破水之势——趁它跃出前击破其弱点！',
       breakShatter: '轰锵——！！雷霆与重击震散了它周身水盾，巨鲨翻浪失衡重重摔回浅池！',
       broken: '咕噜……沸腾的浪环骤然平息，穹苍噬渊鲨暂时浮在水面剧烈喘息……',
@@ -591,6 +632,16 @@ export function overlordPhaseLog(id, def, nextStage, profile, shield) {
     return nextStage >= 3
       ? `${def.name}点亮全部十二时辰金纹，穹顶巨钟轰鸣进入终末连摆（${statsNote}）`
       : `${def.name}震开外圈日冕齿轮，巨型吊钟摆幅骤增（${statsNote}）`;
+  }
+  if (id === 'firmamentSkyShark') {
+    return nextStage >= 3
+      ? `${def.name}旋起穹苍星环引爆沸腾漩涡，渊海终末捕猎全面加速（${statsNote}）`
+      : `${def.name}沉腰劈开天瀑浅池，压低背鳍准备高频跃袭（${statsNote}）`;
+  }
+  if (id === 'reliclightPatroller') {
+    return nextStage >= 3
+      ? `${def.name}炮塔独眼拉升至赤金过载，六足轰鸣锁定全前场进入终末肃清（${statsNote}）`
+      : `${def.name}下沉六足稳固白瓷机身，独眼红光高频扫瞄提速巡猎（${statsNote}）`;
   }
   return `${def.name}显露更深一层的霸主压迫（${statsNote}）`;
 }

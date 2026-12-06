@@ -219,7 +219,14 @@ export async function firstRunApplyChecks({ browser, baseURL, output }) {
       ]),
       ['none', 'none', 'none'],
     );
-    const name = creation.locator('input[name="name"]');
+    assert.equal(await creation.locator('#creation-preset-pane').isVisible(), true);
+    assert.equal(await creation.locator('#creation-form').isVisible(), false);
+    await creation.locator('#creation-preset-name').fill('青缘');
+    assert.match(await creation.locator('#creation-review').innerText(), /青缘/);
+    await creation.locator('[data-creation-tab="custom"]').click();
+    await creation.locator('#creation-form').waitFor({ state: 'visible' });
+    assert.equal(await creation.locator('#creation-preset-pane').isVisible(), false);
+    const name = creation.locator('#creation-form input[name="name"]');
     await name.fill('青缘');
     await page.setViewportSize({ width: 375, height: 667 });
     await name.click();
@@ -276,6 +283,8 @@ export async function firstRunApplyChecks({ browser, baseURL, output }) {
       assert.equal(cfg[k].model, 'fast-helper-model');
     }
 
+    await lazyPage.locator('[data-creation-tab="custom"]').click();
+    await lazyPage.locator('#creation-form').waitFor({ state: 'visible' });
     await lazyPage.locator('[data-gender-preset="女"]').click();
     assert.equal(await lazyPage.locator('#creation-form input[name="gender"]').inputValue(), '女');
     await lazyPage.locator('[data-personality-preset="冷静果决"]').click();
@@ -327,6 +336,20 @@ export async function apiSettingsChecks({ browser, baseURL, output }) {
     await page.goto(baseURL);
     await page.waitForFunction(() => !!window.demo);
     await page.locator('#ai-open').click();
+    await page.locator('[data-ai-tab="general"]').click();
+    const modeCards = page.locator('.node-mode-item');
+    assert.equal(await modeCards.count(), 3);
+    assert(
+      await modeCards.evaluateAll((cards) =>
+        cards.every((card) => {
+          const bounds = card.getBoundingClientRect();
+          const toggle = card.querySelector('.node-mode-switch').getBoundingClientRect();
+          return toggle.left >= bounds.left && toggle.right <= bounds.right;
+        }),
+      ),
+      'Each play-mode switch fits inside its own settings card',
+    );
+    await page.locator('[data-ai-tab="settings"]').click();
     assert.equal(await page.locator('[data-ai-page="settings"] #api-prompt-select').count(), 0);
     await page.locator('#ai-baseUrl').fill('http://127.0.0.1:9999/v1');
     await page.locator('#ai-model').fill('manual-model');

@@ -18,6 +18,18 @@ import { createWorldbookCounter, createCharacterReader } from '../server/charact
 import { readGenerationResult } from '../server/generation-result.mjs';
 import { UNIVERSAL_ENEMIES, UNIVERSAL_BOSSES } from '../src/content/universal-adversaries.js';
 import { newLibrary, restoreLibrary } from '../src/ai/library.js';
+import {
+  bondStoryDialogues,
+  hasUnreadBondStories,
+  restoreBondStories,
+  storeBondStory,
+  unreadBondStories,
+} from '../src/bond-stories.js';
+import { addPairAffection } from '../src/relationships.js';
+import {
+  buildVariableRequest,
+  VARIABLE_OUTPUT_SCHEMA,
+} from '../src/ai/pipeline/variable-request.js';
 import { characterDocument, tavernPresetFixture } from './fixtures/ai.js';
 
 const book = (entries) => ({
@@ -301,23 +313,130 @@ test('worldbook CRUD, bindings and timer state survive restart without changing 
   assert.equal((await (await createWorldbookStore(directory)).list()).length, 0);
 });
 
-test('monster lore is split into named script/chat entries and game rules are removed', async () => {
+test('monster lore splits bosses as standalone entries and compresses minions into species groups with migration cleanup', async () => {
   const builtin = JSON.parse(
     await readFile(new URL('../assets/builtin-worldbook.json', import.meta.url), 'utf8'),
   );
   const result = syncBuiltinWorldbook({ entries: {} }, builtin);
-  const entries = Object.values(result.entries).filter(
+  const standaloneEntries = Object.values(result.entries).filter(
     (entry) => entry.extensions?.wanxiang?.monsterId,
   );
-  assert(entries.length >= UNIVERSAL_ENEMIES.length + UNIVERSAL_BOSSES.length + 1);
+  const groupEntries = Object.values(result.entries).filter(
+    (entry) => entry.extensions?.wanxiang?.monsterGroupId,
+  );
+  assert(standaloneEntries.length >= UNIVERSAL_BOSSES.length + 1);
+  assert(groupEntries.length >= 12 && groupEntries.length <= 16);
   assert(!Object.values(result.entries).some((entry) => /通用敌人库/.test(entry.comment || '')));
-  for (const entry of entries) {
+  for (const entry of standaloneEntries) {
     assert.equal(entry.comment, '怪物图鉴：' + entry.key[1]);
     assert.equal(entry.key[0], entry.extensions.wanxiang.monsterId);
     assert(entry.key.length >= 2);
     assert.deepEqual(entry.apiTargets, ['script', 'chat']);
     assert(!/速度均为|行动顺序|必须全部击败|替代旧数字/.test(entry.content));
   }
+  const groupedIds = new Set();
+  for (const entry of groupEntries) {
+    assert(entry.comment.startsWith('怪物种类：'));
+    assert.deepEqual(entry.apiTargets, ['script', 'chat', 'map']);
+    assert.equal(entry.constant, false);
+    assert.equal(entry.selective, true);
+    assert(Array.isArray(entry.extensions.wanxiang.monsterIds));
+    for (const id of entry.extensions.wanxiang.monsterIds) {
+      groupedIds.add(id);
+      assert(entry.key.includes(id), `group ${entry.comment} key includes ${id}`);
+    }
+    assert(!/速度均为|行动顺序|必须全部击败|替代旧数字/.test(entry.content));
+    assert(
+      !/区域变体|精英变体|\s\/\s/.test(entry.content),
+      `no truncated/fallback placeholders in ${entry.comment}`,
+    );
+    const variantLines = entry.content.split('\n').filter((line) => line.startsWith('- '));
+    assert.equal(variantLines.length, entry.extensions.wanxiang.monsterIds.length);
+    for (const line of variantLines) {
+      const desc = line.split('：')[1] || '';
+      assert(desc.replace(/（精英）/g, '').trim().length >= 8, `complete variant prose: ${line}`);
+    }
+  }
+  const automatonGroup = groupEntries.find(
+    (entry) => entry.extensions?.wanxiang?.monsterGroupId === 'automaton',
+  );
+  assert(automatonGroup, 'automaton group exists');
+  assert(automatonGroup.content.includes('- 无主机兵：识别镜破损，本能焊修残件'));
+  assert(automatonGroup.content.includes('- 废铁机兵：按旧名录逐客的废铁机犬'));
+  assert(automatonGroup.content.includes('- 石门机关弩：嵌固砖墙的自校准机关弩'));
+  assert(automatonGroup.content.includes('- 黄铜机兵：黄铜悬浮机兵，底座激光孔'));
+  for (const enemy of UNIVERSAL_ENEMIES) {
+    assert(groupedIds.has(enemy.id), `universal minion ${enemy.id} covered by a species group`);
+  }
+  const spiritGroup = groupEntries.find(
+    (entry) => entry.extensions?.wanxiang?.monsterGroupId === 'elemental-spirit',
+  );
+  assert(spiritGroup, 'elemental-spirit group exists');
+  for (const id of [
+    'basicWaterSpirit',
+    'basicFireSpirit',
+    'basicWindSpirit',
+    'basicLightningSpirit',
+    'basicLightSpirit',
+    'basicDarkSpirit',
+    'abundantWaterSpirit',
+    'abundantFireSpirit',
+    'abundantWindSpirit',
+    'abundantLightningSpirit',
+    'abundantLightSpirit',
+    'abundantDarkSpirit',
+  ]) {
+    assert(spiritGroup.extensions.wanxiang.monsterIds.includes(id), `spirit ${id} included`);
+    assert(spiritGroup.key.includes(id), `spirit ${id} in trigger keys`);
+  }
+
+  // Legacy single-monster entries absorbed by a group are cleaned unless userEdited === true.
+  const legacySave = {
+    entries: {
+      500: {
+        uid: 500,
+        key: ['mossSlime', '苔藓史莱姆'],
+        comment: '怪物图鉴：苔藓史莱姆',
+        content: '名称：苔藓史莱姆\n旧单怪条目。',
+        extensions: { wanxiang: { monsterId: 'mossSlime' } },
+      },
+      501: {
+        uid: 501,
+        key: ['sprout', '腐木魔菇'],
+        comment: '怪物图鉴：腐木魔菇',
+        content: '名称：腐木魔菇\n玩家手动改写过的条目。',
+        extensions: { wanxiang: { monsterId: 'sprout', userEdited: true } },
+      },
+    },
+  };
+  const migrated = syncBuiltinWorldbook(legacySave, builtin);
+  assert(
+    !Object.values(migrated.entries).some(
+      (entry) => entry.extensions?.wanxiang?.monsterId === 'mossSlime',
+    ),
+    'un-edited legacy minion entry is removed once absorbed by a species group',
+  );
+  const keptEdited = Object.values(migrated.entries).find(
+    (entry) => entry.extensions?.wanxiang?.monsterId === 'sprout',
+  );
+  assert(keptEdited && keptEdited.content.includes('玩家手动改写过的条目'));
+
+  // Anti-NPC-spam guidance exists in script rules and mill lore.
+  const entriesList = Object.values(result.entries);
+  const galRule = entriesList.find((entry) => (entry.key || []).includes('script:gal'));
+  const choiceRule = entriesList.find(
+    (entry) => entry.extensions?.wanxiang?.generationRule === 'script-act-choice',
+  );
+  const questRule = entriesList.find(
+    (entry) => entry.extensions?.wanxiang?.generationRule === 'adventure-nodes',
+  );
+  const millEcology = entriesList.find(
+    (entry) => entry.extensions?.wanxiang?.millLore === 'mill-ecology',
+  );
+  assert.match(galRule.content, /NPC 出场克制/);
+  assert.match(choiceRule.content, /NPC 出场克制/);
+  assert.match(questRule.content, /默认 \*\*0 外部 NPC\*\*/);
+  assert.match(millEcology.content, /可选备选人物池/);
 });
 
 test('design notes do not reject valid characters, while missing design and unknown executable data remain invalid', () => {
@@ -854,4 +973,141 @@ test('builtin worldbook includes 希尔 protagonist entry and activates only act
   );
   assert.equal(save2Result.libraryDirty, true);
   assert.match(save2Library.characters[0].setting.worldbook, /自定义修改过的人设/);
+});
+
+test('bond stories support 3..24 lines, narration parsing, and paired unread indicator clearing', () => {
+  const lines12 = [
+    '【旁白】午后的阳光透过酒馆长窗落在木桌上，壁炉里的松木噼啪作响。',
+    '【对白：user】今天难得清闲，把护臂的扣环也顺便上点油吧。',
+    '【旁】她把茶壶轻轻放在桌角，接过擦拭布。',
+    '【对白：hero-a】嗯，顺便把上次换下来的旧剑穗也整理好。',
+    '【旁白】两人并肩坐在壁炉边慢慢忙碌，大厅里飘着烘烤面包的香气。',
+    '【对白：user】听说露台那边晚上风很凉，待会儿给你留一件披风。',
+    '【对白：hero-a】谢啦，其实我早就把备用披风挂在门后了。',
+    '【旁白】话音刚落，窗外掠过一阵带着麦香的微风。',
+    '【对白：user】那正好，等会儿一起去工坊看看新到的磨刀石。',
+    '【对白：hero-a】一言为定，这杯红茶喝完就出发。',
+    '【旁白】炉火微暖，茶香在安静的午后缓缓散开。',
+    '【对白：user】这样平常的下午，偶尔多来几次也不错。',
+  ];
+  const restored = restoreBondStories([
+    {
+      id: 'bond-hero-a-hero-protag-C',
+      pair: ['hero-protag', 'hero-a'],
+      tier: 'C',
+      title: '壁炉边的午茶时光',
+      lines: lines12,
+    },
+    {
+      id: 'bond-too-long',
+      pair: ['hero-protag', 'hero-a'],
+      tier: 'B',
+      title: '超长无效',
+      lines: Array.from({ length: 25 }, (_, i) => `【旁白】第${i + 1}句`),
+    },
+  ]);
+  assert.equal(restored.length, 1);
+  assert.equal(restored[0].lines.length, 12);
+
+  const members = new Map([
+    ['hero-protag', { id: 'hero-protag', setting: { name: '希尔' } }],
+    ['hero-a', { id: 'hero-a', setting: { name: '伊蒂丝' } }],
+  ]);
+  const dialogues = bondStoryDialogues(restored[0], members, 'hero-protag');
+  assert.equal(dialogues[0].speaker, '旁白');
+  assert.equal(dialogues[0].text, '午后的阳光透过酒馆长窗落在木桌上，壁炉里的松木噼啪作响。');
+  assert.equal(dialogues[1].speaker, '希尔');
+  assert.equal(dialogues[2].speaker, '旁白');
+  assert.equal(dialogues[2].text, '她把茶壶轻轻放在桌角，接过擦拭布。');
+  assert.equal(dialogues[3].speaker, '伊蒂丝');
+
+  const lib = newLibrary();
+  storeBondStory(lib, {
+    pair: ['hero-protag', 'hero-a'],
+    tier: 'C',
+    title: '壁炉边的午茶时光',
+    lines: lines12,
+  });
+  assert.equal(hasUnreadBondStories(lib), false);
+  addPairAffection(lib, 'hero-protag', 'hero-a', 20);
+  assert.equal(hasUnreadBondStories(lib), true);
+  assert.equal(hasUnreadBondStories(lib, 'hero-protag'), true);
+  assert.equal(hasUnreadBondStories(lib, 'hero-a'), true);
+  assert.equal(hasUnreadBondStories(lib, 'other-hero'), false);
+  assert.equal(unreadBondStories(lib, 'hero-a').length, 1);
+
+  lib.bondStories[0].read = true;
+  assert.equal(hasUnreadBondStories(lib), false);
+  assert.equal(hasUnreadBondStories(lib, 'hero-protag'), false);
+  assert.equal(hasUnreadBondStories(lib, 'hero-a'), false);
+});
+
+test('variable-request and builtin worldbook enforce pure daily detached 500-char bond stories', async () => {
+  const bondLinesSchema = VARIABLE_OUTPUT_SCHEMA.properties.bond.anyOf[0].properties.lines;
+  assert.equal(bondLinesSchema.minItems, 3);
+  assert.equal(bondLinesSchema.maxItems, 24);
+  assert.equal(bondLinesSchema.items.maxLength, 400);
+
+  const req = buildVariableRequest(
+    {
+      mode: 'dungeon',
+      markedVictory: true,
+      party: [{ id: 'hero-1', name: '希尔' }],
+      bondCandidate: { pair: ['hero-1', 'hero-2'], tier: 'C' },
+    },
+    { maxTokens: 4096 },
+    (text) => text.length,
+    null,
+    tavernPresetFixture(),
+    {},
+  );
+  const systemText = req.messages.map((m) => m.content).join('\n');
+  assert.match(systemText, /日常向/);
+  assert.match(systemText, /500\s*字/);
+
+  const builtin = JSON.parse(
+    await readFile(new URL('../assets/builtin-worldbook.json', import.meta.url), 'utf8'),
+  );
+  const varEntry = Object.values(builtin.entries).find(
+    (entry) => entry.extensions?.wanxiang?.generationRule === 'variable-output',
+  );
+  assert(varEntry, 'builtin-worldbook.json should contain variable-output entry');
+  assert.match(varEntry.content, /日常向/);
+  assert.match(varEntry.content, /500\s*字/);
+});
+
+test('builtin worldbook includes firmament/wilderness lore, clean monster groups, and handwritten wilderness boss entries', async () => {
+  const builtin = JSON.parse(
+    await readFile(new URL('../assets/builtin-worldbook.json', import.meta.url), 'utf8'),
+  );
+  const entries = Object.values(builtin.entries);
+  const firmamentEntries = entries.filter((e) => e.extensions?.wanxiang?.firmamentLore);
+  const wildernessEntries = entries.filter((e) => e.extensions?.wanxiang?.wildernessLore);
+  assert.equal(firmamentEntries.length, 2);
+  assert.equal(wildernessEntries.length, 2);
+
+  const houndGroup = entries.find((e) => e.extensions?.wanxiang?.monsterGroupId === 'hound-beast');
+  const plantGroup = entries.find((e) => e.extensions?.wanxiang?.monsterGroupId === 'plant');
+  const casterGroup = entries.find(
+    (e) => e.extensions?.wanxiang?.monsterGroupId === 'humanoid-caster',
+  );
+  assert(houndGroup?.extensions?.wanxiang?.monsterIds?.includes('wildernessBrambleBoar'));
+  assert(!plantGroup?.extensions?.wanxiang?.monsterIds?.includes('wildernessBrambleBoar'));
+  assert.match(casterGroup?.content || '', /依托阵地施法/);
+  assert(!JSON.stringify(builtin).includes('旷野换皮'));
+
+  for (const id of [
+    'wildernessWindwolfMatriarch',
+    'wildernessSkybannerGriffin',
+    'wildernessCairnTitan',
+    'wildernessMeadowSovereign',
+    'wildernessSunroadCenturion',
+    'reliclightPatroller',
+  ]) {
+    const entry = entries.find((e) => e.extensions?.wanxiang?.monsterId === id);
+    assert(
+      entry && entry.content.includes('外形：') && entry.content.includes('行动方式：'),
+      `missing handwritten lore for ${id}`,
+    );
+  }
 });

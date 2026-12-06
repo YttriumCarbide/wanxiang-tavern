@@ -73,7 +73,7 @@ export const MILL_ROUTES = Object.freeze([
     hookTitle: '二楼的阴影',
     boss: 'millVampireBat',
     battles: [
-      { name: '吱呀木梯', enemyIds: ['millDustBat', 'millStrayCat'] },
+      { name: '吱呀木梯', enemyIds: ['millDustBat', 'millShellBeetle'] },
       { name: '旧麦仓隔间', enemyIds: ['millVolePup', 'millGiantVole'] },
       { name: '散落阵图桌', enemyIds: ['millDustBat', 'millPaleSlug'] },
       { name: '垂影主梁', enemyIds: ['millStrayCat', 'millDustBat', 'millShellBeetle'] },

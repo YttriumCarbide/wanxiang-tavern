@@ -201,7 +201,7 @@ export function createPlayback(context) {
         const receipt = `击杀掉落 · ${drops.join('、')}`;
         session.battle.history.push(receipt);
       }
-      context.companionEvents?.accepted(session.battle.state, result);
+      context.companionEvents?.accepted(result);
       const cooperation = claimCooperationAffection(
         session.ai.library,
         session.journey.expedition,

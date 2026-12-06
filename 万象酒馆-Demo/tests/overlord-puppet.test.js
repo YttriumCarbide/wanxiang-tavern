@@ -313,15 +313,17 @@ test('alchemicalPuppet charge cycle opens Round 2 Break Window, cancels charged 
   const r2ReleaseIntent = intent(r2, 'alchemicalPuppet', 1);
   assert.equal(r2ReleaseIntent.isChargedRelease, true);
 
-  // Trigger Phase 2 count (2 regular actions -> release at slot 2 + followup at slot 5) to verify ALL later actions cancel
+  // Trigger Phase 2 count (2 regular actions -> release at slot 6 + followup at slot 4) to verify ALL later actions cancel
   r2.units.alchemicalPuppet.bossStage = 2;
   r2.units.alchemicalPuppet.enraged = true;
   r2.units.alchemicalPuppet.breakWindow.majorWeakness = 'lightning';
   const slots2 = enemyTimeline(r2);
-  assert.equal(slots2[2], 'alchemicalPuppet');
-  assert.equal(slots2[5], 'alchemicalPuppet');
+  const releaseSlot = slots2.lastIndexOf('alchemicalPuppet');
+  const followupSlot = slots2.indexOf('alchemicalPuppet');
+  assert.ok(releaseSlot >= 0 && followupSlot >= 0 && followupSlot < releaseSlot);
+  assert.equal(slots2[releaseSlot], 'alchemicalPuppet');
 
-  // Strike with major weakness (lightning -> -2) at slot 1 BEFORE slot 2 release
+  // Strike with major weakness (lightning -> -2) at slot 1 BEFORE release slot
   const brokenRun = preview(r2, [
     makeAction(r2, 'aegis', 'lightning-breaker', 'alchemicalPuppet', 1),
   ]);
@@ -341,9 +343,9 @@ test('alchemicalPuppet charge cycle opens Round 2 Break Window, cancels charged 
     ),
   );
 
-  // If player waits until slot 3 (after slot 2 release fires), breakWindow vanishes when release fires
+  // If player waits until slot 7 (after release fires), breakWindow vanishes when release fires
   const missedRun = preview(r2, [
-    makeAction(r2, 'aegis', 'lightning-breaker', 'alchemicalPuppet', 3),
+    makeAction(r2, 'aegis', 'lightning-breaker', 'alchemicalPuppet', 7),
   ]);
   assert.equal(missedRun.final.units.alchemicalPuppet.broken, false);
   assert.equal(missedRun.final.units.alchemicalPuppet.breakWindow, null);

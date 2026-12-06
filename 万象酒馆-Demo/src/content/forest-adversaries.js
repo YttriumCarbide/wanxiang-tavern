@@ -62,8 +62,8 @@ export const FOREST_ENEMIES = [
     '#729e77',
     '藤节扣着遗落药篓，根须会循脚步震动收紧；切断绑在同一根主藤上的结点即可解救采药人。',
     [
-      move('缠踝收紧', '锁定护盾最少的位置：13伤害、1禁锢。', [damage(13), buff('bind', 1)]),
-      move('藤鞭扫击', '横扫相邻位置，各14伤害。', [damage(14)], { adjacent: true }),
+      move('缠绕', '锁定护盾最少的位置：13伤害、1禁锢。', [damage(13), buff('bind', 1)]),
+      move('藤鞭', '横扫相邻位置，各14伤害。', [damage(14)], { adjacent: true }),
     ],
   ),
   creature(
@@ -74,7 +74,7 @@ export const FOREST_ENEMIES = [
     'moth',
     '#82c5d0',
     '翅面沾着蓝色月痕粉，受扰时沿拖拽痕迹扑飞，荧光并非森林原有的萤火。',
-    [move('荧粉扑落', '优先干扰强化最多的位置：11伤害、2虚弱。', [damage(11), buff('weak', 2)])],
+    [move('撒粉', '优先干扰强化最多的位置：11伤害、2虚弱。', [damage(11), buff('weak', 2)])],
     { target: 'empowered' },
   ),
   creature(
@@ -86,7 +86,7 @@ export const FOREST_ENEMIES = [
     '#6b8874',
     '藏在湿泥边缘的粗大吸蛭，身体鼓起时会回流黏液修补伤口。',
     [
-      move('吸附噬咬', '追击当前hp最低的位置：16伤害，并为自己回复8hp。', [
+      move('吸血', '追击当前hp最低的位置：16伤害，并为自己回复8hp。', [
         damage(16),
         { type: 'heal', value: 8, target: 'self' },
       ]),
@@ -102,8 +102,8 @@ export const FOREST_ENEMIES = [
     '#81a9c3',
     '孢囊被蓝瘴撑得半透明，蜂群刻意避开它喷出的低空雾流，可据此追查毒沼节点。',
     [
-      move('瘴囊鼓胀', '优先给未中毒的位置施加6中毒。', [buff('poison', 6)]),
-      move('菌柄推撞', '喷雾后抬起菌柄：14伤害。', [damage(14)]),
+      move('毒雾', '优先给未中毒的位置施加6中毒。', [buff('poison', 6)]),
+      move('推撞', '喷雾后抬起菌柄：14伤害。', [damage(14)]),
     ],
     { target: 'unpoisoned' },
   ),
@@ -141,7 +141,7 @@ export const FOREST_ENEMIES = [
     'bee',
     '#c8b45e',
     '前足抱着蓝色碎片，腹部刻纹与蜂后同步闪亮；会寻找尚未中毒的人而非反复浪费毒液。',
-    [move('护运毒针', '优先锁定未中毒位置：13伤害、5中毒。', [damage(13), buff('poison', 5)])],
+    [move('毒针', '优先锁定未中毒位置：13伤害、5中毒。', [damage(13), buff('poison', 5)])],
     { target: 'unpoisoned' },
   ),
   {
@@ -181,10 +181,7 @@ export const FOREST_ENEMIES = [
     '#d0b975',
     '背着半透明蜜囊的粗短幼虫，消化月痕后分泌异常蜜汁，会先治疗同巢伤员。',
     [
-      move('酸蜜喷吐', '无人重伤时攻击暴露位置：14伤害、2易伤。', [
-        damage(14),
-        buff('vulnerable', 2),
-      ]),
+      move('吐酸', '无人重伤时攻击暴露位置：14伤害、2易伤。', [damage(14), buff('vulnerable', 2)]),
       move('封伤蜜浆', '奇数回合若同类hp不高于60%，为最低hp比例同类回复20hp。', [
         { type: 'heal', value: 20, target: 'lowestAlly' },
       ]),
@@ -225,8 +222,8 @@ export const FOREST_ENEMIES = [
     '#8a9b69',
     '颈鳞嵌着统一制式的铜扣，依照短促军号夹击，会对厚盾改用破甲动作。',
     [
-      move('交错突刺', '攻击护盾较厚的位置：20伤害。', [damage(20)]),
-      move('鳞刃破隙', '护盾较厚时先施加2易伤再造成16伤害。', [buff('vulnerable', 2), damage(16)]),
+      move('突刺', '攻击护盾较厚的位置：20伤害。', [damage(20)]),
+      move('破隙斩', '护盾较厚时先施加2易伤再造成16伤害。', [buff('vulnerable', 2), damage(16)]),
     ],
     { target: 'shielded', mode: 'breaker' },
   ),
@@ -238,12 +235,7 @@ export const FOREST_ENEMIES = [
     'lizard',
     '#a2ac7d',
     '尾端系着方向标，弓弦沿古城廊柱布阵；偏向瞄准sp较高的施术者所在位置。',
-    [
-      move('循能穿箭', '锁定回合开始时sp最高的位置：18伤害、2虚弱。', [
-        damage(18),
-        buff('weak', 2),
-      ]),
-    ],
+    [move('穿箭', '锁定回合开始时sp最高的位置：18伤害、2虚弱。', [damage(18), buff('weak', 2)])],
     { target: 'charged' },
   ),
   creature(
@@ -255,8 +247,8 @@ export const FOREST_ENEMIES = [
     '#7b9475',
     '根须托着扭曲树干移动，离开湿土便难以借力；石砖边缘会留下反复拖行的根痕。',
     [
-      move('根须挥击', '对相邻位置各造成16伤害。', [damage(16)], { adjacent: true }),
-      move('树皮缩护', '收起外层枝条，为自己获得14护盾。', [
+      move('根击', '对相邻位置各造成16伤害。', [damage(16)], { adjacent: true }),
+      move('硬皮', '收起外层枝条，为自己获得14护盾。', [
         { type: 'shield', value: 14, target: 'self' },
       ]),
     ],
@@ -298,11 +290,8 @@ export const FOREST_ENEMIES = [
     '#879675',
     '木面具的嘴被根丝缝住，靠摇动铜铃传令；先削弱强化明显的闯入者。',
     [
-      move('缝口咒铃', '锁定强化最多的位置：2虚弱、2易伤。', [
-        buff('weak', 2),
-        buff('vulnerable', 2),
-      ]),
-      move('根线抽打', '对同一战术目标造成17伤害。', [damage(17)]),
+      move('咒铃', '锁定强化最多的位置：2虚弱、2易伤。', [buff('weak', 2), buff('vulnerable', 2)]),
+      move('抽打', '对同一战术目标造成17伤害。', [damage(17)]),
     ],
     { target: 'empowered' },
   ),
@@ -339,8 +328,8 @@ export const FOREST_ENEMIES = [
     '#82b1b1',
     '导藤内流动着有节律的蓝光，缠住古城遗物时会读取并回传亮纹，无法仅靠元素相克处理。',
     [
-      move('光络鞭打', '锁定sp最高的位置：17伤害、2虚弱。', [damage(17), buff('weak', 2)]),
-      move('导藤收束', '对锁定的高sp位置施加1禁锢。', [buff('bind', 1)]),
+      move('鞭打', '锁定sp最高的位置：17伤害、2虚弱。', [damage(17), buff('weak', 2)]),
+      move('缠缚', '对锁定的高sp位置施加1禁锢。', [buff('bind', 1)]),
     ],
     { target: 'charged' },
   ),
@@ -495,7 +484,7 @@ export const FOREST_BOSSES = [
           slot: 1,
         }),
         move(
-          '死守古城号令',
+          '守城号令',
           '对全体前场造成9伤害，全军获得10护盾与1力量。',
           [
             damage(9),

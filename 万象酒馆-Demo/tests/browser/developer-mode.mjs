@@ -60,7 +60,7 @@ export async function developerModeChecks({ browser, baseURL, output }) {
     const repository = 'https://github.com/YttriumCarbide/wanxiang-tavern';
     assert.equal(
       await page.locator('#settings-download-windows').getAttribute('href'),
-      `${repository}/releases/download/v2.4.0/wanxiang-tavern-2.4.0-windows-x64.zip`,
+      `${repository}/releases/download/v2.5.0/wanxiang-tavern-2.5.0-windows-x64.zip`,
     );
     assert.equal(
       await page.locator('#settings-download-develop').getAttribute('href'),
@@ -81,6 +81,27 @@ export async function developerModeChecks({ browser, baseURL, output }) {
     await page.waitForFunction(
       () => window.demo.getStatus().mode === 'battle' && !window.demo.getStatus().animating,
     );
+    const corner = page.locator('#ledger-corner');
+    const debug = corner.getByRole('button', { name: '战斗调试', exact: true });
+    const battleReturn = corner.getByRole('button', { name: '返回酒馆', exact: true });
+    await debug.waitFor();
+    await battleReturn.waitFor();
+    const settings = await corner.locator('#ai-open').boundingBox();
+    for (const button of [debug, battleReturn]) {
+      const box = await button.boundingBox();
+      assert.deepEqual(
+        [box.width, box.height, box.y],
+        [settings.width, settings.height, settings.y],
+      );
+    }
+    assert(!(await corner.locator('#street-atlas-close').isVisible()));
+    await corner.locator('#ai-open').click();
+    await page.locator('#ai-dialog[open]').waitFor();
+    await page.locator('#ai-close').click();
+    await page.locator('#ai-dialog').waitFor({ state: 'hidden' });
+    await debug.click();
+    const debugPanel = page.getByRole('dialog', { name: '战斗调试' });
+    await debugPanel.getByRole('button', { name: '关闭', exact: true }).click();
     assert.equal(await page.locator('#quick-chat-send').isDisabled(), true);
     if (await page.locator('#story-toggle').isVisible()) {
       await page.locator('#story-toggle').click();
@@ -253,19 +274,20 @@ export async function developerModeChecks({ browser, baseURL, output }) {
         const { DEFINITIONS } = await import('/src/data.js');
         return DEFINITIONS[boss]?.name;
       }, boss);
-      const destinationBadge = await page
-        .locator('#destination-sites .destination-site-top small')
-        .innerText();
+      await page.locator('#destination-details').click();
+      const details = page.locator('#destination-intel');
+      const destinationBadge = await details.locator('article').innerText();
       assert(
         destinationBadge.includes('直接开战') &&
           destinationBadge.includes('霸主') &&
           destinationBadge.includes(bossName),
         `Region ${region} first encounter should identify ${bossName} as its Overlord`,
       );
-      const previews = await page
-        .locator('#destination-sites .destination-enemies img')
+      const previews = await details
+        .locator('.destination-enemies img')
         .evaluateAll((images) => images.map((image) => image.alt));
       assert.deepEqual(previews, [bossName], `Region ${region} should preview the actual fight`);
+      await details.locator('header button').click();
       await closeRoute();
     }
 
@@ -428,12 +450,14 @@ export async function developerModeChecks({ browser, baseURL, output }) {
     );
     assert.equal(await page.locator('#ai-open').getAttribute('data-overlord-sealed'), 'settings');
     assert.equal(await page.locator('#saves-open').getAttribute('data-overlord-sealed'), 'saves');
-    // Test fourth-wall seal interception & dialogue bark (aria-disabled requires force: true in Playwright)
     await page.locator('#ai-open').click({ force: true });
     assert.equal(await page.evaluate(() => document.querySelector('#ai-dialog').open), false);
     await page.locator('#overlord-dialogue-bar').waitFor({ state: 'visible' });
     const barkText = await page.locator('#overlord-dialogue-bar').innerText();
     assert(barkText.includes('系统设置') || barkText.includes('规则'), barkText);
+    await page.locator('#saves-open').click({ force: true });
+    await page.locator('#overlord-dialogue-bar').waitFor({ state: 'visible' });
+    assert((await page.locator('#overlord-dialogue-bar').innerText()).includes('存档'));
 
     // Verify artifact gear buff, Round 2 Break Window (from Round 1 Charge_Up), and absence of meta-jargon or ? pills
     assert.equal(await page.locator('.overlord-phase-pips').count(), 0);
@@ -507,17 +531,41 @@ export async function developerModeChecks({ browser, baseURL, output }) {
     const reloadBarkText = await page.locator('#overlord-dialogue-bar').innerText();
     assert(reloadBarkText.includes('刷新'), reloadBarkText);
 
+    await returnToInn();
+    assert.equal(await openGateAndSelectRegion('mill'), true);
+    await startFirstEncounter();
+    await waitCutsceneClosed();
+    await page.locator('#commit').click();
+    await page.waitForFunction(() => {
+      const state = window.demo.getState();
+      return state.phase === 'plan' && state.round === 1 && !window.demo.getStatus().playing;
+    });
+    await page.locator('#commit').click();
+    await page.waitForFunction(() => {
+      const state = window.demo.getState();
+      return state.phase === 'plan' && state.round === 2 && !window.demo.getStatus().playing;
+    });
+    const retreat = page.locator('#back-inn');
+    assert.equal(await retreat.getAttribute('data-overlord-sealed'), 'retreat');
+    await retreat.click({ force: true });
+    await retreat.click({ force: true });
+    assert.equal(await retreat.getAttribute('data-overlord-sealed'), 'retreat');
+    assert.equal(await page.locator('#ai-open').getAttribute('data-overlord-sealed'), 'settings');
+    await retreat.click({ force: true });
+    await page.waitForFunction(() => window.demo.getStatus().mode === 'inn');
+
     assert.deepEqual(calls, []);
     assert.deepEqual(errors, []);
     return {
       mergedAndPersisted: true,
       normalModeRestoresGeneration: true,
-      allSevenRequestsBlocked: true,
+      allOtherSealedControlsRemainBlocked: true,
       disabledButtons: true,
       localDungeonAvailable: true,
       quickTestDirectOverlord: true,
       quickTestAllOverlords: true,
       overlordDomainSeal: true,
+      overlordRetreatUnlock: true,
       alchemicalBombTimer: true,
       reloadFourthWallBark: true,
       paidRequests: 0,

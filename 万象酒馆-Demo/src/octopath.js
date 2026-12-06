@@ -38,6 +38,22 @@ const PLAIN_ORDINARY_LAYERS = Object.freeze({
   arenaQualifierRam: 1,
   syndicateRepeatingArbalest: 2,
   syndicateVaultEnforcer: 2,
+  basicWaterSpirit: 2,
+  basicFireSpirit: 2,
+  basicWindSpirit: 2,
+  basicLightningSpirit: 2,
+  basicLightSpirit: 2,
+  basicDarkSpirit: 2,
+  wildernessGrassHound: 2,
+  wildernessGaleHawk: 2,
+  wildernessMeadowViper: 2,
+  wildernessCloverSlime: 1,
+  wildernessPebbleBeetle: 2,
+  wildernessBreezeWasp: 1,
+  wildernessSuncapShroom: 2,
+  wildernessCairnGolem: 2,
+  wildernessRoadScout: 2,
+  wildernessSteppeRam: 2,
 });
 
 const NO_BREAK_ELITES = new Set([
@@ -53,6 +69,10 @@ const NO_BREAK_ELITES = new Set([
   'overloadCreationElemental',
   'firmamentAbyssNautilus',
   'firmamentCascadeGolem',
+  'abundantWaterSpirit',
+  'abundantLightSpirit',
+  'wildernessBrambleBoar',
+  'wildernessMilepostColossus',
 ]);
 
 const SPECIAL_BREAK_PRESETS = Object.freeze({
@@ -92,6 +112,14 @@ const SPECIAL_BREAK_PRESETS = Object.freeze({
   arenaQualifierSwordsman: { layers: 2, weaknesses: ['axe', 'ice', 'wind'] },
   syndicateBloodCroupier: { layers: 3, weaknesses: ['light', 'spear', 'fire', 'wind'] },
   syndicateGildedAutomaton: { layers: 3, weaknesses: ['lightning', 'axe', 'brawl', 'fire'] },
+  abundantFireSpirit: { layers: 3, weaknesses: ['ice', 'wind', 'spear', 'sword'] },
+  abundantWindSpirit: { layers: 3, weaknesses: ['fire', 'ice', 'sword', 'brawl'] },
+  abundantLightningSpirit: { layers: 3, weaknesses: ['wind', 'axe', 'brawl', 'ice'] },
+  abundantDarkSpirit: { layers: 3, weaknesses: ['light', 'fire', 'sword', 'spear'] },
+  wildernessPackAlpha: { layers: 3, weaknesses: ['fire', 'sword', 'spear', 'light'] },
+  wildernessSuncrestRoc: { layers: 3, weaknesses: ['lightning', 'ice', 'spear', 'dark'] },
+  wildernessThornShaman: { layers: 3, weaknesses: ['fire', 'sword', 'dark', 'axe'] },
+  wildernessGaleStag: { layers: 3, weaknesses: ['fire', 'ice', 'spear', 'axe'] },
 
   // Bosses (100%)
   millVoleAlpha: { layers: 2, weaknesses: ['special-magic', 'wind', 'sword', 'fire'] },
@@ -133,6 +161,11 @@ const SPECIAL_BREAK_PRESETS = Object.freeze({
   arenaQualifierBladeCaptain: { layers: 3, weaknesses: ['spear', 'ice', 'wind'] },
   arenaQualifierHoundCaptain: { layers: 3, weaknesses: ['spear', 'fire', 'ice'] },
   arenaQualifierVeteran: { layers: 3, weaknesses: ['axe', 'fire', 'lightning'] },
+  wildernessWindwolfMatriarch: { layers: 3, weaknesses: ['fire', 'sword', 'spear', 'light'] },
+  wildernessSkybannerGriffin: { layers: 3, weaknesses: ['lightning', 'ice', 'spear', 'dark'] },
+  wildernessCairnTitan: { layers: 4, weaknesses: ['lightning', 'axe', 'brawl', 'fire'] },
+  wildernessMeadowSovereign: { layers: 3, weaknesses: ['fire', 'dark', 'axe', 'sword'] },
+  wildernessSunroadCenturion: { layers: 3, weaknesses: ['lightning', 'ice', 'axe', 'dark'] },
 
   // Overlords (100%)
   alchemicalPuppet: { layers: 2, weaknesses: ['fire', 'brawl', 'axe', 'lightning'] },
@@ -150,6 +183,7 @@ const SPECIAL_BREAK_PRESETS = Object.freeze({
   firmamentAetherUndine: { layers: 3, weaknesses: ['lightning', 'dark', 'fire'] },
   reliclightClock: { layers: 3, weaknesses: ['lightning', 'dark', 'axe', 'brawl'] },
   firmamentSkyShark: { layers: 3, weaknesses: ['lightning', 'spear', 'axe', 'dark'] },
+  reliclightPatroller: { layers: 3, weaknesses: ['lightning', 'axe', 'brawl', 'dark'] },
 });
 
 function buildOfficialTable() {

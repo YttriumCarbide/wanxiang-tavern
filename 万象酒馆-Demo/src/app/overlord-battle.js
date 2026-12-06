@@ -5,6 +5,7 @@ import { createPopoverSurface } from '../shared/top-layer.js';
 import { createDialogExit } from '../shared/dialog-exit.js';
 import { escapeText } from '../ui.js';
 import { APEP_ID, apepAttack, apepPlague } from '../apep-presentation.js';
+import { developerOption } from '../generation-options.js';
 import {
   OVERLORD_DIALOGUES,
   overlordDialoguePack,
@@ -26,6 +27,8 @@ const SEALED_TARGETS = Object.freeze([
   ['#generation-review', 'review'],
   ['#ledger-handle', 'ledger'],
 ]);
+const RETREAT_UNLOCK_CLICKS = 3;
+const RETREAT_UNLOCK_WINDOW_MS = 2000;
 
 function formatKeywordText(text) {
   return escapeText(String(text || '')).replace(
@@ -46,6 +49,10 @@ export function createOverlordBattle(context) {
   let cancelSleep = null;
   let closeToken = 0;
   let domainLockedRound = -1;
+  let retreatUnlockBattleKey = null;
+  let retreatUnlocked = false;
+  let retreatUnlockClicks = 0;
+  let retreatUnlockDeadline = 0;
   let activeBombKey = '';
   let bombStartAt = 0;
   let bombDeadlineAt = 0;
@@ -144,6 +151,8 @@ export function createOverlordBattle(context) {
   `;
   document.body.append(plagueEdge);
   let lastCorruptBarkKey = '';
+  let clockFrostSealed = false;
+  let clockSecondaryFrostTarget = null;
 
   function battleKey() {
     const state = session.battle.state;
@@ -384,6 +393,13 @@ export function createOverlordBattle(context) {
 
   function applySeal(locked) {
     const active = Boolean(locked && session.runtime.mode === 'battle');
+    const key = battleKey();
+    if (retreatUnlockBattleKey !== key) {
+      retreatUnlockBattleKey = key;
+      retreatUnlocked = false;
+      retreatUnlockClicks = 0;
+      retreatUnlockDeadline = 0;
+    }
     document.body.classList.toggle('overlord-ui-locked', active);
     if (active) {
       context.ledger?.close?.();
@@ -397,15 +413,65 @@ export function createOverlordBattle(context) {
     for (const [selector, sealKey] of SEALED_TARGETS) {
       const el = document.querySelector(selector);
       if (!el) continue;
-      if (active) {
-        el.dataset.overlordSealed = sealKey;
-        el.setAttribute('aria-disabled', 'true');
-      } else {
-        delete el.dataset.overlordSealed;
-        el.removeAttribute('aria-disabled');
-        el.classList.remove('sealed-rattle');
+      setControlSeal(el, active && !(sealKey === 'retreat' && retreatUnlocked) ? sealKey : '');
+    }
+  }
+
+  function setControlSeal(control, sealKey) {
+    if (sealKey) {
+      control.dataset.overlordSealed = sealKey;
+      control.setAttribute('aria-disabled', 'true');
+    } else {
+      delete control.dataset.overlordSealed;
+      control.removeAttribute('aria-disabled');
+      control.classList.remove('sealed-rattle');
+    }
+  }
+
+  function clearClockFrostSeal() {
+    clockFrostSealed = false;
+    const retreatBtn = $('#back-inn');
+    if (retreatBtn?.dataset.clockFrost === '1') {
+      delete retreatBtn.dataset.clockFrost;
+      if (!document.body.classList.contains('overlord-ui-locked')) {
+        setControlSeal(retreatBtn, '');
       }
     }
+    if (clockSecondaryFrostTarget) {
+      delete clockSecondaryFrostTarget.dataset.clockFrost;
+      delete clockSecondaryFrostTarget.dataset.clockFrostShardable;
+      if (!document.body.classList.contains('overlord-ui-locked')) {
+        setControlSeal(clockSecondaryFrostTarget, '');
+      }
+      clockSecondaryFrostTarget = null;
+    }
+  }
+
+  function syncClockPhaseThreeFrost(active, state) {
+    const clockUnit = active ? state?.units?.reliclightClock : null;
+    const phaseStage = clockUnit?.bossStage || (clockUnit?.enraged ? 2 : 1);
+    if (!clockUnit || !(clockUnit.hp > 0) || clockUnit.broken || phaseStage < 3) {
+      if (clockFrostSealed) clearClockFrostSeal();
+      return;
+    }
+    const retreatBtn = $('#back-inn');
+    if (retreatBtn && !retreatUnlocked) {
+      retreatBtn.dataset.clockFrost = '1';
+      setControlSeal(retreatBtn, 'retreat');
+    }
+    if (!clockSecondaryFrostTarget || !clockSecondaryFrostTarget.isConnected) {
+      const secondary =
+        document.querySelector('#story-toggle') ||
+        document.querySelector('#ledger-handle') ||
+        document.querySelector('#party-toggle');
+      if (secondary && secondary.id !== 'commit') {
+        clockSecondaryFrostTarget = secondary;
+        secondary.dataset.clockFrost = '1';
+        secondary.dataset.clockFrostShardable = '1';
+        setControlSeal(secondary, 'clock-frost');
+      }
+    }
+    clockFrostSealed = true;
   }
 
   function triggerDomainLock(bossId) {
@@ -638,6 +704,7 @@ export function createOverlordBattle(context) {
     const battleEl = $('#battle');
     if (battleEl) {
       syncPlague(battleEl, active, state);
+      syncClockPhaseThreeFrost(active, state);
       if (active && activeBoss?.unit) {
         const apep = activeBoss.id === APEP_ID;
         const displayed = (apep && session.battle.display?.units[activeBoss.id]) || activeBoss.unit;
@@ -697,6 +764,20 @@ export function createOverlordBattle(context) {
       context.roster?.get?.(event.actor)?.name || activeBoss?.def?.name || '失败的炼金傀偶';
     if (event.overlordDomainLock) {
       triggerDomainLock(event.actor);
+    }
+    if (event.xierClockResonance) {
+      const resonancePack = overlordDialoguePack('reliclightClock');
+      const resonanceLine =
+        resonancePack?.xierResonance ||
+        '同源星轨共鸣：希尔腰间与圣殿穹顶的遗光时序纹章同时亮起，十二刻星轨与古刻律微微呼应。';
+      void showLine('希尔', resonanceLine, {
+        tone: 'party',
+        holdMs: 3000,
+        interrupt: false,
+      });
+    }
+    if (event.clockRewind || bossBroken) {
+      clearClockFrostSeal();
     }
     if (event.type === 'hiddenWeaponLock' && typeof pack.weaponSwap === 'function') {
       void showLine(actorName, pack.weaponSwap(event.weapon?.name || ''), {
@@ -829,9 +910,45 @@ export function createOverlordBattle(context) {
   }
 
   function handleSealedInteraction(event) {
-    if (disposed || !document.body.classList.contains('overlord-ui-locked')) return;
+    if (disposed) return;
     const sealed = event.target?.closest?.('[data-overlord-sealed]');
     if (!sealed) return;
+    if (sealed.dataset.clockFrostShardable === '1') {
+      if (event.type === 'keydown' && !['Enter', ' '].includes(event.key)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (event.type === 'pointerdown') return;
+      delete sealed.dataset.clockFrost;
+      delete sealed.dataset.clockFrostShardable;
+      if (clockSecondaryFrostTarget === sealed) clockSecondaryFrostTarget = null;
+      setControlSeal(sealed, '');
+      context.audio?.play?.('click');
+      return;
+    }
+    if (
+      !document.body.classList.contains('overlord-ui-locked') &&
+      sealed.dataset.clockFrost !== '1'
+    ) {
+      return;
+    }
+    if (
+      sealed.dataset.overlordSealed === 'retreat' &&
+      !sealed.hidden &&
+      developerOption(session.ai.generationOptions, 'allowRetreat')
+    ) {
+      if (event.type !== 'click') return;
+      const now = performance.now();
+      if (now >= retreatUnlockDeadline) {
+        retreatUnlockClicks = 0;
+        retreatUnlockDeadline = now + RETREAT_UNLOCK_WINDOW_MS;
+      }
+      retreatUnlockClicks++;
+      if (retreatUnlockClicks >= RETREAT_UNLOCK_CLICKS) {
+        retreatUnlocked = true;
+        setControlSeal(sealed, '');
+        return;
+      }
+    }
     if (event.type === 'keydown' && !['Enter', ' '].includes(event.key)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -867,13 +984,14 @@ export function createOverlordBattle(context) {
     }
     const bossId = detectOverlordTutorialTrigger(result, nextState);
     if (!bossId) return false;
+    const spec = OVERLORD_TUTORIALS[bossId];
+    if (!spec) return false;
+    const seenKey = spec.revision ? `${bossId}:v${spec.revision}` : bossId;
     const library = session.ai?.library;
     if (!library) return false;
     library.seenOverlordTutorials ||= [];
-    if (library.seenOverlordTutorials.includes(bossId)) return false;
-    const spec = OVERLORD_TUTORIALS[bossId];
-    if (!spec) return false;
-    library.seenOverlordTutorials.push(bossId);
+    if (library.seenOverlordTutorials.includes(seenKey)) return false;
+    library.seenOverlordTutorials.push(seenKey);
     context.generation?.save?.();
     tutorialDialog.style.setProperty('--tutorial-accent', spec.accent || '#e2b95a');
     tutorialDialog.dataset.overlordId = spec.id;
@@ -929,11 +1047,13 @@ export function createOverlordBattle(context) {
     cutsceneToken++;
     introPlayedKey = '';
     domainLockedRound = -1;
+    retreatUnlockBattleKey = null;
     lastCorruptBarkKey = '';
     bombPausedAt = 0;
     tutorialMotion.clear();
     if (tutorialDialog.open) tutorialDialog.close();
     clearDialogue();
+    clearClockFrostSeal();
     disarmBombTimer({ resetKey: true });
     applySeal(false);
     cutsceneSurface.hide();

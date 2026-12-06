@@ -66,7 +66,7 @@ const arenaEnemies = [
     toughness: 3,
     intents: [
       {
-        name: '三叉戟刺击',
+        name: '刺击',
         slots: [1],
         effects: [{ type: 'damage', target: 'opponents', power: 'medium' }],
       },
@@ -124,12 +124,12 @@ const arenaEnemies = [
     toughness: 3,
     intents: [
       {
-        name: '金属鞭击',
+        name: '鞭击',
         slots: [0, 1],
         effects: [{ type: 'damage', target: 'opponents', power: 'low' }],
       },
       {
-        name: '震兽号角',
+        name: '号角',
         slots: [1],
         effects: [{ type: 'buff', target: 'allAllies', power: 'low', buff: 'strength' }],
       },
@@ -151,12 +151,12 @@ const arenaEnemies = [
     toughness: 4,
     intents: [
       {
-        name: '短矛突刺',
+        name: '突刺',
         slots: [1],
         effects: [{ type: 'damage', target: 'opponents', power: 'medium' }],
       },
       {
-        name: '塔盾防御',
+        name: '举盾',
         slots: [1],
         effects: [
           { type: 'shield', target: 'self', power: 'medium' },

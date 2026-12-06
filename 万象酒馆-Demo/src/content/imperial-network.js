@@ -1,4 +1,5 @@
 /** Authoritative branching imperial road network inside 艾尔德兰帝国 (ael). */
+import { WILDERNESS_LEVEL_RANGE, WILDERNESS_NAME } from './wilderness-encounters.js';
 
 export const IMPERIAL_CROSSROADS = Object.freeze([
   Object.freeze({
@@ -140,16 +141,37 @@ export const IMPERIAL_EXTRA_DUNGEONS = Object.freeze([
   Object.freeze({
     id: 'clocktower-gallery',
     name: '遗光时计塔',
-    tier: '中阶',
+    tier: '高阶',
     biome: 'clocktower-gallery',
     imageId: 'road-downs',
     point: Object.freeze([1380, 1344]),
-    level: 12,
+    level: 17,
+    requiresCleared: 'wilderness',
     enemyIds: Object.freeze([
       'reliclightSparkDrone',
       'reliclightAegisPawn',
       'reliclightCoronaKnight',
     ]),
+  }),
+  Object.freeze({
+    id: 'firmament-cascade',
+    name: '穹苍天瀑',
+    tier: '中阶',
+    biome: 'firmament-cascade',
+    imageId: 'road-aqueduct',
+    point: Object.freeze([1504, 1272]),
+    level: 11,
+    enemyIds: Object.freeze(['firmamentRippleFin', 'firmamentSkyGull', 'firmamentTideLancer']),
+  }),
+  Object.freeze({
+    id: 'wilderness',
+    name: WILDERNESS_NAME,
+    tier: '中阶',
+    biome: 'wilderness',
+    imageId: 'road-meadow',
+    point: Object.freeze([1557, 1337]),
+    level: WILDERNESS_LEVEL_RANGE[0],
+    enemyIds: Object.freeze(['wildernessGrassHound', 'wildernessSteppeRam']),
   }),
 ]);
 
@@ -228,6 +250,18 @@ export const IMPERIAL_FORTS = Object.freeze([
 ]);
 
 export const IMPERIAL_BRANCH_LEGS = Object.freeze([
+  Object.freeze({
+    id: 'wilderness-approach',
+    from: 'outskirts',
+    to: 'wilderness',
+    bends: Object.freeze([
+      [1535, 1367],
+      [1546, 1350],
+    ]),
+    turns: 2,
+    level: WILDERNESS_LEVEL_RANGE[0],
+    type: 'event',
+  }),
   Object.freeze({
     id: 'mill-approach',
     from: 'outskirts',
@@ -593,8 +627,21 @@ export const IMPERIAL_BRANCH_LEGS = Object.freeze([
       [1392, 1345],
     ]),
     turns: 3,
-    level: 12,
+    level: 17,
     type: 'battle',
     enemyIds: Object.freeze(['reliclightSparkDrone', 'reliclightAegisPawn']),
+  }),
+  Object.freeze({
+    id: 'firmament-cascade-approach',
+    from: 'cross-pines',
+    to: 'firmament-cascade',
+    bends: Object.freeze([
+      [1454, 1286],
+      [1482, 1278],
+    ]),
+    turns: 3,
+    level: 11,
+    type: 'battle',
+    enemyIds: Object.freeze(['firmamentRippleFin', 'firmamentSkyGull']),
   }),
 ]);

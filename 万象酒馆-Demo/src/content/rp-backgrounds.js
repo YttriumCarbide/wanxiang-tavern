@@ -19,6 +19,9 @@ const EVENT_REGIONS = new Set([
   'black-market',
   'duel-arena',
   'silver-shield-exhibition',
+  'clocktower-gallery',
+  'clocktower-radiant',
+  'firmament-cascade',
 ]);
 
 export function rpBackground(map, node) {

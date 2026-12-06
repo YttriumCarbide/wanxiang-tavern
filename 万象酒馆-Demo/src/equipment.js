@@ -232,6 +232,33 @@ export function grantEquipment(library, templateId, instanceId, options = {}) {
   return addEquipmentInstance(library, templateId, instanceId, options, false);
 }
 
+/** Variable API equipment shells are earned loot once per completed run. */
+export function deliverJourneyEquipment(library) {
+  const { catalog, owned, hidden } = library.equipment;
+  const delivered = [];
+  for (const template of catalog) {
+    if (
+      !template.id.startsWith('variable-') ||
+      !template.source?.runId ||
+      template.lootReceived ||
+      hidden?.includes(template.id)
+    )
+      continue;
+    if (owned.some((item) => item.templateId === template.id)) {
+      template.lootReceived = true;
+      continue;
+    }
+    if (owned.length >= 1000) break;
+    const item = grantEquipment(library, template.id, `loot-${template.id}`, {
+      seed: template.seed ?? hashSeed(template.id),
+    });
+    item.source = structuredClone(template.source);
+    template.lootReceived = true;
+    delivered.push(item);
+  }
+  return delivered;
+}
+
 function addEquipmentInstance(library, templateId, instanceId, options, purchase) {
   const template = library.equipment.catalog.find((item) => item.id === templateId);
   if (!template || library.equipment.hidden?.includes(templateId)) throw Error('装备方案已删除');

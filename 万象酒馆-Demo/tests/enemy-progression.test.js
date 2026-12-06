@@ -166,20 +166,19 @@ test('recollection keeps source, uses summary before original, and missing prose
     );
 });
 
-test('recollection completion grants original ether once plus ordinary rewards, without opening successors', () => {
+test('recollection combat grants its victory ether once, without opening successors', () => {
   const { library, entry } = recalledLibrary();
   const route = structuredClone(library.exploration);
   const trip = newExpedition('bossGate', {}, entry);
-  trip.recollectionEther = recollectionEther(library, entry);
   trip.index = 4;
   const state = beginEncounter(trip);
   state.phase = 'victory';
   const result = completeEncounter(trip, state);
   const before = library.inventory.ether;
-  assert.equal(result.rewards.ether, 37);
+  assert.equal(result.rewards.ether, result.rewards.gold);
   assert.equal(result.rewards.summonContracts, 1);
   assert(claimBattleRewards(library, result.rewardId, result.rewards));
-  assert.equal(library.inventory.ether, before + 37);
+  assert.equal(library.inventory.ether, before + result.rewards.gold);
   assert(!claimBattleRewards(library, result.rewardId, result.rewards));
   assert.equal(completeExploration(library.exploration, entry), null);
   assert.deepEqual(library.exploration, route);

@@ -1,4 +1,4 @@
-/** Code-owned consumables; archive loot remains a separate ether settlement. */
+/** Code-owned consumables usable from the combat backpack. */
 function potion(id, name, color, price, effects, text, target = 'ally') {
   return Object.freeze({
     id,

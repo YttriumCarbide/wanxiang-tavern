@@ -766,6 +766,79 @@ def build_preview(rng):
             1.38 + plank * 0.22, 0.26, 1.12, 0.19, 0.08, 0.82, "8e6e4b", "Preview_Footbridge"
         )
 
+    # Animated miniature weathervane on the west knoll & Starbell banner by the crossroads
+    vx, vz = -1.68, -0.35
+    preview.box(vx - 0.16, 0.16, vz - 0.16, 0.32, 0.24, 0.32, "8c887a", "Preview_Weathervane_Base")
+    preview.box(vx - 0.06, 0.40, vz - 0.06, 0.12, 1.32, 0.12, "664d33", "Preview_Weathervane_Post")
+    vane_pivot = (vx, 1.72, vz)
+    preview.box(
+        vx - 0.42,
+        1.69,
+        vz - 0.04,
+        0.84,
+        0.07,
+        0.08,
+        "e5be6c",
+        "Motion_Wilderness_Weathervane",
+        True,
+        pivot=vane_pivot,
+    )
+    preview.box(
+        vx + 0.32,
+        1.65,
+        vz - 0.07,
+        0.18,
+        0.15,
+        0.14,
+        "f6d98a",
+        "Motion_Wilderness_Weathervane",
+        True,
+        pivot=vane_pivot,
+    )
+    preview.box(
+        vx - 0.50,
+        1.62,
+        vz - 0.03,
+        0.22,
+        0.22,
+        0.06,
+        "d05c4a",
+        "Motion_Wilderness_Weathervane",
+        pivot=vane_pivot,
+    )
+
+    bx, bz = 1.08, -1.35
+    preview.box(bx - 0.10, 0.16, bz - 0.10, 0.20, 0.16, 0.20, "8c887a", "Preview_Banner_Base")
+    preview.box(bx - 0.05, 0.32, bz - 0.05, 0.10, 1.36, 0.10, "664d33", "Preview_Banner_Pole")
+    preview.box(
+        bx - 0.08, 1.66, bz - 0.08, 0.16, 0.14, 0.16, "e5be6c", "Preview_Banner_Finial", True
+    )
+    banner_pivot = (bx + 0.05, 1.48, bz)
+    for seg in range(4):
+        preview.box(
+            bx + 0.05 + seg * 0.16,
+            1.24 - seg * 0.02,
+            bz - 0.03,
+            0.17,
+            0.40 - seg * 0.04,
+            0.06,
+            PALETTE["banner"][seg % 2],
+            "Motion_Wilderness_Banner",
+            pivot=banner_pivot,
+        )
+    preview.box(
+        bx + 0.16,
+        1.34,
+        bz - 0.04,
+        0.16,
+        0.16,
+        0.08,
+        "f6d98a",
+        "Motion_Wilderness_Banner",
+        True,
+        pivot=banner_pivot,
+    )
+
     # Crossroads signpost & warm flickering wayside campfire (animated Flame node)
     preview.box(1.32, 0.16, -0.45, 0.12, 1.15, 0.12, "664d33", "Preview_Signpost")
     preview.box(1.30, 0.96, -0.49, 0.68, 0.14, 0.18, "8e6e4b", "Preview_Signpost")

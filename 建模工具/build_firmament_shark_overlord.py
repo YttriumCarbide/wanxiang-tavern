@@ -262,7 +262,7 @@ def sculpt_water_surface(s, water_j, splash_j, spit_j, mats):
         )
 
 
-def sculpt_shark_upper(s, torso_j, head_j, jaw_j, dorsal_j, pec_l_j, pec_r_j, halo_j, mats):
+def sculpt_shark_upper(s, torso_j, head_j, jaw_j, dorsal_j, pec_l_j, pec_r_j, mats):
     """Seamless single-spline torso->neck->snout silhouette with clean junctions & lean triangle budget."""
     segs = 22
 
@@ -644,50 +644,6 @@ def sculpt_shark_upper(s, torso_j, head_j, jaw_j, dorsal_j, pec_l_j, pec_r_j, ha
             tip_color="#ffffff",
         )
 
-    # ---- Ornate Multi-Ring Floating Firmament Halo (lean segment count, crisp silhouette) ----
-    halo_c = (0.0, 2.94, -0.96)
-    s.torus(
-        halo_j,
-        mats["gold"],
-        halo_c,
-        1.28,
-        0.058,
-        "#f0c969",
-        u_segs=32,
-        v_segs=7,
-        rot=(PI * 0.5, 0.0, 0.0),
-        flute_amp=0.14,
-        flute_freq=12,
-    )
-    s.torus(
-        halo_j,
-        mats["glow"],
-        halo_c,
-        0.96,
-        0.030,
-        "#b6f8ff",
-        u_segs=28,
-        v_segs=6,
-        rot=(PI * 0.5, 0.0, 0.0),
-    )
-    for k in range(8):
-        ang = (k / 8.0) * TAU
-        ca, sa = math.cos(ang), math.sin(ang)
-        r_out = 1.52 if k % 2 == 0 else 1.40
-        s.tube(
-            halo_j,
-            mats["gold"],
-            [
-                [halo_c[0] + ca * 1.00, halo_c[1] + sa * 1.00, halo_c[2]],
-                [halo_c[0] + ca * r_out, halo_c[1] + sa * r_out, halo_c[2]],
-            ],
-            [0.048 if k % 2 == 0 else 0.032, 0.012],
-            ("#c9983f", "#fff4bd"),
-            segs=6,
-            steps_per_seg=1,
-            smooth=True,
-        )
-
 
 def sculpt_shark_tail(s, tail_base_j, tail_mid_j, tail_fin_j, mats):
     """Seamless articulated tail overlapping into lower torso, lean geometry for airborne breach."""
@@ -814,7 +770,6 @@ def build_shark_clips():
         "Dorsal_Fin_Joint",
         "Pectoral_L_Joint",
         "Pectoral_R_Joint",
-        "Firmament_Halo",
         "Tail_Base_Joint",
         "Tail_Mid_Joint",
         "Tail_Fin_Joint",
@@ -846,7 +801,6 @@ def build_shark_clips():
             dorsal_dr = (0.0, 0.0, 0.0)
             pec_l_dr = (0.0, 0.0, 0.0)
             pec_r_dr = (0.0, 0.0, 0.0)
-            halo_dr = (0.0, 0.0, 0.0)
             tail_base_sc = hidden
             tail_base_dr = (0.0, 0.0, 0.0)
             tail_mid_dr = (0.0, 0.0, 0.0)
@@ -867,7 +821,6 @@ def build_shark_clips():
                 jaw_dr = (0.14 + 0.08 * (0.5 + 0.5 * math.sin(a)), 0.0, 0.0)
                 pec_l_dr = (0.08 * bob, 0.0, 0.14 * math.sin(a))
                 pec_r_dr = (0.08 * bob, 0.0, -0.14 * math.sin(a))
-                halo_dr = (0.0, 0.0, a)
                 water_sc = (1.0 + 0.06 * bob, 1.0, 1.0 + 0.06 * bob)
                 water_dr = (0.0, a * 0.5, 0.0)
 
@@ -881,7 +834,6 @@ def build_shark_clips():
                 jaw_dr = (0.90 * plateau(t, 0.14, 0.28, 0.74, 0.86), 0.0, 0.0)
                 pec_l_dr = (-0.22 * wind + 0.30 * blast, 0.0, 0.34 * blast)
                 pec_r_dr = (-0.22 * wind + 0.30 * blast, 0.0, -0.34 * blast)
-                halo_dr = (0.0, 0.0, a * 2.8)
                 water_sc = (1.0 + 0.34 * (wind + blast), 1.0, 1.0 + 0.34 * (wind + blast))
                 water_dr = (0.0, a * 2.2, 0.0)
                 sp_fire = bell_window(t, 0.34, 0.80) * (1.15 if heavy_spit else 0.90)
@@ -967,7 +919,6 @@ def build_shark_clips():
                 pec_l_dr = (0.24 * launch_up - 0.42 * dive_steep, 0.0, 0.44 * leap_arc)
                 pec_r_dr = (0.24 * launch_up - 0.42 * dive_steep, 0.0, -0.44 * leap_arc)
                 dorsal_dr = (0.0, 0.0, 0.14 * thrash)
-                halo_dr = (0.0, 0.0, a * 2.6)
 
                 # Hide surface water collar while airborne & during target plunge, bloom back at home card
                 w_hide = plateau(t, 0.15, 0.23, 0.72, 0.80)
@@ -994,7 +945,6 @@ def build_shark_clips():
                 jaw_dr = (0.72 * charge, 0.0, 0.0)
                 pec_l_dr = (0.0, 0.0, 0.35 * charge)
                 pec_r_dr = (0.0, 0.0, -0.35 * charge)
-                halo_dr = (0.0, 0.0, a * 3.0)
                 water_sc = (1.0 + 0.32 * charge, 1.0, 1.0 + 0.32 * charge)
                 water_dr = (0.0, a * 2.0, 0.0)
 
@@ -1006,7 +956,6 @@ def build_shark_clips():
                 jaw_dr = (0.52 * limp, 0.0, 0.0)
                 pec_l_dr = (0.24 * limp, 0.0, -0.32 * limp)
                 pec_r_dr = (0.24 * limp, 0.0, 0.32 * limp)
-                halo_dr = (0.25 * limp, 0.0, -0.45 * limp)
 
             put("Shark_Root")
             put("Shark_Body_Pivot", dp=body_dp, dr=body_dr, sc=body_sc)
@@ -1015,7 +964,6 @@ def build_shark_clips():
             put("Dorsal_Fin_Joint", dr=dorsal_dr)
             put("Pectoral_L_Joint", dr=pec_l_dr)
             put("Pectoral_R_Joint", dr=pec_r_dr)
-            put("Firmament_Halo", dr=halo_dr)
             put("Tail_Base_Joint", dr=tail_base_dr, sc=tail_base_sc)
             put("Tail_Mid_Joint", dr=tail_mid_dr)
             put("Tail_Fin_Joint", dr=tail_fin_dr)
@@ -1100,7 +1048,6 @@ def build_firmament_shark_overlord():
     dorsal_j = s.joint("Dorsal_Fin_Joint", body_j, (0.0, 1.95, -0.34))
     pec_l_j = s.joint("Pectoral_L_Joint", body_j, (-0.78, 1.36, 0.16))
     pec_r_j = s.joint("Pectoral_R_Joint", body_j, (0.78, 1.36, 0.16))
-    halo_j = s.joint("Firmament_Halo", body_j, (0.0, 2.94, -0.96))
 
     tail_base_j = s.joint(
         "Tail_Base_Joint",
@@ -1129,7 +1076,7 @@ def build_firmament_shark_overlord():
     spit_j = s.joint("Water_Spit_FX", head_j, (0.0, 2.52, 1.54), rest_scale=hidden, extras=effect)
 
     sculpt_water_surface(s, water_j, splash_j, spit_j, mats)
-    sculpt_shark_upper(s, body_j, head_j, jaw_j, dorsal_j, pec_l_j, pec_r_j, halo_j, mats)
+    sculpt_shark_upper(s, body_j, head_j, jaw_j, dorsal_j, pec_l_j, pec_r_j, mats)
     sculpt_shark_tail(s, tail_base_j, tail_mid_j, tail_fin_j, mats)
 
     clips = build_shark_clips()

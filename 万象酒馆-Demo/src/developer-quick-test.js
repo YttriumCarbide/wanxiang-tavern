@@ -1,4 +1,4 @@
-import { REGIONS } from './content/regions.js';
+import { MAP_API_ONLY_DUNGEONS, REGIONS } from './content/regions.js';
 import { DEFINITIONS } from './data.js';
 import { quickTestOverlordsEnabled } from './generation-options.js';
 
@@ -17,7 +17,10 @@ function authoredOverlordCandidate(region) {
 }
 
 export function quickTestOverlordMaps() {
-  return Object.keys(REGIONS).filter((map) => Boolean(authoredOverlordCandidate(REGIONS[map])));
+  return Object.keys(REGIONS).filter(
+    (map) =>
+      !MAP_API_ONLY_DUNGEONS.includes(map) && Boolean(authoredOverlordCandidate(REGIONS[map])),
+  );
 }
 
 function isWorldEntry(entry) {

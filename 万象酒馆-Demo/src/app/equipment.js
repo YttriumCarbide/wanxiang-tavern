@@ -1,6 +1,6 @@
 import { resourceText } from '../resource-text.js';
 import { foodBonusText } from '../content/dining.js';
-import { equipmentDescription } from '../skill-text.js';
+import { equipmentBaseStatsText, equipmentDescription } from '../skill-text.js';
 import { equipmentArt } from './equipment-art.js';
 import {
   decorationIconSvg,
@@ -340,6 +340,7 @@ export function preparationEquipment(library, member) {
           : '';
         const qualityName = qualityKey ? EQUIPMENT_QUALITIES[qualityKey].name : '';
         const level = resolved ? clampEquipmentLevel(resolved.level || 1) : 1;
+        const baseStats = resolved ? equipmentBaseStatsText(resolved) : '';
         const socketedIds = instance?.socketedDecorationIds || instance?.socketed || [];
         const socketControls =
           instance && categoryKey !== 'gem'
@@ -352,7 +353,7 @@ export function preparationEquipment(library, member) {
             tabindex="0"
             data-quality="${qualityKey || 'empty'}"
             data-category="${categoryKey}"
-            data-tooltip="${escapeText(resolved ? equipmentDescription(resolved) : `点击选择${category.label}`)}"
+            data-tooltip="${escapeText(resolved ? baseStats || `${qualityName}装备` : `点击选择${category.label}`)}"
           >
             <span class="prepare-gear-icon"
               >${resolved ? equipmentArt(resolved, qualityKey) : category.icon}</span
@@ -366,8 +367,8 @@ export function preparationEquipment(library, member) {
                 >${escapeText(
                   resolved
                     ? categoryKey === 'gem'
-                      ? `${qualityName} · ${equipmentDescription(resolved)}`
-                      : `Lv.${level} ${qualityName} · ${equipmentDescription(resolved)}`
+                      ? [qualityName, baseStats].filter(Boolean).join(' · ')
+                      : [`Lv.${level} ${qualityName}`, baseStats].filter(Boolean).join(' · ')
                     : '点击更换 / 装备',
                 )}</em
               >
@@ -474,7 +475,7 @@ export function createEquipment(context) {
       header.querySelector('.forge-wallet'),
     );
   }
-  const picker = createEquipmentPicker(context, equipmentDescription);
+  const picker = createEquipmentPicker(context, equipmentBaseStatsText);
   const feedback = createEquipmentFeedback(panel, events);
   const blacksmith = createBlacksmith(context, commitEquipment, refresh);
   const bag = document.createElement('details');
@@ -736,7 +737,7 @@ export function createEquipment(context) {
               }
             </div>
             ${item.flavor ? `<blockquote class="forge-flavor">${escapeText(item.flavor)}</blockquote>` : ''}
-            <div class="forge-effects">${escapeText(equipmentDescription(item))}</div>
+            ${equipmentBaseStatsText(item) ? `<div class="forge-effects">${escapeText(equipmentBaseStatsText(item))}</div>` : ''}
             ${item.category === 'gem' ? '' : equipmentBlueprintMarks(item)}
             ${statRangeBarsHtml(item.stats, item.statRanges)}
             <div class="forge-source-line">
@@ -1320,6 +1321,11 @@ export function createEquipment(context) {
     setForgeDrawer('list');
     if (!panel.open) panel.showModal();
   }
+  function openExchangeDirect() {
+    if (session.runtime.mode !== 'inn') return false;
+    openTavernExchange();
+    return true;
+  }
   events.on(window, 'message', (event) => {
     if (
       event.origin !== location.origin ||
@@ -1331,6 +1337,7 @@ export function createEquipment(context) {
   });
   return {
     openTavernExchange,
+    openExchangeDirect,
     openBlacksmith(cityId) {
       if (session.runtime.mode !== 'inn') return;
       blacksmith.open(cityId);

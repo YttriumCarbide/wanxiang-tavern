@@ -1,5 +1,6 @@
 import {
   MAINLINE_DUNGEONS,
+  CONTINUATION_DUNGEONS,
   CITY_DUNGEONS,
   EMPIRE_TRANSITION_DUNGEONS,
   UNLOCKABLE_DUNGEONS,
@@ -26,6 +27,11 @@ const ALL_ROUTE_MAP_IDS = Object.freeze([
 
 function authoredBlueprint(map, world = null) {
   return !world ? REGIONS[map]?.nodes || null : null;
+}
+
+function firstEndlessStep(map) {
+  const finalNode = REGIONS[map]?.nodes?.find(({ overlord }) => overlord);
+  return Math.max(4, (finalNode?.step ?? 3) + 1);
 }
 
 function random(seed) {
@@ -78,7 +84,7 @@ function makeEndlessMainlineNode(
   parentId = null,
   world = null,
 ) {
-  const sequence = 6 + Math.max(0, step - 4);
+  const sequence = 6 + Math.max(0, step - firstEndlessStep(map));
   return {
     id: `${world?.id || map}-endless-${step + 1}-${seed >>> 0}`,
     map,
@@ -328,11 +334,11 @@ function migrateLegacyMainlineRoute(route, map, seed, world) {
         frontier.push({
           ...item,
           endless: true,
-          label: item.label || String(5 + Math.max(0, item.sequence - 6)),
+          label: item.label || String(firstEndlessStep(map) + 1 + Math.max(0, item.sequence - 6)),
         });
       }
     } else {
-      const nextStep = 4 + endlessEntries.length;
+      const nextStep = firstEndlessStep(map) + endlessEntries.length;
       frontier.push(
         makeEndlessMainlineNode(map, nextStep, nextSeed(seed, nextStep + 20), null, null, world),
       );
@@ -349,7 +355,7 @@ function migrateLegacyMainlineRoute(route, map, seed, world) {
         .map((entry, idx) => ({
           ...entry,
           endless: true,
-          label: entry.label || String(5 + idx),
+          label: entry.label || String(firstEndlessStep(map) + 1 + idx),
         })),
     ],
     history: Array.isArray(route.history) ? structuredClone(route.history.slice(-3)) : [],
@@ -425,7 +431,7 @@ export function restoreExploration(value, seed = 17371, worlds = []) {
           ...(entry.encounters ? { encounters: validateEncounters(entry.encounters, entry) } : {}),
         };
         const nodeWorld =
-          world && (!MAINLINE_DUNGEONS.includes(key) || isEndless(restored))
+          world && (!CONTINUATION_DUNGEONS.includes(key) || isEndless(restored))
             ? structuredClone(world)
             : null;
         if (nodeWorld) restored.world = nodeWorld;
@@ -485,7 +491,7 @@ export function restoreExploration(value, seed = 17371, worlds = []) {
           if (!frontier.length && finalBp && clearedNodeIds.has(finalBp.id)) {
             const endlessCleared = cleared.filter((item) => item.endless || item.sequence >= 6);
             const last = endlessCleared.at(-1) || cleared.at(-1);
-            const nextStep = 4 + endlessCleared.length;
+            const nextStep = firstEndlessStep(map) + endlessCleared.length;
             frontier.push(
               makeEndlessMainlineNode(
                 map,
@@ -621,7 +627,7 @@ export function explorationSpec(entry, index = 0) {
   }
 
   const dynamic = entry.world;
-  if (entry.encounters) validateEncounters(entry.encounters, entry);
+  if (entry.encounters && !bp?.encounters) validateEncounters(entry.encounters, entry);
   const definitions = dynamic?.enemyDefinitions || {};
   const poolIds = dynamic?.enemyIds || [...region.enemies, bp?.boss || region.boss];
   const bossIds = poolIds.filter((id) => (definitions[id] || DEFINITIONS[id])?.boss);
@@ -672,14 +678,18 @@ export function explorationSpec(entry, index = 0) {
       chosenBoss === 'arenaQualifierIronCoach' ||
       chosenBoss === 'silverCrownSyndicateArchon' ||
       chosenBoss === 'reliclightClock' ||
-      chosenBoss === 'firmamentSkyShark'
+      chosenBoss === 'firmamentSkyShark' ||
+      chosenBoss === 'reliclightPatroller'
     )
       return [chosenBoss];
     const aides = shuffle(fallbackPool).filter((id) => id !== chosenBoss);
     return aides.length >= 2 ? [aides[0], chosenBoss, aides[1]] : [chosenBoss];
   };
 
-  const authored = entry.encounters?.[index];
+  const authored =
+    (bp?.encounters && entry.replay ? entry.recollection?.encounters?.[index] : null) ||
+    bp?.encounters?.[index] ||
+    entry.encounters?.[index];
   const enemyIds = authored
     ? [...authored.enemyIds]
     : index === FINAL_ENCOUNTER
@@ -714,6 +724,7 @@ export function explorationSpec(entry, index = 0) {
       sequence: entry.sequence,
       seed: entry.seed,
       level: resolvedLevel,
+      ...(bp?.encounters && region.levelRange ? { enemyLevelRange: region.levelRange } : {}),
       ...(Number.isInteger(entry.levelOffset) ? { levelOffset: entry.levelOffset } : {}),
       ...(entry.endless ? { endless: true } : {}),
       tutorial: entry.tutorial,
@@ -766,7 +777,7 @@ export function completeExploration(routes, entry, outcome = {}) {
     }
     const currentBp = blueprint.find((bp) => bp.id === current.nodeId);
     if (currentBp?.overlord) {
-      const nextStep = 4;
+      const nextStep = firstEndlessStep(current.map);
       successors.push(
         makeEndlessMainlineNode(
           current.map,

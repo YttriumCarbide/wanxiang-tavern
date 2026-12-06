@@ -1264,6 +1264,9 @@ html[data-embedded] #street-submap-open[hidden] {
 .street-map-close :is(button, select)[hidden] {
   display: none;
 }
+:root[data-embedded='true'] .street-map-close {
+  display: none;
+}
 #street-return span {
   font-size: 19px;
   margin-right: 5px;

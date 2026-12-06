@@ -496,6 +496,9 @@ function builtinEntryKey(entry) {
     if (marker.officialDungeonId || marker.dungeonId) {
       return `dungeonId:${marker.officialDungeonId || marker.dungeonId}`;
     }
+    if (marker.monsterGroupId) {
+      return `monster-group:${marker.monsterGroupId}`;
+    }
     for (const field of [
       'generationRule',
       'canon',
@@ -507,6 +510,9 @@ function builtinEntryKey(entry) {
       'quarryLore',
       'blackMarketLore',
       'cityFactionLore',
+      'clocktowerLore',
+      'firmamentLore',
+      'wildernessLore',
     ]) {
       if (marker[field]) return `${field}:${marker[field]}`;
     }
@@ -603,6 +609,13 @@ export function syncBuiltinWorldbook(existing, builtin) {
       protocolFormatRevision: protocolRevision,
     };
   }
+  const groupedMonsterIds = new Set(
+    builtinEntries.flatMap((entry) =>
+      Array.isArray(entry.extensions?.wanxiang?.monsterIds)
+        ? entry.extensions.wanxiang.monsterIds
+        : [],
+    ),
+  );
   let nextUid = Math.max(-1, ...Object.keys(book.entries).map(Number)) + 1;
   const seenKeys = new Set();
   for (const [uid, entry] of Object.entries(book.entries)) {
@@ -621,6 +634,13 @@ export function syncBuiltinWorldbook(existing, builtin) {
       (w?.currencyRule && !builtinKeys.has(`currencyRule:${w.currencyRule}`)) ||
       (w?.mainWorld && !builtinKeys.has(`mainWorld:${w.mainWorld}`)) ||
       (w?.cityFactionLore && !builtinKeys.has(`cityFactionLore:${w.cityFactionLore}`)) ||
+      (w?.monsterId &&
+        !builtinKeys.has(`monsterId:${w.monsterId}`) &&
+        groupedMonsterIds.has(w.monsterId) &&
+        !w.userEdited) ||
+      (w?.monsterGroupId &&
+        !builtinKeys.has(`monster-group:${w.monsterGroupId}`) &&
+        !w.userEdited) ||
       (key && seenKeys.has(key))
     ) {
       delete book.entries[uid];
@@ -654,7 +674,10 @@ export function syncBuiltinWorldbook(existing, builtin) {
           wanxiang: {
             ...stripPatchMeta(template.extensions?.wanxiang),
             builtinHash: templateHash,
-            ...(template.extensions?.wanxiang?.monsterId ? { monsterKeywordFixed: 1 } : {}),
+            ...(template.extensions?.wanxiang?.monsterId ||
+            template.extensions?.wanxiang?.monsterGroupId
+              ? { monsterKeywordFixed: 1 }
+              : {}),
           },
         },
       };
@@ -696,6 +719,7 @@ export function syncBuiltinWorldbook(existing, builtin) {
           wxTemplate.officialNpcId ||
           wxTemplate.officialDungeonId ||
           wxTemplate.monsterId ||
+          wxTemplate.monsterGroupId ||
           wxTemplate.dining,
         );
         if (
@@ -717,7 +741,11 @@ export function syncBuiltinWorldbook(existing, builtin) {
             : [...new Set([...existingKeys, ...template.key])];
         }
       }
-      if (wxTemplate.monsterId && !template.constant && !wxMatch.monsterKeywordFixed) {
+      if (
+        (wxTemplate.monsterId || wxTemplate.monsterGroupId) &&
+        !template.constant &&
+        !wxMatch.monsterKeywordFixed
+      ) {
         if (match.constant) match.constant = false;
         match.selective = true;
         const keysNow = Array.isArray(match.key) ? match.key.filter(Boolean) : [];
@@ -731,7 +759,7 @@ export function syncBuiltinWorldbook(existing, builtin) {
           ...stripPatchMeta(template.extensions?.wanxiang),
           ...stripPatchMeta(match.extensions?.wanxiang),
           builtinHash: templateHash,
-          ...(wxTemplate.monsterId ? { monsterKeywordFixed: 1 } : {}),
+          ...(wxTemplate.monsterId || wxTemplate.monsterGroupId ? { monsterKeywordFixed: 1 } : {}),
         },
       };
     }

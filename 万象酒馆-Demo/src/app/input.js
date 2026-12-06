@@ -161,8 +161,10 @@ export function mountInput(context) {
     const button = event.target.closest('[data-battle-menu-action]');
     if (!button || button.disabled) return;
     const target = document.querySelector(button.dataset.battleMenuAction);
-    setMobileBattleMenuOpen(false);
+    const sealedRetreat = target.dataset.overlordSealed === 'retreat';
+    if (!sealedRetreat) setMobileBattleMenuOpen(false);
     target.click();
+    if (sealedRetreat && !target.dataset.overlordSealed) setMobileBattleMenuOpen(false);
   });
   context.events.on(document, 'click', (event) => {
     if (!event.target.closest('.mobile-battle-hud') && !mobileBattleMenuPanel.hidden)
@@ -289,6 +291,8 @@ export function mountInput(context) {
       const members = new Map(session.ai.library.characters.map((member) => [member.id, member]));
       story.read = true;
       context.generation.save();
+      context.shell.renderParty();
+      context.ledger?.sync?.();
       void context.gal.play(
         bondStoryDialogues(story, members, session.ai.library.campaign?.protagonistId),
         { owner: 'bond-preparation', title: story.title },
@@ -313,7 +317,8 @@ export function mountInput(context) {
       library.storyParty = next;
       session.ai.storyCastIds = [...next];
       session.ai.preparationCharacter = storyAddBtn.dataset.storyAdd;
-      context.generation.save();
+      if (!context.onboarding?.recruitPreparationSelected('story', session.ai.preparationCharacter))
+        context.generation.save();
       context.shell.renderParty();
       return;
     }
@@ -354,7 +359,10 @@ export function mountInput(context) {
     const slot = e.target.closest('[data-prepare-slot]');
     if (slot) {
       session.ai.preparationSlot = Number(slot.dataset.prepareSlot);
-      if (slot.dataset.prepareHero) session.ai.preparationCharacter = slot.dataset.prepareHero;
+      if (slot.dataset.prepareHero) {
+        session.ai.preparationCharacter = slot.dataset.prepareHero;
+        context.onboarding?.recruitPreparationSelected('combat', slot.dataset.prepareHero);
+      }
       context.shell.renderParty();
       return;
     }
@@ -369,6 +377,7 @@ export function mountInput(context) {
     const storyInspect = e.target.closest('[data-story-inspect]');
     if (storyInspect) {
       session.ai.preparationCharacter = storyInspect.dataset.storyInspect;
+      context.onboarding?.recruitPreparationSelected('story', storyInspect.dataset.storyInspect);
       context.shell.renderParty();
       return;
     }

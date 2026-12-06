@@ -4,6 +4,7 @@ import { activeModal, createPopoverSurface } from '../shared/top-layer.js';
 import { hasActiveLoadingOverlay } from '../shared/scene-loading.js';
 import { developerOption } from '../generation-options.js';
 import { escapeText } from '../ui.js';
+import { hasUnreadBondStories } from '../bond-stories.js';
 import { query as $ } from './dom.js';
 
 const LOCKED_CLOSE_SELECTOR = [
@@ -116,18 +117,55 @@ export function createLedgerSidebar(context) {
   corner.hidden = true;
   const returnTavern = $('#scene-return-tavern');
   const visitorRefresh = $('#scene-visitors-refresh');
+  const backInnBtn = $('#back-inn');
   const savesBtn = $('#saves-open');
   const audioBtn = $('#audio-toggle');
   const fullscreenBtn = $('#fullscreen-toggle');
   const aiOpenBtn = $('#ai-open');
   installCornerIcons({ savesBtn, audioBtn, fullscreenBtn, aiBtn: aiOpenBtn });
 
+  if (backInnBtn) {
+    backInnBtn.type = 'button';
+    backInnBtn.title = '返回酒馆';
+    backInnBtn.setAttribute('aria-label', '返回酒馆');
+    backInnBtn.innerHTML = html`<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>`;
+  }
+
+  const atlasCloseBtn = document.createElement('button');
+  atlasCloseBtn.id = 'street-atlas-close';
+  atlasCloseBtn.type = 'button';
+  atlasCloseBtn.hidden = true;
+  atlasCloseBtn.title = '关闭地图';
+  atlasCloseBtn.setAttribute('aria-label', '关闭地图');
+  atlasCloseBtn.innerHTML = html`<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path
+      d="M6 6l12 12M18 6 6 18"
+      stroke="currentColor"
+      stroke-width="1.9"
+      stroke-linecap="round"
+    />
+  </svg>`;
+
   for (const btn of [returnTavern, visitorRefresh].filter(Boolean)) {
     btn.dataset.cornerGroup = 'scene';
     moveWithAnchor(btn, corner);
   }
-  for (const btn of [savesBtn, audioBtn, fullscreenBtn, aiOpenBtn].filter(Boolean)) {
+  if (backInnBtn) {
+    backInnBtn.dataset.cornerGroup = 'developer';
+    moveWithAnchor(backInnBtn, corner);
+  }
+  for (const btn of [returnTavern, backInnBtn].filter(Boolean)) btn.dataset.cornerIcon = '';
+  for (const btn of [savesBtn, audioBtn, fullscreenBtn, aiOpenBtn, atlasCloseBtn].filter(Boolean)) {
     btn.dataset.cornerGroup = 'system';
+    btn.dataset.cornerIcon = '';
     moveWithAnchor(btn, corner);
   }
   const mobileWallet = document.createElement('div');
@@ -454,6 +492,13 @@ export function createLedgerSidebar(context) {
     }
   }
 
+  function openAtlasFrame() {
+    const overlay = $('#daily-atlas-frame:not([hidden], [inert])');
+    if (overlay?.contentDocument?.getElementById('street-map')?.open) return overlay;
+    const innFrame = $('#inn-frame iframe');
+    return innFrame?.contentDocument?.getElementById('street-map')?.open ? innFrame : null;
+  }
+
   function syncTopLayer(forcePromote = false) {
     if (disposed) return;
     const modal = activeModal(document);
@@ -472,6 +517,7 @@ export function createLedgerSidebar(context) {
       hasActiveLoadingOverlay(document) || document.body.classList.contains('inn-scene-loading');
     const baseVisible = !session.runtime.needsStart && !modal && !theaterVisible && !loadingVisible;
     const cityMapOpen = context.daily?.cityDirectoryOpen?.() === true;
+    atlasCloseBtn.hidden = !openAtlasFrame();
     syncPreparationPortal(Boolean(preparation?.open));
     const edgeBase =
       (baseVisible || modal === preparation) && !cityMapOpen && !isOpen && !isClosing;
@@ -512,6 +558,7 @@ export function createLedgerSidebar(context) {
       baseVisible && !cityMapOpen && !isOpen,
       forcePromote,
     );
+    context.generation?.syncReadyBanner?.();
 
     if (dragOpenSession?.dragging || dragCloseSession?.dragging) {
       handleShown = syncSurfaceVisibility(handle, handleSurface, handleShown, false, false);
@@ -590,6 +637,11 @@ export function createLedgerSidebar(context) {
 
     const partyReason = battleOrEventReason || '';
     setTileAvailability(mainTiles.party, Boolean(partyReason), partyReason);
+    const hasUnreadBond = hasUnreadBondStories(session.ai.library);
+    if (mainTiles.party?.button) {
+      if (hasUnreadBond) mainTiles.party.button.dataset.bondReady = 'true';
+      else delete mainTiles.party.button.dataset.bondReady;
+    }
 
     setTileAvailability(mainTiles.bag, false, state.inBattle ? '战斗中只读' : '');
 
@@ -757,7 +809,8 @@ export function createLedgerSidebar(context) {
       failedReqCount > 0 ||
       readyReqCount > 0 ||
       hasMemoryNotice ||
-      rankInfo?.ready,
+      rankInfo?.ready ||
+      hasUnreadBond,
     );
     if (badge) {
       badge.hidden = !needsAttention;
@@ -772,7 +825,9 @@ export function createLedgerSidebar(context) {
                 ? 'memory'
                 : rankInfo?.ready
                   ? 'promo'
-                  : '';
+                  : hasUnreadBond
+                    ? 'bond'
+                    : '';
     }
 
     if (visitorRefresh && corner.contains(visitorRefresh)) {
@@ -1038,6 +1093,12 @@ export function createLedgerSidebar(context) {
     closingTrigger = null;
   });
 
+  events.on(atlasCloseBtn, 'click', () => {
+    const atlas = openAtlasFrame()?.contentWindow;
+    if (!atlas) return;
+    atlasCloseBtn.blur();
+    atlas.postMessage({ type: 'daily-close-atlas', dismiss: true }, location.origin);
+  });
   events.on(cityDirectoryButton, 'click', () => {
     context.daily?.openCityDirectory?.();
   });
@@ -1142,11 +1203,25 @@ export function createLedgerSidebar(context) {
 
   sync(true);
 
+  function mountCornerControl(button, group = 'developer') {
+    if (!button) return;
+    button.dataset.cornerGroup = group;
+    if (backInnBtn && backInnBtn.parentNode === corner) {
+      corner.insertBefore(button, backInnBtn);
+    } else if (savesBtn && savesBtn.parentNode === corner) {
+      corner.insertBefore(button, savesBtn);
+    } else {
+      corner.append(button);
+    }
+    sync();
+  }
+
   return {
     open,
     close,
     isOpen: () => isOpen,
     invitationHost: () => invitationSlot,
+    mountCornerControl,
     sync: () => sync(false),
     syncTopLayer: () => syncTopLayer(true),
     dispose() {

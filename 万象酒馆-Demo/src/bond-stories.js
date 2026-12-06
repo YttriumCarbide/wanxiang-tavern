@@ -19,7 +19,7 @@ export function restoreBondStories(value) {
         typeof story.title === 'string' &&
         Array.isArray(story.lines) &&
         story.lines.length >= 3 &&
-        story.lines.length <= 5 &&
+        story.lines.length <= 24 &&
         story.lines.every((line) => typeof line === 'string'),
     )
     .slice(-500);
@@ -76,13 +76,23 @@ export function nextBondCandidate(library, preferredIds = [], excludedPairs = []
 
 export function bondStoryDialogues(story, members, protagonistId) {
   return story.lines.map((line, index) => {
-    const tagged = /^【对白：([^】]+)】/.exec(line);
+    const narration = /^【(?:旁白|旁)[：:]?\s*】/.exec(line);
+    if (narration) {
+      return { speaker: '旁白', text: line.slice(narration[0].length) };
+    }
+    const tagged = /^【对白[：:]([^】]+)】/.exec(line);
+    const rawTag = tagged ? tagged[1].trim() : '';
     const speakerId = tagged
-      ? ['user', 'player'].includes(tagged[1])
+      ? ['user', 'player'].includes(rawTag)
         ? protagonistId || story.pair[0]
-        : tagged[1]
+        : rawTag
       : story.pair[index % 2];
-    const speaker = members.get(speakerId)?.setting?.name || '旁白';
+    const byId = members.get(speakerId)?.setting?.name;
+    const byName =
+      !byId && rawTag
+        ? [...members.values()].find((entry) => entry?.setting?.name === rawTag)?.setting?.name
+        : null;
+    const speaker = byId || byName || '旁白';
     return { speaker, text: tagged ? line.slice(tagged[0].length) : line };
   });
 }
@@ -100,9 +110,22 @@ export function storeBondStory(library, story) {
 }
 
 export function unlockedBondStories(library, characterId) {
-  return restoreBondStories(library.bondStories).filter((story) => {
+  return restoreBondStories(library?.bondStories).filter((story) => {
     if (!story.pair.includes(characterId)) return false;
     const relation = relationshipBetween(library, story.pair[0], story.pair[1]);
     return affectionRank(relation.affection || 0).level >= bondTierLevel(story.tier);
   });
+}
+
+export function unreadBondStories(library, characterId = null) {
+  return restoreBondStories(library?.bondStories).filter((story) => {
+    if (story.read === true) return false;
+    if (characterId && !story.pair.includes(characterId)) return false;
+    const relation = relationshipBetween(library, story.pair[0], story.pair[1]);
+    return affectionRank(relation.affection || 0).level >= bondTierLevel(story.tier);
+  });
+}
+
+export function hasUnreadBondStories(library, characterId = null) {
+  return unreadBondStories(library, characterId).length > 0;
 }

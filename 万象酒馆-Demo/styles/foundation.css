@@ -348,7 +348,7 @@ dialog:not([open]):not([data-dialog-exiting]) * {
 
 @media (max-height: 600px) and (orientation: landscape) {
   dialog:not(#party-panel):not(#prepare-character-dialog):not(#tavern-quests):not(
-      :where(#start-screen)
+      :where(#start-screen, #destination-dialog)
     ) {
     max-height: calc(100dvh - 12px);
     max-width: calc(100vw - 16px - var(--safe-left) - var(--safe-right));
@@ -365,7 +365,7 @@ dialog:not([open]):not([data-dialog-exiting]) * {
   body
     dialog:not(#party-panel):not(#prepare-character-dialog):not(#tavern-quests):not(
       :has(> #gal-stage)
-    ):not(:where(#start-screen)) {
+    ):not(:where(#start-screen, #destination-dialog)) {
     max-width: calc(100vw - 16px - var(--safe-left) - var(--safe-right)) !important;
     max-height: calc(
       100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
@@ -399,7 +399,15 @@ dialog:not([open]):not([data-dialog-exiting]) * {
   }
   dialog:not(#party-panel):not(#prepare-character-dialog):not(#tavern-quests):not(
       :has(> #gal-stage)
-    ):not(:where(#start-screen))
+    ):not(
+      :where(
+        #start-screen,
+        #destination-dialog,
+        #destination-intel,
+        #destination-lore,
+        #world-construction
+      )
+    )
     button {
     padding: 6px 10px;
     font-size: 12px;

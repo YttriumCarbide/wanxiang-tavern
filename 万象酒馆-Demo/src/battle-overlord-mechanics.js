@@ -8,6 +8,86 @@ import {
   resolveEnemyBreakProfile,
 } from './octopath.js';
 
+export const PATROLLER_LEGS_TOTAL = 6;
+export const SHARK_BREACH_MOVES = new Set(['破浪跃噬', '飞瀑俯冲', '断浪咬']);
+export const SHARK_SUBMERGE_MOVES = new Set(['天瀑裂潮', '瀑压水吐', '狂澜水炮']);
+export const CLOCK_TEMPORAL_MOVES = new Set(['星盘鸣响', '时序校准', '逆转钟律', '十二时鸣']);
+
+const ROMAN_TWELVE = Object.freeze([
+  'XII',
+  'I',
+  'II',
+  'III',
+  'IV',
+  'V',
+  'VI',
+  'VII',
+  'VIII',
+  'IX',
+  'X',
+  'XI',
+  'XII',
+]);
+
+const XIER_CLOCK_RESONANCE_LINE =
+  '同源星轨共鸣：希尔腰间与圣殿穹顶的遗光时序纹章同时亮起，十二刻星轨与古刻律微微呼应。';
+
+export function reliclightClockRoman(hand = 0) {
+  const clamped = Math.max(0, Math.min(12, Math.floor(Number(hand) || 0)));
+  return ROMAN_TWELVE[clamped] || 'XII';
+}
+
+export function normalizeReliclightClock(unit) {
+  if (!unit) return null;
+  const rawHand = Number(unit.clockHand);
+  const clockHand = Number.isFinite(rawHand) ? Math.max(0, Math.min(12, Math.floor(rawHand))) : 0;
+  const clockMode = ['normal', 'accelerated', 'halted'].includes(unit.clockMode)
+    ? unit.clockMode
+    : unit.broken
+      ? 'halted'
+      : (unit.bossStage || 1) >= 2
+        ? 'accelerated'
+        : 'normal';
+  const rawToll = Number(unit.clockTollCount);
+  const clockTollCount = Number.isFinite(rawToll) ? Math.max(0, Math.floor(rawToll)) : 0;
+  unit.clockHand = clockHand;
+  unit.clockMode = clockMode;
+  unit.clockTollCount = clockTollCount;
+  return unit;
+}
+
+export function patrollerBrokenCount(unit) {
+  if (!unit) return 0;
+  if (Array.isArray(unit.patrollerLegsBroken)) {
+    return Math.max(0, Math.min(PATROLLER_LEGS_TOTAL, unit.patrollerLegsBroken.length));
+  }
+  return Math.max(0, Math.min(PATROLLER_LEGS_TOTAL, Number(unit.patrollerBrokenLegs) || 0));
+}
+
+export function patrollerDamageMultiplier(unit) {
+  const broken = patrollerBrokenCount(unit);
+  return Math.max(0.1, 1 - 0.08 * broken);
+}
+
+export function patrollerSpeedPenalty(unit) {
+  return Math.floor(patrollerBrokenCount(unit) / 2);
+}
+
+export function patrollerShieldMultiplier(unit) {
+  return patrollerBrokenCount(unit) >= 3 ? 0.5 : 1;
+}
+
+export function patrollerActionAdjustment(unit, baseActions) {
+  if (patrollerBrokenCount(unit) >= 3) {
+    return Math.max(2, baseActions - 1);
+  }
+  return baseActions;
+}
+
+export function sharkStanceOf(unit) {
+  return unit?.sharkStance === 'breached' ? 'breached' : 'submerged';
+}
+
 function fnv1a(str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i += 1) {
@@ -258,13 +338,69 @@ export function createOverlordMechanics(state, definitions, ports) {
     ports.log(`${def.name || id} 蚀鳞震落：铁甲 -${shed}（剩余 ${remaining}）`);
   }
 
-  function onBreak(id) {
+  function onBreak(id, detail = null) {
     const def = definitions?.[id];
+    const unit = state.units?.[id];
+    if (id === 'firmamentSkyShark' && unit && unit.hp > 0) {
+      if (sharkStanceOf(unit) !== 'breached') {
+        unit.sharkStance = 'breached';
+        unit.sharkBreachTurns = Math.max(1, Number(unit.sharkBreachTurns) || 1);
+        if (detail) {
+          detail.sharkStanceChange = 'breached';
+          detail.sharkStance = 'breached';
+        }
+        ports.log(`${def?.name || id}在水下遭破韧重创，被迫破水浮出水面！`);
+      }
+    }
+    if (id === 'reliclightPatroller' && unit && unit.hp > 0) {
+      unit.patrollerLegsTotal = PATROLLER_LEGS_TOTAL;
+      unit.patrollerLegsBroken ||= [];
+      if (unit.patrollerLegsBroken.length < PATROLLER_LEGS_TOTAL) {
+        const nextIdx = [0, 1, 2, 3, 4, 5].find((idx) => !unit.patrollerLegsBroken.includes(idx));
+        if (nextIdx !== undefined) {
+          unit.patrollerLegsBroken.push(nextIdx);
+          const brokenCount = unit.patrollerLegsBroken.length;
+          const crippled = brokenCount >= PATROLLER_LEGS_TOTAL;
+          const bonusDamage = Math.max(12, Math.round((unit.maxHp || 375) * 0.055));
+          ports.log(
+            `${def?.name || id}破韧震断 #${nextIdx + 1} 机械足（已断 ${brokenCount}/${PATROLLER_LEGS_TOTAL}），触发结构崩裂直伤 ${bonusDamage}！`,
+          );
+          if (detail) {
+            detail.patrollerLegBreak = {
+              legIndex: nextIdx,
+              brokenCount,
+              remaining: PATROLLER_LEGS_TOTAL - brokenCount,
+              bonusDamage,
+              crippled,
+            };
+            detail.patrollerLegsBroken = [...unit.patrollerLegsBroken];
+            detail.patrollerPendingBreakDamage =
+              (detail.patrollerPendingBreakDamage || 0) + bonusDamage;
+          }
+        }
+      }
+    }
+    if (id === 'reliclightClock' && unit && unit.hp > 0) {
+      normalizeReliclightClock(unit);
+      const from = unit.clockHand;
+      const to = Math.max(0, from - 4);
+      const shatteredShield = Math.max(0, Math.floor(unit.block || 0));
+      unit.clockHand = to;
+      unit.clockMode = 'halted';
+      unit.block = 0;
+      ports.log(
+        `${def?.name || id}刻律停摆！指针倒拨 ${from} → ${to}，击碎残余护盾 ${shatteredShield}，承伤提高 25%！`,
+      );
+      if (detail) {
+        detail.clockRewind = { from, to, shatteredShield };
+        detail.clockHand = to;
+        detail.clockMode = 'halted';
+      }
+    }
     const traits = def?.overlordTraits;
     if (!Array.isArray(traits) || !traits.includes('eclipsescaleOverlord')) return;
     const config = def.eclipsescaleConfig;
     if (!config || !config.clearIronOnBreak) return;
-    const unit = state.units?.[id];
     if (!unit || unit.hp <= 0) return;
     const iron = Math.max(0, Math.floor(unit.buffs?.iron || 0));
     if (iron <= 0) return;
@@ -299,14 +435,144 @@ export function createOverlordMechanics(state, definitions, ports) {
     }
   }
 
-  function afterMove(actor, move) {
+  function frontLivingHeroes() {
+    return (state.formation || [])
+      .slice(0, 3)
+      .filter((hid) => hid && (state.units?.[hid]?.hp || 0) > 0);
+  }
+
+  function advanceReliclightClock(delta, targetObj = null) {
+    const unit = state.units?.reliclightClock;
+    if (!unit || !(unit.hp > 0) || state.phase === 'opening') return null;
+    normalizeReliclightClock(unit);
+    if (unit.clockMode === 'halted') return null;
+    const phase = unit.bossStage || (unit.enraged ? 2 : 1);
+    const from = unit.clockHand;
+    const rawNext = from + delta;
+    const dmgScale = unit.damageScale || 1;
+    let bellToll = null;
+    let finalHand = rawNext;
+
+    if (phase >= 3 && from < 6 && rawNext >= 6 && rawNext < 12) {
+      const minorDmg = Math.max(6, Math.round(9 * dmgScale));
+      ports.piercingDamage?.('reliclightClock', minorDmg, '六刻小鸣', { frontOnly: true });
+      bellToll = { kind: 'six', phase, tollCount: unit.clockTollCount, damage: minorDmg };
+    } else if (rawNext >= 12) {
+      finalHand = rawNext % 12;
+      unit.clockTollCount += 1;
+      const majorDmg = Math.max(12, Math.round(16 * dmgScale));
+      ports.piercingDamage?.('reliclightClock', majorDmg, '十二刻终末钟响', { frontOnly: true });
+      if (phase >= 2) {
+        for (const hid of frontLivingHeroes()) {
+          ports.buff('reliclightClock', hid, 'vulnerable', 1, true, '十二刻终末钟响');
+        }
+        ports.shield?.('reliclightClock', Math.round(12 * dmgScale));
+      }
+      bellToll = { kind: 'twelve', phase, tollCount: unit.clockTollCount, damage: majorDmg };
+    }
+
+    unit.clockHand = finalHand;
+    const tick = {
+      from,
+      to: finalHand,
+      delta,
+      mode: unit.clockMode,
+      phase,
+    };
+    if (targetObj) {
+      targetObj.clockTick = tick;
+      targetObj.clockHand = finalHand;
+      targetObj.clockMode = unit.clockMode;
+      if (bellToll) targetObj.clockBellToll = bellToll;
+    }
+    return { tick, bellToll };
+  }
+
+  function onBossTurnResume(id) {
+    if (id !== 'reliclightClock') return;
+    const unit = state.units?.[id];
+    if (!unit || !(unit.hp > 0) || unit.broken) return;
+    normalizeReliclightClock(unit);
+    if (unit.clockMode === 'halted') {
+      unit.clockMode = (unit.bossStage || 1) >= 2 ? 'accelerated' : 'normal';
+    }
+  }
+
+  function onBossPhaseChange(id, nextStage, detail = null) {
+    if (id !== 'reliclightClock') return;
+    const unit = state.units?.[id];
+    if (!unit) return;
+    normalizeReliclightClock(unit);
+    if (unit.clockMode !== 'halted') {
+      unit.clockMode = nextStage >= 2 ? 'accelerated' : 'normal';
+    }
+    if ((state.formation || []).includes('xier')) {
+      ports.log(XIER_CLOCK_RESONANCE_LINE);
+      if (detail) detail.xierClockResonance = true;
+    }
+  }
+
+  function onHeroAction(actor, event) {
+    if (!event || state.phase === 'opening' || event.invalid || event.type !== 'hero') return;
+    if (!isAlive(state, 'reliclightClock')) return;
+    const result = advanceReliclightClock(1, event);
+    if (result && event.after) {
+      event.after = structuredClone(state);
+    }
+  }
+
+  function afterMove(actor, move, detail = null) {
     if (!isAlive(state, actor)) return;
     const def = definitions?.[actor];
+    const unit = state.units[actor];
+    if (actor === 'reliclightClock') {
+      normalizeReliclightClock(unit);
+      if (unit.clockMode !== 'halted') {
+        const phase = unit.bossStage || (unit.enraged ? 2 : 1);
+        if ((unit.buffs?.slow || 0) > 0) {
+          if (detail) {
+            detail.clockTick = {
+              from: unit.clockHand,
+              to: unit.clockHand,
+              delta: 0,
+              mode: unit.clockMode,
+              phase,
+            };
+            detail.clockHand = unit.clockHand;
+            detail.clockMode = unit.clockMode;
+          }
+          ports.log(`${def?.name || actor}受【缓慢】迟滞，指针本动未推进`);
+        } else {
+          const delta = CLOCK_TEMPORAL_MOVES.has(move?.name) ? 2 : 1;
+          advanceReliclightClock(delta, detail);
+        }
+      }
+    }
+    if (actor === 'firmamentSkyShark' && move?.name) {
+      if (SHARK_BREACH_MOVES.has(move.name)) {
+        const prev = sharkStanceOf(unit);
+        unit.sharkStance = 'breached';
+        unit.sharkBreachTurns = 1;
+        if (prev !== 'breached' && detail) {
+          detail.sharkStanceChange = 'breached';
+        }
+        if (detail) detail.sharkStance = 'breached';
+        ports.log(`${def?.name || actor}施放【${move.name}】破水扑咬，转为破水露身态！`);
+      } else if (SHARK_SUBMERGE_MOVES.has(move.name)) {
+        const prev = sharkStanceOf(unit);
+        unit.sharkStance = 'submerged';
+        unit.sharkBreachTurns = 0;
+        if (prev !== 'submerged' && detail) {
+          detail.sharkStanceChange = 'submerged';
+        }
+        if (detail) detail.sharkStance = 'submerged';
+        ports.log(`${def?.name || actor}施放【${move.name}】潜回深池，转入深潜隐匿态！`);
+      }
+    }
     const traits = def?.overlordTraits;
     if (!Array.isArray(traits) || !traits.includes('warlord')) return;
     const config = def.warlordCommand;
     if (!config) return;
-    const unit = state.units[actor];
 
     if (move?.warlordConsume === true) {
       const summonId = config.summonId;
@@ -447,28 +713,44 @@ export function createOverlordMechanics(state, definitions, ports) {
   }
 
   function incomingDamageModifier(targetId, damageType, damage, options = {}) {
-    if (
-      !isAlive(state, targetId) ||
-      options.generated ||
-      options.flat ||
-      !isDamageType(damageType)
-    ) {
+    if (!isAlive(state, targetId) || options.generated || options.flat) {
       return damage;
     }
     const def = definitions?.[targetId];
     const unit = state.units?.[targetId];
-    if (!def?.collectorMechanic || !unit) return damage;
+    let next = damage;
+    if (targetId === 'reliclightPatroller' && unit) {
+      const broken = patrollerBrokenCount(unit);
+      if (broken >= PATROLLER_LEGS_TOTAL) {
+        next = Math.round(next * 1.25);
+      }
+    }
+    if (targetId === 'firmamentSkyShark' && unit) {
+      const stance = sharkStanceOf(unit);
+      if (stance === 'breached') {
+        next = Math.round(next * 1.3);
+      } else {
+        next = Math.max(1, Math.round(next * 0.65));
+      }
+    }
+    if (targetId === 'reliclightClock' && unit && unit.clockMode === 'halted') {
+      next = Math.round(next * 1.25);
+    }
+    if (!isDamageType(damageType)) {
+      return next;
+    }
+    if (!def?.collectorMechanic || !unit) return next;
     const collected =
       state.activeCollectorArchive?.[targetId]?.collected || unit.breakWindow?.collectedTypes || [];
     if (collected.includes(damageType)) {
       const mult = def.collectorMechanic.rejectMultiplier ?? 0.6;
-      return Math.max(1, Math.round(damage * mult));
+      return Math.max(1, Math.round(next * mult));
     }
     if (unit.breakWindow?.active && unit.breakWindow.mode === 'collector') {
       const mult = def.collectorMechanic.appraiseMultiplier ?? 1.35;
-      return Math.max(damage + 1, Math.round(damage * mult));
+      return Math.max(next + 1, Math.round(next * mult));
     }
-    return damage;
+    return next;
   }
 
   function recordIncomingDamage(targetId, damageType, amount) {
@@ -541,6 +823,97 @@ export function createOverlordMechanics(state, definitions, ports) {
     return null;
   }
 
+  function extraBreakDelta(targetId, damageType) {
+    if (!isAlive(state, targetId) || !isDamageType(damageType)) return 0;
+    const unit = state.units?.[targetId];
+    if (targetId === 'firmamentSkyShark' && unit && sharkStanceOf(unit) === 'breached') {
+      const weaknesses = unit.breakWindow?.active
+        ? [unit.breakWindow.majorWeakness, ...(unit.breakWindow.minorWeaknesses || [])].filter(
+            Boolean,
+          )
+        : unit.weaknesses || [];
+      if (weaknesses.includes(damageType)) return 1;
+    }
+    return 0;
+  }
+
+  function applyPatrollerLegHit(actorId, targetId, damageType, rawDamage, detail = null) {
+    if (targetId !== 'reliclightPatroller' || !(rawDamage > 0)) return;
+    const attackerSide = state.units?.[actorId]?.side;
+    if (attackerSide && attackerSide !== 'hero') return;
+    const unit = state.units?.[targetId];
+    if (!unit || unit.hp <= 0) return;
+    unit.patrollerLegsTotal = PATROLLER_LEGS_TOTAL;
+    unit.patrollerLegsBroken ||= [];
+    unit.patrollerLegWear = Number(unit.patrollerLegWear) || 0;
+    const weaknesses = unit.breakWindow?.active
+      ? [unit.breakWindow.majorWeakness, ...(unit.breakWindow.minorWeaknesses || [])].filter(
+          Boolean,
+        )
+      : unit.weaknesses || [];
+    const isWeakness = Boolean(isDamageType(damageType) && weaknesses.includes(damageType));
+    const wearDelta = rawDamage * (isWeakness ? 2 : 1);
+    unit.patrollerLegWear += wearDelta;
+    const threshold = Math.max(18, Math.round((unit.maxHp || 375) * 0.085));
+    let brokenThisHit = 0;
+    let lastBreak = null;
+    let bonusTotal = 0;
+    while (
+      unit.patrollerLegWear >= threshold &&
+      brokenThisHit < 2 &&
+      unit.patrollerLegsBroken.length < PATROLLER_LEGS_TOTAL
+    ) {
+      const nextIdx = [0, 1, 2, 3, 4, 5].find((idx) => !unit.patrollerLegsBroken.includes(idx));
+      if (nextIdx === undefined) break;
+      unit.patrollerLegWear -= threshold;
+      unit.patrollerLegsBroken.push(nextIdx);
+      brokenThisHit += 1;
+      const brokenCount = unit.patrollerLegsBroken.length;
+      const remaining = PATROLLER_LEGS_TOTAL - brokenCount;
+      const crippled = brokenCount >= PATROLLER_LEGS_TOTAL;
+      const bonusDamage = Math.max(12, Math.round((unit.maxHp || 375) * 0.055));
+      bonusTotal += bonusDamage;
+      ports.log(
+        `${definitions?.[targetId]?.name || targetId}第 ${nextIdx + 1} 条机械足断裂（剩余 ${remaining}/${PATROLLER_LEGS_TOTAL}），触发结构崩裂直伤 ${bonusDamage}！`,
+      );
+      lastBreak = {
+        legIndex: nextIdx,
+        brokenCount,
+        remaining,
+        bonusDamage,
+        crippled,
+      };
+    }
+    if (lastBreak && detail) {
+      detail.patrollerLegBreak = lastBreak;
+      detail.patrollerLegsBroken = [...unit.patrollerLegsBroken];
+      if (bonusTotal > 0) {
+        detail.patrollerPendingBreakDamage = (detail.patrollerPendingBreakDamage || 0) + bonusTotal;
+      }
+      if (brokenThisHit > 0) {
+        detail.patrollerPendingToughnessHit =
+          (detail.patrollerPendingToughnessHit || 0) + brokenThisHit;
+      }
+    }
+  }
+
+  function expireSharkBreachOnPlayerResponse() {
+    for (const id of state.enemyIds || []) {
+      if (id !== 'firmamentSkyShark' || !isAlive(state, id)) continue;
+      const unit = state.units[id];
+      if (sharkStanceOf(unit) === 'breached') {
+        const turns = Number(unit.sharkBreachTurns) || 0;
+        if (turns <= 1) {
+          unit.sharkStance = 'submerged';
+          unit.sharkBreachTurns = 0;
+          ports.log(`${definitions?.[id]?.name || id}破水窗口结束，重新潜入深渊！`);
+        } else {
+          unit.sharkBreachTurns = turns - 1;
+        }
+      }
+    }
+  }
+
   return {
     roundStart,
     onAttackHit,
@@ -548,8 +921,14 @@ export function createOverlordMechanics(state, definitions, ports) {
     incomingDamageModifier,
     recordIncomingDamage,
     checkCounterOnHit,
+    extraBreakDelta,
+    applyPatrollerLegHit,
+    expireSharkBreachOnPlayerResponse,
     onNegative,
     onBreak,
+    onBossPhaseChange,
+    onBossTurnResume,
+    onHeroAction,
     roundEnd,
     afterMove,
   };

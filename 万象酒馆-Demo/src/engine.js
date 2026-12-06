@@ -29,6 +29,9 @@ import {
   isPlagueSealed,
   overlordPhaseLog,
   overlordPhaseProfile,
+  patrollerBrokenCount,
+  patrollerDamageMultiplier,
+  patrollerShieldMultiplier,
   pickBombTarget,
   pickCorruptedTimelineSlot,
   refreshIronCoachFrontWeakness,
@@ -128,6 +131,19 @@ export function newBattle(
             entryReady: false,
             used: 0,
             ...(d.mechanicMark ? { mark: 0 } : {}),
+            ...(d.id === 'reliclightPatroller'
+              ? {
+                  patrollerLegsTotal: 6,
+                  patrollerLegsBroken: [],
+                  patrollerLegWear: 0,
+                }
+              : {}),
+            ...(d.id === 'firmamentSkyShark'
+              ? {
+                  sharkStance: 'submerged',
+                  sharkBreachTurns: 0,
+                }
+              : {}),
             ...(enemyBreak
               ? {
                   bossStage: 1,
@@ -222,6 +238,7 @@ function simulate(s, plan) {
     currentStatusTriggers = [],
     currentStatusApplications = [],
     currentProcs = [],
+    currentStepDetail = {},
     procSource = null,
     attackHits = null,
     attackInjuries = null;
@@ -544,18 +561,37 @@ function simulate(s, plan) {
     log: (text) => currentLogs.push(text),
     statusTrigger: (entry) => currentStatusTriggers.push(entry),
     record,
+    piercingDamage: (sourceId, amount, reason, { frontOnly = false } = {}) => {
+      const candidates = frontOnly
+        ? front(work).filter((hid) => hid && work.units[hid]?.hp > 0)
+        : heroes.map((h) => h.id).filter((hid) => work.units[hid]?.hp > 0);
+      let totalDamage = 0;
+      for (const tid of candidates) {
+        const tu = work.units[tid];
+        if (!tu || tu.hp <= 0) continue;
+        const lost = lose(tu, amount, reason, true);
+        totalDamage += lost;
+        if (lost > 0) {
+          currentLogs.push(
+            `${definitions[sourceId]?.name || sourceId} · ${reason} → ${definitions[tid]?.name || tid}：造成 ${lost} 点穿透伤害`,
+          );
+        }
+      }
+      return { totalDamage, targets: candidates };
+    },
   });
-  function applyBreakImpact(targetId, damageType, actorId) {
+  function applyBreakImpact(targetId, damageType, actorId, options = {}) {
     const breakerActive = isBreakerCombined(actorId);
-    if (!isDamageType(damageType) && !breakerActive) return;
+    const extraDelta = overlords.extraBreakDelta(targetId, damageType);
+    if (!isDamageType(damageType) && !breakerActive && extraDelta <= 0) return false;
     const targetUnit = work.units[targetId];
-    if (!targetUnit || targetUnit.side !== 'enemy') return;
-    if (targetUnit.hp <= 0 || targetUnit.broken || !targetUnit.breakWindow?.active) return;
+    if (!targetUnit || targetUnit.side !== 'enemy') return false;
+    if (targetUnit.hp <= 0 || targetUnit.broken || !targetUnit.breakWindow?.active) return false;
     const baseDelta = isDamageType(damageType)
       ? breakImpactDelta(targetUnit.breakWindow, damageType)
       : 0;
-    const delta = baseDelta + (breakerActive ? 1 : 0);
-    if (delta <= 0) return;
+    const delta = baseDelta + (breakerActive ? 1 : 0) + extraDelta + (options.extraDelta || 0);
+    if (delta <= 0) return false;
     if (targetUnit.breakWindow.mode === 'collector' && baseDelta > 0 && isDamageType(damageType)) {
       targetUnit.breakWindow.usedTypes ||= [];
       if (!targetUnit.breakWindow.usedTypes.includes(damageType)) {
@@ -582,13 +618,15 @@ function simulate(s, plan) {
       targetUnit.breakWindow = null;
       targetUnit.toughness = 0;
       delete targetUnit.chargingMove;
-      overlords.onBreak(targetId);
+      overlords.onBreak(targetId, currentStepDetail);
       currentStatusTriggers.push({ id: targetId, type: 'break', value: delta });
       currentLogs.push(
         `${definitions[actorId]?.name || ''}击破了${definitions[targetId].name}的破绽！本回合后续行动全部打断，陷入破防失衡（本回合受伤+50%）！`,
       );
       if (breakerActive) grantFrontBreakerShield(actorId, '触发破防');
+      return true;
     }
+    return false;
   }
   function effects(
     actor,
@@ -661,8 +699,12 @@ function simulate(s, plan) {
         if (eff.type === 'damage') {
           const strength = actor && !eff.flat ? effectiveBuff(work, actor, 'strength') : 0;
           let n = applyStrengthBonus(value + bonus, strength);
-          if (work.units[actor]?.side === 'enemy')
+          if (work.units[actor]?.side === 'enemy') {
             n = Math.max(1, Math.round(n * (work.enemyDamageScale || 1)));
+            if (actor === 'reliclightPatroller') {
+              n = Math.max(1, Math.round(n * patrollerDamageMultiplier(work.units[actor])));
+            }
+          }
           if (!eff.flat) n = overlords.damageBonus(actor, n);
           if (!eff.flat && n > 0) {
             n = overlords.incomingDamageModifier(id, damageType, n, {
@@ -708,8 +750,46 @@ function simulate(s, plan) {
           if (breakerActive && hadShield && u.block === 0) {
             grantFrontBreakerShield(actor, '击破护盾');
           }
+          let triggeredBreakNow = false;
           if (!generated && !missedByBlind && (damageType || breakerActive)) {
-            applyBreakImpact(id, damageType, actor);
+            triggeredBreakNow = applyBreakImpact(id, damageType, actor);
+          }
+          if (!generated && !missedByBlind && id === 'reliclightPatroller' && u.hp > 0 && n > 0) {
+            overlords.applyPatrollerLegHit(actor, id, damageType, n, currentStepDetail);
+            if (currentStepDetail.patrollerPendingToughnessHit > 0) {
+              const toughDelta = currentStepDetail.patrollerPendingToughnessHit;
+              delete currentStepDetail.patrollerPendingToughnessHit;
+              if (!u.broken && u.breakWindow?.active) {
+                triggeredBreakNow = applyBreakImpact(id, null, actor, { extraDelta: toughDelta });
+              }
+            }
+            if (currentStepDetail.patrollerPendingBreakDamage > 0) {
+              const breakDmg = currentStepDetail.patrollerPendingBreakDamage;
+              delete currentStepDetail.patrollerPendingBreakDamage;
+              const legLost = lose(u, breakDmg, '机械足断裂', true);
+              if (legLost > 0 && work.units[actor]?.side === 'hero') {
+                contribute(actor, 'damage', legLost);
+              }
+              currentLogs.push(
+                `${definitions[id]?.name || id}机械足结构崩裂造成 ${breakDmg} 点额外伤害`,
+              );
+            }
+          }
+          if (
+            !generated &&
+            !missedByBlind &&
+            triggeredBreakNow &&
+            id === 'reliclightPatroller' &&
+            u.hp > 0
+          ) {
+            if (currentStepDetail.patrollerPendingBreakDamage > 0) {
+              const breakDmg = currentStepDetail.patrollerPendingBreakDamage;
+              delete currentStepDetail.patrollerPendingBreakDamage;
+              const legLost = lose(u, breakDmg, '破韧断足崩裂', true);
+              if (legLost > 0 && work.units[actor]?.side === 'hero') {
+                contribute(actor, 'damage', legLost);
+              }
+            }
           }
           if (!generated && !missedByBlind && isDamageType(damageType)) {
             queueOverlordCounter(
@@ -956,6 +1036,10 @@ function simulate(s, plan) {
       ({ actor: sourceId, target, buff, value, source }) =>
         `${definitions[sourceId]?.name || '效果'} · ${source} → ${definitions[target].name}：施加${value}层${BUFFS[buff]?.name || buff}`,
     );
+    const mergedDetail = {
+      ...currentStepDetail,
+      ...detail,
+    };
     events.push({
       type,
       at: ['bossPhase', 'bombDetonate', 'bombDefuse', 'hiddenWeaponLock'].includes(type)
@@ -966,7 +1050,7 @@ function simulate(s, plan) {
       targets: targetIds,
       actionId,
       skill,
-      ...detail,
+      ...mergedDetail,
       logs: [...currentLogs, ...statusLogs],
       statusTriggers: [...currentStatusTriggers],
       ...(statusApplications.length ? { statusApplications } : {}),
@@ -977,6 +1061,7 @@ function simulate(s, plan) {
     currentStatusTriggers = [];
     currentStatusApplications = [];
     currentProcs = [];
+    currentStepDetail = {};
     flushBossPhases();
   }
   function flushBossPhases() {
@@ -1013,6 +1098,7 @@ function simulate(s, plan) {
         const targets = heroes.map((hero) => hero.id).filter((target) => work.units[target].hp > 0);
         // A phase transition interrupts the remaining player turn, even with negative-status immunity.
         for (const target of targets) work.units[target].buffs.bind = 1;
+        overlords.onBossPhaseChange(id, nextStage, currentStepDetail);
         currentLogs.push(overlordPhaseLog(id, def, nextStage, profile, shield));
         record('bossPhase', id, def.name, targets, null, null, {
           phaseStage: nextStage,
@@ -1161,6 +1247,7 @@ function simulate(s, plan) {
         continue;
       }
       const move = intent(work, enemy, actionIdx);
+      overlords.onBossTurnResume(enemy);
       const unbreakableFixed = Boolean(
         move.fixedFirstSlot && definitions[enemy]?.fixedFirstSlot?.breakable === false,
       );
@@ -1253,7 +1340,17 @@ function simulate(s, plan) {
       } else if (definitions[enemy].openingIntent && !u.openingAttackUsed) {
         u.openingAttackUsed = true;
       }
-      if (move.selfShield) effects(enemy, [enemy], [{ type: 'shield', value: move.selfShield }]);
+      if (move.selfShield) {
+        let shieldVal = move.selfShield;
+        if (enemy === 'reliclightPatroller') {
+          const brokenCount = patrollerBrokenCount(u);
+          if (brokenCount >= 6) shieldVal = 0;
+          else shieldVal = Math.round(shieldVal * patrollerShieldMultiplier(u));
+        }
+        if (shieldVal > 0) {
+          effects(enemy, [enemy], [{ type: 'shield', value: shieldVal }]);
+        }
+      }
       if (move.selfHeal) heal(enemy, move.selfHeal);
       if (move.selfCleanse) cleanse(enemy);
       if (move.selfBuff)
@@ -1347,7 +1444,7 @@ function simulate(s, plan) {
           opposing ? attackStatus : undefined,
         );
       }
-      overlords.afterMove(enemy, move);
+      overlords.afterMove(enemy, move, currentStepDetail);
       if (move.sinkingPlague) {
         if (!work.sinkingPlague) {
           work.sinkingPlague = {
@@ -1668,6 +1765,8 @@ function simulate(s, plan) {
           ...(heroDamageType ? { damageType: heroDamageType } : {}),
           ...attackStatus,
         });
+        overlords.onHeroAction(a.actor, events.at(-1));
+        overlords.expireSharkBreachOnPlayerResponse();
         flushOverlordCounters();
         if (
           cast === repeats - 1 &&
@@ -1909,6 +2008,9 @@ export function newEncounter(spec, prior = null, index = 0, heroDefinitions = {}
           ...(h.mechanicMark ? { mark: 0 } : {}),
         }
       : s.units[h.id];
+    if (spec.initialEntryReady?.includes(h.id) && s.formation.indexOf(h.id) >= 3) {
+      units[h.id].entryReady = true;
+    }
     if (spec.environment?.bonusMp) units[h.id].maxMp = s.units[h.id].maxMp;
     for (const [key, value] of Object.entries(spec.initialHeroDebuffs?.[h.id] || {})) {
       const stacks = statusStacks(key, units[h.id].buffs[key]) + statusStacks(key, value);
@@ -1922,7 +2024,7 @@ export function newEncounter(spec, prior = null, index = 0, heroDefinitions = {}
   for (const id of spec.enemyIds) {
     const d = definition(s, id),
       growth = spec.growthEntry
-        ? enemyGrowth(spec.growthEntry, index, id, d.boss, d.elite)
+        ? enemyGrowth(spec.growthEntry, index, id, d.boss, d.elite, d.skirmishGrowthRate || 1)
         : { level: 1, hpScale: 1, damageScale: 1 },
       hp = Math.max(
         1,
@@ -1950,6 +2052,26 @@ export function newEncounter(spec, prior = null, index = 0, heroDefinitions = {}
         }),
       ),
       used: 0,
+      ...(id === 'reliclightPatroller'
+        ? {
+            patrollerLegsTotal: 6,
+            patrollerLegsBroken: [],
+            patrollerLegWear: 0,
+          }
+        : {}),
+      ...(id === 'firmamentSkyShark'
+        ? {
+            sharkStance: 'submerged',
+            sharkBreachTurns: 0,
+          }
+        : {}),
+      ...(id === 'reliclightClock'
+        ? {
+            clockHand: 0,
+            clockMode: 'normal',
+            clockTollCount: 0,
+          }
+        : {}),
       speciesKey: enemyBreak.speciesKey,
       bossStage: 1,
       toughness: enemyBreak.alwaysBreakWindow ? enemyBreak.maxToughness : 0,

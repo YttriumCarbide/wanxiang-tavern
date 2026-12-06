@@ -36,6 +36,7 @@ const OVERLORD_CANONICAL_ORDER = [
   'arenaQualifierIronCoach',
   'reliclightClock',
   'firmamentSkyShark',
+  'reliclightPatroller',
 ];
 
 export function classifyEnemyArchiveTier(entry, isOfficial = false) {

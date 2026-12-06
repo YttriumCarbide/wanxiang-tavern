@@ -40,8 +40,8 @@ export const EXTRA_ENEMIES = [
     limit: 1,
     buffs: {},
     intents: [
-      { name: '火星弹射', slot: 0, effects: [{ type: 'damage', value: 15 }] },
-      { name: '短锤敲击', slot: 2, effects: [{ type: 'damage', value: 12 }] },
+      { name: '掷火', slot: 0, effects: [{ type: 'damage', value: 15 }] },
+      { name: '敲击', slot: 2, effects: [{ type: 'damage', value: 12 }] },
     ],
   },
   {
@@ -59,14 +59,14 @@ export const EXTRA_ENEMIES = [
     buffs: {},
     intents: [
       {
-        name: '触须掠波',
+        name: '触须抽打',
         slot: 2,
         effects: [
           { type: 'damage', value: 13 },
           { type: 'buff', buff: 'poison', value: 4 },
         ],
       },
-      { name: '灯潮轻拂', slot: 0, effects: [{ type: 'damage', value: 15 }] },
+      { name: '微光轻拂', slot: 0, effects: [{ type: 'damage', value: 15 }] },
     ],
   },
 ];
@@ -86,7 +86,7 @@ export const RUINS_ADVERSARIES = [
     buffs: {},
     intents: [
       {
-        name: '暗处扑袭左位',
+        name: '扑击',
         slot: 0,
         text: '扑击左位16伤害，施加4流血',
         effects: [
@@ -95,7 +95,7 @@ export const RUINS_ADVERSARIES = [
         ],
       },
       {
-        name: '狂暴撕咬右位',
+        name: '撕咬',
         slot: 2,
         text: '突袭右位19伤害',
         effects: [{ type: 'damage', value: 19 }],
@@ -134,7 +134,7 @@ export const RUINS_ADVERSARIES = [
         ],
       },
       {
-        name: '石盾碎骨击',
+        name: '碎骨盾击',
         slot: 1,
         text: '沉重猛击中位23伤害，施加2虚弱',
         effects: [
@@ -158,13 +158,13 @@ export const RUINS_ADVERSARIES = [
     buffs: {},
     intents: [
       {
-        name: '机关校准蓄力',
+        name: '上弦',
         slot: 1,
         text: '蓄能提升自身1层力量',
         effects: [{ type: 'buff', buff: 'strength', value: 1, target: 'self' }],
       },
       {
-        name: '破甲贯穿弩矢',
+        name: '重弩矢',
         slot: 1,
         text: '贯穿射击22伤害，施加2易伤',
         effects: [
@@ -188,7 +188,7 @@ export const RUINS_ADVERSARIES = [
     buffs: {},
     intents: [
       {
-        name: '毒牙噬咬左位',
+        name: '毒咬',
         slot: 0,
         text: '攻击左位14伤害，施加5中毒',
         effects: [
@@ -197,7 +197,7 @@ export const RUINS_ADVERSARIES = [
         ],
       },
       {
-        name: '蛇印幽光凝视',
+        name: '幽光凝视',
         slot: 1,
         text: '凝视中位11伤害，施加2虚弱',
         effects: [
@@ -221,13 +221,13 @@ export const RUINS_ADVERSARIES = [
     buffs: {},
     intents: [
       {
-        name: '双翼风刃扫掠',
+        name: '风刃',
         slots: [0, 2],
         text: '狂风扫掠两翼各15伤害',
         effects: [{ type: 'damage', value: 15 }],
       },
       {
-        name: '疾风俯冲抓攫',
+        name: '俯冲',
         slot: 1,
         text: '俯冲中位18伤害，施加2易伤',
         effects: [
@@ -251,7 +251,7 @@ export const RUINS_ADVERSARIES = [
     limit: 1,
     buffs: {},
     openingIntent: {
-      name: '影袭·锁定薄弱',
+      name: '暗袭',
       slot: 2,
       text: '自暗影奇袭右位20伤害，施加2易伤',
       effects: [
@@ -294,14 +294,14 @@ export const RUINS_ADVERSARIES = [
     buffs: {},
     intents: [
       {
-        name: '厚壳缩击中位',
+        name: '冲撞',
         slot: 1,
         selfShield: 12,
         text: '缩入重壳获12护盾，抵撞中位14伤害',
         effects: [{ type: 'damage', value: 14 }],
       },
       {
-        name: '地刺震击双翼',
+        name: '地刺',
         slots: [0, 1],
         text: '震碎坑道地面，攻击左中位各16伤害',
         effects: [{ type: 'damage', value: 16 }],
@@ -322,7 +322,7 @@ export const RUINS_ADVERSARIES = [
     buffs: {},
     intents: [
       {
-        name: '巡察光束射击',
+        name: '光束',
         slot: 1,
         text: '激光点射中位16伤害，施加2虚弱',
         effects: [
@@ -331,7 +331,7 @@ export const RUINS_ADVERSARIES = [
         ],
       },
       {
-        name: '能量回馈充能',
+        name: '充能',
         slot: 0,
         selfShield: 10,
         text: '自身获得10护盾，为最虚弱友方修复12生命',
@@ -396,13 +396,13 @@ export const RUINS_ADVERSARIES = [
     buffs: {},
     intents: [
       {
-        name: '金壳灼烈火花',
+        name: '火星撞',
         slot: 2,
         text: '炽热光斑轰击右位18伤害',
         effects: [{ type: 'damage', value: 18 }],
       },
       {
-        name: '守护锐刺猛冲',
+        name: '锐刺冲',
         slot: 1,
         selfShield: 10,
         text: '金刺冲锋15伤害，自身获得10护盾',
@@ -456,6 +456,7 @@ export const RUINS_ADVERSARIES = [
     title: '墓室 / 晦暗咒文',
     color: '#9a61b3',
     portrait: 'cultist-specter',
+    model: 'cultist-specter.glb',
     hp: 66,
     mp: 0,
     speed: 3,
@@ -463,7 +464,7 @@ export const RUINS_ADVERSARIES = [
     buffs: {},
     intents: [
       {
-        name: '死咒呢喃侵蚀',
+        name: '低语',
         slot: 1,
         text: '咒文侵蚀中位15伤害，施加5中毒',
         effects: [
@@ -472,7 +473,7 @@ export const RUINS_ADVERSARIES = [
         ],
       },
       {
-        name: '祭祀残魂尖啸',
+        name: '尖啸',
         slots: [0, 1, 2],
         text: '幽魂哀嚎扫荡全场各13伤害',
         effects: [{ type: 'damage', value: 13 }],
@@ -493,7 +494,7 @@ export const RUINS_ADVERSARIES = [
     buffs: {},
     intents: [
       {
-        name: '诅咒黑液溅射',
+        name: '溅液',
         slot: 0,
         text: '黑色黏液泼溅左位16伤害，施加5中毒',
         effects: [
@@ -502,7 +503,7 @@ export const RUINS_ADVERSARIES = [
         ],
       },
       {
-        name: '恶性腐蚀附着',
+        name: '腐蚀',
         slot: 2,
         text: '黏附右位18伤害，施加2易伤',
         effects: [
@@ -526,7 +527,7 @@ export const RUINS_ADVERSARIES = [
     buffs: {},
     intents: [
       {
-        name: '虚空寄生撕咬',
+        name: '噬咬',
         slot: 1,
         text: '咬噬中位20伤害，施加4流血',
         effects: [
@@ -535,7 +536,7 @@ export const RUINS_ADVERSARIES = [
         ],
       },
       {
-        name: '邪能汲血虹吸',
+        name: '吸血',
         slot: 1,
         text: '虹吸中位16伤害，回复自身12生命',
         effects: [
@@ -567,8 +568,8 @@ export const EXTRA_BOSSES = [
     buffs: {},
     phaseThreshold: 0.5,
     intents: [
-      { name: '潮灯照中', slot: 1, selfShield: 10, effects: [{ type: 'damage', value: 11 }] },
-      { name: '回潮两翼', slots: [0, 2], effects: [{ type: 'damage', value: 9 }] },
+      { name: '潮灯孤照', slot: 1, selfShield: 10, effects: [{ type: 'damage', value: 11 }] },
+      { name: '回潮卷浪', slots: [0, 2], effects: [{ type: 'damage', value: 9 }] },
       {
         name: '星汐引流',
         slot: 0,
@@ -581,7 +582,7 @@ export const EXTRA_BOSSES = [
     enragedIntents: [
       { name: '星环坠落', slots: [0, 1, 2], effects: [{ type: 'damage', value: 9 }] },
       {
-        name: '深潮贯中',
+        name: '深潮贯击',
         slot: 1,
         effects: [
           { type: 'damage', value: 14 },
@@ -606,7 +607,7 @@ export const RUINS_BOSSES = [
     color: '#d4a259',
     portrait: 'ruins-gate',
     openingIntent: {
-      name: '开幕雷击 · 雷锁贯穿',
+      name: '雷锁贯门',
       slot: 0,
       lowestHpPosition: true,
       text: '第一回合锁定当前hp最低的前场角色所在位置，造成24伤害并施加1层虚弱，每场仅一次。',
@@ -623,21 +624,21 @@ export const RUINS_BOSSES = [
     phaseThreshold: 0.5,
     intents: [
       {
-        name: '铁栓锁闭',
+        name: '铁栓闭锁',
         slot: 1,
         selfShield: 18,
         text: '加固重门铁栓，自身获得18护盾与1层守势',
         effects: [{ type: 'buff', buff: 'guard', value: 1, target: 'self' }],
       },
       {
-        name: '防守反击·千斤闸',
+        name: '千斤落闸',
         slot: 1,
         selfShield: 14,
         text: '闸门沉压中位16伤害，自身获得14护盾',
         effects: [{ type: 'damage', value: 16 }],
       },
       {
-        name: '机关弩阵齐射',
+        name: '弩阵齐射',
         slots: [0, 2],
         text: '暗弩轰击两翼各11伤害，施加1虚弱',
         effects: [
@@ -648,7 +649,7 @@ export const RUINS_BOSSES = [
     ],
     enragedIntents: [
       {
-        name: '石门暴走·穿甲绝杀',
+        name: '穿甲绝杀',
         slot: 1,
         selfShield: 12,
         text: '暴走穿甲弩击中位19伤害，施加2易伤并获得12护盾',
@@ -658,7 +659,7 @@ export const RUINS_BOSSES = [
         ],
       },
       {
-        name: '乱石崩落齐射',
+        name: '乱石崩落',
         slots: [0, 1, 2],
         text: '石崩箭雨横扫全场各11伤害',
         effects: [{ type: 'damage', value: 11 }],
@@ -693,7 +694,7 @@ export const RUINS_BOSSES = [
     phaseThreshold: 0.5,
     intents: [
       {
-        name: '骨翼裂风扫掠',
+        name: '裂风扫翼',
         slots: [0, 2],
         text: '狂风骨刃扫击两翼各13伤害，施加2易伤',
         effects: [
@@ -702,7 +703,7 @@ export const RUINS_BOSSES = [
         ],
       },
       {
-        name: '双首连环撕咬',
+        name: '双首撕咬',
         slot: 1,
         text: '巨颚撕咬中位17伤害，施加4流血',
         effects: [
@@ -711,7 +712,7 @@ export const RUINS_BOSSES = [
         ],
       },
       {
-        name: '断崖振翼俯冲',
+        name: '断崖俯冲',
         slots: [0, 1],
         selfBuff: { iron: 1 },
         text: '振翼迫近压击左中位各13伤害，自身获得1层铁皮',
@@ -720,7 +721,7 @@ export const RUINS_BOSSES = [
     ],
     enragedIntents: [
       {
-        name: '深渊风暴扑击',
+        name: '深渊暴风',
         slots: [0, 1, 2],
         text: '渊底罡风狂啸扫荡全场各11伤害，施加2虚弱',
         effects: [
@@ -729,7 +730,7 @@ export const RUINS_BOSSES = [
         ],
       },
       {
-        name: '断崖绝杀撕裂',
+        name: '裂崖爪',
         slot: 0,
         text: '凶兽绝杀暴扑左位21伤害，施加4流血',
         effects: [
@@ -738,7 +739,7 @@ export const RUINS_BOSSES = [
         ],
       },
       {
-        name: '骨羽旋风绞杀',
+        name: '骨羽绞杀',
         slots: [1, 2],
         text: '骨刃旋风席卷中右位各14伤害',
         effects: [{ type: 'damage', value: 14 }],
@@ -764,20 +765,20 @@ export const RUINS_BOSSES = [
     phaseThreshold: 0.5,
     intents: [
       {
-        name: '独眼激光点射',
+        name: '独眼激光',
         slot: 1,
         selfShield: 12,
         text: '聚焦激光射击中位16伤害，自身获得12护盾',
         effects: [{ type: 'damage', value: 16 }],
       },
       {
-        name: '黄铜沉壁冲锋',
+        name: '铜壁冲锋',
         slots: [0, 1],
         text: '沉重铜躯冲锋左中位各12伤害',
         effects: [{ type: 'damage', value: 12 }],
       },
       {
-        name: '晶核充能校准',
+        name: '晶核校准',
         slot: 2,
         selfShield: 16,
         text: '校准晶核获16护盾与1力量，激光掠射右位11伤害',
@@ -787,13 +788,13 @@ export const RUINS_BOSSES = [
     ],
     enragedIntents: [
       {
-        name: '过载聚能激光',
+        name: '过载光束',
         slots: [0, 1, 2],
         text: '激光射线横向横扫全场各12伤害',
         effects: [{ type: 'damage', value: 12 }],
       },
       {
-        name: '崩山裂地重锤',
+        name: '裂地重锤',
         slot: 1,
         text: '重拳崩山猛击中位21伤害，施加4流血',
         effects: [
@@ -802,7 +803,7 @@ export const RUINS_BOSSES = [
         ],
       },
       {
-        name: '熔铜甲壳震爆',
+        name: '熔铜震爆',
         slots: [0, 2],
         selfShield: 12,
         text: '获得12护盾，震爆打击两翼各14伤害',
@@ -829,7 +830,7 @@ export const RUINS_BOSSES = [
     phaseThreshold: 0.5,
     intents: [
       {
-        name: '晦涩呢喃咒杀',
+        name: '晦暗咒杀',
         slot: 1,
         text: '低语死咒轰击中位16伤害，施加5中毒',
         effects: [
@@ -838,7 +839,7 @@ export const RUINS_BOSSES = [
         ],
       },
       {
-        name: '棺底纹路汲能',
+        name: '棺纹汲能',
         slot: 0,
         selfShield: 12,
         text: '汲能汲取左位13伤害，自身恢复12生命与12护盾',
@@ -848,7 +849,7 @@ export const RUINS_BOSSES = [
         ],
       },
       {
-        name: '灰烬祈祷扩散',
+        name: '灰烬祈祷',
         slots: [0, 2],
         text: '黑色火屑飘落两翼各11伤害，施加2虚弱',
         effects: [
@@ -859,7 +860,7 @@ export const RUINS_BOSSES = [
     ],
     enragedIntents: [
       {
-        name: '神秘字符狂乱',
+        name: '狂乱秘文',
         slots: [0, 1, 2],
         text: '疯狂咒文席卷全场各12伤害，施加5中毒',
         effects: [
@@ -868,7 +869,7 @@ export const RUINS_BOSSES = [
         ],
       },
       {
-        name: '终焉余烬火海',
+        name: '余烬火海',
         slot: 1,
         text: '黑色死火焚烧中位20伤害，施加2易伤',
         effects: [
@@ -877,7 +878,7 @@ export const RUINS_BOSSES = [
         ],
       },
       {
-        name: '冥火献祭汲取',
+        name: '冥火献祭',
         slots: [0, 2],
         selfHeal: 12,
         text: '灼烧两翼各13伤害，并恢复自身12生命',
@@ -915,7 +916,7 @@ export const RUINS_BOSSES = [
       cadenceRounds: 3,
       chargeMove: {
         id: 'apep-eclipse-charge',
-        name: '日蚀深渊咏唱',
+        name: '日蚀深渊',
         text: '黑蛇环绕苍白日蚀核心聚能咏唱，自身获得11护盾与1力量；下回合显现元素破绽，并于时间轴靠前位置降下【日蚀黑水吞噬】！',
         slot: 1,
         selfShield: 11,
@@ -923,10 +924,11 @@ export const RUINS_BOSSES = [
         effects: [],
         clip: 'Apep_Eclipse',
         isCharge: true,
+        fixedSpeed: 2,
       },
       releaseMovesByPhase: [
         {
-          name: '日蚀黑水吞噬',
+          name: '黑水吞噬',
           text: '高悬的暗日压碎全体前排造成13伤害、2中毒、2易伤，全盘【沉疫】深度加深2层。',
           effects: [
             { type: 'damage', value: 13 },
@@ -939,9 +941,10 @@ export const RUINS_BOSSES = [
           damageType: 'special-magic',
           clip: 'Apep_Eclipse',
           isChargedRelease: true,
+          fixedSpeed: 1,
         },
         {
-          name: '天蚀墨潮灭世',
+          name: '天蚀墨潮',
           text: '双蛇吐出天蚀黑潮席卷全前排15伤害、2中毒、2易伤与2虚弱，并加剧全盘【沉疫】！',
           effects: [
             { type: 'damage', value: 15 },
@@ -956,9 +959,10 @@ export const RUINS_BOSSES = [
           damageType: 'special-magic',
           clip: 'Apep_Eclipse',
           isChargedRelease: true,
+          fixedSpeed: 1,
         },
         {
-          name: '终焉日蚀吞世',
+          name: '日蚀终焉',
           text: '彻底睁开的深渊巨瞳撕裂天地轰出18伤害、2中毒、2流血与3易伤，所有格位【沉疫】狂涨3层！',
           effects: [
             { type: 'damage', value: 18 },
@@ -973,12 +977,13 @@ export const RUINS_BOSSES = [
           damageType: 'special-magic',
           clip: 'Apep_Eclipse',
           isChargedRelease: true,
+          fixedSpeed: 1,
         },
       ],
     },
     intents: [
       {
-        name: '诅咒黑液泼溅',
+        name: '黑液泼溅',
         clip: 'Apep_Splash',
         slots: [0, 1],
         plagueAdd: 1,
@@ -1045,7 +1050,7 @@ export const RUINS_BOSSES = [
         ],
       },
       {
-        name: '蚀鳞黑潮涌',
+        name: '蚀鳞狂潮',
         clip: 'Apep_Splash',
         slots: [0, 1],
         selfShield: 10,
@@ -1062,7 +1067,7 @@ export const RUINS_BOSSES = [
     ],
     finalPhaseIntents: [
       {
-        name: '日蚀黑潮末流',
+        name: '黑潮末流',
         clip: 'Apep_Tide',
         slots: [0, 1, 2],
         sinkingPlague: true,
@@ -1077,7 +1082,7 @@ export const RUINS_BOSSES = [
         ],
       },
       {
-        name: '深渊牧首凝视',
+        name: '深渊凝视',
         clip: 'Apep_Gaze',
         slot: 1,
         plagueAdd: 2,
@@ -1092,7 +1097,7 @@ export const RUINS_BOSSES = [
         ],
       },
       {
-        name: '千蛇黑盾合拢',
+        name: '千蛇合盾',
         clip: 'Apep_Shell',
         slots: [0, 2],
         selfShield: 13,

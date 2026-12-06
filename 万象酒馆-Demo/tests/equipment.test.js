@@ -30,11 +30,12 @@ import {
 } from '../src/equipment.js';
 import { rulesFor } from '../src/triggers.js';
 import { compileEquipmentSkillRules } from '../src/content/equipment-skills.js';
-import { equipmentDescription } from '../src/skill-text.js';
+import { equipmentBaseStatsText, equipmentDescription } from '../src/skill-text.js';
 import { instantiateEquipmentFromDescriptor } from '../src/equipment.js';
 import { EQUIPMENT_SKILL_LIST } from '../src/content/equipment-skills.js';
 import { DECORATION_POOL } from '../src/content/decorations.js';
 import { readVariableResponse } from '../src/ai/pipeline/variable-request.js';
+import { applyDungeonVariables } from '../src/journey-variables.js';
 import { archiveMilestone, archiveOverlandLoot } from '../src/archives.js';
 import { normalizeRules } from '../src/triggers.js';
 import { HEROES } from '../src/data.js';
@@ -56,6 +57,43 @@ function withRules(rules) {
 function eventRule(event, effects, target = 'self', limit = 2) {
   return { mode: 'event', event, target, effects, conditions: [], limit };
 }
+
+test('dungeon equipment is delivered once and unlocks additional copies for exchange', () => {
+  const library = newLibrary();
+  const job = {
+    runId: 'loot-run',
+    map: 'ruins',
+    level: 3,
+    npcPlaceholders: [],
+    seen: [],
+    won: true,
+  };
+  const result = {
+    npcs: [],
+    equipment: [{ name: '回廊短剑', category: 'weapon', value: 20, flavor: '旅途收获' }],
+  };
+  library.history.push({ runId: job.runId, complete: true });
+  const [drop] = applyDungeonVariables(library, job, result);
+  assert.equal(drop.level, 3);
+  assert.equal(drop.source.runId, job.runId);
+  assert.equal(drop.investedEther, 0);
+  assert.equal(library.inventory.ether, 0);
+  assert.deepEqual(applyDungeonVariables(library, job, result), []);
+
+  const old = structuredClone(library);
+  old.equipment.owned = [];
+  delete old.equipment.catalog.find((item) => item.id === drop.templateId).lootReceived;
+  const recovered = restoreLibrary(old);
+  assert(recovered.equipment.owned.some((item) => item.id === drop.id));
+  recovered.equipment.owned = [];
+  assert(!restoreLibrary(recovered).equipment.owned.some((item) => item.id === drop.id));
+
+  library.inventory.ether = 20;
+  const extra = buyEquipment(library, drop.templateId, 'extra-copy');
+  assert.equal(extra.templateId, drop.templateId);
+  assert.equal(library.inventory.ether, 0);
+  assert.equal(library.equipment.owned.length, 2);
+});
 
 test('equipment has three slots, unique physical ownership, exact ether price and persists into combat', () => {
   const library = newLibrary();
@@ -616,4 +654,24 @@ test('equipment skill procs display skill name + level and summarizeEquippedStat
   ]);
   assert.deepEqual(totals.stats, { attack: 6, hp: 29, startingShield: 8, manaCost: 1 });
   assert.deepEqual(totals.dcBonus, { str: 2 });
+});
+
+test('equipmentBaseStatsText outputs only base stats without duplicating skill grants or sockets', () => {
+  const mainGear = {
+    stats: { hp: 18, attack: 6 },
+    skillGrants: [{ skillId: 'provoke-ironwall', points: 2 }],
+    sockets: [2, 1],
+  };
+  const baseText = equipmentBaseStatsText(mainGear);
+  assert(baseText.includes('hp上限 +18'));
+  assert(baseText.includes('普攻伤害 +6'));
+  assert(!baseText.includes('固有技能'));
+  assert(!baseText.includes('宝珠孔位'));
+
+  const fullText = equipmentDescription(mainGear);
+  assert(fullText.includes('固有技能'));
+  assert(fullText.includes('宝珠孔位'));
+
+  const gemText = equipmentBaseStatsText({ dcBonus: { str: 2 } });
+  assert(gemText.includes('力量'));
 });

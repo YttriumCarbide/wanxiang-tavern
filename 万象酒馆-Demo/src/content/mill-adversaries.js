@@ -45,11 +45,11 @@ export const MILL_ENEMIES = [
       speed: 2,
     },
     [
-      move('苔壳轻撞', '顶起湿滑苔背撞击目标并叠加2护盾。', [hit(5)], {
+      move('轻撞', '顶起湿滑苔背撞击目标并叠加2护盾。', [hit(5)], {
         slot: 0,
         selfShield: 2,
       }),
-      move('孢粉震落', '抖落背甲青苔微尘轻扫前两格各4伤害。', [hit(4)], {
+      move('撒孢', '抖落背甲青苔微尘轻扫前两格各4伤害。', [hit(4)], {
         slots: [0, 1],
       }),
     ],
@@ -70,10 +70,10 @@ export const MILL_ENEMIES = [
       tactic: { target: 'fixed' },
     },
     [
-      move('长舌突袭', '自水渠浅草间弹射黏舌，稳稳扑击正前格。', [hit(5)], {
+      move('甩舌', '自水渠浅草间弹射黏舌，稳稳扑击正前格。', [hit(5)], {
         slot: 0,
       }),
-      move('鼓腹跃撞', '憋气蓄劲后压向前排左格造成6伤害。', [hit(6)], {
+      move('跃撞', '憋气蓄劲后压向前排左格造成6伤害。', [hit(6)], {
         slot: 0,
       }),
     ],
@@ -93,11 +93,11 @@ export const MILL_ENEMIES = [
       speed: 1,
     },
     [
-      move('重壳撞击', '沉肩撞击6伤害，同时获3护盾。', [hit(6)], {
+      move('冲撞', '沉肩撞击6伤害，同时获3护盾。', [hit(6)], {
         slot: 0,
         selfShield: 3,
       }),
-      move('硬甲缩防', '缩入厚甲反震两格各5伤害并获4护盾。', [hit(5)], {
+      move('缩壳', '缩入厚甲反震两格各5伤害并获4护盾。', [hit(5)], {
         slots: [0, 1],
         selfShield: 4,
       }),
@@ -119,10 +119,10 @@ export const MILL_ENEMIES = [
       speed: 3,
     },
     [
-      move('刺藤抽打', '带倒刺的藤蔓鞭打正前目标并附加1层流血。', [hit(5), buff('bleed', 1)], {
+      move('藤鞭', '带倒刺的藤蔓鞭打正前目标并附加1层流血。', [hit(5), buff('bleed', 1)], {
         slot: 0,
       }),
-      move('麻刺扫枝', '拂散细碎棘刺轻擦前两格各4伤害。', [hit(4)], {
+      move('扫刺', '拂散细碎棘刺轻擦前两格各4伤害。', [hit(4)], {
         slots: [0, 1],
       }),
     ],
@@ -142,10 +142,10 @@ export const MILL_ENEMIES = [
       speed: 4,
     },
     [
-      move('门牙啃咬', '窜向中位敏捷撕咬4伤害。', [hit(4)], {
+      move('啃咬', '窜向中位敏捷撕咬4伤害。', [hit(4)], {
         slot: 1,
       }),
-      move('乱窜扑咬', '顶着麦糠胡乱冲扑正前5伤害。', [hit(5)], {
+      move('扑咬', '顶着麦糠胡乱冲扑正前5伤害。', [hit(5)], {
         slot: 0,
       }),
     ],
@@ -165,10 +165,10 @@ export const MILL_ENEMIES = [
       speed: 4,
     },
     [
-      move('利爪连抓', '贴近正前挥出快爪造成5伤害。', [hit(5)], {
+      move('抓击', '贴近正前挥出快爪造成5伤害。', [hit(5)], {
         slot: 0,
       }),
-      move('弓背扑击', '掠过前两格撕扯各5伤害。', [hit(5)], {
+      move('扑击', '掠过前两格撕扯各5伤害。', [hit(5)], {
         slots: [0, 1],
       }),
     ],
@@ -188,10 +188,10 @@ export const MILL_ENEMIES = [
       speed: 5,
     },
     [
-      move('面尘掠袭', '卷起陈年面粉俯冲中位造成5伤害。', [hit(5)], {
+      move('掠袭', '卷起陈年面粉俯冲中位造成5伤害。', [hit(5)], {
         slot: 1,
       }),
-      move('灰雾尖啸', '振翅扬尘掠过两格造成4伤害并附加1层虚弱。', [hit(4), buff('weak', 1)], {
+      move('尖啸', '振翅扬尘掠过两格造成4伤害并附加1层虚弱。', [hit(4), buff('weak', 1)], {
         slots: [0, 1],
       }),
     ],
@@ -303,7 +303,7 @@ export const MILL_BOSSES = [
       tactic: { target: 'fixed' },
     },
     [
-      move('废铁护额撞击', '顶起生锈铁皮猛撞正前7伤害，同时叠加6护盾。', [hit(7)], {
+      move('铁额撞', '顶起生锈铁皮猛撞正前7伤害，同时叠加6护盾。', [hit(7)], {
         slot: 0,
         selfShield: 6,
       }),
@@ -320,7 +320,7 @@ export const MILL_BOSSES = [
           [hit(10), buff('bleed', 1)],
           { slots: [0, 1], enraged: true },
         ),
-        move('鼠王铁壁呼号', '嘶吼震落麦袋扑击全前排8伤害，自身获8护盾。', [hit(8)], {
+        move('鼠王号令', '嘶吼震落麦袋扑击全前排8伤害，自身获8护盾。', [hit(8)], {
           slots: [0, 1, 2],
           selfShield: 8,
           enraged: true,
@@ -504,7 +504,7 @@ export const MILL_BOSSES = [
     },
     [
       move(
-        '失衡木杆横扫',
+        '木杆横扫',
         '挥动悬吊失衡的笨重长木杆猛击相邻两格各9伤害并附加1层虚弱。',
         [hit(9), buff('weak', 1)],
         {
@@ -515,7 +515,7 @@ export const MILL_BOSSES = [
         },
       ),
       move(
-        '重力铁钳猛砸',
+        '铁钳重砸',
         '生锈铁钳借逆重力重锤中位13伤害并附加1层易伤。',
         [hit(13), buff('vulnerable', 1)],
         {
@@ -525,7 +525,7 @@ export const MILL_BOSSES = [
         },
       ),
       move(
-        '发条错位重整',
+        '发条错位',
         '背部时钟齿轮狂转上弦、炼金核心闪烁稳固躯壳：获得14护盾、1层力量与1层铁皮。',
         [selfShieldEffect(14), buff('strength', 1, 'self'), buff('iron', 1, 'self')],
         { slot: 0, clip: 'Special_Action' },
@@ -547,17 +547,18 @@ export const MILL_BOSSES = [
         cadenceRounds: 3,
         chargeMove: Object.freeze({
           id: 'puppet-core-charge',
-          name: '炉心逆重蓄能',
-          text: '双钳收拢胸口炉心逆向拧死发条，获得12护盾并积蓄毁灭能量；下回合露出元素破绽，并于时间轴靠前位置释放【湮灭炼金坍缩】。',
+          name: '炉心蓄能',
+          text: '双钳收拢胸口炉心逆向拧死发条，获得12护盾并积蓄毁灭能量；下回合露出元素破绽，并于时间轴靠前位置释放【炼金坍缩】。',
           slot: 1,
           selfShield: 12,
           effects: [],
           clip: 'Charge_Up',
           isCharge: true,
+          fixedSpeed: 2,
         }),
         releaseMovesByPhase: Object.freeze([
           move(
-            '湮灭炼金坍缩',
+            '炼金坍缩',
             '失控炉心引爆蓄积的逆重熔流轰击全前排17伤害，并附加1层易伤与1层虚弱。',
             [hit(17), buff('vulnerable', 1), buff('weak', 1)],
             {
@@ -565,10 +566,11 @@ export const MILL_BOSSES = [
               damageType: 'special-magic',
               clip: 'Special_Attack',
               isChargedRelease: true,
+              fixedSpeed: 1,
             },
           ),
           move(
-            '湮灭炼金坍缩',
+            '过载坍缩',
             '双倍过载的炼金坍缩焰浪轰击全前排19伤害，并附加1层易伤与1层虚弱。',
             [hit(19), buff('vulnerable', 1), buff('weak', 1)],
             {
@@ -577,10 +579,11 @@ export const MILL_BOSSES = [
               damageType: 'special-magic',
               clip: 'Special_Attack',
               isChargedRelease: true,
+              fixedSpeed: 1,
             },
           ),
           move(
-            '终极炼金坍缩',
+            '终局坍缩',
             '彻底失控的炉心洪流吞没全前排造成22伤害，并附加1层易伤与1层虚弱。',
             [hit(22), buff('vulnerable', 1), buff('weak', 1)],
             {
@@ -589,13 +592,14 @@ export const MILL_BOSSES = [
               damageType: 'special-magic',
               clip: 'Special_Attack',
               isChargedRelease: true,
+              fixedSpeed: 1,
             },
           ),
         ]),
       }),
       fixedFirstSlot: Object.freeze({
         id: 'alchemical-time-bomb',
-        name: '定式投弹 · 炼金怀表',
+        name: '炼金怀表',
         text: '先制投出定时炼金炸弹；下回合限时内未确认结算将当场引爆造成高额伤害并强制结束回合。',
         clip: 'Bomb_Toss',
         unSlowable: true,
@@ -605,18 +609,18 @@ export const MILL_BOSSES = [
       }),
       enragedIntents: [
         move(
-          '逆重齿轮坠击',
+          '逆重坠击',
           '反重力核心骤然过载倒悬轰落，横扫全前排9伤害并附加1层易伤。',
           [hit(9), buff('vulnerable', 1)],
           { slots: [0, 1, 2], enraged: true, damageType: 'special-weapon', clip: 'Special_Attack' },
         ),
         move(
-          '双臂错位连槌',
+          '错位连槌',
           '失衡木杆与铁钳错位狂砸左格造成11伤害并附加2层流血。',
           [hit(11), buff('bleed', 2)],
           { slot: 0, enraged: true, damageType: 'axe', clip: 'Normal_Attack' },
         ),
-        move('失控发条超频', '发条暴走震荡全前排7伤害，同时获得16护盾与1层铁皮。', [hit(7)], {
+        move('发条超频', '发条暴走震荡全前排7伤害，同时获得16护盾与1层铁皮。', [hit(7)], {
           slots: [0, 1, 2],
           selfShield: 16,
           selfBuff: { iron: 1 },
@@ -627,19 +631,19 @@ export const MILL_BOSSES = [
       ],
       finalPhaseIntents: [
         move(
-          '终焉逆重崩落',
+          '核心崩落',
           '临爆核心失重倾坠轰击全前排10伤害并附加1层易伤。',
           [hit(10), buff('vulnerable', 1)],
           { slots: [0, 1, 2], enraged: true, damageType: 'special-weapon', clip: 'Special_Attack' },
         ),
+        move('铁钳处决', '过载铁钳贯砸中格14伤害并撕裂造成3层流血。', [hit(14), buff('bleed', 3)], {
+          slot: 1,
+          enraged: true,
+          damageType: 'axe',
+          clip: 'Normal_Attack',
+        }),
         move(
-          '熔炉铁钳处决',
-          '过载铁钳贯砸中格14伤害并撕裂造成3层流血。',
-          [hit(14), buff('bleed', 3)],
-          { slot: 1, enraged: true, damageType: 'axe', clip: 'Normal_Attack' },
-        ),
-        move(
-          '过载核心喷涌',
+          '熔流喷涌',
           '紫绿炼金焰浪席卷相邻两格11伤害并附加1层虚弱，同时获得12护盾。',
           [hit(11), buff('weak', 1)],
           {

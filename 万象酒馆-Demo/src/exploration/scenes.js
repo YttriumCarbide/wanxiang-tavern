@@ -250,6 +250,7 @@ const dungeonTrailImages = Object.freeze({
   'clocktower-gallery': 'road-downs-wide',
   'clocktower-radiant': 'road-downs-wide',
   'firmament-cascade': 'road-aqueduct-wide',
+  wilderness: 'road-meadow-wide',
 });
 
 const imperialLandmarkScenes = Object.fromEntries(

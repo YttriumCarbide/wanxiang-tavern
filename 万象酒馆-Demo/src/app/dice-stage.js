@@ -89,6 +89,8 @@ const frPoly = (r, start, n) =>
 const FREE_GLYPH_DURATION = 1450;
 const FREE_GLYPH_STAGGER = 42;
 const FREE_CIRCLE_LEAD = 220;
+const FREE_DIE_ROLL_MS = 1320;
+const FREE_SECOND_DIE_DELAY = 80;
 const MAX_FLYING_GLYPHS = 64;
 
 function freeGlyphChars(actionText) {
@@ -202,8 +204,8 @@ function freeStageMarkup(displayCheck, actionText) {
       ${freeCircleMarkup(actionText, attrIdx)}
       <div class="fr-fx" aria-hidden="true"></div>
       <div class="fr-dice" hidden>
-        <div class="fr-die-pos"><div>${dieMarkup(d0, 'arcane', 0, [720, -540, -360], 'wire', 1320)}</div></div>
-        <div class="fr-die-pos"><div>${dieMarkup(d1, 'arcane', 80, [-720, 540, 360], 'wire', 1320)}</div></div>
+        <div class="fr-die-pos"><div>${dieMarkup(d0, 'arcane', 0, [720, -540, -360], 'wire', FREE_DIE_ROLL_MS)}</div></div>
+        <div class="fr-die-pos"><div>${dieMarkup(d1, 'arcane', FREE_SECOND_DIE_DELAY, [-720, 540, 360], 'wire', FREE_DIE_ROLL_MS)}</div></div>
       </div>
     </div>`;
 }
@@ -582,6 +584,7 @@ export function createDiceStage(context) {
             node.className = className;
             fxEl.append(node);
           };
+          const solidDelay = reduced ? 10 : FREE_DIE_ROLL_MS + FREE_SECOND_DIE_DELAY;
 
           if (replaying) {
             stageEl?.classList.add('active');
@@ -593,7 +596,7 @@ export function createDiceStage(context) {
             }
             if (beamEl) beamEl.hidden = false;
             if (diceBox) diceBox.hidden = false;
-            schedule(reduced ? 10 : 1280, () => {
+            schedule(solidDelay, () => {
               overlay.dataset.phase = 'solid';
               spawnFx('fr-pillar');
               spawnFx('fr-flash');
@@ -718,21 +721,22 @@ export function createDiceStage(context) {
           });
 
           function startDraw() {
-            let t = 0;
             overlay.dataset.phase = 'judge';
             stageEl?.classList.add('active');
             if (kickerEl) kickerEl.textContent = '命运裁定中';
-            const steps = reduced ? 1 : 9 + attrIdx;
-            for (let k = 0; k <= steps; k++) {
-              t += reduced ? 10 : 58 + k * 8;
-              const idx = k % 6;
-              schedule(t, () => {
+            const nodeCount = DC_ATTR_NODES.length;
+            const finalStep = 2 * nodeCount + attrIdx;
+            let elapsed = 0;
+            for (let step = 0; !reduced && step < finalStep; step++) {
+              elapsed += 44 + step * 6;
+              const idx = step % nodeCount;
+              schedule(elapsed, () => {
                 setHot(idx);
                 if (verdictEl) verdictEl.textContent = `${DC_ATTR_NODES[idx].name}？`;
               });
             }
-            t += reduced ? 10 : 200;
-            schedule(t, () => {
+            const lockAt = reduced ? 20 : elapsed + 44 + finalStep * 6;
+            schedule(lockAt, () => {
               setHot(attrIdx);
               if (kickerEl) kickerEl.textContent = '既定裁决';
               if (verdictEl) {
@@ -755,12 +759,12 @@ export function createDiceStage(context) {
               }
               if (beamEl) beamEl.hidden = false;
             });
-            t += reduced ? 10 : 420;
-            schedule(t, () => {
+            const summonAt = lockAt + (reduced ? 10 : 420);
+            schedule(summonAt, () => {
               overlay.dataset.phase = 'summon';
               if (diceBox) diceBox.hidden = false;
             });
-            schedule(t + (reduced ? 10 : 1280), () => {
+            schedule(summonAt + solidDelay, () => {
               overlay.dataset.phase = 'solid';
               spawnFx('fr-pillar');
               spawnFx('fr-flash');
@@ -768,11 +772,11 @@ export function createDiceStage(context) {
                 cube.classList.remove('wire');
               }
             });
-            schedule(t + (reduced ? 20 : 1780), () => {
+            schedule(summonAt + (reduced ? 20 : 1780), () => {
               overlay.dataset.phase = 'sum';
               revealEquation();
             });
-            schedule(t + (reduced ? 30 : 2650), () => {
+            schedule(summonAt + (reduced ? 30 : 2650), () => {
               revealVerdict();
               triggerShake(true);
             });

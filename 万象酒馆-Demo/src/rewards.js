@@ -3,6 +3,12 @@ import { grantGem } from './equipment.js';
 import { findGemById } from './content/gems.js';
 import { findDecorationById } from './content/decorations.js';
 import { grantDecoration } from './equipment.js';
+
+export function battleCurrency(boss = false) {
+  const gold = boss ? 100 : 20;
+  return { gold, ether: gold };
+}
+
 export function restoreInventory(value) {
   const count = value?.summonContracts;
   const vouchers = value?.equipmentVouchers;

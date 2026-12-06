@@ -212,7 +212,7 @@ export function characterOutputSchema({ version = 4, acceptLegacyNames = false }
     anyOf: [
       object({
         title: string(80),
-        lines: array(object({ speaker: choice(['self', 'player']), text: string(240) }), 3, 5),
+        lines: array(object({ speaker: choice(['self', 'player']), text: string(400) }), 3, 24),
       }),
       { type: 'null' },
     ],

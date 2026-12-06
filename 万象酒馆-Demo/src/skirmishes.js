@@ -13,63 +13,54 @@ export const SKIRMISH_WAVE_COUNTS = Object.freeze([1, 2, 3]);
 export const SKIRMISH_REWARD_PROFILES = Object.freeze({
   'normal:1': Object.freeze({
     goldBase: 24,
-    ether: 1,
     equipmentVouchers: 1,
     ingredients: 1,
     gemChance: 0.04,
   }),
   'normal:2': Object.freeze({
     goldBase: 36,
-    ether: 2,
     equipmentVouchers: 1,
     ingredients: 2,
     gemChance: 0.07,
   }),
   'normal:3': Object.freeze({
     goldBase: 50,
-    ether: 3,
     equipmentVouchers: 2,
     ingredients: 2,
     gemChance: 0.1,
   }),
   'elite:1': Object.freeze({
     goldBase: 42,
-    ether: 2,
     equipmentVouchers: 2,
     ingredients: 2,
     gemChance: 0.09,
   }),
   'elite:2': Object.freeze({
     goldBase: 62,
-    ether: 4,
     equipmentVouchers: 2,
     ingredients: 3,
     gemChance: 0.13,
   }),
   'elite:3': Object.freeze({
     goldBase: 84,
-    ether: 6,
     equipmentVouchers: 3,
     ingredients: 3,
     gemChance: 0.18,
   }),
   'boss:1': Object.freeze({
     goldBase: 68,
-    ether: 4,
     equipmentVouchers: 2,
     ingredients: 3,
     gemChance: 0.15,
   }),
   'boss:2': Object.freeze({
     goldBase: 96,
-    ether: 7,
     equipmentVouchers: 3,
     ingredients: 4,
     gemChance: 0.22,
   }),
   'boss:3': Object.freeze({
     goldBase: 128,
-    ether: 10,
     equipmentVouchers: 4,
     ingredients: 5,
     gemChance: 0.3,
@@ -316,6 +307,73 @@ export const isErosionEnemy = (id) =>
 const normalizedTier = (value) => (SKIRMISH_TIERS.includes(value) ? value : 'elite');
 const normalizedWaveCount = (value) => (SKIRMISH_WAVE_COUNTS.includes(value) ? value : 3);
 
+function rangeSample(seed, minimum, maximum, integer = false) {
+  const ratio = hashSeed(seed) / 0xffffffff;
+  const value = minimum + (maximum - minimum) * ratio;
+  return integer ? Math.round(value) : Math.round(value * 100) / 100;
+}
+
+function normalizeSkirmishMobs(enemyIds, seed) {
+  return Object.fromEntries(
+    [...new Set(enemyIds)]
+      .map((id) => {
+        const definition = DEFINITIONS[id];
+        if (!definition || definition.elite || definition.boss) return null;
+
+        const strongestMove = Math.max(
+          1,
+          ...(definition.intents || []).map((move) => {
+            const targetCount = move.slots?.length || (move.adjacent ? 2 : 1);
+            const damage = (move.effects || []).reduce((total, effect) => {
+              if (effect.type === 'damage') return total + effect.value;
+              if (effect.type === 'buff' && ['poison', 'bleed'].includes(effect.buff))
+                return total + effect.value;
+              return total;
+            }, 0);
+            return damage * targetCount;
+          }),
+        );
+        const profile =
+          strongestMove <= 8
+            ? { hp: [25, 31], actionBudget: [7, 9], growthRate: [0.88, 0.96] }
+            : strongestMove <= 16
+              ? { hp: [36, 44], actionBudget: [10, 12], growthRate: [0.97, 1.04] }
+              : { hp: [48, 56], actionBudget: [13, 15], growthRate: [1.05, 1.12] };
+        const sampleKey = `${seed}:${id}`;
+        const hp = rangeSample(`${sampleKey}:hp`, ...profile.hp, true);
+        const actionBudget = rangeSample(`${sampleKey}:action`, ...profile.actionBudget, true);
+        const growthRate = rangeSample(`${sampleKey}:growth`, ...profile.growthRate);
+        const scale = Math.min(1, actionBudget / strongestMove);
+        const intents = (definition.intents || []).map((move) => ({
+          ...move,
+          effects: (move.effects || []).map((effect) => {
+            const scalesWithDamage =
+              effect.type === 'damage' ||
+              (effect.type === 'buff' && ['poison', 'bleed'].includes(effect.buff));
+            return scalesWithDamage
+              ? { ...effect, value: Math.max(1, Math.round(effect.value * scale)) }
+              : effect;
+          }),
+          ...(move.selfShield
+            ? { selfShield: Math.max(1, Math.round(move.selfShield * scale)) }
+            : {}),
+          ...(move.selfHeal ? { selfHeal: Math.max(1, Math.round(move.selfHeal * scale)) } : {}),
+        }));
+
+        return [
+          id,
+          {
+            ...definition,
+            hp,
+            skirmishGrowthRate: growthRate,
+            intents,
+          },
+        ];
+      })
+      .filter(Boolean),
+  );
+}
+
 function compatibleEnemyPool(list, ecologyKey) {
   const reliclight = ecologyKey === 'reliclight';
   return list.filter(
@@ -337,24 +395,30 @@ function skirmishLabel(ecology, tier, waveCount) {
 function buildWaveEnemies({ tier, waveIndex, waveCount, ecology, ecologyKey, seed, level }) {
   const isFinal = waveIndex === waveCount - 1;
   const pick = (pool, offset) => pickFrom(pool, seed, offset, ecologyKey);
+  const pickMob = (offset) =>
+    pickFrom(
+      ecology.mobs.filter((id) => !DEFINITIONS[id]?.elite && !DEFINITIONS[id]?.boss),
+      seed,
+      offset,
+      ecologyKey,
+    );
 
   if (tier === 'boss' && isFinal) {
-    const flank =
-      waveCount === 1 || level >= 6 ? [pick(ecology.elites, 32)] : [pick(ecology.mobs, 33)];
+    const flank = waveCount === 1 || level >= 6 ? [pick(ecology.elites, 32)] : [pickMob(33)];
     return [pick(ecology.bosses, 31 + waveIndex), ...flank];
   }
   if (tier === 'boss') {
     if (waveCount === 3 && waveIndex === 0) {
-      return [pick(ecology.mobs, 11), pick(ecology.mobs, 12), pick(ecology.mobs, 13)];
+      return [pickMob(11), pickMob(12), pickMob(13)];
     }
-    return [pick(ecology.elites, 21), pick(ecology.mobs, 22), pick(ecology.mobs, 23)];
+    return [pick(ecology.elites, 21), pickMob(22), pickMob(23)];
   }
   if (tier === 'elite') {
     if (waveCount === 1) {
-      return [pick(ecology.elites, 11), pick(ecology.elites, 12), pick(ecology.mobs, 13)];
+      return [pick(ecology.elites, 11), pick(ecology.elites, 12), pickMob(13)];
     }
     if (waveIndex === 0) {
-      return [pick(ecology.elites, 11), pick(ecology.mobs, 12), pick(ecology.mobs, 13)];
+      return [pick(ecology.elites, 11), pickMob(12), pickMob(13)];
     }
     if (isFinal && waveCount === 3) {
       return [pick(ecology.elites, 31), pick(ecology.elites, 32), pick(ecology.elites, 33)];
@@ -362,17 +426,13 @@ function buildWaveEnemies({ tier, waveIndex, waveCount, ecology, ecologyKey, see
     return [
       pick(ecology.elites, 21 + waveIndex),
       pick(ecology.elites, 22 + waveIndex),
-      pick(ecology.mobs, 23 + waveIndex),
+      pickMob(23 + waveIndex),
     ];
   }
   if (waveIndex === 0) {
-    return [pick(ecology.mobs, 11), pick(ecology.mobs, 12)];
+    return [pickMob(11), pickMob(12)];
   }
-  return [
-    pick(ecology.mobs, 21 + waveIndex * 3),
-    pick(ecology.mobs, 22 + waveIndex * 3),
-    pick(ecology.mobs, 23 + waveIndex * 3),
-  ];
+  return [pickMob(21 + waveIndex * 3), pickMob(22 + waveIndex * 3), pickMob(23 + waveIndex * 3)];
 }
 
 export function edgeExploreKey(a, b) {
@@ -570,13 +630,25 @@ export function buildSkirmishEncounterPlan(skirmish, fallbackLevel = 1) {
           tier === 'boss' ? '游荡首领' : tier === 'elite' ? '精锐收尾' : '巡逻合围',
         ];
 
-  const encounters = Array.from({ length: waveCount }, (_, waveIndex) => ({
-    name: waveTitles[waveIndex] || `第 ${waveIndex + 1} 波`,
-    enemies: buildWaveEnemies({ tier, waveIndex, waveCount, ecology, ecologyKey, seed, level }),
-    level,
-    boss: tier === 'boss' && waveIndex === waveCount - 1,
-    arena,
-  }));
+  const encounters = Array.from({ length: waveCount }, (_, waveIndex) => {
+    const enemies = buildWaveEnemies({
+      tier,
+      waveIndex,
+      waveCount,
+      ecology,
+      ecologyKey,
+      seed,
+      level,
+    });
+    return {
+      name: waveTitles[waveIndex] || `第 ${waveIndex + 1} 波`,
+      enemies,
+      enemyDefinitions: normalizeSkirmishMobs(enemies, `${ecologyKey}:${seed}:${waveIndex}`),
+      level,
+      boss: tier === 'boss' && waveIndex === waveCount - 1,
+      arena,
+    };
+  });
 
   const allEnemyIds = encounters.flatMap((wave) => wave.enemies);
   if (allEnemyIds.some(isReliclightEnemy) && allEnemyIds.some(isErosionEnemy)) {
@@ -608,7 +680,7 @@ export function buildSkirmishEncounterPlan(skirmish, fallbackLevel = 1) {
     rewards: {
       summonContracts: 0,
       gold,
-      ether: profile.ether,
+      ether: gold,
       equipmentVouchers: profile.equipmentVouchers,
       ingredients,
       gems: gem ? [{ gemId: gem.id, instanceId: `gem-${skirmish?.id || seed}` }] : [],
@@ -620,12 +692,13 @@ export function buildSkirmishEncounterPlan(skirmish, fallbackLevel = 1) {
 export function settleSkirmishVictory(library, plan) {
   if (!library || !plan?.rewards) return { claimed: false };
   const claimId = `skirmish:${plan.id}`;
+  const rewards = { ...plan.rewards, ether: plan.rewards.gold || 0 };
   const claimed = claimBattleRewards(library, claimId, {
-    summonContracts: plan.rewards.summonContracts || 0,
-    gold: plan.rewards.gold || 0,
-    ether: plan.rewards.ether || 0,
-    equipmentVouchers: plan.rewards.equipmentVouchers || 0,
-    gems: plan.rewards.gems || [],
+    summonContracts: rewards.summonContracts || 0,
+    gold: rewards.gold || 0,
+    ether: rewards.ether,
+    equipmentVouchers: rewards.equipmentVouchers || 0,
+    gems: rewards.gems || [],
   });
   if (claimed && plan.rewards.ingredients) {
     library.dining ||= { inventory: {}, active: null, tutorial: 'done' };
@@ -636,5 +709,5 @@ export function settleSkirmishVictory(library, plan) {
     }
   }
   clearWorldSkirmish(library, plan.nodeId);
-  return { claimed, rewards: plan.rewards };
+  return { claimed, rewards };
 }

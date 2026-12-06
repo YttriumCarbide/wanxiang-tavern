@@ -1,6 +1,13 @@
 import { ITEMS } from '../content/items.js';
 import { INGREDIENTS } from '../content/dining.js';
 import { foodArt } from './food-art.js';
+import { equipmentArt } from './equipment-art.js';
+import {
+  EQUIPMENT_CATEGORIES,
+  EQUIPMENT_QUALITIES,
+  equipmentInstanceView,
+  resolveEquipmentTemplate,
+} from '../equipment.js';
 import { html } from '../shared/html.js';
 import { escapeText } from '../ui.js';
 
@@ -39,7 +46,8 @@ export function createBackpack(context) {
       </div>
       <nav class="bag-tabs" aria-label="背包分类">
         <button type="button" data-bag-tab="potions" aria-pressed="true">战斗药水</button
-        ><button type="button" data-bag-tab="ingredients" aria-pressed="false">烹饪食材</button>
+        ><button type="button" data-bag-tab="ingredients" aria-pressed="false">烹饪食材</button
+        ><button type="button" data-bag-tab="equipment" aria-pressed="false">装备</button>
       </nav>
       <form method="dialog"><button class="bag-close" aria-label="关闭背包">×</button></form>
     </header>
@@ -88,12 +96,42 @@ export function createBackpack(context) {
     return rows || '<p class="inn-bag-empty">厨房储藏中暂未存放烹饪食材。</p>';
   }
 
+  function renderInnEquipment() {
+    const library = session.ai.library;
+    const rows = (library.equipment?.owned || [])
+      .map((instance) => {
+        const template = resolveEquipmentTemplate(library, instance.templateId);
+        const item = equipmentInstanceView(template, instance);
+        if (!item) return '';
+        const category = EQUIPMENT_CATEGORIES[item.category]?.label || '装备';
+        const quality = EQUIPMENT_QUALITIES[item.quality]?.name;
+        const info = [category, quality, item.category === 'gem' ? '' : `Lv.${item.level || 1}`]
+          .filter(Boolean)
+          .join(' · ');
+        const wearer = library.characters.find((member) => member.equipment?.includes(instance.id));
+        return html`<div class="bag-ledger-row" data-bag-equipment="${escapeText(instance.id)}">
+          <span class="bag-ledger-icon">${equipmentArt(template, item.quality)}</span>
+          <div class="bag-ledger-meta">
+            <strong>${escapeText(item.name)}</strong>
+            <small>${escapeText(info)}</small>
+          </div>
+          <b class="bag-ledger-qty">${wearer ? escapeText(wearer.setting.name) : '未装备'}</b>
+        </div>`;
+      })
+      .join('');
+    return rows || '<p class="inn-bag-empty">行囊里暂未存放装备。</p>';
+  }
+
   function renderInnBag() {
     innBag.querySelectorAll('[data-bag-tab]').forEach((tab) => {
       tab.setAttribute('aria-pressed', String(tab.dataset.bagTab === innTab));
     });
-    innBag.querySelector('.inn-bag-content').innerHTML =
-      innTab === 'ingredients' ? renderInnIngredients() : renderInnPotions();
+    const renderTab = {
+      potions: renderInnPotions,
+      ingredients: renderInnIngredients,
+      equipment: renderInnEquipment,
+    };
+    innBag.querySelector('.inn-bag-content').innerHTML = renderTab[innTab]();
   }
 
   events.on(innButton, 'click', () => {
@@ -243,6 +281,9 @@ export function createBackpack(context) {
   });
   return {
     render,
+    refreshInnBag() {
+      if (innBag.open) renderInnBag();
+    },
     close,
     playItem,
     dispose() {

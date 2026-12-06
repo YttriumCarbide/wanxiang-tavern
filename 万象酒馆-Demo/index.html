@@ -611,18 +611,18 @@
               </div>
             </section>
             <section class="ai-card game-download">
-              <h3 class="ai-card-title">下载游戏 · 2.4</h3>
+              <h3 class="ai-card-title">下载游戏 · 2.5</h3>
               <div class="ai-actions">
                 <a
                   id="settings-download-windows"
                   class="game-download-link"
-                  href="https://github.com/YttriumCarbide/wanxiang-tavern/releases/download/v2.4.0/wanxiang-tavern-2.4.0-windows-x64.zip"
+                  href="https://github.com/YttriumCarbide/wanxiang-tavern/releases/download/v2.5.0/wanxiang-tavern-2.5.0-windows-x64.zip"
                   >Windows ZIP</a
                 >
                 <a
                   id="settings-download-android"
                   class="game-download-link"
-                  href="https://github.com/YttriumCarbide/wanxiang-tavern/releases/download/v2.4.0/wanxiang-tavern-2.4.0-android.apk"
+                  href="https://github.com/YttriumCarbide/wanxiang-tavern/releases/download/v2.5.0/wanxiang-tavern-2.5.0-android.apk"
                   >Android APK</a
                 >
                 <a
@@ -883,76 +883,57 @@
       </footer>
     </dialog>
     <dialog id="destination-dialog" data-stage="region" aria-labelledby="destination-title">
-      <header class="ai-heading">
-        <div>
-          <small id="destination-step">01 / 选择异境</small>
-          <h2 id="destination-title">选择去往的地方</h2>
-        </div>
+      <header class="destination-heading">
+        <button id="destination-back" hidden>‹ 地图目录</button>
+        <h2 id="destination-title">副本之门</h2>
         <div class="destination-header-actions">
-          <button id="destination-origin" hidden>① 起点</button>
-          <button id="destination-back" hidden>‹ 重选异境</button
-          ><button id="destination-close" aria-label="关闭地图选择">×</button>
+          <button id="destination-close" aria-label="关闭副本之门">×</button>
         </div>
       </header>
       <section id="destination-world-screen" class="destination-world" aria-label="选择地图环境">
-        <button
-          id="destination-region-prev"
-          class="destination-world-arrow"
-          aria-label="上一个场景"
-        >
-          ‹
-        </button>
+        <nav id="destination-regions" aria-label="地图目录"></nav>
         <div class="destination-showcase">
-          <div id="destination-region-copy" aria-live="polite">
-            <small id="destination-region-count"></small>
-            <h3 id="destination-region-name"></h3>
-          </div>
           <div id="destination-preview">
             <span class="destination-preview-status">正在搭建微缩世界…</span
             ><span class="destination-preview-error">预览暂未加载，请切换场景重试</span>
           </div>
-          <div class="destination-world-copy">
-            <section class="destination-intro">
+          <div class="destination-portal-light" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="destination-world-controls">
+            <button id="destination-region-prev" aria-label="上一个场景">‹</button>
+            <span id="destination-region-count"></span>
+            <button id="destination-region-next" aria-label="下一个场景">›</button>
+          </div>
+          <div class="destination-world-caption">
+            <div id="destination-region-copy" aria-live="polite">
+              <h3 id="destination-region-name"></h3>
+              <span id="destination-status"></span>
               <p id="destination-summary"></p>
-              <strong id="destination-effect"></strong>
-            </section>
-            <nav id="destination-regions" aria-label="地图环境"></nav>
+            </div>
+            <div class="destination-world-actions">
+              <button id="destination-expand" hidden>扩充世界观</button>
+              <button id="destination-region-confirm" class="primary">查看路线 →</button>
+            </div>
           </div>
         </div>
-        <button
-          id="destination-region-next"
-          class="destination-world-arrow"
-          aria-label="下一个场景"
-        >
-          ›
-        </button>
       </section>
-      <section
-        id="destination-route-screen"
-        class="destination-route"
-        aria-label="羊皮纸探索地图"
-        hidden
-      >
-        <div id="destination-map" tabindex="0" role="region" aria-label="可拖动的探索地图"></div>
-        <div id="destination-route-preview" aria-label="当前副本体素微缩预览" hidden>
-          <span class="destination-preview-status">正在搭建微缩世界…</span>
+      <section id="destination-route-screen" class="destination-route" aria-label="探索地图" hidden>
+        <div class="destination-map-frame">
+          <div id="destination-map" tabindex="0" role="region" aria-label="可拖动的探索地图"></div>
+          <div class="destination-map-tools" aria-label="地图定位">
+            <button id="destination-origin">起点</button>
+            <button id="destination-center" aria-label="定位所选地点">⌖ 定位</button>
+          </div>
         </div>
-        <div class="destination-map-heading">
-          <small>沿舆图路线深入 · 可择支线探索 · 拖动查看</small
-          ><button id="destination-center" aria-label="定位所选地点">定位</button>
-        </div>
+        <aside class="destination-route-panel" aria-label="副本地点与出发准备">
+          <nav id="destination-waypoints" aria-label="可选地点"></nav>
+          <section id="destination-sites" aria-label="当前副本地点" aria-live="polite"></section>
+          <div class="destination-route-actions">
+            <button id="destination-details" aria-haspopup="dialog">详情</button>
+            <button id="destination-start" class="primary">启程</button>
+          </div>
+        </aside>
       </section>
-      <footer>
-        <section
-          id="destination-sites"
-          aria-label="当前副本地点"
-          aria-live="polite"
-          hidden
-        ></section>
-        <span id="destination-status"></span
-        ><button id="destination-region-confirm" class="primary">选择此异境 · 展开地图</button
-        ><button id="destination-start" class="primary" hidden>启程</button>
-      </footer>
+      <div class="destination-transition" aria-hidden="true"></div>
     </dialog>
     <dialog id="summoned-dialog" aria-labelledby="summoned-name">
       <header class="ai-heading">
@@ -1145,6 +1126,7 @@
                 故事角色 <small id="prepare-story-badge"></small>
               </button>
             </nav>
+            <p id="prepare-recruit-guide" role="status" hidden></p>
             <div class="prepare-enemy-dir" aria-hidden="true">▲ 敌方方向 ▲</div>
             <div id="prepare-slots"></div>
             <section class="prepare-reserve-col">

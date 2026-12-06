@@ -188,6 +188,17 @@ export function finalPassiveText(skill, markName = '标记') {
   return resourceText(skill.text || '');
 }
 
+/** Format equipment base stats only (plus DC bonus for gems or legacy rule fallback without skills). */
+export function equipmentBaseStatsText(equipment = {}) {
+  if (equipment.dcBonus) return gemBonusText(equipment.dcBonus);
+  const statText = formatEquipmentStats(equipment.stats || {});
+  if (statText) return statText;
+  if (!equipment.skillGrants?.length && equipment.rules?.length) {
+    return finalPassiveText({ rules: equipment.rules });
+  }
+  return '';
+}
+
 /** Single authoritative readable description for any equipment template or owned instance. */
 export function equipmentDescription(equipment = {}) {
   const dcText = equipment.dcBonus ? gemBonusText(equipment.dcBonus) : '';

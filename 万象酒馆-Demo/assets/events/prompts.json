@@ -3,6 +3,54 @@
   "purpose": "各主题地图第2节点事件、第4节点自由RP及剧场报幕背景",
   "assets": [
     {
+      "file": "clocktower-gallery-event.webp",
+      "node": 2,
+      "prompt": "Ruined lower gallery inside a vast lost-civilization clocktower. A sheltered stair landing with an old built-in bench and warm lantern looks onto interlocking ivory stone stairs and a single long brass pendulum, with dark iron chains, weathered cool slate and modest eight-point sun emblems. Warm amber in the alcove against cavernous steel-blue shadows. Intimate, inviting place for a pause with the kinetic monument visible beyond.",
+      "style": "Use case: stylized-concept. Asset type: full-bleed environment background for a premium hand-painted fantasy card RPG event. Horizontal 16:9 landscape. Richly detailed painterly realism, measured depth and warm or cool light as specified, readable shapes and atmospheric perspective. Eye-level from a human-scale playable path. Quiet foreground for overlay, focal landmarks within the central 80%. No people, creatures, letters, captions, logos, borders, UI, or grids. No voxel art.",
+      "sourceSha256": "c565b0d89b10016ac88c35acec8ed38265c38a400ce1818dab356f1a8573d283",
+      "sourceImage": "exec-5c112705-0c31-4ec7-b912-0c23acbd5a82.png"
+    },
+    {
+      "file": "clocktower-gallery-quest.webp",
+      "node": 4,
+      "prompt": "Ruined clocktower's immense suspended gear junction. Look from the lip of a worn cool stone staircase into an open multi-level shaft crossed by rival stair routes and footbridges. Monumental aged brass cogs mesh in the distance, a tilted eight-point sun calibration dial and unobstructed archways give clues and routes. Distant amber lamps, smoky blue shadows, dramatic vertical scale. Distinct from a rest alcove.",
+      "style": "Use case: stylized-concept. Asset type: full-bleed environment background for a premium hand-painted fantasy card RPG event. Horizontal 16:9 landscape. Richly detailed painterly realism, measured depth and warm or cool light as specified, readable shapes and atmospheric perspective. Eye-level from a human-scale playable path. Quiet foreground for overlay, focal landmarks within the central 80%. No people, creatures, letters, captions, logos, borders, UI, or grids. No voxel art.",
+      "sourceSha256": "9b35f1dc775af1ac757b5f4bce1fb7245c19dc552c562f35e218ce9f5c4aed50",
+      "sourceImage": "exec-b9130d1c-aab3-4ec5-9bef-498f50d32a9c.png"
+    },
+    {
+      "file": "clocktower-radiant-event.webp",
+      "node": 2,
+      "prompt": "Restored sacred clock court at its height. View from a white-marble side loggia with a low polished stone bench and slim golden columns toward a polished gilded sunburst pendulum. Luminous cream and brushed gold surfaces, clear gentle morning light, soft reflective floor inlaid with clean eight-point star geometry, tranquil and pristine. Finely crafted moving clockwork and architecture. An intimate pause in a radiant monumental place.",
+      "style": "Use case: stylized-concept. Asset type: full-bleed environment background for a premium hand-painted fantasy card RPG event. Horizontal 16:9 landscape. Richly detailed painterly realism, measured depth and warm or cool light as specified, readable shapes and atmospheric perspective. Eye-level from a human-scale playable path. Quiet foreground for overlay, focal landmarks within the central 80%. No people, creatures, letters, captions, logos, borders, UI, or grids. No voxel art.",
+      "sourceSha256": "bb9bf1b19f26539e76857f6b71f9522f9452852de405565f752f644498aa926b",
+      "sourceImage": "exec-200e28e1-3790-41db-8e67-fe5539a96ed4.png"
+    },
+    {
+      "file": "clocktower-radiant-quest.webp",
+      "node": 4,
+      "prompt": "The restored clock court's grand ceremonial resonance hall. A giant stationary ivory-and-gold ceremonial bell hangs under a sunlit dome, surrounded by smaller suspended chimes in concentric rings. Immense eight-point sun inlay in pale marble, two distinct walkable side aisles and steps around the central dais, gilded moving equipment. Strong warm noon sunlight, brilliant ivory and gold, balanced monumental architecture, airy uncluttered foreground. A quiet discovery chamber.",
+      "style": "Use case: stylized-concept. Asset type: full-bleed environment background for a premium hand-painted fantasy card RPG event. Horizontal 16:9 landscape. Richly detailed painterly realism, measured depth and warm or cool light as specified, readable shapes and atmospheric perspective. Eye-level from a human-scale playable path. Quiet foreground for overlay, focal landmarks within the central 80%. No people, creatures, letters, captions, logos, borders, UI, or grids. No voxel art.",
+      "sourceSha256": "fe9a29404333defd9383e3df3a96960cc8d8b0a272f536434a2ef8c5513c1399",
+      "sourceImage": "exec-2affd317-c7e1-4c2e-812c-09cd22e99f9f.png"
+    },
+    {
+      "file": "firmament-cascade-event.webp",
+      "node": 2,
+      "prompt": "A sheltered white-and-gold marble balcony of a floating sanctuary, high above a bright daytime sea of clouds. View past a small stone seat and shallow mirror pool toward three vertical waterfalls dropping from an elevated celestial gate in the distance, with tiny touches of pale gold and luminous turquoise mist. Clear sky blue, ivory, tranquil water caustics. Quiet intimate outlook; water falling into stepped pools and then clouds, no ocean or land below.",
+      "style": "Use case: stylized-concept. Asset type: full-bleed environment background for a premium hand-painted fantasy card RPG event. Horizontal 16:9 landscape. Richly detailed painterly realism, measured depth and warm or cool light as specified, readable shapes and atmospheric perspective. Eye-level from a human-scale playable path. Quiet foreground for overlay, focal landmarks within the central 80%. No people, creatures, letters, captions, logos, borders, UI, or grids. No voxel art.",
+      "sourceSha256": "6655408d5cc6b67dd5db15acb9cedf50f98f1a981040c8529a0b558e1262d1b3",
+      "sourceImage": "exec-71e188e5-184d-42b3-b31b-3300e6474f2d.png"
+    },
+    {
+      "file": "firmament-cascade-quest.webp",
+      "node": 4,
+      "prompt": "The source of a floating celestial triple waterfall, seen from a white marble walkway between turquoise stepped reflecting pools at the brink of a cloud sea. Three mighty blue-white falls descend side by side through one floating white-and-gold gateway, a giant thin gilded astronomical ring turns among the water mist. Two visible walkable bridges branch left and right to raised pool platforms. Bright clear daytime, atmospheric clouds below, luminous azure water. Grand sense of discovery and height, no ocean or land below.",
+      "style": "Use case: stylized-concept. Asset type: full-bleed environment background for a premium hand-painted fantasy card RPG event. Horizontal 16:9 landscape. Richly detailed painterly realism, measured depth and warm or cool light as specified, readable shapes and atmospheric perspective. Eye-level from a human-scale playable path. Quiet foreground for overlay, focal landmarks within the central 80%. No people, creatures, letters, captions, logos, borders, UI, or grids. No voxel art.",
+      "sourceSha256": "6eed370474f2fe266ff5c0d255e5de102beda3c9329aede0ee238d1885326429",
+      "sourceImage": "exec-9af3437b-7166-4e6a-883f-e3037c442449.png"
+    },
+    {
       "file": "ruins-event.webp",
       "node": 2,
       "prompt": "Ancient fractured stone ruin resting alcove; expedition table, satchel and cups; warm amber lanterns and cool slate; premium painterly fantasy 16:9 environment, no people, no text, no UI.",

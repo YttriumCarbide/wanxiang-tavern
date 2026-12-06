@@ -34,8 +34,7 @@ async function checkSilverCrownArchive(page, output) {
   }
   await page.locator('[data-enemy-tier="overlord"]').click();
   await entries.filter({ hasText: SILVER_CROWN_SYNDICATE_ARCHON.name }).click();
-  assert((await detail.innerText()).includes('银冠城-白鸦展览馆'));
-  assert((await detail.innerText()).includes('乌羽秘会'));
+  assert.equal(await detail.locator('.skyrim-folio-badges').count(), 0);
   const stage = detail.locator(
     '[data-overlord-id="silverCrownSyndicateArchon"][data-stage-ready="ready"][data-loaded-models="1"]',
   );
@@ -534,8 +533,7 @@ export async function universalEnemyChecks({ browser, baseURL, output }) {
     const monsterBadges = await page
       .locator('#archive-text .skyrim-folio-badges span')
       .allTextContents();
-    assert(monsterBadges.includes('虫甲/奇异'));
-    assert(monsterBadges.includes('史莱姆'));
+    assert.deepEqual(monsterBadges, []);
     const codexDetail = await page.locator('#archive-text').innerText();
     assert(!codexDetail.includes('基础生命'));
     assert(!/\d+\s*点?\s*伤害/u.test(codexDetail), 'codex detail omits fixed level-one damage');
@@ -552,10 +550,10 @@ export async function universalEnemyChecks({ browser, baseURL, output }) {
     const archiveEntries = page.locator('#archive-list button');
     const archiveIntents = page.locator('#archive-text .skyrim-archive-intent');
     for (const [tier, name, moves] of [
-      ['minion', '沙场网斗士', ['三叉戟刺击', '投网']],
+      ['minion', '沙场网斗士', ['刺击', '投网']],
       ['minion', '发条机兵', ['扑咬', '炉心吐息']],
-      ['minion', '铁笼驯兽官', ['金属鞭击', '震兽号角']],
-      ['minion', '银星重盾卫', ['短矛突刺', '塔盾防御']],
+      ['minion', '铁笼驯兽官', ['鞭击', '号角']],
+      ['minion', '银星重盾卫', ['突刺', '举盾']],
       ['elite', '重装战轮破阵者', ['双斧横扫', '战轮冲撞']],
       ['elite', '万圣裁决卫队长', ['重剑斩击', '裁决光环']],
     ]) {
@@ -592,6 +590,8 @@ export async function universalEnemyChecks({ browser, baseURL, output }) {
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(output, 'archive-overlord-single.png') });
     await page.locator('#archive-list button').filter({ hasText: '失败的炼金傀偶' }).click();
+    assert.equal(await page.locator('#archive-text .skyrim-folio-badges').count(), 0);
+    assert.equal(await page.locator('#archive-text .skyrim-overlord-subtitle').count(), 0);
     await page
       .locator(
         '#archive-dialog .archive-overlord-stage[data-stage-ready="ready"][data-loaded-models="1"]',
@@ -1002,18 +1002,26 @@ export async function universalEnemyChecks({ browser, baseURL, output }) {
         ]);
         const session = createSession();
         const library = newCampaign(defaultProtagonist());
+        library.campaign.completed = true;
+        library.inventory.summonContracts = 1;
         firstCompanion(library);
         library.campaign.tutorial = 'complete';
         library.progression.pandoraJoined = true;
         library.learnedSkills = ['uni-feint-retreat', 'uni-serrated-cut', 'uni-ember-flare'];
         session.ai.library = library;
         session.ai.preparationTab = 'skill';
+        let recruitPreparationRenders = 0;
         const context = {
           session,
           events: createEventScope(),
           audio: { attachFrame() {} },
           equipment: { refresh() {} },
-          onboarding: { preparationOpened() {} },
+          onboarding: {
+            preparationOpened() {},
+            renderRecruitPreparation() {
+              recruitPreparationRenders++;
+            },
+          },
         };
         context.shell = createShell(context);
         context.departure = createDeparture(context);
@@ -1025,6 +1033,10 @@ export async function universalEnemyChecks({ browser, baseURL, output }) {
         });
         const active = context.departure.equip({ pending: true });
         active.ready();
+        assert(
+          recruitPreparationRenders > 0,
+          'Preparation renders tolerate the test onboarding hook',
+        );
         window.mobilePrepFixture = context;
       });
       await prepPage.locator('#party-panel.script-ready').waitFor({ state: 'visible' });

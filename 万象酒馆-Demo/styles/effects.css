@@ -333,6 +333,43 @@
     inset 0 0 12px var(--fx);
   pointer-events: none;
 }
+.patroller-sightline,
+.patroller-laser {
+  position: absolute;
+  pointer-events: none;
+  transform-origin: left center;
+  translate: 0 -50%;
+}
+.patroller-sightline {
+  height: 2.5px;
+  background: linear-gradient(90deg, #fff0ba, #ff3524 22%, #ff6b3d 78%, #ffd8a8);
+  box-shadow:
+    0 0 8px #ff3b28,
+    0 0 16px #ff7b3a;
+}
+.patroller-muzzle-halo {
+  position: absolute;
+  width: clamp(54px, 7.6vmin, 92px);
+  height: clamp(54px, 7.6vmin, 92px);
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 3px solid #fffdf2;
+  background: radial-gradient(circle, #ffffffd9 0 22%, #ffe3888c 44%, transparent 72%);
+  box-shadow:
+    0 0 16px 4px #fff7c2,
+    0 0 34px 8px #f5c35b,
+    inset 0 0 18px #9ef5ff;
+  pointer-events: none;
+}
+.patroller-laser {
+  height: clamp(14px, 2.5vmin, 26px);
+  border-radius: 999px;
+  background: linear-gradient(#e5a93c, #ffe38a 18%, #ffffff 36% 64%, #ffe38a 82%, #e5a93c);
+  box-shadow:
+    0 0 12px 3px #ffffff,
+    0 0 26px 7px #ffe07d,
+    0 0 48px 14px #f5b84199;
+}
 .effect-spark {
   position: absolute;
   width: 5px;
@@ -728,6 +765,9 @@
 .battle-stage.vfx-shake {
   animation: vfx-micro-shake 210ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
+.battle-stage.vfx-shake-heavy {
+  animation: vfx-heavy-shake 250ms cubic-bezier(0.18, 0.89, 0.32, 1.28);
+}
 @keyframes vfx-micro-shake {
   0% {
     transform: translate3d(0, 0, 0);
@@ -745,9 +785,30 @@
     transform: translate3d(0, 0, 0);
   }
 }
+@keyframes vfx-heavy-shake {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  16% {
+    transform: translate3d(-7px, 4px, 0);
+  }
+  34% {
+    transform: translate3d(7px, -4px, 0);
+  }
+  52% {
+    transform: translate3d(-5px, -2px, 0);
+  }
+  72% {
+    transform: translate3d(4px, 2px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .pixelfx-canvas,
-  .battle-stage.vfx-shake {
+  .battle-stage.vfx-shake,
+  .battle-stage.vfx-shake-heavy {
     animation: none;
   }
 }
@@ -2022,5 +2083,624 @@
     transform: none;
     scale: 1 1;
     filter: none;
+  }
+}
+
+.floating-number.is-combat-number {
+  font-family: 'Bahnschrift', 'DIN Alternate', 'Arial Black', 'Microsoft YaHei', sans-serif;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-size: calc(var(--dmg-size, 24px) * var(--dmg-scale, 1));
+  text-shadow: none;
+  white-space: nowrap;
+  will-change: transform, opacity;
+  z-index: 14;
+}
+
+.floating-number.is-combat-number.is-crit {
+  z-index: 16;
+}
+
+.floating-number__inner {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.floating-number.is-crit .floating-number__inner,
+.floating-number.is-weakness .floating-number__inner {
+  transform: skewX(-7deg);
+}
+
+.floating-number__burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2.35em;
+  height: 2.35em;
+  margin: -1.175em 0 0 -1.175em;
+  z-index: -2;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    #ffffff 0%,
+    var(--dmg-top, #fff8dc) 28%,
+    var(--dmg-bot, #ffd859) 62%,
+    transparent 78%
+  );
+  clip-path: polygon(
+    50% 0%,
+    60% 34%,
+    95% 18%,
+    71% 46%,
+    100% 62%,
+    67% 65%,
+    82% 96%,
+    52% 72%,
+    25% 98%,
+    34% 66%,
+    2% 65%,
+    29% 46%,
+    8% 18%,
+    40% 34%
+  );
+  opacity: 0;
+}
+
+.floating-number.is-crit .floating-number__burst {
+  width: 2.85em;
+  height: 2.85em;
+  margin: -1.425em 0 0 -1.425em;
+}
+
+.floating-number__value {
+  position: relative;
+  display: inline-block;
+  padding: 0 3px;
+  background: linear-gradient(180deg, var(--dmg-top, #ffffff) 14%, var(--dmg-bot, #ffd859) 86%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.floating-number__value::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  padding: 0 3px;
+  z-index: -1;
+  color: transparent;
+  -webkit-text-stroke: 0.24em #0b0c14;
+  text-shadow:
+    0 2px 0 #090a10,
+    0 4px 0 #090a10,
+    2px 6px 0 var(--dmg-shadow, #3d1d0a),
+    3px 8px 0 #090a10,
+    0 10px 20px rgba(0, 0, 0, 0.7),
+    0 0 18px var(--dmg-glow, rgba(255, 210, 90, 0.55));
+}
+
+.floating-number__badge {
+  position: absolute;
+  left: -8px;
+  bottom: calc(100% - 1px);
+  padding: 2px 7px;
+  border: 2px solid #0b0c14;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #ffa42e, #df4512);
+  box-shadow:
+    0 2px 0 #090a10,
+    0 0 10px rgba(255, 130, 42, 0.65);
+  color: #fffbe8;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+  white-space: nowrap;
+  transform: rotate(-7deg);
+  pointer-events: none;
+}
+
+.floating-number.is-crit .floating-number__badge {
+  background: linear-gradient(135deg, #ff3b30, #b80f18);
+  border-color: #ffe88a;
+  box-shadow:
+    0 3px 0 #090a10,
+    0 0 14px rgba(255, 56, 48, 0.85);
+  color: #fff8d4;
+  font-size: 13px;
+}
+
+.floating-number__burst[hidden],
+.floating-number__badge[hidden],
+.floating-number__combo[hidden] {
+  display: none;
+}
+
+.floating-number__combo {
+  font-size: 0.62em;
+  font-weight: 900;
+  color: #ffe875;
+  -webkit-text-stroke: 0.2em #0b0c14;
+  text-shadow:
+    0 2px 0 #090a10,
+    0 0 10px rgba(255, 212, 82, 0.72);
+}
+
+.damage-hit-shard {
+  position: absolute;
+  width: 11px;
+  height: 16px;
+  margin: -8px 0 0 -5.5px;
+  background: linear-gradient(180deg, #ffffff 10%, var(--fx, #ffd859) 92%);
+  clip-path: polygon(50% 0%, 100% 82%, 50% 100%, 0% 82%);
+  filter: drop-shadow(0 0 6px var(--fx, #ffd859));
+  pointer-events: none;
+  z-index: 13;
+}
+
+.overlord-badge-svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  overflow: visible;
+}
+.overlord-patroller-pill {
+  --weapon-accent: #f0be4e;
+  --weapon-bg: rgba(24, 18, 10, 0.92);
+  gap: 5px;
+  padding: 2px 7px;
+}
+.overlord-patroller-pill.is-crippled {
+  --weapon-accent: #ff596d;
+  --weapon-bg: rgba(42, 10, 18, 0.94);
+  box-shadow:
+    0 2px 12px rgba(180, 24, 48, 0.55),
+    inset 0 -1px 0 #ff596d;
+}
+.patroller-svg-leg {
+  fill: none;
+  stroke: #f5ca64;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.patroller-svg-body {
+  fill: rgba(245, 198, 86, 0.25);
+  stroke: #ffe08a;
+  stroke-width: 1.6;
+}
+.patroller-svg-eye {
+  fill: #fff4c2;
+}
+.patroller-svg-core {
+  fill: #ffdf85;
+}
+.overlord-patroller-svg.is-crippled .patroller-svg-leg,
+.overlord-patroller-svg.is-crippled .patroller-svg-body {
+  stroke: #ff6478;
+}
+.overlord-patroller-svg.is-crippled .patroller-svg-body {
+  fill: rgba(210, 32, 62, 0.32);
+}
+.overlord-patroller-svg.is-crippled .patroller-svg-eye {
+  fill: #ff9aa8;
+}
+.patroller-svg-crack {
+  fill: none;
+  stroke: #ff4d67;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.overlord-patroller-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+}
+.overlord-patroller-pip {
+  width: 5px;
+  height: 7px;
+  border-radius: 1.5px;
+  border: 1px solid rgba(255, 224, 130, 0.85);
+  background: linear-gradient(180deg, #fff1b8, #e6ad34);
+  box-shadow: 0 0 5px rgba(246, 194, 72, 0.72);
+}
+.overlord-patroller-pip.is-broken {
+  border-color: rgba(255, 86, 108, 0.8);
+  background: linear-gradient(180deg, #5c101c, #27060c);
+  box-shadow: inset 0 0 3px rgba(255, 52, 82, 0.75);
+  opacity: 0.72;
+}
+.overlord-shark-pill {
+  --weapon-accent: #4ec8f8;
+  --weapon-bg: rgba(8, 26, 44, 0.92);
+  gap: 4px;
+  padding: 2px 7px;
+}
+.overlord-shark-pill[data-shark-stance='breached'] {
+  --weapon-accent: #ffbe4d;
+  --weapon-bg: rgba(44, 24, 8, 0.94);
+}
+.shark-svg-wave,
+.shark-svg-crest {
+  fill: none;
+  stroke: #69d8ff;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.shark-svg-fin {
+  fill: rgba(105, 216, 255, 0.35);
+  stroke: #b9efff;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.overlord-shark-svg.is-breached .shark-svg-wave,
+.overlord-shark-svg.is-breached .shark-svg-crest {
+  stroke: #ffd269;
+}
+.overlord-shark-svg.is-breached .shark-svg-fin {
+  fill: rgba(255, 184, 68, 0.42);
+  stroke: #fff0b8;
+}
+.overlord-shark-stat {
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #d6f5ff;
+}
+.overlord-shark-pill[data-shark-stance='breached'] .overlord-shark-stat {
+  color: #ffe7a3;
+}
+.overlord-clock-pill {
+  --weapon-accent: #f3c662;
+  --weapon-bg: rgba(11, 22, 42, 0.92);
+  gap: 5px;
+  padding: 2px 7px;
+}
+.overlord-clock-pill[data-clock-mode='halted'] {
+  --weapon-accent: #7ce0ff;
+  --weapon-bg: rgba(8, 24, 42, 0.94);
+}
+.clock-badge-ring {
+  fill: rgba(18, 38, 72, 0.72);
+  stroke: #f5cf76;
+  stroke-width: 1.7;
+}
+.clock-badge-hand {
+  fill: none;
+  stroke: #fff1bd;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+.clock-badge-hub {
+  fill: #ffd978;
+}
+.clock-badge-fracture {
+  fill: none;
+  stroke: #8ce4ff;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.clock-badge-twin {
+  fill: #ffe285;
+  stroke: #241404;
+  stroke-width: 0.7;
+}
+.overlord-clock-svg.is-halted .clock-badge-ring,
+.overlord-clock-svg.is-halted .clock-badge-hand {
+  stroke: #8ce4ff;
+}
+.overlord-clock-svg.is-halted .clock-badge-hub {
+  fill: #c9f3ff;
+}
+.overlord-clock-roman {
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #fff0be;
+}
+.overlord-clock-pill[data-clock-mode='halted'] .overlord-clock-roman {
+  color: #c9f3ff;
+}
+.overlord-clock-twin {
+  color: #ffd966;
+  font-size: 9px;
+  line-height: 1;
+  filter: drop-shadow(0 0 5px rgba(255, 214, 92, 0.9));
+}
+
+.clock-overlord-dial {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 25% 25%, #193158ee, #0a1428f5);
+  border: 1.5px solid #e5be67;
+  box-shadow:
+    0 4px 18px rgba(4, 10, 24, 0.75),
+    0 0 14px rgba(242, 196, 94, 0.34);
+  color: #f9e6ad;
+  pointer-events: none;
+  user-select: none;
+}
+.clock-overlord-dial svg {
+  width: 34px;
+  height: 34px;
+  overflow: visible;
+}
+.clock-dial-ring-outer {
+  fill: #0c1b36;
+  stroke: #e8c26d;
+  stroke-width: 2.2;
+}
+.clock-dial-ring-inner {
+  fill: none;
+  stroke: #9ec0eb;
+  stroke-width: 0.9;
+  stroke-dasharray: 2 2;
+}
+.clock-dial-numeral {
+  fill: #d8c28a;
+  font-size: 7.4px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.clock-dial-numeral.is-active {
+  fill: #fff1b8;
+  font-size: 8.6px;
+}
+.clock-dial-hour line {
+  stroke: #f5cf76;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.clock-dial-minute line {
+  stroke: #fff3c4;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.clock-dial-hub {
+  fill: #ffdf8c;
+  stroke: #122444;
+  stroke-width: 1.2;
+}
+.clock-dial-readout {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.clock-overlord-dial[data-phase='3'] {
+  border-color: #ffbe5c;
+  box-shadow:
+    0 4px 20px rgba(28, 10, 8, 0.8),
+    0 0 18px rgba(255, 162, 68, 0.52);
+}
+.clock-overlord-dial[data-urgency='high'] {
+  border-color: #ff7e47;
+  animation: clock-dial-urgency-pulse 1.1s ease-in-out infinite;
+}
+.clock-overlord-dial[data-halted='true'] {
+  background: radial-gradient(circle at 25% 25%, #163352ee, #091526f5);
+  border-color: #79d8ff;
+  box-shadow:
+    0 4px 18px rgba(5, 16, 32, 0.78),
+    0 0 16px rgba(121, 216, 255, 0.45);
+  color: #bceeff;
+}
+.clock-overlord-dial[data-halted='true'] .clock-dial-ring-outer {
+  stroke: #79d8ff;
+}
+.clock-overlord-dial[data-halted='true'] .clock-dial-hour line,
+.clock-overlord-dial[data-halted='true'] .clock-dial-minute line {
+  stroke: #9be7ff;
+}
+.clock-fullscreen-manifest {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  overflow: hidden;
+}
+.clock-fullscreen-manifest.is-six,
+.clock-fullscreen-manifest.is-twelve,
+.clock-fullscreen-manifest.is-sanctum {
+  background: radial-gradient(
+    circle at 50% 48%,
+    rgba(16, 18, 38, 0.14) 0%,
+    rgba(14, 16, 36, 0.34) 44%,
+    rgba(8, 10, 24, 0.45) 100%
+  );
+}
+.clock-fullscreen-manifest.is-rewind {
+  background: radial-gradient(
+    circle at 50% 48%,
+    rgba(8, 22, 46, 0.18) 0%,
+    rgba(7, 19, 42, 0.36) 45%,
+    rgba(4, 12, 28, 0.45) 100%
+  );
+}
+.clock-fullscreen-manifest svg {
+  width: min(88vmin, 780px);
+  height: min(88vmin, 780px);
+  overflow: visible;
+  filter: drop-shadow(0 0 28px rgba(255, 214, 108, 0.85))
+    drop-shadow(0 0 58px rgba(245, 182, 58, 0.55));
+}
+.clock-manifest-orbit {
+  fill: rgba(12, 18, 36, 0.24);
+  stroke: #ffd875;
+  stroke-width: 3.5;
+  opacity: 0.96;
+  filter: drop-shadow(0 0 12px rgba(255, 214, 108, 0.85));
+}
+.clock-manifest-orbit--dashed {
+  fill: none;
+  stroke-dasharray: 10 6;
+  stroke: #fff0b8;
+  stroke-width: 3;
+}
+.clock-manifest-orbit--inner {
+  fill: rgba(10, 20, 42, 0.22);
+  stroke: #b9d9ff;
+  stroke-width: 2.5;
+}
+.clock-manifest-gear-tooth {
+  stroke: #ffe394;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0.92;
+}
+.clock-manifest-fractures {
+  display: none;
+}
+.clock-manifest-fractures path {
+  fill: none;
+  stroke: #8ce4ff;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 14px rgba(140, 228, 255, 0.95));
+}
+.clock-manifest-tick {
+  stroke: #ffe394;
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 8px rgba(255, 216, 110, 0.75));
+}
+.clock-manifest-roman {
+  fill: #fff4c4;
+  font-size: 13px;
+  font-weight: 800;
+  text-anchor: middle;
+  filter: drop-shadow(0 0 10px rgba(255, 222, 122, 0.85));
+}
+.clock-manifest-hand line {
+  stroke: #fff7cf;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 14px rgba(255, 228, 132, 0.96));
+}
+.clock-manifest-hand polygon {
+  fill: #ffe48c;
+  filter: drop-shadow(0 0 14px rgba(255, 216, 110, 0.95));
+}
+.clock-manifest-pivot {
+  fill: #ffffff;
+  stroke: #162b4f;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 16px rgba(255, 235, 155, 0.98));
+}
+.clock-fullscreen-manifest.is-tick svg {
+  width: min(88vmin, 780px);
+  height: min(88vmin, 780px);
+  opacity: 0.9;
+}
+.clock-fullscreen-manifest.is-bell svg,
+.clock-fullscreen-manifest.is-six svg,
+.clock-fullscreen-manifest.is-twelve svg,
+.clock-fullscreen-manifest.is-sanctum svg,
+.clock-fullscreen-manifest.is-rewind svg {
+  width: min(96vmin, 900px);
+  height: min(96vmin, 900px);
+}
+.clock-fullscreen-manifest.is-rewind svg {
+  filter: drop-shadow(0 0 28px rgba(140, 228, 255, 0.92))
+    drop-shadow(0 0 64px rgba(72, 186, 255, 0.62));
+}
+.clock-fullscreen-manifest.is-rewind .clock-manifest-fractures {
+  display: block;
+}
+.clock-fullscreen-manifest.is-rewind .clock-manifest-orbit,
+.clock-fullscreen-manifest.is-rewind .clock-manifest-tick,
+.clock-fullscreen-manifest.is-rewind .clock-manifest-gear-tooth,
+.clock-fullscreen-manifest.is-rewind .clock-manifest-hand line {
+  stroke: #8ce4ff;
+}
+.clock-fullscreen-manifest.is-rewind .clock-manifest-roman {
+  fill: #d4f6ff;
+  filter: drop-shadow(0 0 12px rgba(140, 228, 255, 0.9));
+}
+.clock-fullscreen-manifest.is-rewind .clock-manifest-hand polygon {
+  fill: #8ce4ff;
+}
+.clock-manifest-ring-cw {
+  transform-origin: 150px 150px;
+  animation: clock-manifest-spin-cw 8s linear infinite;
+}
+.clock-manifest-ring-ccw {
+  transform-origin: 150px 150px;
+  animation: clock-manifest-spin-ccw 10s linear infinite;
+}
+.clock-manifest-ripple {
+  position: absolute;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  border: 5px solid #fff2bd;
+  box-shadow:
+    0 0 28px rgba(255, 224, 128, 0.9),
+    0 0 68px rgba(245, 182, 58, 0.65),
+    inset 0 0 28px rgba(255, 240, 180, 0.65);
+  pointer-events: none;
+}
+.clock-manifest-ripple--outer {
+  border-width: 3.5px;
+  border-color: #ffd978;
+}
+.clock-manifest-ripple--rewind {
+  border-color: #8ce4ff;
+  box-shadow:
+    0 0 28px rgba(140, 228, 255, 0.92),
+    0 0 64px rgba(72, 186, 255, 0.65),
+    inset 0 0 24px rgba(180, 240, 255, 0.6);
+}
+@keyframes clock-dial-urgency-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 4px 18px rgba(32, 8, 6, 0.8),
+      0 0 14px rgba(255, 112, 67, 0.45);
+  }
+  50% {
+    box-shadow:
+      0 4px 24px rgba(56, 12, 6, 0.9),
+      0 0 24px rgba(255, 126, 71, 0.85);
+  }
+}
+@keyframes clock-manifest-spin-cw {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes clock-manifest-spin-ccw {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clock-overlord-dial[data-urgency='high'] {
+    animation: none;
+  }
+  .clock-manifest-ring-cw,
+  .clock-manifest-ring-ccw {
+    animation: none;
+  }
+}
+@media (max-width: 760px) {
+  .floating-number.is-combat-number {
+    --dmg-scale: 0.78;
   }
 }

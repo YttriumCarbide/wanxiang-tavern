@@ -8,7 +8,7 @@ import path from 'node:path';
 import { armDialogExitProbe, assertDialogExited } from './dialog-motion.mjs';
 import { buildPlan } from '../planner.js';
 import { abilityFor } from '../../src/catalog.js';
-import { EDITH_LESSONS } from '../../src/content/edith-guide.js';
+import { EDITH_LESSONS, PROLOGUE_THEATER } from '../../src/content/edith-guide.js';
 
 const RELEASE_DOWNLOAD =
   /^https:\/\/github\.com\/YttriumCarbide\/wanxiang-tavern\/releases\/download\/v(\d+\.\d+(?:\.\d+)?)\/wanxiang-tavern-\1-(android\.apk|windows-x64\.zip)$/;
@@ -20,7 +20,7 @@ function releaseVersionFor(href, artifact) {
   return match[1];
 }
 
-/** Fresh save → offline Qingyuan → Edith dialogue → guided battle → five-room completion. */
+/** Fresh save → preset protagonist → wilderness lessons → mill → first companion. */
 export async function onboardingChecks({ browser, baseURL, output, firstDungeonOnly = false }) {
   const requests = [],
     errors = [];
@@ -74,7 +74,7 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     for (let index = 0; index < 6; index++) {
       const isHidden = await theater.evaluate((element) => element.hidden);
       if (isHidden) return;
-      await page.keyboard.press('Space');
+      await theater.locator('#chapter-theater-continue').click();
       await page.waitForTimeout(180);
       if ((await theater.getAttribute('data-phase')) === 'closing') {
         await theater.waitFor({ state: 'hidden', timeout: 5000 });
@@ -87,6 +87,13 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     for (const action of plan) {
       await page.waitForFunction(() => !demo.getStatus().animating);
       await page.locator(`[data-start="${action.start}"]`).click();
+      if (action.kind === 'item') {
+        await page.locator('#backpack-open').click();
+        await page.locator(`[data-item="${action.item}"]`).click();
+        await page.locator(`[data-unit="${action.target}"]`).click();
+        await finishDialogue();
+        continue;
+      }
       await page.locator(`[data-unit="${action.actor}"]`).click();
       await page.locator(`[data-skill="${action.skill}"]`).click();
       if (
@@ -99,6 +106,30 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
           .click();
       await finishDialogue();
     }
+  }
+  async function resolvePlannedRound() {
+    const state = await page.evaluate(() => demo.getState());
+    assert.notEqual(state.phase, 'defeat');
+    const plan = buildPlan(state);
+    assert(plan.length > 0, 'Tutorial must remain playable with only two characters');
+    await enterActions(plan, state);
+    const forecast = await page.evaluate(() => demo.getForecast());
+    assert(forecast.valid, JSON.stringify(forecast.invalid));
+    await page.locator('#commit').click();
+    await page.waitForFunction(() => !demo.getStatus().playing, null, { timeout: 30000 });
+    const after = await page.evaluate(() => demo.getState());
+    for (const [id, unit] of Object.entries(forecast.final.units)) {
+      assert.equal(after.units[id].hp, unit.hp);
+      assert.equal(after.units[id].mp, unit.mp);
+    }
+    await finishDialogue();
+    return after.phase === 'victory';
+  }
+  async function finishPrologueStage() {
+    for (let round = 0; round < 24; round++) {
+      if (await resolvePlannedRound()) return;
+    }
+    assert.fail('The prologue battle must finish with the starter party');
   }
   try {
     await page.route('**/api/ai/generate/*', (route) => {
@@ -165,11 +196,26 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     await page.locator('#creation-start').click();
     await creation.waitFor({ state: 'hidden' });
     await assertDialogExited(creation, '#new-game', { animated: creationExit });
+    const playModes = page.locator('#play-mode-setup');
+    await playModes.waitFor({ state: 'visible' });
+    for (const key of ['node2PlayMode', 'node4PlayMode', 'invitationPlayMode']) {
+      await playModes.locator(`input[name="${key}"][value="new"]`).check();
+    }
+    await playModes.locator('button[type="submit"]').click();
+    await playModes.waitFor({ state: 'hidden' });
     let library = await page.evaluate(() => demo.getLibrary());
+    const protagonistId = library.campaign.protagonistId;
     assert.equal(library.characters.length, 2);
     assert.equal(library.party.filter(Boolean).length, 2);
     assert.equal(library.characters[1].setting.name, '伊蒂丝');
     assert.equal(library.characters[0].setting.name, '青缘');
+    await page.locator('#chapter-theater').waitFor({ state: 'visible' });
+    assert(
+      (await page.locator('#chapter-theater').innerText()).includes(
+        PROLOGUE_THEATER.heading.split('｜')[1],
+      ),
+    );
+    await finishVisibleTheater();
     await page.waitForFunction(() => {
       const stage = document.querySelector('#gal-stage');
       return (
@@ -177,17 +223,6 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
         (!stage.hidden && stage.dataset.owner === 'guide-dialogue')
       );
     });
-    const arrivalFrame = await innReady();
-    const arrival = await arrivalFrame.evaluate(() => {
-      const { camera } = window.assetPreview;
-      return {
-        position: camera.position.toArray(),
-        direction: camera.getWorldDirection(camera.position.clone()).toArray(),
-      };
-    });
-    assert.deepEqual(arrival.position, [-4.35, 1.6, 1.24]);
-    assert(arrival.direction[0] > 0.99, 'The fresh player faces into the room, away from the gate');
-    assert.equal(await arrivalFrame.locator('#summon-open').isVisible(), false);
     const arrivalText = await page.evaluate(() => {
       const stage = document.querySelector('#gal-stage');
       return stage.dataset.owner === 'guide-dialogue'
@@ -195,39 +230,8 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
         : document.querySelector('#dialogue-text').textContent;
     });
     assert(arrivalText.includes('白光'));
-    await page.screenshot({ path: path.join(output, 'pandora-arrival.png') });
+    await page.screenshot({ path: path.join(output, 'wilderness-arrival.png') });
     await finishDialogue();
-    await page.reload();
-    await page.waitForFunction(() => !!window.demo);
-    await innReady();
-    await finishDialogue();
-    assert.equal(requests.length, 0, 'Edith is already present without recruitment');
-    await page.locator('#tutorial-action').click();
-    await page
-      .frameLocator('iframe')
-      .locator('#street-open')
-      .waitFor({ state: 'visible', timeout: 15000 });
-    await page.frameLocator('iframe').locator('#street-open').click();
-    await page.locator('#tavern-exit-picker [data-tavern-exit="city-center"]').click();
-    await page
-      .frameLocator('iframe')
-      .locator('#street-map-open')
-      .waitFor({ state: 'visible', timeout: 15000 });
-    await page.waitForFunction(() => demo.getLibrary().campaign.tutorial === 'map-mill');
-    await finishDialogue();
-    await page.locator('#tutorial-action').click();
-    const streetFrame = page.frameLocator('#inn-frame iframe');
-    await streetFrame.locator('#street-map').waitFor({ state: 'visible', timeout: 15000 });
-    assert.equal(await streetFrame.locator('[data-travel-to="mill"]').isDisabled(), false);
-    await streetFrame.locator('[data-travel-to="mill"]').click();
-    await page
-      .locator('#destination-dialog[data-stage="route"]')
-      .waitFor({ state: 'visible', timeout: 15000 });
-    assert.equal(requests.length, 0, 'Walking to marked mill must not call the script API');
-    assert.deepEqual((await page.evaluate(() => demo.getLibrary())).unlockedDungeons, ['mill']);
-    await page.locator('#destination-start').click();
-    await page.locator('#prepare-done').click();
-    await page.locator('#prepare-done').click();
     await page.waitForFunction(
       () =>
         demo.getStatus().mode === 'battle' &&
@@ -241,7 +245,7 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
       { timeout: 60000 },
     );
     await finishVisibleTheater();
-    assert.equal(requests.length, 0, 'Entering a dungeon must not call the script API');
+    assert.equal(requests.length, 0, 'Entering the prologue must not call a model API');
     await page.waitForFunction(
       () =>
         (document.querySelector('#guide-dialogue').open ||
@@ -252,7 +256,10 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
       { timeout: 15000 },
     );
     await finishDialogue();
-    assert.equal((await page.evaluate(() => demo.getState())).phase, 'opening');
+    const prologueOpening = await page.evaluate(() => demo.getState());
+    assert.equal(prologueOpening.phase, 'opening');
+    assert.equal(prologueOpening.map, 'wilderness');
+    assert.deepEqual(prologueOpening.enemyIds, ['reliclightSparkDrone']);
     await page.waitForFunction(() => !demo.getStatus().animating);
     await page.locator('#commit').click();
     assert.equal(
@@ -269,14 +276,12 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
       return !stage.hidden && stage.dataset.owner === 'guide-dialogue';
     });
     if (guideUsesGal) {
-      await page.waitForFunction(() =>
-        document
-          .querySelector('#gal-stage .gal-text')
-          .textContent.includes('现在点一下要上阵的角色卡'),
+      await page.waitForFunction(
+        (text) => document.querySelector('#gal-stage .gal-text').textContent.includes(text),
+        EDITH_LESSONS['opening-action'].lines[0].text,
       );
       assert.equal(await page.locator('#gal-stage .gal-speaker > span').textContent(), '伊蒂丝');
     } else {
-      await page.locator('#dialogue-next').click();
       const alignment = await page.locator('#guide-dialogue').evaluate((panel) => {
         const image = panel.querySelector('img').getBoundingClientRect();
         const box = panel.getBoundingClientRect();
@@ -297,10 +302,10 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     await page.screenshot({ path: path.join(output, 'guide-dialogue-landscape.png') });
     await page.setViewportSize({ width: 1440, height: 836 });
     await finishDialogue();
-    await page.locator('[data-unit="aegis"]').click();
+    await page.locator(`[data-unit="${protagonistId}"]`).click();
     assert((await page.locator('#details .skill-targetable').count()) > 0);
     await page.locator('[data-skill="attack"]').click();
-    assert.equal((await page.evaluate(() => demo.getPlan()))[0].target, 'millCanalFrog');
+    assert.equal((await page.evaluate(() => demo.getPlan()))[0].target, 'reliclightSparkDrone');
     assert.equal(
       await page.locator('#tutorial-guide').getAttribute('data-step'),
       'opening-confirm',
@@ -310,11 +315,6 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     await page.waitForFunction(() => !demo.getStatus().playing);
     await finishDialogue();
     assert.equal(await page.locator('#tutorial-guide').getAttribute('data-step'), 'timeline');
-    if (firstDungeonOnly) {
-      assert.equal((await page.evaluate(() => demo.getState())).phase, 'plan');
-      assert.deepEqual(errors, []);
-      return { firstDungeonEdithLesson: true, firstActionResolved: true, scriptApiCalls: 0 };
-    }
     await page.locator('#timeline .enemy-cell').click();
     await finishDialogue();
     assert.equal(await page.locator('#tutorial-guide').getAttribute('data-step'), 'swap');
@@ -327,7 +327,7 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
       await page.locator('#story-feed').waitFor({ state: 'hidden' });
     }
     await page.locator('[data-start="0"]').first().click();
-    const actor = await page.locator('[data-unit="aegis"]').boundingBox();
+    const actor = await page.locator(`[data-unit="${protagonistId}"]`).boundingBox();
     const target = await page.locator('[data-empty-slot="2"]').boundingBox();
     await page.mouse.move(actor.x + actor.width / 2, actor.y + actor.height / 2);
     await page.mouse.down();
@@ -336,7 +336,7 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     const dodge = await page.evaluate(() => demo.getForecast());
     assert(dodge.valid);
     assert.equal(dodge.final.formation[0], null);
-    assert.equal(dodge.final.formation[2], 'aegis');
+    assert.equal(dodge.final.formation[2], protagonistId);
     assert(dodge.events.some((event) => event.type === 'enemy' && !event.targets.length));
     await finishDialogue();
     assert.equal((await page.evaluate(() => demo.getLibrary())).campaign.tutorial, 'swap-confirm');
@@ -346,6 +346,125 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     assert.equal((await page.evaluate(() => demo.getLibrary())).campaign.tutorial, 'dodge-done');
 
     await page.screenshot({ path: path.join(output, 'tutorial-timeline.png') });
+    await finishPrologueStage();
+    await page.waitForFunction(
+      () =>
+        demo.getStatus().mode === 'battle' &&
+        demo.getExpedition()?.prologueBattle?.stage === 1 &&
+        document.querySelector('#scene-loading').hidden &&
+        !document.querySelector('#battle').classList.contains('entering'),
+      null,
+      { timeout: 60000 },
+    );
+    await finishDialogue();
+    assert.deepEqual((await page.evaluate(() => demo.getState())).enemyIds, [
+      'reliclightAegisPawn',
+      'reliclightChimeMoth',
+    ]);
+    await page.locator('#opening-preview .enemy-cell,#timeline .enemy-cell').first().click();
+    await finishDialogue();
+    assert.equal((await page.evaluate(() => demo.getLibrary())).campaign.tasks.crossfire, true);
+    await page.locator('#commit').click();
+    await page.waitForFunction(() => !demo.getStatus().playing);
+    await finishDialogue();
+    assert.equal((await page.evaluate(() => demo.getState())).phase, 'plan');
+    await page.locator('[data-start="0"]').first().click();
+    await page.locator('#backpack-open').click();
+    await page.locator('[data-item="slow-potion"]').click();
+    await page.locator('[data-unit="reliclightAegisPawn"]').click();
+    await finishDialogue();
+    const prologueSlow = await page.evaluate(() => demo.getForecast());
+    assert(prologueSlow.valid, JSON.stringify(prologueSlow.invalid));
+    assert(
+      prologueSlow.events.some(
+        (event) => event.type === 'item' && event.after.units.reliclightAegisPawn.buffs.slow === 1,
+      ),
+    );
+    await page.locator('#commit').click();
+    await page.waitForFunction(() => !demo.getStatus().playing);
+    await finishDialogue();
+    assert.equal((await page.evaluate(() => demo.getLibrary())).campaign.tasks.slow, true);
+    await finishPrologueStage();
+    await page.waitForFunction(() => demo.getStatus().mode === 'inn');
+    await finishDialogue();
+    library = await page.evaluate(() => demo.getLibrary());
+    assert.equal(library.campaign.tasks.prologueDone, true);
+    assert.equal(library.campaign.tasks.prologueRewarded, true);
+    assert.equal(library.inventory.gold, 45);
+    assert.equal(library.campaign.tutorial, 'city-market');
+    await page.locator('#tutorial-action').click();
+    await page.locator('#void-shop[data-shop-mode="market"]').waitFor({ state: 'visible' });
+    for (const id of ['bread', 'cheese']) {
+      await page.locator(`[data-food-select="${id}"]`).click();
+      await page.locator(`[data-food-buy="${id}"]`).click();
+    }
+    await page.waitForFunction(() => demo.getLibrary().campaign.tutorial === 'outing-door');
+    await innReady();
+    await finishDialogue();
+    await page.evaluate(() => demo.flushStorage());
+    await page.reload();
+    await page.waitForFunction(() => !!window.demo);
+    await innReady();
+    await finishDialogue();
+    assert.equal((await page.evaluate(() => demo.getLibrary())).campaign.tasks.prologueDone, true);
+    await page.locator('#tutorial-action').click();
+    const atlas = page.frameLocator('#daily-atlas-frame');
+    await atlas.locator('#street-map').waitFor({ state: 'visible', timeout: 15000 });
+    assert.equal(await atlas.locator('[data-travel-to="mill"]').isDisabled(), false);
+    await atlas.locator('[data-travel-to="mill"]').click();
+    await page.locator('#destination-dialog[data-stage="route"]').waitFor({ state: 'visible' });
+    assert.equal(requests.length, 0, 'Walking to the marked mill does not call a model API');
+    assert.deepEqual((await page.evaluate(() => demo.getLibrary())).unlockedDungeons, ['mill']);
+    await page.locator('#destination-start').click();
+    await page.locator('#prepare-done').click();
+    await page.locator('#prepare-done').click();
+    await page.waitForFunction(
+      () =>
+        demo.getStatus().mode === 'battle' &&
+        document.querySelector('#scene-loading').hidden &&
+        !document.querySelector('#battle').classList.contains('entering'),
+      null,
+      { timeout: 60000 },
+    );
+    await finishVisibleTheater();
+    await finishDialogue();
+    assert.equal(await page.locator('#tutorial-guide').getAttribute('data-step'), 'mill-carryover');
+    assert.match(await page.locator('#tutorial-text').innerText(), /继承当前血量与法力/);
+    const millOpening = await page.evaluate(() => demo.getState());
+    assert.equal(millOpening.phase, 'opening');
+    assert.deepEqual(millOpening.enemyIds, ['millCanalFrog']);
+    await page.locator('#commit').click();
+    assert.equal(
+      (await page.evaluate(() => demo.getState())).phase,
+      'opening',
+      'Empty tutorial opening must be blocked',
+    );
+    assert.equal(await page.locator('[data-side="Friendly"]:visible').count(), 2);
+    assert.equal(await page.locator('[data-rear]').count(), 0);
+    await page.locator('#speed').click();
+    await page.locator('[data-start="0"]').first().click();
+    await page.locator(`[data-unit="${protagonistId}"]`).click();
+    assert((await page.locator('#details .skill-targetable').count()) > 0);
+    await page.locator('[data-skill="attack"]').click();
+    const openingForecast = await page.evaluate(() => demo.getForecast());
+    assert(openingForecast.valid, JSON.stringify(openingForecast.invalid));
+    assert.equal((await page.evaluate(() => demo.getPlan()))[0].target, 'millCanalFrog');
+    await page.locator('#commit').click();
+    await page.waitForFunction(() => !demo.getStatus().playing);
+    await finishDialogue();
+    assert.equal((await page.evaluate(() => demo.getState())).phase, 'plan');
+    if (firstDungeonOnly) {
+      assert.deepEqual(errors, []);
+      return {
+        playModeSelection: true,
+        wildernessPrologue: true,
+        prologueTutorial: true,
+        millArrival: true,
+        firstDungeonEdithLesson: true,
+        firstActionResolved: true,
+        scriptApiCalls: 0,
+      };
+    }
     const completed = [];
     let armourReminder = false;
     for (let room = 0; room < 5; room++) {
@@ -354,13 +473,13 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
         await page.locator('#opening-preview .enemy-cell,#timeline .enemy-cell').first().click();
         await finishDialogue();
         const inspected = await page.evaluate(() => demo.getLibrary().campaign);
-        assert.equal(inspected.tutorial, 'crossfire-done');
+        assert.equal(inspected.tutorial, 'mill-synergy');
         assert.equal(inspected.tasks.crossfire, true);
       }
       if ([1, 2].includes(room)) {
         assert.equal(
           (await page.evaluate(() => demo.getLibrary())).campaign.tutorial,
-          room === 1 ? 'vulnerable' : 'slow-opening',
+          room === 1 ? 'mill-vulnerable' : 'mill-elite',
         );
         await page.locator('#commit').click();
         await page.waitForFunction(() => !demo.getStatus().playing);
@@ -456,11 +575,14 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
         await finishDialogue();
         assert.equal(
           (await page.evaluate(() => demo.getLibrary())).campaign.tutorial,
-          room === 1 ? 'vulnerable-done' : 'slow-done',
+          room === 1 ? 'mill-vulnerable' : 'mill-elite',
         );
       }
       if (room === 4) {
-        assert.equal((await page.evaluate(() => demo.getLibrary())).campaign.tutorial, 'boss');
+        assert.equal(
+          (await page.evaluate(() => demo.getLibrary())).campaign.tutorial,
+          'mill-boss-mana',
+        );
         const room4State = await page.evaluate(() => demo.getState());
         assert.deepEqual(room4State.enemyIds, ['millVolePup', 'millVoleAlpha', 'millCanalFrog']);
         assert(room4State.units.millVoleAlpha.maxHp >= 74);
@@ -483,7 +605,8 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
         await finishDialogue();
         await page.locator('#commit').click();
         await page.waitForFunction(() => !demo.getStatus().playing);
-        armourReminder = (await page.evaluate(() => demo.getLibrary())).campaign.tasks.armour;
+        armourReminder = (await page.evaluate(() => demo.getLibrary())).campaign.tasks
+          .millArmourLesson;
         await finishDialogue();
         await page.locator('#backpack-open').click();
         await page.locator('[data-item="mana-potion"]').click();
@@ -512,7 +635,7 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
         assert(forecast.valid, JSON.stringify(forecast.invalid));
         await page.locator('#commit').click();
         await page.waitForFunction(() => !demo.getStatus().playing, null, { timeout: 30000 });
-        if ((await page.evaluate(() => demo.getLibrary())).campaign.tutorial === 'boss-armour')
+        if ((await page.evaluate(() => demo.getLibrary())).campaign.tasks.millArmourLesson)
           armourReminder = true;
         await finishDialogue();
         const after = await page.evaluate(() => demo.getState());
@@ -536,7 +659,7 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
               demo.getStatus().mode === 'battle' &&
               demo.getState().encounter === currentRoom + 1 &&
               demo.getLibrary().campaign.tutorial ===
-                ['vulnerable', 'slow-opening', 'crossfire', 'boss'][currentRoom] &&
+                ['mill-vulnerable', 'mill-elite', 'mill-synergy', 'mill-boss-mana'][currentRoom] &&
               document.querySelector('#scene-loading').hidden &&
               !document.querySelector('#battle').classList.contains('entering') &&
               (!demo.getStatus().animating ||
@@ -554,7 +677,7 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
             demo.getStatus().mode === 'battle' &&
             demo.getState().encounter === currentRoom + 1 &&
             demo.getLibrary().campaign.tutorial ===
-              ['vulnerable', 'slow-opening', 'crossfire', 'boss'][currentRoom] &&
+              ['mill-vulnerable', 'mill-elite', 'mill-synergy', 'mill-boss-mana'][currentRoom] &&
             document.querySelector('#scene-loading').hidden &&
             !document.querySelector('#battle').classList.contains('entering') &&
             (!demo.getStatus().animating ||

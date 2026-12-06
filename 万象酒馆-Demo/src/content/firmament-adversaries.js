@@ -59,8 +59,8 @@ export const FIRMAMENT_ENEMIES = [
       description: '游弋于天瀑浅池的青白灵鱼，背鳍镶着细金水纹，遇敌时会贴着水面连续跃起甩尾拍击。',
     },
     [
-      move('跃浪甩尾', '跃出浅池拍击前排正位，造成 6 点伤害。', [hit(6)], { slot: 1 }),
-      move('碎沫双拍', '激起白浪扫向左右两格，各造成 4 点伤害。', [hit(4)], { slots: [0, 2] }),
+      move('甩尾', '跃出浅池拍击前排正位，造成 6 点伤害。', [hit(6)], { slot: 1 }),
+      move('拍浪', '激起白浪扫向左右两格，各造成 4 点伤害。', [hit(4)], { slots: [0, 2] }),
     ],
   ),
   unit(
@@ -78,8 +78,8 @@ export const FIRMAMENT_ENEMIES = [
       description: '背负白金大理石阶纹硬壳的池岸巨蟹，双螯如水堰闸板厚重，习惯横行守在跌水渠口。',
     },
     [
-      move('白石重钳', '沉重巨螯猛夹正前格，造成 7 点伤害。', [hit(7)], { slot: 0 }),
-      move('堰甲护壳', '收拢石壳护住周身，自身获 6 点护盾并顺势震伤中位 4 点。', [hit(4)], {
+      move('钳击', '沉重巨螯猛夹正前格，造成 7 点伤害。', [hit(7)], { slot: 0 }),
+      move('缩壳', '收拢石壳护住周身，自身获 6 点护盾并顺势震伤中位 4 点。', [hit(4)], {
         slot: 1,
         selfShield: 6,
       }),
@@ -101,12 +101,12 @@ export const FIRMAMENT_ENEMIES = [
     },
     [
       move(
-        '水幕电噬',
+        '电噬',
         '窜出瀑帘疾咬前排中位，造成 5 点伤害并附加 1 层迟缓。',
         [hit(5), buff('slow', 1)],
         { slot: 1 },
       ),
-      move('尾弧激电', '甩出蓝金电弧刮伤前两格各 4 点伤害。', [hit(4)], { slots: [0, 1] }),
+      move('电弧', '甩出蓝金电弧刮伤前两格各 4 点伤害。', [hit(4)], { slots: [0, 1] }),
     ],
   ),
   unit(
@@ -124,8 +124,8 @@ export const FIRMAMENT_ENEMIES = [
       description: '盘旋在浮空拱门上方的洁白海鸥魔禽，翼尖点缀青金羽纹，常借顺风俯冲啄击落单旅人。',
     },
     [
-      move('顺风俯啄', '高速俯冲啄击右位，造成 6 点伤害。', [hit(6)], { slot: 2 }),
-      move('翼风掠阵', '贴水面疾掠前排左、中两格各造成 4 点伤害。', [hit(4)], { slots: [0, 1] }),
+      move('俯啄', '高速俯冲啄击右位，造成 6 点伤害。', [hit(6)], { slot: 2 }),
+      move('掠风', '贴水面疾掠前排左、中两格各造成 4 点伤害。', [hit(4)], { slots: [0, 1] }),
     ],
   ),
   unit(
@@ -145,12 +145,12 @@ export const FIRMAMENT_ENEMIES = [
     },
     [
       move(
-        '云纱水鞭',
+        '水鞭',
         '摆尾抽出一道高压水鞭，造成 5 点伤害并附加 1 层虚弱。',
         [hit(5), buff('weak', 1)],
         { slot: 0 },
       ),
-      move('浮翼滑袭', '贴空滑过前排右两格，各造成 4 点伤害并获 3 点护盾。', [hit(4)], {
+      move('滑袭', '贴空滑过前排右两格，各造成 4 点伤害并获 3 点护盾。', [hit(4)], {
         slots: [1, 2],
         selfShield: 3,
       }),
@@ -171,9 +171,9 @@ export const FIRMAMENT_ENEMIES = [
       description: '尾羽拖着细金环影的灵巧青燕，飞行迅疾如矢，专挑护盾薄弱处连续穿梭掠击。',
     },
     [
-      move('金环穿刺', '化作青金流星直穿正前格，造成 6 点伤害。', [hit(6)], { slot: 1 }),
+      move('穿刺', '化作青金流星直穿正前格，造成 6 点伤害。', [hit(6)], { slot: 1 }),
       move(
-        '双翼破风',
+        '破风',
         '折返掠击中、右两格各造成 4 点伤害并令自身获 1 层迅捷。',
         [hit(4), selfBuff('haste', 1)],
         { slots: [1, 2] },
@@ -196,13 +196,10 @@ export const FIRMAMENT_ENEMIES = [
         '由天瀑白沫与清泉凝成的轻盈水元素，核心浮着一点鎏金露珠，能化散水花疗愈同伴或泼洒激流。',
     },
     [
-      move('清瀑冲击', '聚拢水球撞向中位，造成 6 点伤害。', [hit(6)], { slot: 1 }),
-      move(
-        '白沫滋润',
-        '洒出清泉水雾，自身回复 6 点生命并轻溅前排左位 4 点伤害。',
-        [hit(4), heal(6)],
-        { slot: 0 },
-      ),
+      move('水击', '聚拢水球撞向中位，造成 6 点伤害。', [hit(6)], { slot: 1 }),
+      move('滋润', '洒出清泉水雾，自身回复 6 点生命并轻溅前排左位 4 点伤害。', [hit(4), heal(6)], {
+        slot: 0,
+      }),
     ],
   ),
   unit(
@@ -221,12 +218,12 @@ export const FIRMAMENT_ENEMIES = [
     },
     [
       move(
-        '岚刃旋风',
+        '风刃',
         '释放回旋风刃切割前排中、右两格，各造成 4 点伤害并附加 1 层易伤。',
         [hit(4), buff('vulnerable', 1)],
         { slots: [1, 2] },
       ),
-      move('晴风聚脉', '以清风冲刷正前格造成 5 点伤害，自身获 4 点护盾。', [hit(5)], {
+      move('聚风', '以清风冲刷正前格造成 5 点伤害，自身获 4 点护盾。', [hit(5)], {
         slot: 0,
         selfShield: 4,
       }),
@@ -285,11 +282,11 @@ export const FIRMAMENT_ENEMIES = [
         '身背鎏金螺旋白瓷巨壳的古老鹦鹉螺水兽，触须悬垂着清辉水珠，能喷涌高压星泉并凝出厚重水盾。',
     },
     [
-      move('星螺高压喷流', '自螺口喷射高压水柱击中前两格各造成 9 点伤害。', [hit(9)], {
+      move('高压水柱', '自螺口喷射高压水柱击中前两格各造成 9 点伤害。', [hit(9)], {
         slots: [0, 1],
       }),
       move(
-        '白瓷螺壳壁',
+        '螺壳壁',
         '缩入星纹螺旋巨壳，回复 8 点生命并获得 12 点护盾，同时震伤中位 6 点。',
         [hit(6), heal(8)],
         { slot: 1, selfShield: 12 },
@@ -319,9 +316,9 @@ export const FIRMAMENT_ENEMIES = [
         '羽翼张开如白金云帆的修长巨鹭，长喙锋利如星银细剑，掠过瀑布时能卷动双翼狂风席卷战台。',
     },
     [
-      move('长喙裂空刺', '自高空笔直俯刺右位，造成 12 点伤害。', [hit(12)], { slot: 2 }),
+      move('长喙贯刺', '自高空笔直俯刺右位，造成 12 点伤害。', [hit(12)], { slot: 2 }),
       move(
-        '白帆烈风卷',
+        '烈风卷',
         '鼓动巨翼吹出狂风，前排三位各受 7 点伤害并附加 1 层虚弱。',
         [hit(7), buff('weak', 1)],
         { slots: [0, 1, 2] },
@@ -353,7 +350,7 @@ export const FIRMAMENT_ENEMIES = [
     [
       move('奔瀑重锤', '凝聚水石巨拳砸向正中格，造成 12 点伤害。', [hit(12)], { slot: 1 }),
       move(
-        '星环水堰潮',
+        '水堰潮',
         '旋转肩部金环掀起叠浪，前排三位各受 7 点伤害并附加 1 层易伤。',
         [hit(7), buff('vulnerable', 1)],
         { slots: [0, 1, 2] },
@@ -388,7 +385,7 @@ export const FIRMAMENT_BOSSES = [
     },
     [
       move(
-        '沧澜龙尾扫',
+        '龙尾扫',
         '巨尾横扫前排三位，各造成 9 点伤害并附加 1 层迟缓。',
         [hit(9), buff('slow', 1)],
         { slots: [0, 1, 2] },
@@ -399,7 +396,7 @@ export const FIRMAMENT_BOSSES = [
         [hit(15), buff('bleed', 2)],
         { slot: 1 },
       ),
-      move('叠水蛟鳞盾', '卷起环身水幕获 14 点护盾，同时甩浪击伤左右两格各 9 点。', [hit(9)], {
+      move('蛟鳞盾', '卷起环身水幕获 14 点护盾，同时甩浪击伤左右两格各 9 点。', [hit(9)], {
         slots: [0, 2],
         selfShield: 14,
       }),
@@ -409,13 +406,13 @@ export const FIRMAMENT_BOSSES = [
       limit: 2,
       enragedIntents: [
         move(
-          '天瀑倾渊潮',
+          '倾渊潮',
           '唤起双层巨瀑倾泻全场，前排三位各受 12 点伤害与 1 层易伤。',
           [hit(12), buff('vulnerable', 1)],
           { slots: [0, 1, 2] },
         ),
         move(
-          '沧蛟碎浪咬',
+          '碎浪咬',
           '高速冲袭前排左、中两格各造成 13 点伤害并附加 2 层流血。',
           [hit(13), buff('bleed', 2)],
           { slots: [0, 1] },
@@ -439,9 +436,9 @@ export const FIRMAMENT_BOSSES = [
         '栖息于高空浮岛天门的巨型白金翼鹏，翼下垂挂细金星环，振翅间可令瀑流倒卷、疾风如刃。',
     },
     [
-      move('金羽落雷爪', '高速俯冲撕袭正中格，造成 15 点伤害。', [hit(15)], { slot: 1 }),
+      move('落雷爪', '高速俯冲撕袭正中格，造成 15 点伤害。', [hit(15)], { slot: 1 }),
       move(
-        '倒卷天瀑风',
+        '卷瀑风',
         '双翼交叠掀起烈风，前排三位各受 8 点伤害并附加 1 层虚弱，自身获 1 层迅捷。',
         [hit(8), buff('weak', 1), selfBuff('haste', 1)],
         { slots: [0, 1, 2] },
@@ -455,12 +452,12 @@ export const FIRMAMENT_BOSSES = [
       limit: 2,
       enragedIntents: [
         move(
-          '苍穹飓风俯冲',
+          '飓风俯冲',
           '化作耀眼风柱横穿全场，前排三位各受 12 点伤害并附加 1 层易伤。',
           [hit(12), buff('vulnerable', 1)],
           { slots: [0, 1, 2] },
         ),
-        move('裂云双爪击', '连续两次疾掠前排中、右两格各造成 13 点伤害。', [hit(13)], {
+        move('裂云双爪', '连续两次疾掠前排中、右两格各造成 13 点伤害。', [hit(13)], {
           slots: [1, 2],
         }),
       ],
@@ -488,7 +485,7 @@ export const FIRMAMENT_BOSSES = [
         [hit(9), buff('weak', 1)],
         { slots: [0, 1, 2] },
       ),
-      move('穹光聚流炮', '将三重金环聚焦于正中格轰出光流，造成 15 点伤害。', [hit(15)], {
+      move('穹光炮', '将三重金环聚焦于正中格轰出光流，造成 15 点伤害。', [hit(15)], {
         slot: 1,
       }),
       move(
@@ -503,7 +500,7 @@ export const FIRMAMENT_BOSSES = [
       limit: 2,
       enragedIntents: [
         move(
-          '三重星环瀑陨',
+          '星环瀑陨',
           '三道金环齐鸣降下星泉瀑柱，前排三位各受 13 点伤害并附加 1 层易伤。',
           [hit(13), buff('vulnerable', 1)],
           { slots: [0, 1, 2] },
@@ -527,40 +524,43 @@ export const FIRMAMENT_BOSSES = [
       attackType: 'ice',
       weaknesses: ['lightning', 'spear', 'axe', 'dark'],
       toughness: 3,
-      hp: 310,
-      speed: 7,
+      hp: 275,
+      speed: 4,
       description:
         '潜伏在穹苍天瀑深池中的超巨型渊海霸主：常态仅于浪环之中露出上半身与鎏金背鳍，一旦捕猎便破水腾跃扑向目标，噬咬后一头潜入水下并回游原位浮现。',
     },
     [
       move(
         '破浪跃噬',
-        '跃出水面扑向前场中位，造成 15 点伤害并附加 1 层流血，随后潜入水下回到原位。',
-        [hit(15), buff('bleed', 1)],
+        '跃出水面扑向前场中位，造成 10 点伤害并附加 1 层流血，随后潜入水下回到原位。',
+        [hit(10), buff('bleed', 1)],
         {
           slot: 1,
           slots: [1],
           clip: 'Normal_Attack',
+          fixedSpeed: 4,
         },
       ),
       move(
         '天瀑裂潮',
-        '腾空横扫前排左、右两格，各造成 11 点伤害并附加 1 层虚弱，同时获得 10 点护盾。',
-        [hit(11), buff('weak', 1)],
+        '腾空横扫前排左、右两格，各造成 7 点伤害并附加 1 层虚弱，同时获得 8 点护盾。',
+        [hit(7), buff('weak', 1)],
         {
           slots: [0, 2],
-          selfShield: 10,
+          selfShield: 8,
           clip: 'Special_Attack',
+          fixedSpeed: 2,
         },
       ),
       move(
         '瀑压水吐',
-        '半身仰首在巨颚中凝蓄高压水柱，自左向右横扫喷吐全前场，各造成 12 点伤害并附加 1 层易伤，同时回复 10 点生命并获得 12 点护盾。',
-        [hit(12), buff('vulnerable', 1), heal(10)],
+        '半身仰首在巨颚中凝蓄高压水柱，自左向右横扫喷吐全前场，各造成 7 点伤害并附加 1 层易伤，同时回复 8 点生命并获得 10 点护盾。',
+        [hit(7), buff('vulnerable', 1), heal(8)],
         {
           slots: [0, 1, 2],
-          selfShield: 12,
+          selfShield: 10,
           clip: 'Special_Action',
+          fixedSpeed: 2,
         },
       ),
     ],
@@ -575,7 +575,7 @@ export const FIRMAMENT_BOSSES = [
       finalPhaseActions: 3,
       splitActions: true,
       overlordPhases: [0.66, 0.33],
-      phaseShields: [0, 16, 22],
+      phaseShields: [0, 14, 18],
       overlordScaleHeight: 4.5,
       overlordFootprintX: 5.4,
       overlordFootprintZ: 4.8,
@@ -591,38 +591,41 @@ export const FIRMAMENT_BOSSES = [
         Normal_Attack: '破浪跃噬 / 噬渊断浪咬',
         Special_Attack: '天瀑裂潮',
         Special_Action: '瀑压水吐 / 狂澜高压水吐',
-        Talon_Rend: '穹瀑飞跃俯冲',
+        Talon_Rend: '飞瀑俯冲',
         Charge_Up: '潜渊蓄势',
         Break_Stagger: '翻浪失衡',
       },
       enragedIntents: [
         move(
-          '穹瀑飞跃俯冲',
-          '整躯破水高跃并俯冲砸落前排三位，各造成 14 点伤害并附加 2 层易伤，随后潜游回位。',
-          [hit(14), buff('vulnerable', 2)],
+          '飞瀑俯冲',
+          '整躯破水高跃并俯冲砸落前排三位，各造成 8 点伤害并附加 2 层易伤，随后潜游回位。',
+          [hit(8), buff('vulnerable', 2)],
           {
             slots: [0, 1, 2],
             clip: 'Talon_Rend',
+            fixedSpeed: 4,
           },
         ),
         move(
-          '噬渊断浪咬',
-          '张开巨颚腾跃撕咬前场中位，造成 20 点伤害并附加 2 层流血，随后扎入水底回位。',
-          [hit(20), buff('bleed', 2)],
+          '断浪咬',
+          '张开巨颚腾跃撕咬前场中位，造成 12 点伤害并附加 2 层流血，随后扎入水底回位。',
+          [hit(12), buff('bleed', 2)],
           {
             slot: 1,
             slots: [1],
             clip: 'Normal_Attack',
+            fixedSpeed: 4,
           },
         ),
         move(
-          '狂澜高压水吐',
-          '大张巨颚自左向右扫射高压旋流吐息贯穿全前场，各造成 13 点伤害并附加 1 层虚弱，自身获得 16 点护盾。',
-          [hit(13), buff('weak', 1)],
+          '狂澜水炮',
+          '大张巨颚自左向右扫射高压旋流吐息贯穿全前场，各造成 8 点伤害并附加 1 层虚弱，自身获得 12 点护盾。',
+          [hit(8), buff('weak', 1)],
           {
             slots: [0, 1, 2],
-            selfShield: 16,
+            selfShield: 12,
             clip: 'Special_Action',
+            fixedSpeed: 2,
           },
         ),
       ],

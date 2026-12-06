@@ -6,6 +6,7 @@ import { FINAL_ENCOUNTER, STORY_RING_CHARGE } from './content/journey-rules.js';
 import { expeditionActs, expeditionNodeType } from './adventure/definition.js';
 import { adventureReady } from './adventure/state.js';
 import { recordExpeditionHarvest } from './expedition-harvest.js';
+import { battleCurrency } from './rewards.js';
 
 export { expeditionActs, expeditionNodeType };
 export function newExpedition(boss = 'bossGate', heroDefinitions = {}, exploration = null) {
@@ -38,7 +39,7 @@ export function currentEncounterSpec(expedition, index = expedition.index) {
     };
   return spec;
 }
-export function beginEncounter(expedition) {
+export function beginEncounter(expedition, { initialEntryReady = [] } = {}) {
   if (expedition.status !== 'active') throw Error('Expedition already finished');
   if (expedition.restPending) throw Error('请先选择睡眠或用餐');
   if (
@@ -49,6 +50,7 @@ export function beginEncounter(expedition) {
   return newEncounter(
     {
       ...currentEncounterSpec(expedition),
+      initialEntryReady,
       initialHeroDebuffs: expedition.nextBattleDebuffs,
       initialHeroBuffs: expedition.nextBattleBuffs,
       ...(expedition.corridorRing?.actor && expedition.corridorRing.encounter === expedition.index
@@ -100,7 +102,7 @@ export function completeEncounter(expedition, state) {
   if (expedition.ambushBattle) {
     const rest = campRest(withoutDiningBonus(state));
     expedition.carried = rest.state;
-    const rewards = { summonContracts: 0, gold: 15 };
+    const rewards = { summonContracts: 0, gold: 15, ether: 15 };
     const rewardId = `${expedition.id}:ambush:${expedition.index}:${expedition.records.length}:${Date.now()}`;
     recordExpeditionHarvest(expedition, rewardId, rewards);
     delete expedition.ambushBattle;
@@ -122,10 +124,7 @@ export function completeEncounter(expedition, state) {
   const rewards = {
     summonContracts:
       (expedition.overlandBattle && spec.boss) || state.encounter === ENCOUNTERS.length - 1 ? 1 : 0,
-    gold: spec.boss ? 100 : 20,
-    ...(expedition.exploration?.replay && state.encounter === ENCOUNTERS.length - 1
-      ? { ether: expedition.recollectionEther || 0 }
-      : {}),
+    ...battleCurrency(spec.boss),
     ...(spec.itemRewards ? { items: structuredClone(spec.itemRewards) } : {}),
   };
   recordExpeditionHarvest(expedition, rewardId, rewards);

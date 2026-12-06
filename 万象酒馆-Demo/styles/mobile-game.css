@@ -2581,7 +2581,10 @@
   height: 38px;
 }
 
-:root[data-game-layout='mobile'] #inn-backpack .bag-ledger-icon :is(img, .food-art) {
+:root[data-game-layout='mobile']
+  #inn-backpack
+  .bag-ledger-icon
+  :is(img, .food-art, .equipment-art) {
   width: 30px;
   height: 30px;
 }
@@ -3452,15 +3455,7 @@
 }
 
 /* Third mobile pass: tavern, travel, dining, and codex screens. */
-:root[data-game-layout='mobile']
-  :is(
-    #daily-setup,
-    #destination-dialog,
-    #destination-lore,
-    #world-construction,
-    #dining-dialog,
-    #journey-reservation-dialog
-  ) {
+:root[data-game-layout='mobile'] :is(#daily-setup, #dining-dialog, #journey-reservation-dialog) {
   position: fixed !important;
   inset: 0 !important;
   width: 100vw !important;
@@ -3578,7 +3573,6 @@
 :root[data-game-layout='mobile'] #dining-dialog :is(.meal-company, .meal-menu, .meal-order),
 :root[data-game-layout='mobile'] #dining-dialog [data-meal-members] button,
 :root[data-game-layout='mobile'] #dining-dialog [data-meal-foods] button,
-:root[data-game-layout='mobile'] #destination-dialog #destination-regions button,
 :root[data-game-layout='mobile'] #daily-setup > footer button {
   border: 0;
   border-radius: 4px;
@@ -3587,24 +3581,13 @@
 }
 
 :root[data-game-layout='mobile'] #dining-dialog [data-meal-members] button[aria-pressed='true'],
-:root[data-game-layout='mobile'] #dining-dialog [data-meal-foods] button[aria-pressed='true'],
-:root[data-game-layout='mobile']
-  #destination-dialog
-  #destination-regions
-  button[aria-pressed='true'] {
+:root[data-game-layout='mobile'] #dining-dialog [data-meal-foods] button[aria-pressed='true'] {
   box-shadow: inset 2px 0 0 #fff1c4;
   background: rgba(94, 72, 32, 0.62);
 }
 
 :root[data-game-layout='mobile']
-  :is(
-    #daily-setup,
-    #destination-dialog,
-    #destination-lore,
-    #world-construction,
-    #dining-dialog,
-    #journey-reservation-dialog
-  )::backdrop {
+  :is(#daily-setup, #dining-dialog, #journey-reservation-dialog)::backdrop {
   background: rgba(3, 5, 14, 0.86);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -3688,8 +3671,7 @@
 
 :root[data-game-layout='mobile'] #daily-setup > header,
 :root[data-game-layout='mobile'] #daily-setup > footer,
-:root[data-game-layout='mobile'] #journey-reservation-dialog > header,
-:root[data-game-layout='mobile'] #destination-dialog > header {
+:root[data-game-layout='mobile'] #journey-reservation-dialog > header {
   position: relative;
   inset: auto;
   z-index: 2;
@@ -3705,21 +3687,17 @@
 }
 
 :root[data-game-layout='mobile'] #daily-setup > header h2,
-:root[data-game-layout='mobile'] #journey-reservation-dialog > header h2,
-:root[data-game-layout='mobile'] #destination-dialog header h2 {
+:root[data-game-layout='mobile'] #journey-reservation-dialog > header h2 {
   margin: 0;
   font-size: 14px;
   letter-spacing: 0.04em;
 }
 
-:root[data-game-layout='mobile'] #daily-setup > header small,
-:root[data-game-layout='mobile'] #destination-step,
-:root[data-game-layout='mobile'] #destination-dialog[data-stage='route'] header small {
+:root[data-game-layout='mobile'] #daily-setup > header small {
   display: none;
 }
 
 :root[data-game-layout='mobile'] #daily-setup > header button,
-:root[data-game-layout='mobile'] #destination-dialog #destination-close,
 :root[data-game-layout='mobile'] #journey-reservation-dialog > header button {
   min-width: 44px;
   min-height: 44px;
@@ -3808,189 +3786,6 @@
 :root[data-game-layout='mobile'] #daily-setup[data-kind='outing'] .daily-person img {
   width: 42px;
   height: 52px;
-}
-
-:root[data-game-layout='mobile'] #destination-dialog[open] {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0 6px max(4px, var(--safe-bottom)) !important;
-}
-
-:root[data-game-layout='mobile'] #destination-dialog > header {
-  width: auto;
-  margin: 0 -6px;
-}
-
-:root[data-game-layout='mobile'] #destination-dialog .destination-header-actions {
-  gap: 2px;
-}
-
-:root[data-game-layout='mobile'] #destination-dialog .destination-header-actions > button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 2px 6px;
-  font-size: 10px;
-}
-
-:root[data-game-layout='mobile'] #destination-dialog .destination-world {
-  flex: 1 1 auto;
-  gap: 4px;
-  min-height: 0;
-}
-
-:root[data-game-layout='mobile'] #destination-dialog .destination-world-arrow {
-  flex-basis: 36px;
-  width: 36px;
-  height: 48px;
-  font-size: 28px;
-}
-
-:root[data-game-layout='mobile'] #destination-region-copy {
-  top: 0;
-}
-
-:root[data-game-layout='mobile'] #destination-region-count {
-  display: none;
-}
-
-:root[data-game-layout='mobile'] #destination-region-name {
-  margin: 0;
-  font-size: 20px;
-  letter-spacing: 0.12em;
-}
-
-:root[data-game-layout='mobile'] #destination-preview {
-  inset: 34px 0 70px;
-}
-
-:root[data-game-layout='mobile'] .destination-world-copy {
-  gap: 4px;
-}
-
-:root[data-game-layout='mobile'] .destination-intro {
-  gap: 2px;
-  max-width: 100%;
-}
-
-:root[data-game-layout='mobile'] .destination-intro p {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: 9px;
-  line-height: 1.3;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-:root[data-game-layout='mobile'] .destination-intro strong {
-  overflow: hidden;
-  font-size: 9px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-:root[data-game-layout='mobile'] #destination-regions {
-  justify-content: center;
-  gap: 3px;
-}
-
-:root[data-game-layout='mobile'] #destination-regions button {
-  min-width: 54px;
-  height: 32px;
-  padding-inline: 6px;
-  font-size: 9px;
-}
-
-:root[data-game-layout='mobile'] #destination-dialog .destination-route {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-:root[data-game-layout='mobile'] #destination-map {
-  border-radius: 3px;
-}
-
-:root[data-game-layout='mobile'] #destination-map-heading,
-:root[data-game-layout='mobile'] .destination-map-heading {
-  top: 4px;
-  right: 4px;
-  max-width: calc(100% - 8px);
-  gap: 4px;
-  padding: 2px 4px;
-}
-
-:root[data-game-layout='mobile'] .destination-map-heading small {
-  overflow: hidden;
-  font-size: 8px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-:root[data-game-layout='mobile'] #destination-dialog > footer {
-  flex: 0 0 48px;
-  min-height: 48px;
-  gap: 5px;
-  padding: 2px 0;
-}
-
-:root[data-game-layout='mobile'] #destination-dialog #destination-status {
-  font-size: 9px;
-}
-
-:root[data-game-layout='mobile'] #destination-dialog .destination-footer-actions {
-  gap: 4px;
-}
-
-:root[data-game-layout='mobile'] #destination-dialog .destination-footer-actions > button {
-  min-width: 92px;
-  min-height: 44px;
-  padding-inline: 6px;
-  font-size: 10px;
-  letter-spacing: 0;
-}
-
-:root[data-game-layout='mobile'] #destination-sites {
-  max-width: 42vw;
-  overflow: auto;
-  touch-action: pan-y;
-}
-
-:root[data-game-layout='mobile'] #destination-lore[open],
-:root[data-game-layout='mobile'] #world-construction[open] {
-  display: flex;
-  flex-direction: column;
-}
-
-:root[data-game-layout='mobile'] #destination-lore > header,
-:root[data-game-layout='mobile'] #world-construction > header {
-  display: flex;
-  flex: 0 0 36px;
-  align-items: center;
-  min-height: 36px;
-  max-height: 36px;
-  padding-inline: 8px;
-  border-bottom: 1px solid rgba(226, 192, 120, 0.2);
-}
-
-:root[data-game-layout='mobile'] #destination-lore > article,
-:root[data-game-layout='mobile'] #world-construction > textarea {
-  flex: 1 1 auto;
-  min-height: 0;
-  margin: 8px;
-  overflow: auto;
-  touch-action: pan-y;
-}
-
-:root[data-game-layout='mobile'] #world-construction > footer {
-  flex: 0 0 auto;
-  display: flex;
-  gap: 6px;
-  padding: 6px;
-}
-
-:root[data-game-layout='mobile'] #world-construction > footer button {
-  flex: 1 1 0;
-  min-height: 44px;
 }
 
 :root[data-game-layout='mobile'] #dining-dialog[open] {
@@ -4390,22 +4185,6 @@
 :root[data-game-layout='mobile'][data-mobile-keyboard='open'] #daily-setup .daily-setup-body {
   padding-block: 4px;
   scroll-padding-block: 8px;
-}
-
-:root[data-game-layout='mobile'][data-mobile-keyboard='open'] #world-construction > header,
-:root[data-game-layout='mobile'][data-mobile-keyboard='open'] #world-construction > footer {
-  display: none !important;
-}
-
-:root[data-game-layout='mobile'][data-mobile-keyboard='open'] #destination-dialog > header,
-:root[data-game-layout='mobile'][data-mobile-keyboard='open'] #destination-dialog > footer {
-  display: none !important;
-}
-
-:root[data-game-layout='mobile'][data-mobile-keyboard='open'] #world-brief {
-  flex: 1 1 auto;
-  min-height: 0;
-  margin: 4px;
 }
 
 @media (max-height: 340px) {
@@ -4840,9 +4619,6 @@
     #saves-dialog,
     #world-dialog,
     #daily-setup,
-    #destination-dialog,
-    #destination-lore,
-    #world-construction,
     #dining-dialog
   ):not(#party-panel):not(#prepare-character-dialog):not(#tavern-quests):not(
     :has(> #gal-stage)
@@ -4857,17 +4633,11 @@
 
 :root[data-game-layout='mobile']
   body
-  dialog:is(
-    #archive-dialog,
-    #journey-reservation-dialog,
-    #daily-setup,
-    #destination-dialog,
-    #destination-lore,
-    #world-construction,
-    #dining-dialog
-  ):not(#party-panel):not(#prepare-character-dialog):not(#tavern-quests):not(
-    :has(> #gal-stage)
-  ):not(:where(#start-screen)) {
+  dialog:is(#archive-dialog, #journey-reservation-dialog, #daily-setup, #dining-dialog):not(
+    #party-panel
+  ):not(#prepare-character-dialog):not(#tavern-quests):not(:has(> #gal-stage)):not(
+    :where(#start-screen)
+  ) {
   overflow: hidden !important;
 }
 
@@ -6108,4 +5878,67 @@
 :root[data-game-layout='mobile'] #guild-dialog :is(.guild-card-desc, .guild-card-obj) {
   font-size: 11px;
   line-height: 1.4;
+}
+
+:root[data-game-layout='mobile']
+  #party-panel[data-mobile-view='inspect']
+  .prepare-mobile-roster
+  button[data-bond-ready='true'],
+:root[data-game-layout='mobile']
+  .prepare-mobile-actions
+  button[data-mobile-inspect='bond'][data-bond-ready='true'] {
+  position: relative;
+  box-shadow:
+    inset 0 0 0 1px rgba(143, 214, 240, 0.7),
+    0 0 10px rgba(143, 214, 240, 0.24);
+}
+
+:root[data-game-layout='mobile']
+  #party-panel[data-mobile-view='inspect']
+  .prepare-mobile-roster
+  button[data-bond-ready='true']::after,
+:root[data-game-layout='mobile']
+  .prepare-mobile-actions
+  button[data-mobile-inspect='bond'][data-bond-ready='true']::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff5cf 0%, #8fd6f0 72%, #3d8fd6 100%);
+  box-shadow:
+    0 0 7px rgba(143, 214, 240, 0.95),
+    0 0 10px rgba(243, 210, 133, 0.7);
+  pointer-events: none;
+  animation: bond-ready-pulse 1.8s ease-in-out infinite;
+}
+
+:root[data-game-layout='mobile']
+  #party-panel[data-mobile-view='inspect']
+  .prepare-tabs
+  button[data-prepare-tab='bond'][data-bond-ready='true']::after {
+  top: 4px;
+  right: 4px;
+}
+
+:root[data-game-layout='mobile']
+  #party-panel[data-mobile-view='inspect']
+  .prepare-bond-row
+  button[data-bond-ready='true'] {
+  border: 1px solid rgba(143, 214, 240, 0.75);
+  background: linear-gradient(90deg, rgba(28, 56, 98, 0.62), rgba(162, 118, 46, 0.44));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-game-layout='mobile']
+    #party-panel[data-mobile-view='inspect']
+    .prepare-mobile-roster
+    button[data-bond-ready='true']::after,
+  :root[data-game-layout='mobile']
+    .prepare-mobile-actions
+    button[data-mobile-inspect='bond'][data-bond-ready='true']::after {
+    animation: none;
+  }
 }

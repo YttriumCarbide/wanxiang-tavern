@@ -1,5 +1,6 @@
 import { BIOMES } from '../content/biomes.js';
 import { REGIONS } from '../content/regions.js';
+import { rpBackground } from '../content/rp-backgrounds.js';
 export {
   buildAstrolabeBackdropSvg,
   buildCornerFiligreeSvg,
@@ -91,16 +92,16 @@ const VERIFIED_ARTWORK = {
     epilogue: './assets/events/silver-shield-exhibition-quest.webp',
   },
   'clocktower-gallery': {
-    intro: './assets/events/arcane-event.webp',
-    epilogue: './assets/events/relic-quest.webp',
+    intro: rpBackground('clocktower-gallery', 1),
+    epilogue: rpBackground('clocktower-gallery', 3),
   },
   'clocktower-radiant': {
-    intro: './assets/events/relic-event.webp',
-    epilogue: './assets/events/arcane-quest.webp',
+    intro: rpBackground('clocktower-radiant', 1),
+    epilogue: rpBackground('clocktower-radiant', 3),
   },
   'firmament-cascade': {
-    intro: './assets/events/tide-event.webp',
-    epilogue: './assets/events/xianxia-quest.webp',
+    intro: rpBackground('firmament-cascade', 1),
+    epilogue: rpBackground('firmament-cascade', 3),
   },
   tavern: {
     intro: './assets/title-tavern.png',

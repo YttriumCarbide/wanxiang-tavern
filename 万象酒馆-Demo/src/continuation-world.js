@@ -1,9 +1,9 @@
-import { MAINLINE_DUNGEONS, isEndless } from './worlds.js';
+import { CONTINUATION_DUNGEONS, isEndless } from './worlds.js';
 
 export function needsContinuationWorld(library, node) {
   return (
     !!node &&
-    MAINLINE_DUNGEONS.includes(node.map) &&
+    CONTINUATION_DUNGEONS.includes(node.map) &&
     (node.endless === true || isEndless(node)) &&
     !node.world &&
     !(library.worlds || []).some((world) => world.id === node.map && world.continuationPrepared)

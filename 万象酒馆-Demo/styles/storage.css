@@ -5,11 +5,11 @@
   margin: 0 auto;
   max-width: 640px;
   padding: 18px 24px;
-  color: #e5d7b5;
-  background: #142723;
-  border: 1px solid #bca56e;
-  border-radius: 12px;
-  box-shadow: 0 12px 40px #0008;
+  color: var(--astral-text);
+  background: var(--astral-hatch), var(--astral-panel-bg);
+  border: 1px solid var(--border-gold);
+  border-radius: 4px;
+  box-shadow: var(--astral-frame-shadow);
 }
 
 .local-data-panel {

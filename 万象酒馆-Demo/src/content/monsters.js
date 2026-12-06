@@ -2,6 +2,8 @@ import { FOREST_MONSTER_LORE } from './forest-lore.js';
 import { FROST_ENEMIES, FROST_BOSSES } from './frost-adversaries.js';
 import { LADDER_ENEMIES, LADDER_BOSSES } from './ladder-adversaries.js';
 import { COMMON_ENEMIES, COMMON_BOSSES } from './common-adversaries.js';
+import { ELEMENTAL_SPIRIT_ENEMIES } from './elemental-spirits.js';
+import { WILDERNESS_ENEMIES, WILDERNESS_BOSSES } from './wilderness-adversaries.js';
 import { monsterNarrativeText } from '../ai/monster-narrative.js';
 /** Narrative setting only. Encounter identities and combat capabilities come from data.js. */
 export const MONSTER_LORE = Object.freeze({
@@ -502,11 +504,62 @@ export const FIRMAMENT_MONSTER_LORE = Object.freeze({
   },
   firmamentSkyShark: {
     appearance:
-      '潜伏在穹苍天瀑深池中的超巨型渊海霸主：常态仅于沸腾浪环中露出覆盖青蓝战皮与白金大理石肩甲的上半身、鎏金巨背鳍与浮空星环，宽阔巨颚排满雪白利齿。',
+      '潜伏在穹苍天瀑深池中的超巨型渊海霸主：常态仅于沸腾浪环中露出覆盖青蓝战皮与白金大理石肩甲的上半身与鎏金巨背鳍，宽阔巨颚排满雪白利齿。',
     habits:
       '统治天瀑深渊的绝对掠食者，平时半身潜浮水面蓄势巡弋，锁定猎物瞬间便会展露完整尾躯破水飞跃。',
     motion:
       '捕猎时先微沉水下蓄力，随即整躯跃出水面扑向目标撕咬，紧接着俯冲扎入水下并潜游回到原位破浪重现。',
+  },
+});
+
+export const WILDERNESS_MONSTER_LORE = Object.freeze({
+  wildernessWindwolfMatriarch: {
+    appearance:
+      '体型远超寻常野狼的苍毛巨狼母，颈周生满如青色草浪般翻涌的长鬃，双目泛着冷冽琥珀光，四爪沾满旧驿道的干草与泥尘。',
+    habits:
+      '统御星钟城东郊旷野群狼的领主，嗅觉敏锐且极具领地意识，惯于借草坡风向隐蔽踪迹，驱使狼群将闯入荒野车辙的来客步步逼入包围圈。',
+    motion:
+      '低伏身躯蓄势片刻，随即化作苍色风影疾扑撕咬，并仰天长啸鼓动周身风鬃，以狂风般的连续扑击压迫对手。',
+  },
+  wildernessSkybannerGriffin: {
+    appearance:
+      '狮躯雄健、鹰翼舒展如金幡的晴空巨禽，翼羽在白昼天光下泛着暖金光泽，锋利钩喙与双爪覆有浅铜色角质硬鳞。',
+    habits:
+      '盘踞在晴风旷野北侧残拱与高丘之巅，俯瞰整条东郊旧商道，对踏入高坡视野范围的大型猎物与商队有着强烈敌意。',
+    motion:
+      '常在高空借暖风盘旋俯视，伺机收翼高速俯冲突袭，或振起巨翼卷出夹带尘沙与金羽的烈风气浪逼退来犯者。',
+  },
+  wildernessCairnTitan: {
+    appearance:
+      '由整段古代日轮界碑与巨型花岗岩块自然聚拢而成的巍峨石巨人，肩头生满野草与苍苔，胸口及石臂表面铭刻着微亮的太阳方位符文。',
+    habits:
+      '矗立在风化界碑与残破石拱深处的古老守护者，平日静卧如荒原石丘，一旦察觉石碑遗迹遭到惊扰，便会缓缓苏醒阻断前路。',
+    motion:
+      '迈动沉重岩足震响大地，高举刻满日纹的巨石手臂轰然砸落，或吸聚周遭碎石与地脉岩块加固身躯并震起飞石雨。',
+  },
+  wildernessMeadowSovereign: {
+    appearance:
+      '身姿高大如林冠的旷野神鹿，繁复分叉的玉色巨角间绽满金白野花与翠绿嫩叶，皮毛映着浅绿草辉，踏过之处野草随步疯长。',
+    habits:
+      '栖息于林缘石坎与繁花草甸深处的原野之主，性情孤高而警觉，能引动草原草木与日光生机驱离破坏林缘宁静的入侵者。',
+    motion:
+      '轻跃间卷起漫天金白花瓣与花粉岚雾，俯首挥动繁花巨角挑击，并在日光下召来缠绕地面的荆藤与清澈光束。',
+  },
+  wildernessSunroadCenturion: {
+    appearance:
+      '身披斑驳黄铜胸甲与褪色绯红旧披风的重装游骑首领，面甲之下神情冷峻，手持长柄战矛与刻有残缺星钟徽记的厚重方盾。',
+    habits:
+      '常年徘徊在枯树路标与帝国旧驿道沿线，仍固守着早已废止的古道巡检旧律，将未经许可擅闯残道的旅人视作可疑分子予以拦截。',
+    motion:
+      '架起方盾稳步推进，以沉稳而凌厉的战矛直刺与横扫压制阵线，危机之际会高声喝令并发动决死冲锋。',
+  },
+  reliclightPatroller: {
+    appearance:
+      '游荡在晴风旷野远丘哨岗与旧界碑间的遗光文明自律霸主。低伏的白瓷鎏金重装机身由六条黑曜机械长足支撑，顶部圆穹炮塔嵌有一枚赤金独眼透镜，外壳饰有日冕星徽。',
+    habits:
+      '失落纪元遗留至今的旷野巡逻构装，仍按残存的古老指令沿界碑网络周期性巡弋。平日步伐平稳而静默，一旦光学透镜察觉异常热源或陌生闯入者，便会立刻切入高危肃清态。',
+    motion:
+      '六条机械长足可交替狂奔碾过草坡、旋身甩动前足横切，也能压低机身稳固炮塔，聚能射出赤金激光束或横向扫射整片旷野。',
   },
 });
 
@@ -525,7 +578,11 @@ export const ALL_MONSTER_LORE = Object.freeze({
     ...LADDER_BOSSES,
     ...COMMON_ENEMIES,
     ...COMMON_BOSSES,
+    ...ELEMENTAL_SPIRIT_ENEMIES,
+    ...WILDERNESS_ENEMIES,
+    ...WILDERNESS_BOSSES,
   ]),
+  ...WILDERNESS_MONSTER_LORE,
 });
 
 export function monsterWorldbook(id, name) {

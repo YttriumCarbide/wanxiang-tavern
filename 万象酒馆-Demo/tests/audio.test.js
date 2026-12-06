@@ -50,9 +50,30 @@ test('game music tracks exist, load properly and are valid audio files', async (
   }
 });
 
-test('all battle and interface cues have original layered WAV samples', async () => {
-  assert.equal(SFX_NAMES.length, Object.keys(SOUND_CUES).length);
-  for (const name of Object.keys(SOUND_CUES)) {
+test('all battle and interface cues have original layered WAV samples or synth-only UI definitions', async () => {
+  const synthOnlyCues = Object.keys(SOUND_CUES).filter(
+    (name) =>
+      name.startsWith('destination-') ||
+      [
+        'patroller-leg-break',
+        'shark-breach-splash',
+        'shark-submerge',
+        'clock-tick',
+        'clock-chime-minor',
+        'clock-rewind',
+      ].includes(name),
+  );
+  assert(synthOnlyCues.length > 0, 'expected pure WebAudio destination-* UI cues');
+  assert.equal(SFX_NAMES.length + synthOnlyCues.length, Object.keys(SOUND_CUES).length);
+  for (const name of synthOnlyCues) {
+    assert.equal(SFX[name], undefined, `${name}: synth-only cue should not map to WAV`);
+    assert(
+      Array.isArray(SOUND_CUES[name]) && SOUND_CUES[name].length > 0,
+      `${name}: missing synth tones`,
+    );
+  }
+  for (const name of SFX_NAMES) {
+    assert(SOUND_CUES[name], `${name}: missing SOUND_CUES fallback`);
     assert(SFX[name], `${name}: missing sample mapping`);
     const file = await readFile(
       new URL('../' + SFX[name].file.replace(/^\.\//, ''), import.meta.url),
@@ -106,6 +127,16 @@ test('overlord bosses and outdoor town scenes route to their dedicated BGM track
   assert.equal(
     encounterMusic({ map: 'tide', boss: true, enemyIds: ['radiantWyvern'] }),
     'wyvernBoss',
+  );
+  assert.equal(
+    MUSIC[encounterMusic({ map: 'wilderness', boss: true, enemyIds: ['reliclightPatroller'] })]
+      .name,
+    '界碑的警鸣',
+  );
+  assert.equal(
+    MUSIC[encounterMusic({ map: 'firmament-cascade', boss: true, enemyIds: ['firmamentSkyShark'] })]
+      .name,
+    '天瀑的猎影',
   );
   assert.equal(
     encounterMusic({
@@ -166,4 +197,10 @@ test('a confirmed Boss death schedules charge, fracture and lingering tones with
   alive.after.units.bossGate.hp = 1;
   assert(!combatCues(alive, state).some((cue) => cue.name.startsWith('boss-death')));
   assert(!combatCues(event, event.after).some((cue) => cue.name.startsWith('boss-death')));
+});
+
+test('defeat sfx configuration is audible and valid', () => {
+  assert(SFX.defeat, 'defeat sfx should exist');
+  assert.equal(SFX.defeat.file, './assets/audio/sfx/defeat.wav');
+  assert(SFX.defeat.gain >= 0.7 && SFX.defeat.gain <= 1, 'defeat gain should be clearly audible');
 });

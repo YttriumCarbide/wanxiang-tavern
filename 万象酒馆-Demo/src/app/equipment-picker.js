@@ -200,7 +200,9 @@ function previewMarkup(entry, currentEquippedEntry = null) {
       ${stats ? `<div class="px-stat-grid">${stats}</div>` : ''}
       ${skillsHtml}
       ${
-        entry.ring || !skillsList.length || entry.summaryText
+        entry.ring ||
+        Boolean(entry.item.dcBonus) ||
+        (!skillsList.length && Boolean(entry.item.rules?.length))
           ? `<div class="px-effect-box">
               <small>${entry.ring ? '纹章共鸣效果' : '装备效果说明'}</small>
               <p>${escapeText(entry.summaryText || '暂无额外说明。')}</p>
@@ -322,13 +324,6 @@ export function createEquipmentPicker(context, description) {
                 )
                 .join('')
             : '';
-        const rowSkills = collectEntrySkills(entry)
-          .slice(0, 3)
-          .map(
-            ({ skill, points }) =>
-              `<span class="px-row-skill">${escapeText(skill.name)} Lv.${points}</span>`,
-          )
-          .join('');
         const rowSockets =
           !entry.ring && entry.item?.sockets?.length
             ? `<span class="px-row-sockets">${entry.item.sockets
@@ -340,8 +335,8 @@ export function createEquipmentPicker(context, description) {
                 .join('')}</span>`
             : '';
         const rowMeta =
-          rowStats || rowSkills || rowSockets
-            ? `<div class="px-row-meta">${rowStats}${rowSkills}${rowSockets}</div>`
+          rowStats || rowSockets
+            ? `<div class="px-row-meta">${rowStats}${rowSockets}</div>`
             : entry.summaryText
               ? `<p>${escapeText(entry.summaryText)}</p>`
               : '';

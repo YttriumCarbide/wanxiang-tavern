@@ -39,7 +39,7 @@ test('each city directory provides the three facilities at in-city locations', (
 
 test('empire transition dungeons cover low, mid, and high tiers cleanly using existing biomes', () => {
   assert.deepEqual([...BASE_WORLDS], ['mill', 'ruins', 'forest', 'frost', 'forge', 'tide']);
-  assert.equal(EMPIRE_TRANSITION_DUNGEONS.length, 8);
+  assert.equal(EMPIRE_TRANSITION_DUNGEONS.length, 10);
   assert(EMPIRE_TRANSITION_DUNGEONS.includes('graystone-quarry'));
   const lib = newLibrary();
 
@@ -581,6 +581,7 @@ test('bounties spawn wild skirmishes on accept, preserve them across refreshes, 
   assert.equal(isBountyReadyToClaim(accepted.quest), true);
 
   // Read-only projection surfaces authored region chapters & official dungeons without mutating official definitions
+  lib.exploration.ruins.completed = 1;
   const chapters = buildMainlineArchiveEntries(lib);
   assert(chapters.some((c) => c.mapId === 'ruins' && c.type === 'mainline' && c.isProjection));
   const ruinsEntry = chapters.find((c) => c.mapId === 'ruins');

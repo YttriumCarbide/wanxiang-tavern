@@ -47,9 +47,9 @@ function monsterEntriesById(book) {
 test('the official enemy pools use 14 standard species and six categories, with protected names unchanged', () => {
   assert.deepEqual(
     officialEnemyPools.map((pool) => Object.keys(pool).length),
-    [183, 7, 27, 7],
+    [252, 7, 27, 7],
   );
-  assert.equal(new Set(officialEnemyPools.flatMap((pool) => Object.keys(pool))).size, 190);
+  assert.equal(new Set(officialEnemyPools.flatMap((pool) => Object.keys(pool))).size, 259);
   assert.deepEqual(
     ENEMY_ARCHIVE_CATEGORIES.map(({ label }) => label),
     ['野兽/魔兽', '虫甲/奇异', '构装/机械', '人形阵营', '灵体/能量', '其他'],
@@ -76,14 +76,14 @@ test('the official enemy pools use 14 standard species and six categories, with 
     counts[enemy.category] += 1;
   }
   assert.deepEqual(counts, {
-    beast: 26,
-    insect: 25,
-    construct: 22,
-    humanoid: 35,
-    spirit: 11,
+    beast: 48,
+    insect: 31,
+    construct: 46,
+    humanoid: 38,
+    spirit: 25,
     other: 71,
   });
-  assert.equal(speciesCount, 75);
+  assert.equal(speciesCount, 116);
 
   const archivedMinionNames = {
     arenaClockworkLion: '发条机兵',
@@ -211,7 +211,7 @@ test('archive categories narrow each tier without bypassing seen IDs or splittin
   const full = filterEnemyArchiveBuckets(buckets, { category: 'construct', unlockAll: true });
   const constructs = full.visibleBuckets.minion.filter((item) => item.category === 'construct');
   assert(constructs.some(({ id }) => id === 'scrapHound'));
-  assert.deepEqual(full.categoryStats.construct, { unlocked: 12, total: 12 });
+  assert.deepEqual(full.categoryStats.construct, { unlocked: 24, total: 24 });
   assert.equal(constructs.length, full.categoryStats.construct.total);
   assert(full.visibleBuckets.elite.length > 0, 'non-minion tiers ignore category filtering');
 });
@@ -436,61 +436,58 @@ test('builtin UID 28 documents taxonomy and fresh and saved monster entries keep
   }
 
   const sourceEntries = monsterEntriesById(builtin);
-  const fresh = monsterEntriesById(syncBuiltinWorldbook({ entries: {} }, builtin));
+  const groupEntriesByMonster = new Map();
+  for (const entry of Object.values(builtin.entries)) {
+    for (const mid of entry.extensions?.wanxiang?.monsterIds || []) {
+      groupEntriesByMonster.set(mid, entry);
+    }
+  }
+  const freshBook = syncBuiltinWorldbook({ entries: {} }, builtin);
   const legacyEntries = {};
   const customText = '\n用户保存的补充字段。';
+  let uidCursor = 9000;
   for (const [id, name] of Object.entries(ENEMY_DISPLAY_NAME_OVERRIDES)) {
-    const source = sourceEntries.get(id);
-    const entry = fresh.get(id);
+    const groupEntry = groupEntriesByMonster.get(id);
     const legacyName = ENEMY_LEGACY_DISPLAY_NAME_OVERRIDES[id];
-    assert(source && entry, `${id} builtin entry`);
-    assert(legacyName && source.key.includes(legacyName), `${id} legacy display-name alias`);
-    assert.deepEqual(source.key.slice(0, 2), [id, name], `${id} builtin primary keys`);
-    assert.equal(source.comment, `怪物图鉴：${name}`, `${id} builtin title`);
-    assert.equal(source.content.split('\n')[0], `名称：${name}`, `${id} builtin name line`);
-    const lore = source.content.slice(source.content.indexOf('\n') + 1);
-    assert.deepEqual(entry.key, [
-      id,
-      name,
-      ...source.key.filter((key) => key !== id && key !== name),
-    ]);
-    assert.equal(entry.comment, `怪物图鉴：${name}`);
-    assert.equal(entry.content, `名称：${name}\n${lore}`);
+    assert(groupEntry, `${id} builtin species group entry`);
+    assert(legacyName && groupEntry.key.includes(legacyName), `${id} legacy display-name alias`);
+    assert(groupEntry.key.includes(id) && groupEntry.key.includes(name), `${id} group keys`);
+    assert(groupEntry.content.includes(name), `${id} group content mentions ${name}`);
 
-    const saved = structuredClone(source);
-    saved.key = [
-      id,
-      legacyName,
-      ...source.key.filter((key) => key !== id && key !== name && key !== legacyName),
-    ];
-    saved.comment = `怪物图鉴：${legacyName}`;
-    saved.content = saved.content.replace(/^名称：[^\r\n]*/, `名称：${legacyName}`) + customText;
-    saved.key.push(`用户自定义触发词:${id}`);
-    legacyEntries[saved.uid] = saved;
+    const uid = uidCursor++;
+    legacyEntries[uid] = {
+      uid,
+      key: [id, legacyName, `用户自定义触发词:${id}`],
+      comment: `怪物图鉴：${legacyName}`,
+      content: `名称：${legacyName}\n旧条目正文。${customText}`,
+      extensions: {
+        wanxiang: {
+          monsterId: id,
+          ...(id === 'mossSlime' ? { userEdited: true } : {}),
+        },
+      },
+    };
   }
   const migrated = syncBuiltinWorldbook({ entries: legacyEntries }, builtin);
   const migratedById = monsterEntriesById(migrated);
-  for (const [id, name] of Object.entries(ENEMY_DISPLAY_NAME_OVERRIDES)) {
-    const entry = migratedById.get(id);
-    const source = sourceEntries.get(id);
-    assert.equal(entry.uid, source.uid);
-    assert.deepEqual(entry.key, [
-      id,
-      name,
-      ...source.key.filter((key) => key !== id && key !== name),
-      `用户自定义触发词:${id}`,
-    ]);
-    assert.equal(entry.comment, `怪物图鉴：${name}`);
-    assert.equal(entry.content, fresh.get(id).content + customText);
+  for (const id of Object.keys(ENEMY_DISPLAY_NAME_OVERRIDES)) {
+    if (id === 'mossSlime') {
+      const kept = migratedById.get(id);
+      assert(kept && kept.content.includes(customText), 'userEdited legacy minion entry preserved');
+    } else {
+      assert(!migratedById.has(id), `legacy non-edited minion ${id} cleaned up on migration`);
+    }
   }
   for (const id of ['bossGate', 'bossBloom', 'bossTide', 'ares', 'apepLamb']) {
     const source = sourceEntries.get(id);
     const entry = migratedById.get(id);
+    assert(source && entry, `${id} boss remains standalone`);
     assert.deepEqual(entry.key, source.key);
     assert.equal(entry.comment, source.comment);
     assert.equal(entry.content, source.content);
   }
   assert.deepEqual(syncBuiltinWorldbook(migrated, builtin), migrated);
+  assert(Object.values(freshBook.entries).some((e) => e.extensions?.wanxiang?.monsterGroupId));
 });
 
 test('builtin worldbook rebuild migrates monster aliases and restores missing quarry summon entries', () => {
@@ -528,20 +525,25 @@ test('builtin worldbook rebuild migrates monster aliases and restores missing qu
   assert.equal(nextUidRef.current, 42);
 });
 
-test('builtin monster lore reuses canon excerpts and adds the quarry summon as a separate entry', async () => {
+test('builtin monster lore compresses minions into species groups and keeps the quarry summon separate', async () => {
   const builtin = JSON.parse(
     await readFile(new URL('../assets/builtin-worldbook.json', import.meta.url), 'utf8'),
   );
   const entries = monsterEntriesById(builtin);
+  const groupEntries = Object.values(builtin.entries).filter(
+    (entry) => entry.extensions?.wanxiang?.monsterGroupId,
+  );
   for (const id of ['veilMender', 'sentryDrone']) {
-    const { name, description } = DEFINITIONS[id];
-    const { content } = entries.get(id);
-    const [heading, lore] = content.split('\n');
-    assert.equal(heading, `名称：${name}`);
-    assert(lore?.startsWith('设定：'), `${id} lore heading`);
-    const excerpt = lore.slice('设定：'.length);
-    assert(excerpt.trim() && description.startsWith(excerpt), `${id} uses existing canon`);
-    assert.equal(monsterNarrativeText(content), content, `${id} survives the lore builder`);
+    const { name } = DEFINITIONS[id];
+    const group = groupEntries.find((entry) => entry.extensions.wanxiang.monsterIds.includes(id));
+    assert(group, `${id} belongs to a species group`);
+    assert(group.key.includes(id) && group.key.includes(name));
+    assert(group.content.includes(`- ${name}：`), `${id} listed as compact variant`);
+    assert.equal(
+      monsterNarrativeText(group.content),
+      group.content,
+      `${id} group survives builder`,
+    );
   }
 
   const { id, name } = DEFINITIONS.riftDarkDust;

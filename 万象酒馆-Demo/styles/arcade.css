@@ -3,19 +3,11 @@
   width: min(600px, calc(100vw - 24px));
   height: min(760px, calc(100dvh - 24px));
   padding: 18px 24px;
-  border: 1px solid #ae9863;
-  border-radius: 5px 24px 5px 24px;
-  color: #eee5ce;
-  background:
-    linear-gradient(135deg, #d4b979 0 2px, transparent 2px) top left / 32px 32px no-repeat,
-    linear-gradient(-45deg, #d4b979 0 2px, transparent 2px) bottom right / 32px 32px no-repeat,
-    repeating-linear-gradient(0deg, transparent 0 3px, #83dac903 3px 4px),
-    radial-gradient(ellipse at 50% 48%, #1b4c44, #102824 45%, #091817 80%);
-  box-shadow:
-    0 32px 120px #000d,
-    0 0 0 5px #0b1a18,
-    0 0 0 6px #bca26940,
-    inset 0 0 0 5px #bba66b0d;
+  border: 1px solid var(--border-gold);
+  border-radius: 4px;
+  color: var(--astral-text);
+  background: var(--astral-hatch), var(--astral-panel-bg);
+  box-shadow: var(--astral-frame-shadow);
   overflow: hidden;
 }
 #arcade-dialog[open] {
@@ -331,14 +323,16 @@
 #arcade-completion {
   margin: auto;
   padding: 25px;
-  border: 1px solid #d3b774;
-  border-radius: 12px;
-  background: #132d26;
-  color: #eee1b7;
+  border: 1px solid var(--border-gold);
+  border-radius: 4px;
+  background: var(--astral-hatch), var(--astral-panel-bg);
+  color: var(--astral-text);
+  box-shadow: var(--astral-frame-shadow);
   max-width: min(440px, 90vw);
 }
 #arcade-completion::backdrop {
-  background: #06100bbd;
+  background: rgba(4, 5, 14, 0.78);
+  backdrop-filter: blur(6px);
 }
 #arcade-completion button {
   margin: 8px 8px 0 0;

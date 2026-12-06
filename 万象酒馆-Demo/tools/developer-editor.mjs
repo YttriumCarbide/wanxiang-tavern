@@ -62,6 +62,7 @@ export function mountDeveloperEditor(workshop) {
             <button type="button" data-command="clocktower-gallery">遗光时计塔</button>
             <button type="button" data-command="clocktower-radiant">圣辉钟庭</button>
             <button type="button" data-command="firmament-cascade">穹苍天瀑</button>
+            <button type="button" data-command="wilderness">晴风旷野</button>
           </div>
         </div>
       </fieldset>
@@ -319,6 +320,7 @@ export function mountDeveloperEditor(workshop) {
       return { map: 'clocktower-radiant', enemies: ['reliclightClock'] };
     if (action === 'firmament-cascade')
       return { map: 'firmament-cascade', enemies: ['tideJelly', 'moonMoth'] };
+    if (action === 'wilderness') return { map: 'wilderness', enemies: ['reliclightPatroller'] };
     if (action === 'reset-route') return { map: field('reset-map').value };
     if (action === 'failure') return { kind: field('failure').value };
     if (action === 'level' || action === 'speed') return { [action]: Number(field(action).value) };
@@ -371,6 +373,7 @@ export function mountDeveloperEditor(workshop) {
           'clocktower-gallery',
           'clocktower-radiant',
           'firmament-cascade',
+          'wilderness',
         ].includes(action)
           ? 'encounter'
           : action,

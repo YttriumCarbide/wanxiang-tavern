@@ -33,16 +33,34 @@ export function combatCues(event, before, speed = 1, visualDuration = 0) {
   if (event.type === 'swap') return [{ name: 'exchange', delay: 0 }];
   if (event.type === 'sinkingPlague' && event.actor === APEP_ID)
     return [{ name: 'apep-plague-tick', delay: 0 }, ...deathCues];
+  const mechanicCues = [];
+  if (event.clockRewind) {
+    mechanicCues.push({ name: 'clock-rewind', delay: 0 });
+  } else if (event.clockBellToll?.kind === 'six') {
+    mechanicCues.push({ name: 'clock-chime-minor', delay: 0 });
+  } else if (event.clockBellToll?.kind === 'twelve') {
+    mechanicCues.push({ name: 'reliclight-bell-toll', delay: 0 });
+  } else if (event.clockTick && Number(event.clockTick.delta) !== 0) {
+    mechanicCues.push({ name: 'clock-tick', delay: 0 });
+  }
+  if (event.sharkStanceChange === 'breached') {
+    mechanicCues.push({ name: 'shark-breach-splash', delay: 0 });
+  } else if (event.sharkStanceChange === 'submerged') {
+    mechanicCues.push({ name: 'shark-submerge', delay: 0 });
+  }
   const lambAttack = apepAttack(event);
   if (lambAttack) {
     const delay = ((visualDuration || 1500) * APEP_RELEASE) / (1000 * speed);
     return [
       { name: 'apep-inhale', delay: 0 },
       { name: `apep-${lambAttack.type}`, delay },
+      ...mechanicCues,
       ...deathCues,
     ];
   }
-  if (!['hero', 'enemy', 'counter', 'entrySkill'].includes(event.type)) return deathCues;
+  if (!['hero', 'enemy', 'counter', 'entrySkill'].includes(event.type)) {
+    return [...mechanicCues, ...deathCues];
+  }
   const friendly =
     !event.confusionTarget &&
     event.targets.length > 0 &&
@@ -52,7 +70,12 @@ export function combatCues(event, before, speed = 1, visualDuration = 0) {
   const delay = ((ATTACK_TIMING[style] || 640) * 0.7) / (1000 * speed);
   if (friendly) {
     const healing = event.targets.some((id) => event.after.units[id]?.hp > before.units[id]?.hp);
-    return [{ name: 'cast', delay: 0 }, { name: healing ? 'heal' : 'shield', delay }, ...deathCues];
+    return [
+      { name: 'cast', delay: 0 },
+      { name: healing ? 'heal' : 'shield', delay },
+      ...mechanicCues,
+      ...deathCues,
+    ];
   }
   if (event.sanctumTransform) {
     const impactFraction = def?.overlordImpactFractions?.[event.clip] ?? 0.46;
@@ -61,15 +84,52 @@ export function combatCues(event, before, speed = 1, visualDuration = 0) {
     return [
       { name: sound, delay: 0 },
       { name: 'reliclight-bell-toll', delay: impactSec },
+      ...mechanicCues,
       ...deathCues,
     ];
   }
   const sound = combatSoundStyle(style);
-  return [{ name: sound, delay: 0 }, { name: `${sound}-hit`, delay }, ...deathCues];
+  return [
+    { name: sound, delay: 0 },
+    { name: `${sound}-hit`, delay },
+    ...mechanicCues,
+    ...deathCues,
+  ];
 }
 
 // [wave, start Hz, end Hz, seconds, level, delay seconds, noise filter Hz]
 export const SOUND_CUES = {
+  'destination-gate': [
+    ['noise', 0, 0, 0.36, 0.05, 0, 1030],
+    ['sine', 98, 147, 0.52, 0.09],
+    ['triangle', 294, 392, 0.44, 0.032, 0.065],
+    ['sine', 784, 784, 0.52, 0.035, 0.14],
+  ],
+  'destination-index': [
+    ['noise', 0, 0, 0.08, 0.045, 0, 1950],
+    ['triangle', 490, 330, 0.085, 0.055],
+    ['sine', 660, 655, 0.105, 0.028, 0.04],
+  ],
+  'destination-paper': [
+    ['noise', 0, 0, 0.25, 0.068, 0, 1730],
+    ['noise', 0, 0, 0.095, 0.04, 0.12, 2750],
+    ['triangle', 192, 153, 0.15, 0.028, 0.11],
+  ],
+  'destination-pin': [
+    ['triangle', 476, 214, 0.076, 0.075],
+    ['sine', 1047, 1047, 0.19, 0.039, 0.025],
+  ],
+  'destination-return': [
+    ['noise', 0, 0, 0.14, 0.045, 0, 1320],
+    ['sine', 349, 233, 0.2, 0.047, 0.035],
+  ],
+  'destination-depart': [
+    ['sine', 75, 110, 0.62, 0.095],
+    ['noise', 0, 0, 0.43, 0.05, 0.02, 1330],
+    ['triangle', 220, 440, 0.35, 0.055, 0.055],
+    ['sine', 659, 659, 0.64, 0.04, 0.16],
+    ['sine', 880, 880, 0.57, 0.038, 0.25],
+  ],
   'apep-inhale': [
     ['sine', 48, 81, 0.54, 0.14],
     ['noise', 0, 0, 0.49, 0.085, 0.02, 460],
@@ -121,11 +181,44 @@ export const SOUND_CUES = {
     ['noise', 0, 0, 1.1, 0.035, 0, 800],
   ],
   'reliclight-bell-toll': [
-    ['sine', 96, 28, 1.15, 0.24],
-    ['sine', 146.83, 146.83, 2.2, 0.16, 0.01],
-    ['triangle', 293.66, 293.66, 1.85, 0.1, 0.02],
-    ['sine', 587.33, 587.33, 1.3, 0.06, 0.04],
-    ['noise', 0, 0, 0.55, 0.12, 0, 1400],
+    ['sine', 92, 28, 2.6, 0.48],
+    ['sine', 146.83, 146.83, 2.6, 0.38, 0.01],
+    ['triangle', 293.66, 293.66, 2.25, 0.26, 0.02],
+    ['sine', 587.33, 587.33, 1.8, 0.22, 0.035],
+    ['noise', 0, 0, 0.65, 0.28, 0, 1450],
+  ],
+  'clock-tick': [
+    ['triangle', 1820, 1120, 0.11, 0.36],
+    ['sine', 3120, 2480, 0.11, 0.24, 0.006],
+    ['noise', 0, 0, 0.065, 0.26, 0, 4400],
+  ],
+  'clock-chime-minor': [
+    ['sine', 293.66, 293.66, 1.3, 0.26],
+    ['sine', 587.33, 587.33, 1.3, 0.4, 0.01],
+    ['triangle', 880, 880, 1.05, 0.28, 0.02],
+    ['sine', 1174.66, 1174.66, 0.85, 0.18, 0.035],
+    ['noise', 0, 0, 0.14, 0.14, 0, 2500],
+  ],
+  'clock-rewind': [
+    ['sawtooth', 540, 130, 0.65, 0.34],
+    ['triangle', 980, 240, 0.56, 0.28, 0.025],
+    ['sine', 280, 72, 0.65, 0.38, 0.03],
+    ['noise', 0, 0, 0.42, 0.26, 0, 2200],
+  ],
+  'patroller-leg-break': [
+    ['triangle', 680, 145, 0.18, 0.14],
+    ['noise', 0, 0, 0.22, 0.15, 0, 2650],
+    ['sawtooth', 920, 210, 0.12, 0.06, 0.03],
+  ],
+  'shark-breach-splash': [
+    ['sine', 120, 36, 0.44, 0.2],
+    ['noise', 0, 0, 0.48, 0.16, 0.01, 2100],
+    ['triangle', 260, 82, 0.28, 0.075, 0.02],
+  ],
+  'shark-submerge': [
+    ['sine', 195, 52, 0.42, 0.14],
+    ['noise', 0, 0, 0.38, 0.095, 0.02, 540],
+    ['triangle', 310, 118, 0.26, 0.04, 0.05],
   ],
   'crystal-ram': [['triangle', 620, 1120, 0.24, 0.06]],
   'crystal-ram-hit': [

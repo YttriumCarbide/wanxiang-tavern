@@ -216,6 +216,7 @@ export const BIOMES = Object.freeze({
   wilderness: {
     name: '晴风旷野',
     asset: 'wilderness',
+    previewAsset: 'wilderness',
     sky: '#8ba4b8',
     light: '#fff2d2',
     fill: '#7ea86e',

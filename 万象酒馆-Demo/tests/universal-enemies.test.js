@@ -185,11 +185,15 @@ test('the additive prompt migration is idempotent and preserves custom entries a
   assert.equal(next.entries[2].disable, true);
   assert.equal(next.entries[2].order, 123);
   assert.deepEqual(syncBuiltinWorldbook(next, builtin), next);
-  const monsterIds = new Set(
-    Object.values(next.entries)
-      .map((entry) => entry.extensions?.wanxiang?.monsterId)
-      .filter(Boolean),
-  );
+  const monsterIds = new Set();
+  for (const entry of Object.values(next.entries)) {
+    if (entry.extensions?.wanxiang?.monsterId) {
+      monsterIds.add(entry.extensions.wanxiang.monsterId);
+    }
+    for (const id of entry.extensions?.wanxiang?.monsterIds || []) {
+      monsterIds.add(id);
+    }
+  }
   for (const enemy of all) assert(monsterIds.has(enemy.id));
   assert.equal(Object.keys(source.entries).length, 1);
 });

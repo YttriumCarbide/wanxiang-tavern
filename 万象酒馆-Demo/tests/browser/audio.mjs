@@ -184,6 +184,18 @@ export async function battleMusicChecks({ browser, baseURL }) {
       },
       { map: 'tide', boss: true, enemyIds: ['radiantWyvern'], tracks: ['wyvernBoss'] },
       {
+        map: 'wilderness',
+        boss: true,
+        enemyIds: ['reliclightPatroller'],
+        tracks: ['reliclightPatrollerBoss'],
+      },
+      {
+        map: 'firmament-cascade',
+        boss: true,
+        enemyIds: ['firmamentSkyShark'],
+        tracks: ['firmamentSkySharkBoss'],
+      },
+      {
         map: 'black-market',
         boss: true,
         enemyIds: ['banditSyndicateKing'],

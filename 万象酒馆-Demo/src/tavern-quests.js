@@ -235,6 +235,11 @@ export function buildMainlineArchiveEntries(library) {
   for (const [mapId, region] of Object.entries(REGIONS)) {
     const route = routes[mapId];
     if (!route || !Array.isArray(region?.nodes) || !region.nodes.length) continue;
+    const hasProgress =
+      (route.completed || 0) > 0 ||
+      (Array.isArray(route.cleared) && route.cleared.length > 0) ||
+      (Array.isArray(route.history) && route.history.length > 0);
+    if (!hasProgress) continue;
     const clearedIds = new Set((route.cleared || []).map((item) => item.nodeId).filter(Boolean));
     const frontier = Array.isArray(route.frontier) ? route.frontier : [];
     const currentNode = frontier.find((item) => item?.nodeId) || frontier[0] || null;

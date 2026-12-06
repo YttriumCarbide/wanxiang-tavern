@@ -18,8 +18,8 @@ export const QUARRY_ENEMIES = Object.freeze([
     title: '',
     description: '',
     color: '#9b5cf6',
-    portrait: 'rift-mote',
-    model: 'rift-mote.glb',
+    portrait: 'rift-dark-dust',
+    model: 'rift-dark-dust.glb',
     attackStyle: 'tide-ribbon',
     attackType: 'dark',
     hp: 32,
@@ -29,7 +29,7 @@ export const QUARRY_ENEMIES = Object.freeze([
     buffs: {},
     intents: [
       {
-        name: '暗尘冲击',
+        name: '暗尘撞',
         text: enemyIntentText({ effects: [{ type: 'damage', value: 7 }] }),
         slot: 1,
         effects: [{ type: 'damage', value: 7 }],
@@ -123,7 +123,7 @@ export const QUARRY_BOSSES = Object.freeze([
     ],
     enragedIntents: [
       move(
-        '裂隙碎岩重砸',
+        '碎岩重砸',
         '崩碎残枷高跃重砸矿岩，震伤全前场各9伤害并施加1层易伤。',
         [hit(9), buff('vulnerable', 1)],
         {
@@ -145,7 +145,7 @@ export const QUARRY_BOSSES = Object.freeze([
         },
       ),
       move(
-        '崩枷统御斩',
+        '崩枷斩',
         '左腕断枷横砸接紫晶右刃重劈中位13伤害，获得10护盾并震荡裂隙再度召尘。',
         [hit(13), selfShieldEffect(10)],
         {

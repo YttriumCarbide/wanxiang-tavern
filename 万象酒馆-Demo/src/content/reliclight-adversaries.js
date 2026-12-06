@@ -61,8 +61,8 @@ export const RELICLIGHT_ENEMIES = [
         '悬停于旷野低空的八角浮灯机偶：象牙白弧形护翼环抱菱形暖金灯核，黑铜星纹吊环随气流轻颤，一经惊扰便向正前射出灼目星束。',
     },
     [
-      move('微光探照束', '稳定聚焦正前格射出烫金光矢造成 5 伤害。', [hit(5)], { slot: 0 }),
-      move('余烬灯环闪', '抖落八芒星芒轻灼前排左格造成 6 伤害，自身获 2 护盾。', [hit(6)], {
+      move('探照光', '稳定聚焦正前格射出烫金光矢造成 5 伤害。', [hit(5)], { slot: 0 }),
+      move('闪光环', '抖落八芒星芒轻灼前排左格造成 6 伤害，自身获 2 护盾。', [hit(6)], {
         slot: 0,
         selfShield: 2,
       }),
@@ -84,8 +84,8 @@ export const RELICLIGHT_ENEMIES = [
         '修长优雅的象牙白猎犬型构装体，黑色皮带状金属束环扣紧四肢关节，嘴衔微型黄铜小提灯在草径间迅捷游猎。',
     },
     [
-      move('提灯扑噬', '贴地跃击中位造成 5 伤害。', [hit(5)], { slot: 1 }),
-      move('日冕衔刃斩', '甩动嵌金颈环刮伤前两格各 4 伤害。', [hit(4)], { slots: [0, 1] }),
+      move('扑咬', '贴地跃击中位造成 5 伤害。', [hit(5)], { slot: 1 }),
+      move('横扫', '甩动嵌金颈环刮伤前两格各 4 伤害。', [hit(4)], { slots: [0, 1] }),
     ],
   ),
   unit(
@@ -105,12 +105,12 @@ export const RELICLIGHT_ENEMIES = [
     },
     [
       move(
-        '鎏金星丝缚',
+        '丝缚',
         '射出细密金光丝缠住正前格造成 4 伤害并附加 1 迟缓。',
         [hit(4), buff('slow', 1)],
         { slot: 0 },
       ),
-      move('日晷尖足刺', '疾步攒刺中位造成 6 伤害。', [hit(6)], { slot: 1 }),
+      move('尖足刺', '疾步攒刺中位造成 6 伤害。', [hit(6)], { slot: 1 }),
     ],
   ),
   unit(
@@ -130,11 +130,11 @@ export const RELICLIGHT_ENEMIES = [
         '身披礼服般白金分瓣裙甲与黑色束腰的高挑机偶，持一面刻有日冕星轮的厚重圆盾护住阵脚，胸前悬着一颗缓缓明灭的灯核。',
     },
     [
-      move('日冕镇盾撞', '沉稳举盾前冲，对正前格造成 6 伤害并获 4 护盾。', [hit(6)], {
+      move('盾撞', '沉稳举盾前冲，对正前格造成 6 伤害并获 4 护盾。', [hit(6)], {
         slot: 0,
         selfShield: 4,
       }),
-      move('星纹横护阵', '张开白金折翼庇护阵列获 6 护盾，微震前两格各 4 伤害。', [hit(4)], {
+      move('举盾', '张开白金折翼庇护阵列获 6 护盾，微震前两格各 4 伤害。', [hit(4)], {
         slots: [0, 1],
         selfShield: 6,
       }),
@@ -156,15 +156,10 @@ export const RELICLIGHT_ENEMIES = [
         '四足黑铁铆钉扎入泥土的白色棱镜塔台，顶部浮着两圈反向旋转的金星环，能将天光折射为锐利光棱。',
     },
     [
-      move(
-        '多面折光炮',
-        '蓄能一瞬后直射中位造成 7 伤害并附加 1 致盲。',
-        [hit(7), buff('blind', 1)],
-        {
-          slot: 1,
-        },
-      ),
-      move('星环散射波', '向左右两侧扫出灼热金光各 5 伤害。', [hit(5)], { slots: [0, 2] }),
+      move('折光束', '蓄能一瞬后直射中位造成 7 伤害并附加 1 致盲。', [hit(7), buff('blind', 1)], {
+        slot: 1,
+      }),
+      move('散射光', '向左右两侧扫出灼热金光各 5 伤害。', [hit(5)], { slots: [0, 2] }),
     ],
   ),
   unit(
@@ -183,10 +178,10 @@ export const RELICLIGHT_ENEMIES = [
         '双翼宛如半透明象牙白绸纱的浮空机蛾，翼缘点缀碎金星纹，尾端垂着微型银钟与暖灯，振翅时会洒落扰人心神的金粉。',
     },
     [
-      move('清铃星粉掠', '低空掠过中位造成 5 伤害并附加 1 虚弱。', [hit(5), buff('weak', 1)], {
+      move('撒粉', '低空掠过中位造成 5 伤害并附加 1 虚弱。', [hit(5), buff('weak', 1)], {
         slot: 1,
       }),
-      move('余辉振翼风', '震动双翅扫过左中两格各 4 伤害。', [hit(4)], { slots: [0, 1] }),
+      move('振翼', '震动双翅扫过左中两格各 4 伤害。', [hit(4)], { slots: [0, 1] }),
     ],
   ),
   unit(
@@ -206,12 +201,12 @@ export const RELICLIGHT_ENEMIES = [
     },
     [
       move(
-        '星象刻痕',
+        '刻痕',
         '凌空划出金色符痕击中前位造成 5 伤害并附加 1 易伤。',
         [hit(5), buff('vulnerable', 1)],
         { slot: 0 },
       ),
-      move('典仪回光咒', '为己方全阵微幅稳固机壳（自身获 3 护盾并回复 3 生命）。', [heal(3)], {
+      move('微光愈', '为己方全阵微幅稳固机壳（自身获 3 护盾并回复 3 生命）。', [heal(3)], {
         slot: 1,
         selfShield: 3,
       }),
@@ -233,10 +228,10 @@ export const RELICLIGHT_ENEMIES = [
         '披挂白底金边肩甲与黑色绑腿的高瘦哨兵机偶，手持一柄冠有太阳徽记的长曜戟，动作像极了受过严格典仪训练的禁卫。',
     },
     [
-      move('日轮曜戟刺', '笔直突刺正前格造成 7 伤害并附加 1 流血。', [hit(7), buff('bleed', 1)], {
+      move('突刺', '笔直突刺正前格造成 7 伤害并附加 1 流血。', [hit(7), buff('bleed', 1)], {
         slot: 0,
       }),
-      move('横戟扫星芒', '挥动太阳戟头横扫前两格各 5 伤害。', [hit(5)], { slots: [0, 1] }),
+      move('横扫', '挥动太阳戟头横扫前两格各 5 伤害。', [hit(5)], { slots: [0, 1] }),
     ],
   ),
   unit(
@@ -256,12 +251,12 @@ export const RELICLIGHT_ENEMIES = [
     },
     [
       move(
-        '金灰灼洒',
+        '洒灰',
         '倾洒滚烫星灰击中前两格各 4 伤害并附加 1 易伤。',
         [hit(4), buff('vulnerable', 1)],
         { slots: [0, 1] },
       ),
-      move('炉芯续燃', '鼓动金火回复自身 5 生命并获 3 护盾。', [heal(5)], {
+      move('续燃', '鼓动金火回复自身 5 生命并获 3 护盾。', [heal(5)], {
         slot: 1,
         selfShield: 3,
       }),
@@ -283,13 +278,10 @@ export const RELICLIGHT_ENEMIES = [
         '装扮犹如白金舞裙少女的人形星偶，黑色交叉腿环与鎏金星链随舞步轻响，双手各自握着一把细窄日光刺剑。',
     },
     [
-      move(
-        '双星交错掠',
-        '踩着轻盈舞步斜斩中位造成 6 伤害并获 1 迅捷。',
-        [hit(6), selfBuff('haste', 1)],
-        { slot: 1 },
-      ),
-      move('回旋星裙斩', '旋身劈出弧光扫过前排全部三格各 4 伤害。', [hit(4)], { slots: [0, 1, 2] }),
+      move('双斩', '踩着轻盈舞步斜斩中位造成 6 伤害并获 1 迅捷。', [hit(6), selfBuff('haste', 1)], {
+        slot: 1,
+      }),
+      move('旋斩', '旋身劈出弧光扫过前排全部三格各 4 伤害。', [hit(4)], { slots: [0, 1, 2] }),
     ],
   ),
   unit(
@@ -308,11 +300,11 @@ export const RELICLIGHT_ENEMIES = [
         '背甲涂着象牙釉漆、边缘嵌满八角金星的圆滚机甲虫，前端一对细巧黄铜夹钳能随时衔起碎星砂焊补同伴甲壳。',
     },
     [
-      move('星砂焊钳撞', '钳击正前格造成 6 伤害，自身获 4 护盾。', [hit(6)], {
+      move('钳撞', '钳击正前格造成 6 伤害，自身获 4 护盾。', [hit(6)], {
         slot: 0,
         selfShield: 4,
       }),
-      move('日冕甲壳固护', '振鸣甲壳为自身附加 1 层硬甲与 5 护盾。', [selfBuff('iron', 1)], {
+      move('固壳', '振鸣甲壳为自身附加 1 层硬甲与 5 护盾。', [selfBuff('iron', 1)], {
         slot: 1,
         selfShield: 5,
       }),
@@ -339,12 +331,12 @@ export const RELICLIGHT_ENEMIES = [
     },
     [
       move(
-        '日冕耀剑裁决',
+        '日冕斩',
         '高举太阳长剑劈落正前格造成 11 伤害、2 易伤。',
         [hit(11), buff('vulnerable', 2)],
         { slot: 0 },
       ),
-      move('提灯金芒扫荡', '甩动灯焰与剑弧横斩前两格各 8 伤害并获 6 护盾。', [hit(8)], {
+      move('金芒横扫', '甩动灯焰与剑弧横斩前两格各 8 伤害并获 6 护盾。', [hit(8)], {
         slots: [0, 1],
         selfShield: 6,
       }),
@@ -368,13 +360,10 @@ export const RELICLIGHT_ENEMIES = [
         '身披星象长袍的白金构装术师，两座交错旋转的鎏金浑天仪环绕双肩，掌心悬着不断坍缩又展开的金光星核。',
     },
     [
-      move(
-        '浑天仪星坠',
-        '召唤金光星束贯穿全前场造成 7 伤害并附加 1 致盲。',
-        [hit(7), buff('blind', 1)],
-        { slots: [0, 1, 2] },
-      ),
-      move('时序逆转光轮', '转动星环打击中位 10 伤害并附加 2 迟缓。', [hit(10), buff('slow', 2)], {
+      move('星坠', '召唤金光星束贯穿全前场造成 7 伤害并附加 1 致盲。', [hit(7), buff('blind', 1)], {
+        slots: [0, 1, 2],
+      }),
+      move('逆时光轮', '转动星环打击中位 10 伤害并附加 2 迟缓。', [hit(10), buff('slow', 2)], {
         slot: 1,
       }),
     ],
@@ -399,11 +388,11 @@ export const RELICLIGHT_ENEMIES = [
         '双足厚重如城垛的白黑鎏金重装机甲，宽阔胸甲正中嵌着硕大日轮炉芯，每一步踏地都会激起一圈金色防壁。',
     },
     [
-      move('日轮盾墙压碎', '重踏震击全前场各 8 伤害，自身获 9 护盾。', [hit(8)], {
+      move('盾墙碾压', '重踏震击全前场各 8 伤害，自身获 9 护盾。', [hit(8)], {
         slots: [0, 1, 2],
         selfShield: 9,
       }),
-      move('重臂破垒拳', '猛击正前格造成 13 伤害并附加 2 虚弱。', [hit(13), buff('weak', 2)], {
+      move('破垒重拳', '猛击正前格造成 13 伤害并附加 2 虚弱。', [hit(13), buff('weak', 2)], {
         slot: 0,
       }),
     ],
@@ -427,13 +416,13 @@ export const RELICLIGHT_ENEMIES = [
     },
     [
       move(
-        '金钟震荡余波',
+        '钟鸣震波',
         '敲响巨型星灯钟震慑前两格各 9 伤害并附加 1 迟缓。',
         [hit(9), buff('slow', 1)],
         { slots: [0, 1] },
       ),
       move(
-        '余辉护钟鸣',
+        '余辉护钟',
         '鸣钟为自身回复 8 生命并获得 8 护盾，同时打击中位 7 伤害。',
         [hit(7), heal(8)],
         { slot: 1, selfShield: 8 },
@@ -465,10 +454,10 @@ export const RELICLIGHT_BOSSES = [
         '展开四片象牙白礼裙光翼的遗光首席剑偶，黑金束腰映衬着耀目日冕头饰，一柄丈长太阳星剑挥落时宛若烈日降临旷野。',
     },
     [
-      move('日冕十字星斩', '连斩前两格各 11 伤害并附加 2 流血。', [hit(11), buff('bleed', 2)], {
+      move('十字星斩', '连斩前两格各 11 伤害并附加 2 流血。', [hit(11), buff('bleed', 2)], {
         slots: [0, 1],
       }),
-      move('星翼提灯辉光', '振翼散射光刃全前场 9 伤害，自身获 9 护盾。', [hit(9)], {
+      move('翼灯辉光', '振翼散射光刃全前场 9 伤害，自身获 9 护盾。', [hit(9)], {
         slots: [0, 1, 2],
         selfShield: 9,
       }),
@@ -480,12 +469,12 @@ export const RELICLIGHT_BOSSES = [
       splitActions: true,
       enragedIntents: [
         move(
-          '炽日裁决剑雨',
+          '炽日剑雨',
           '展开全部白金光翼倾泻星剑全前场 13 伤害、2 易伤。',
           [hit(13), buff('vulnerable', 2)],
           { slots: [0, 1, 2] },
         ),
-        move('日冕终末刺', '聚焦日轮剑锋贯穿中位 20 伤害并获 12 护盾。', [hit(20)], {
+        move('终末贯刺', '聚焦日轮剑锋贯穿中位 20 伤害并获 12 护盾。', [hit(20)], {
           slot: 1,
           selfShield: 12,
         }),
@@ -515,13 +504,13 @@ export const RELICLIGHT_BOSSES = [
     },
     [
       move(
-        '三重天球聚束',
+        '天球聚束',
         '校对黄铜天环轰出强光全前场 10 伤害、1 致盲。',
         [hit(10), buff('blind', 1)],
         { slots: [0, 1, 2] },
       ),
       move(
-        '星轨校准压制',
+        '星轨压制',
         '引力重压中位 15 伤害并附加 2 迟缓，自身获 10 护盾。',
         [hit(15), buff('slow', 2)],
         { slot: 1, selfShield: 10 },
@@ -534,13 +523,13 @@ export const RELICLIGHT_BOSSES = [
       splitActions: true,
       enragedIntents: [
         move(
-          '大日浑天暴走',
+          '浑天暴走',
           '三环齐转引爆星昼冲击全前场 14 伤害、2 虚弱、2 易伤。',
           [hit(14), buff('weak', 2), buff('vulnerable', 2)],
           { slots: [0, 1, 2] },
         ),
         move(
-          '永恒灯核修复',
+          '灯核修复',
           '炽金提灯芯剧烈脉动，回复 18 生命并冲击中位 18 伤害。',
           [hit(18), heal(18)],
           { slot: 1 },
@@ -571,12 +560,12 @@ export const RELICLIGHT_BOSSES = [
     },
     [
       move(
-        '统御日冕剑弧',
+        '日冕剑弧',
         '宽袍鼓动挥出星刃击中全前场 10 伤害、1 易伤。',
         [hit(10), buff('vulnerable', 1)],
         { slots: [0, 1, 2] },
       ),
-      move('黄金提灯号令', '举高提灯激荡光潮打击中位 16 伤害，自身获 11 护盾。', [hit(16)], {
+      move('提灯号令', '举高提灯激荡光潮打击中位 16 伤害，自身获 11 护盾。', [hit(16)], {
         slot: 1,
         selfShield: 11,
       }),
@@ -588,12 +577,12 @@ export const RELICLIGHT_BOSSES = [
       splitActions: true,
       enragedIntents: [
         move(
-          '破晓白光重演',
+          '破晓白光',
           '灯核与星剑共鸣斩裂全前场 15 伤害、3 流血，自身获 10 护盾。',
           [hit(15), buff('bleed', 3)],
           { slots: [0, 1, 2], selfShield: 10 },
         ),
-        move('日冕终章落剑', '正面突进猛斩中位 22 伤害、2 虚弱。', [hit(22), buff('weak', 2)], {
+        move('终章落剑', '正面突进猛斩中位 22 伤害、2 虚弱。', [hit(22), buff('weak', 2)], {
           slot: 1,
         }),
       ],
@@ -608,9 +597,9 @@ export const RELICLIGHT_BOSSES = [
       attackStyle: 'void-collapse',
       attackType: 'light',
       weaknesses: ['lightning', 'dark', 'axe', 'brawl'],
-      toughness: 6,
-      hp: 240,
-      speed: 3,
+      toughness: 3,
+      hp: 295,
+      speed: 4,
       boss: true,
       overlord: true,
       standOnCard: true,
@@ -629,22 +618,23 @@ export const RELICLIGHT_BOSSES = [
       }),
       move(
         '星盘鸣响',
-        '钟锤敲出环形声浪，前场三位各受 9 点伤害和 1 层虚弱。遗光时钟获得 10 点护盾。',
-        [hit(9), buff('weak', 1)],
+        '钟锤敲出环形声浪，前场三位各受 8 点伤害和 1 层虚弱。遗光时钟获得 10 点护盾。',
+        [hit(8), buff('weak', 1)],
         {
           slots: [0, 1, 2],
           selfShield: 10,
           clip: 'Special_Attack',
+          fixedSpeed: 2,
         },
       ),
       move(
         '时序校准',
-        '表盘归位，前场中位受到 8 点伤害。遗光时钟回复 12 点生命并获得 14 点护盾。',
-        [hit(8), heal(12)],
+        '表盘归位，前场中位受到 8 点伤害。遗光时钟回复 10 点生命并获得 12 点护盾。',
+        [hit(8), heal(10)],
         {
           slot: 1,
           slots: [1],
-          selfShield: 14,
+          selfShield: 12,
           clip: 'Special_Action',
         },
       ),
@@ -658,7 +648,7 @@ export const RELICLIGHT_BOSSES = [
       finalPhaseActions: 3,
       splitActions: true,
       overlordPhases: [0.66, 0.33],
-      phaseShields: [0, 16, 22],
+      phaseShields: [0, 16, 24],
       overlordScaleHeight: 5.8,
       overlordFootprintX: 6.4,
       overlordFootprintZ: 5.4,
@@ -674,24 +664,25 @@ export const RELICLIGHT_BOSSES = [
         Normal_Attack: '巨钟摆击 / 日冕星摆连坠',
         Special_Attack: '星盘鸣响',
         Special_Action: '时序校准 / 逆转钟律',
-        Talon_Rend: '十二时辰大钟鸣',
+        Talon_Rend: '十二时鸣',
         Charge_Up: '钟锤蓄势',
         Break_Stagger: '失衡停摆',
       },
       enragedIntents: [
         move(
-          '十二时辰大钟鸣',
-          '钟体高扬后敲出重鸣，前场三位各受 14 点伤害和 2 层易伤。',
-          [hit(14), buff('vulnerable', 2)],
+          '十二时鸣',
+          '钟体高扬后敲出重鸣，前场三位各受 11 点伤害和 2 层易伤。',
+          [hit(11), buff('vulnerable', 2)],
           {
             slots: [0, 1, 2],
             clip: 'Talon_Rend',
+            fixedSpeed: 2,
           },
         ),
         move(
-          '日冕星摆连坠',
-          '星摆收向中路，钟锤下坠。前场中位受到 19 点伤害和 2 层流血。',
-          [hit(19), buff('bleed', 2)],
+          '星摆连坠',
+          '星摆收向中路，钟锤下坠。前场中位受到 16 点伤害和 2 层流血。',
+          [hit(16), buff('bleed', 2)],
           {
             slot: 1,
             slots: [1],
@@ -700,9 +691,9 @@ export const RELICLIGHT_BOSSES = [
         ),
         move(
           '逆转钟律',
-          '指针逆转，声浪向两翼分开。前场左位、右位各受 12 点伤害，遗光时钟获得 18 点护盾。',
-          [hit(12)],
-          { slots: [0, 2], selfShield: 18, clip: 'Special_Action' },
+          '指针逆转，声浪向两翼分开。前场左位、右位各受 10 点伤害，遗光时钟获得 16 点护盾。',
+          [hit(10)],
+          { slots: [0, 2], selfShield: 16, clip: 'Special_Action', fixedSpeed: 2 },
         ),
       ],
     },

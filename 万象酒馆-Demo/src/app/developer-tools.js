@@ -26,6 +26,7 @@ export function createDeveloperTools(context) {
   const quick = document.createElement('button');
   quick.type = 'button';
   quick.className = 'developer-quick';
+  quick.dataset.cornerIcon = '';
   const errors = [];
   const failureBadge = document.createElement('button');
   failureBadge.type = 'button';
@@ -51,9 +52,23 @@ export function createDeveloperTools(context) {
         <button type="button" data-dev-battle="bomb">引爆炸弹</button>
       </div>
     </fieldset><p role="status"></p>`;
-  document.querySelector('#speed')?.insertAdjacentElement('afterend', quick);
+  quick.title = '战斗调试';
+  quick.setAttribute('aria-label', '战斗调试');
+  quick.innerHTML = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M14.7 6.3a4 4 0 0 0 5 5l-9.2 9.2a2.1 2.1 0 1 1-3-3l9.2-9.2a4 4 0 0 0-2-2Z"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>`;
+  if (context.ledger?.mountCornerControl) {
+    context.ledger.mountCornerControl(quick, 'developer');
+  } else {
+    document.querySelector('#speed')?.insertAdjacentElement('afterend', quick);
+  }
   document.body.append(failureBadge, quickPanel);
-  quick.textContent = '战斗调试';
   let skip = false;
   let nextFailure = null;
   let running = false;

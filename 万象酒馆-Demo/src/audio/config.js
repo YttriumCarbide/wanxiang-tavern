@@ -111,6 +111,27 @@ export const MUSIC = Object.freeze({
     badge: '霸主',
     sceneLabel: '秘藏馆主·白鸦',
   }),
+  reliclightClockBoss: Object.freeze({
+    file: './assets/audio/boss-reliclight-clock.mp3',
+    name: '复苏的时光',
+    category: 'boss',
+    badge: '霸主',
+    sceneLabel: '遗光时钟',
+  }),
+  reliclightPatrollerBoss: Object.freeze({
+    file: './assets/audio/boss-reliclight-patroller.mp3',
+    name: '界碑的警鸣',
+    category: 'boss',
+    badge: '霸主',
+    sceneLabel: '遗光巡逻者',
+  }),
+  firmamentSkySharkBoss: Object.freeze({
+    file: './assets/audio/boss-firmament-sky-shark.mp3',
+    name: '天瀑的猎影',
+    category: 'boss',
+    badge: '霸主',
+    sceneLabel: '穹苍噬渊鲨',
+  }),
 });
 
 export const BGM_CATEGORIES = Object.freeze([
@@ -151,8 +172,9 @@ export const OVERLORD_MUSIC = Object.freeze({
   radiantWyvern: 'wyvernBoss',
   arenaQualifierIronCoach: 'arenaBoss',
   silverCrownSyndicateArchon: 'collectorBoss',
-  reliclightClock: 'puppetBoss',
-  firmamentSkyShark: 'wyvernBoss',
+  reliclightClock: 'reliclightClockBoss',
+  firmamentSkyShark: 'firmamentSkySharkBoss',
+  reliclightPatroller: 'reliclightPatrollerBoss',
 });
 
 /** Select music from the encounter's actual map, including repeated Boss definitions. */

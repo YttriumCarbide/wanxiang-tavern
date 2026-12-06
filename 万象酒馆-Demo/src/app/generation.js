@@ -41,6 +41,8 @@ import {
   characterWorldbook,
 } from '../ai/contracts.js';
 
+import { html } from '../shared/html.js';
+import { escapeText } from '../ui.js';
 import { query as $ } from './dom.js';
 import { createStoryFeed } from './story.js';
 import { recollectionScript } from '../recollections.js';
@@ -65,7 +67,7 @@ import {
   memoryHistory,
   tavernPrelude,
 } from '../memory.js';
-import { prepareSwapLesson } from '../companion-events.js';
+import { prepareEntryLesson } from '../companion-events.js';
 import { rearUnlocked } from '../formation-access.js';
 import { npcSummonStatus } from '../summoning.js';
 import { setGenerationLoadingVisible } from '../shared/scene-loading.js';
@@ -385,7 +387,7 @@ export function createGeneration(context) {
     presetEditor.syncProfile();
   }
   async function open(notice = '', kind) {
-    if (!['inn', 'event'].includes(session.runtime.mode)) return;
+    if (!['inn', 'event', 'battle'].includes(session.runtime.mode)) return;
     if ($('#destination-dialog')?.open) $('#destination-dialog').close();
     render();
     setTab('settings');
@@ -738,6 +740,8 @@ export function createGeneration(context) {
       throw Error('角色未保存，已保留契约与NPC归档。请先整理浏览器存储空间。');
     }
     summoned = entry;
+    context.shell?.renderParty?.();
+    context.ledger?.sync?.();
     $('#summoned-name').textContent = `${entry.setting.name} · 来客档案`;
     $('#summoned-lore').innerHTML = characterSheet(entry);
     $('#summoned-dialog').showModal();
@@ -836,7 +840,7 @@ export function createGeneration(context) {
         throw Error('召唤需要一份契约，完成副本后可获得。');
       if (kind === 'character') pendingSummon = summonInput;
       if (kind === 'script' && !quickTestOverlordsEnabled(session.ai.generationOptions))
-        prepareSwapLesson(library());
+        prepareEntryLesson(library(), session.journey.selectedNode);
       if (kind === 'script' && !(await departure.choose())) return;
       if (
         kind === 'script' &&
@@ -1039,6 +1043,62 @@ export function createGeneration(context) {
     return true;
   }
 
+  const readyBanner = document.createElement('aside');
+  readyBanner.id = 'script-ready-banner';
+  readyBanner.className = 'script-ready-banner';
+  readyBanner.setAttribute('role', 'status');
+  readyBanner.setAttribute('aria-live', 'polite');
+  readyBanner.hidden = true;
+  document.body.append(readyBanner);
+  let dismissedBookId = null;
+  let renderedReadyBannerKey = '';
+
+  function syncReadyBanner() {
+    const book = preparedBook();
+    const visible = Boolean(
+      book &&
+      !session.runtime.disposed &&
+      session.runtime.mode === 'inn' &&
+      !session.runtime.needsStart &&
+      book.id !== dismissedBookId &&
+      !context.ledger?.isOpen?.() &&
+      !document.body.classList.contains('gal-playing') &&
+      !document.body.classList.contains('ring-cabinet-open') &&
+      !document.body.classList.contains('street-atlas-open'),
+    );
+    readyBanner.hidden = !visible;
+    if (!visible) return;
+    const title = String(book.title || '').trim();
+    const key = `${book.id}:${title}`;
+    if (renderedReadyBannerKey === key) return;
+    renderedReadyBannerKey = key;
+    const message = title ? `剧本已生成，可进入：《${title}》` : '剧本已生成，可进入冒险';
+    readyBanner.innerHTML = html`<span class="script-ready-dot" aria-hidden="true"></span
+      ><span class="script-ready-copy" title="${escapeText(message)}">${escapeText(message)}</span
+      ><button type="button" class="script-ready-start" data-script-ready-start>开始</button
+      ><button
+        type="button"
+        class="script-ready-dismiss"
+        data-script-ready-dismiss
+        aria-label="关闭提示"
+        title="关闭提示"
+      >
+        ×
+      </button>`;
+  }
+
+  events.on(readyBanner, 'click', (event) => {
+    if (event.target.closest('[data-script-ready-start]')) {
+      departPrepared();
+      return;
+    }
+    if (event.target.closest('[data-script-ready-dismiss]')) {
+      const book = preparedBook();
+      if (book) dismissedBookId = book.id;
+      syncReadyBanner();
+    }
+  });
+
   function showPreparedReservation(book, steps = book.reservationSteps || 1) {
     setReservationStatus({
       text: '下章筹备 ' + steps + '/' + steps + '（已就绪）',
@@ -1047,6 +1107,7 @@ export function createGeneration(context) {
       cancelLabel: '取消预约',
       onCancel: () => cancelReservation({ clearPrepared: true }),
     });
+    syncReadyBanner();
   }
 
   function noticePendingReservation(node) {
@@ -1198,13 +1259,16 @@ export function createGeneration(context) {
     session.ai.backgroundScriptReservation?.controller.abort();
     session.ai.backgroundScriptReservation = null;
     requests.delete('background-script');
+    dismissedBookId = null;
     setReservationStatus(null);
+    syncReadyBanner();
     renderDeveloperOptions();
     context.destinations?.refreshReservation?.();
     return true;
   }
   const restoredReservation = preparedBook();
   if (restoredReservation?.reservationSteps) showPreparedReservation(restoredReservation);
+  else syncReadyBanner();
   events.on($('#ai-cancel'), 'click', abortRequests);
   events.on($('#generation-progress-cancel'), 'click', abortRequests);
   events.on($('#prepare-cancel-generation'), 'click', abortRequests);
@@ -1436,8 +1500,10 @@ export function createGeneration(context) {
       if (session.ai.backgroundScriptReservation || preparedBook()?.reservationSteps)
         cancelReservation();
       session.ai.library = value;
+      dismissedBookId = null;
       const restored = preparedBook();
       if (restored?.reservationSteps) showPreparedReservation(restored);
+      else syncReadyBanner();
       context.chat?.leave();
       context.chat?.resetSelection();
       session.ai.activeScript = null;
@@ -1490,7 +1556,7 @@ export function createGeneration(context) {
         story.reset();
         return compileRoster(library());
       }
-      prepareSwapLesson(library());
+      prepareEntryLesson(library(), session.journey.selectedNode);
       if (!generationEnabled(session.ai.generationOptions, 'scriptApi') && !library().prepared) {
         const input = scriptInput();
         const book = {
@@ -1529,7 +1595,9 @@ export function createGeneration(context) {
         : null;
       if (book) {
         library().prepared = null;
+        dismissedBookId = null;
         if (book.reservationSteps) setReservationStatus(null);
+        syncReadyBanner();
         if (isTestScriptRecord(book)) {
           library().scripts = library().scripts.filter((entry) => entry.id !== book.id);
         } else {
@@ -1563,10 +1631,12 @@ export function createGeneration(context) {
       story.reset();
       return compileRoster(library());
     },
+    syncReadyBanner,
     dispose() {
       worldEditor.dispose();
       abortRequests();
       session.ai.backgroundScriptReservation?.controller.abort();
+      readyBanner.remove();
       story.dispose();
     },
   };

@@ -44,10 +44,10 @@
 #gal-dungeon-menu button {
   flex: 1;
   padding: 14px;
-  border: 1px solid #c7ae7277;
-  border-radius: 7px;
-  background: #17372ee8;
-  color: #ead9ac;
+  border: 1px solid var(--border-gold);
+  border-radius: 4px;
+  background: var(--astral-card-bg);
+  color: var(--astral-gold-hi);
   font-size: 16px;
 }
 #battle.show-reading-controls #gal-dungeon-menu {

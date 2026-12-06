@@ -1,5 +1,5 @@
 import { storeBondStory } from './bond-stories.js';
-import { instantiateEquipmentFromDescriptor } from './equipment.js';
+import { deliverJourneyEquipment, instantiateEquipmentFromDescriptor } from './equipment.js';
 import { normalizeInvitationTopics } from './invitation.js';
 import { dungeonMemoryText, memoryHash } from './memory.js';
 
@@ -46,7 +46,7 @@ export function applyDungeonVariables(library, job, result) {
     }
   }
   storeBondStory(library, result.bond);
-  if (!victory) return;
+  if (!victory) return [];
   storeSummary(record, result.summary, dungeonMemoryText(record));
   if (result.nextHook?.trim()) {
     record.nextHook = { ...record.nextHook, setting: result.nextHook.trim() };
@@ -73,6 +73,7 @@ export function applyDungeonVariables(library, job, result) {
     );
     library.equipment.catalog.push(template);
   }
+  return deliverJourneyEquipment(library);
 }
 
 export function applyInvitationVariables(library, id, result) {

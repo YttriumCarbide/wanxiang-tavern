@@ -1,10 +1,22 @@
 {
-  "scopes": ["quality", "models", "core", "overlord-vfx"],
-  "coreFiles": [
-    "tests/clocktower-reliclight.test.js",
-    "tests/monsters-overlords.test.js",
-    "tests/combat-overhaul.test.js",
-    "tests/assets.test.js",
-    "tests/enemy-base-values.test.js"
-  ]
+  "scopes": [
+    "quality",
+    "core",
+    "ui",
+    "daily",
+    "overland",
+    "preparation",
+    "destinations",
+    "equipment",
+    "audio",
+    "onboarding",
+    "tutorial-revision",
+    "first-run",
+    "developer-mode",
+    "universal-enemies",
+    "overlord-vfx",
+    "intents",
+    "enemy-progression"
+  ],
+  "notes": "Release verification for v2.5.0 across core rules, maps, onboarding, equipment, music, enemy balance, UI, and download links"
 }

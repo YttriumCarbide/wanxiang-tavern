@@ -623,15 +623,16 @@ export const OVERLORD_TUTORIALS = Object.freeze({
   }),
   reliclightClock: Object.freeze({
     id: 'reliclightClock',
+    revision: 2,
     bossName: '遗光时钟',
     rankLabel: '遗光时计塔 · 巨钟圣殿霸主',
     accent: '#e6c36e',
     portrait: './assets/portraits/reliclight-clock.svg',
-    headline: '巨型吊钟重摆与三阶连鸣',
+    headline: '十二刻星轨表盘、钟鸣裁决与刻律停摆',
     intro:
-      '悬垂于巨钟圣殿穹顶的超巨型遗光造物。当前版本已实装完整巨钟动作演出与三段阶段切换，专属时序机制将在后续版本继续扩充。',
+      '起源成谜、于蚀世纪后重现巨钟圣殿的终极刻律霸主。表盘以 0～XII 刻星轨推进：我方每次行动走针 +1 刻，常规招式 +1 刻，时序技（星盘鸣响 / 时序校准 / 逆转钟律 / 十二时鸣）+2 刻；施加【缓慢】可抑制 Boss 走针（+0 刻）。',
     keyTakeaway:
-      '留意其 66% 与 33% 血线护盾升阶与高额群体钟鸣，善用雷/暗/斧/拳弱点在破绽窗口触发 BREAK 压制其连动节奏。',
+      '满 XII 刻触发终末钟响并重置表盘，三阶段跨越 VI 刻还会额外触发六刻小鸣；趁弱点击破触发 BREAK「刻律停摆」倒拨 -4 刻、碎盾并享破盾易伤！',
     diagramSvg: html`<svg viewBox="0 0 360 156" class="overlord-tut-svg" aria-hidden="true">
       <rect
         x="8"
@@ -645,55 +646,121 @@ export const OVERLORD_TUTORIALS = Object.freeze({
       />
       <rect x="22" y="24" width="150" height="58" rx="6" fill="#232232" stroke="#f0d388" />
       <text x="97" y="45" text-anchor="middle" fill="#fff2cc" font-size="11" font-weight="700">
-        遗光巨钟 · 三阶升压
+        十二刻星轨 · 钟鸣裁决
       </text>
       <text x="97" y="63" text-anchor="middle" fill="#e8cf90" font-size="9">
-        66% / 33% 护盾切阶段
+        常规 +1 刻 · 时序技 +2 刻
       </text>
       <text x="97" y="76" text-anchor="middle" fill="#e8cf90" font-size="9">
-        全前场钟鸣 + 高额单体摆击
+        满 XII 终末钟响 · 三阶 VI/XII 双鸣
       </text>
       <rect x="188" y="24" width="150" height="58" rx="6" fill="#1b2634" stroke="#85bce6" />
       <text x="263" y="45" text-anchor="middle" fill="#e2f3ff" font-size="11" font-weight="700">
-        弱点破防窗口
+        缓慢抑针 · 刻律停摆
       </text>
       <text x="263" y="63" text-anchor="middle" fill="#a8d4f5" font-size="9">
         弱点：雷 / 暗 / 斧 / 拳
       </text>
       <text x="263" y="76" text-anchor="middle" fill="#a8d4f5" font-size="9">
-        3 层韧性 · 破防停摆增伤
+        BREAK 倒拨 -4 刻 · 碎盾易伤
       </text>
       <rect x="22" y="96" width="316" height="36" rx="6" fill="#252116" stroke="#d9b25f" />
       <text x="180" y="118" text-anchor="middle" fill="#fff0be" font-size="10" font-weight="700">
-        提示：在切阶段前留好护盾与回复，趁破绽回合集中雷/暗属性打断重鸣！
+        提示：善用【缓慢】压制走针，在 XII 刻钟响前用雷/暗/斧/拳打入 BREAK 触发刻律停摆！
       </text>
     </svg>`,
     mechanics: [
       {
-        tag: '巨钟重摆',
-        title: '多动横扫与自愈校准',
-        summary: '遗光时钟每回合行动 2～3 次，穿插大范围钟鸣震荡与表盘回血护盾。',
-        counter: '提前用前排高盾位扛住中路重击，并保留减伤或净化处理易伤与流血。',
+        tag: '星轨钟鸣',
+        title: '十二刻推进与 VI / XII 钟鸣裁决',
+        summary:
+          '我方行动与 Boss 常规招式各走 +1 刻，时序技走 +2 刻；满 XII 刻触发终末钟响并归位余数，三阶段跨 VI 刻额外触发六刻小鸣。',
+        counter: '注意控制表盘刻度与血线节奏，为前排留足护盾与减伤抵挡穿透钟鸣。',
       },
       {
-        tag: '弱点停摆',
-        title: '雷 / 暗 / 斧 / 拳破绽削韧',
-        summary: '进入破绽窗口后可使用雷、暗、斧、拳属性快速敲碎其 3 层韧性。',
-        counter: '破防后巨钟会进入停摆受创状态，集中主力爆发压过阶段护盾。',
+        tag: '缓慢刻律',
+        title: '缓慢抑针与 BREAK 刻律停摆',
+        summary:
+          '【缓慢】可令 Boss 行动走针 +0 刻；击破 3 层韧性触发 BREAK 时，触发「刻律停摆」倒拨 -4 刻、击碎护盾并令其进入易伤放大期。',
+        counter: '先挂【缓慢】延缓指针逼近 XII 刻，再集中雷/暗/斧/拳破韧打断并趁停摆爆发。',
+      },
+    ],
+  }),
+  reliclightPatroller: Object.freeze({
+    id: 'reliclightPatroller',
+    revision: 2,
+    bossName: '遗光巡逻者',
+    rankLabel: '晴风旷野 · 遗光自律巡逻霸主',
+    accent: '#e5bd5e',
+    portrait: './assets/portraits/reliclight-patroller.svg',
+    headline: '六足逐条打断与独眼激光压制',
+    intro:
+      '旧纪元后重现旷野的遗光自律巡逻构装，只认越界与蚀鳞。六条黑曜长足可逐条打断并引发结构崩裂，六足全断后将瘫痪且彻底无法冲撞践踏。',
+    keyTakeaway:
+      '利用雷 / 斧 / 拳 / 暗弱点双倍累积腿伤并削韧，六足全断后将瘫痪且彻底无法冲撞践踏，同时易伤 +25% 且无自盾！',
+    diagramSvg: html`<svg viewBox="0 0 360 156" class="overlord-tut-svg" aria-hidden="true">
+      <rect
+        x="8"
+        y="8"
+        width="344"
+        height="140"
+        rx="10"
+        fill="#1b1814"
+        stroke="#e5bd5e"
+        stroke-width="1.5"
+      />
+      <rect x="22" y="24" width="150" height="58" rx="6" fill="#292118" stroke="#ff7a4d" />
+      <text x="97" y="45" text-anchor="middle" fill="#fff2d6" font-size="11" font-weight="700">
+        独眼瞄准激光
+      </text>
+      <text x="97" y="63" text-anchor="middle" fill="#ffbfa0" font-size="9">
+        单点贯通 / 狂暴全排扫射
+      </text>
+      <text x="97" y="76" text-anchor="middle" fill="#ffbfa0" font-size="9">
+        附带易伤 · 流血 · 致盲
+      </text>
+      <rect x="188" y="24" width="150" height="58" rx="6" fill="#23201b" stroke="#e5bd5e" />
+      <text x="263" y="45" text-anchor="middle" fill="#fff5d6" font-size="11" font-weight="700">
+        六足重踏与破防
+      </text>
+      <text x="263" y="63" text-anchor="middle" fill="#e8cf90" font-size="9">
+        弱点：雷 / 斧 / 拳 / 暗
+      </text>
+      <text x="263" y="76" text-anchor="middle" fill="#e8cf90" font-size="9">
+        3 层韧性 · 破盾瘫痪停火
+      </text>
+      <rect x="22" y="96" width="316" height="36" rx="6" fill="#241e17" stroke="#e5bd5e" />
+      <text x="180" y="118" text-anchor="middle" fill="#ffe9b3" font-size="10" font-weight="700">
+        提示：激光锁定目标提前换位或叠盾，利用雷 / 斧 / 拳 / 暗集火打瘫六足构装！
+      </text>
+    </svg>`,
+    mechanics: [
+      {
+        tag: '瞄准激光',
+        title: '单点狙击与三阶段炮塔横扫',
+        summary: '炮塔独眼锁定目标后射出高压赤金激光，半血以下更会启动覆盖三格的日冕扫射激光。',
+        counter: '注意激光预警格位，及时换位规避或提前抬盾与净化易伤状态。',
+      },
+      {
+        tag: '机械六足',
+        title: '前足重踏与护盾自持',
+        summary: '机械长足重踏与横扫会施加虚弱并为巡逻者自身叠盾，拖慢我方输出节奏。',
+        counter: '用雷、斧、格斗、暗属性快速击穿 3 层韧性，趁其瘫痪期一口气击破阶段护盾。',
       },
     ],
   }),
   firmamentSkyShark: Object.freeze({
     id: 'firmamentSkyShark',
+    revision: 2,
     bossName: '穹苍噬渊鲨',
     rankLabel: '穹苍天瀑 · 深渊掠食霸主',
     accent: '#4fc7e8',
     portrait: './assets/portraits/firmament-shark.svg',
-    headline: '半身潜浮与破水飞跃扑咬',
+    headline: '深潜隐匿减伤与破水露身易伤',
     intro:
-      '潜伏在穹苍天瀑深池中的巨型渊鲨霸主。常态半身潜浮于浪环之中，进攻时会整躯跃出水面飞扑目标，咬击后扎入水下并潜游回原位浮现。',
+      '潜伏在穹苍天瀑深池中的渊海霸主。常态深潜隐匿减伤 35%，破水扑咬或水下遭破韧后转为破水露身态，承伤 +30% 且弱点额外削韧。',
     keyTakeaway:
-      '留意其 66% 与 33% 血线护盾升阶与高额流血扑咬，善用雷/枪/斧/暗弱点打断其狂澜节奏。',
+      '深潜期承伤降低 35%，破水扑咬或破韧逼出水面后承伤提高 30% 且雷/枪/斧/暗弱点额外 +1 削韧，吐水/裂潮/水炮则潜回。',
     diagramSvg: html`<svg viewBox="0 0 360 156" class="overlord-tut-svg" aria-hidden="true">
       <rect
         x="8"
@@ -783,6 +850,17 @@ export function detectOverlordTutorialTrigger(result, nextState) {
             (e.type === 'enemy' && e.actor === 'alchemicalPuppet'),
         );
       if (triggered) return id;
+      continue;
+    }
+    if (['reliclightClock', 'reliclightPatroller', 'firmamentSkyShark'].includes(id)) {
+      const openingOrRoundOnePlan = nextState.phase === 'plan' && Number(nextState.round) >= 1;
+      const triggeredEvent =
+        events.some(
+          (e) =>
+            (e.type === 'enemy' || e.type === 'bossPhase' || e.type === 'clockTick') &&
+            e.actor === id,
+        ) || events.some((e) => id === 'reliclightPatroller' && e.patrollerLegBreak);
+      if (openingOrRoundOnePlan || triggeredEvent) return id;
       continue;
     }
     const actors = id === 'moonEye' ? ['moonCrown', 'moonEye', 'moonRoot'] : [id];

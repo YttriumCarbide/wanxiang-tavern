@@ -1,4 +1,7 @@
 import { officialCharacter } from './ai/library.js';
+import { HEROES } from './data.js';
+
+const PANDORA_ID = 'official-pandora';
 
 export function recordSettlement(library, id) {
   library.progression ||= { settlements: [], pandoraJoined: false, swapLesson: 'none' };
@@ -36,17 +39,38 @@ export function performedFrontRearSwap(state, result) {
   });
 }
 
-export function prepareSwapLesson(library) {
+function entryLessonPending(library, node) {
+  return (
+    node?.map === 'mill' &&
+    node.nodeId === 'mill-3-loft' &&
+    !node.replay &&
+    ['pending', 'ready'].includes(library.progression?.entryLesson)
+  );
+}
+
+export function prepareEntryLesson(library, node) {
+  if (!entryLessonPending(library, node)) return;
+  const index = library.party.indexOf(PANDORA_ID);
+  if (index >= 3) return;
+  const emptyRear = library.party.indexOf(null, 3);
+  if (index >= 0) {
+    const rear = emptyRear >= 0 ? emptyRear : 3;
+    [library.party[index], library.party[rear]] = [library.party[rear], library.party[index]];
+  } else if (emptyRear >= 0 && library.characters.some(({ id }) => id === PANDORA_ID)) {
+    library.party[emptyRear] = PANDORA_ID;
+  }
+}
+
+export function entryLessonActor(library, expedition) {
   if (
-    !['pending', 'active'].includes(library.progression?.swapLesson) ||
-    library.party.slice(3).some(Boolean)
+    expedition?.index !== 0 ||
+    expedition.ambushBattle ||
+    expedition.developerEncounter ||
+    !entryLessonPending(library, expedition.exploration)
   )
-    return;
-  const index = library.party.indexOf('official-pandora');
-  if (index >= 0)
-    [library.party[index], library.party[3]] = [library.party[3], library.party[index]];
-  else if (library.characters.some((member) => member.id === 'official-pandora'))
-    library.party[3] = 'official-pandora';
+    return null;
+  const slot = expedition.partyIds?.indexOf(PANDORA_ID);
+  return slot >= 3 ? HEROES[slot]?.id || null : null;
 }
 
 export function performedRetreat(state, result) {

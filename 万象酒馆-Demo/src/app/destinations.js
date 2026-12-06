@@ -4,7 +4,7 @@ import { quickTestOverlordMaps } from '../developer-quick-test.js';
 import { needsContinuationWorld, continuationInput } from '../continuation-world.js';
 import { MAINLINE_DUNGEONS, UNLOCKABLE_DUNGEONS, worldRegion, routeKey } from '../worlds.js';
 import { addWorldRoute } from '../exploration.js';
-import { REGIONS } from '../content/regions.js';
+import { MAP_API_ONLY_DUNGEONS, REGIONS } from '../content/regions.js';
 import { FINAL_ENCOUNTER } from '../content/journey-rules.js';
 import {
   explorationSpec,
@@ -28,7 +28,43 @@ import {
 } from '../destination-map.js';
 import { canRecall } from '../recollections.js';
 
+import { IMPERIAL_CROSSROADS, IMPERIAL_DUNGEONS } from '../content/imperial-network.js';
+import { clearedCityDungeonIds } from '../city-directory.js';
+
 const SUMMARY_LIMIT = 78;
+
+const CROSSROAD_PREREQS = Object.freeze(
+  Object.fromEntries(
+    [...IMPERIAL_CROSSROADS, ...IMPERIAL_DUNGEONS]
+      .filter((entry) => entry.requiresCleared)
+      .map((entry) => [entry.id, entry.requiresCleared]),
+  ),
+);
+
+export function isDungeonClearedInLibrary(library, dungeonId) {
+  if (!library || !dungeonId) return false;
+  if (clearedCityDungeonIds(library).includes(dungeonId)) return true;
+  const route = library.exploration?.[dungeonId];
+  if (!route || typeof route !== 'object') return false;
+  const cleared = Array.isArray(route.cleared) ? route.cleared : [];
+  const overlord = REGIONS[dungeonId]?.nodes?.find((node) => node.overlord);
+  if (overlord && cleared.some((entry) => entry?.nodeId === overlord.id)) return true;
+  if (
+    dungeonId === 'wilderness' &&
+    cleared.some((entry) => entry?.nodeId === 'wilderness-outpost')
+  ) {
+    return true;
+  }
+  return (route.completed || 0) > 0;
+}
+
+export function canAccessOverlandDestination(library, id, { quickTest = false } = {}) {
+  if (!id || MAP_API_ONLY_DUNGEONS.includes(id)) return false;
+  if (quickTest) return true;
+  const prerequisite = CROSSROAD_PREREQS[id];
+  if (!prerequisite) return true;
+  return isDungeonClearedInLibrary(library, prerequisite);
+}
 
 /** Environment browsing and a persistent, pannable tree of complete journeys. */
 export function createDestinations(context) {
@@ -49,7 +85,11 @@ export function createDestinations(context) {
     const availableMaps = isAnyQuickTest()
       ? [...new Set([...UNLOCKABLE_DUNGEONS, ...quickTestOverlordMaps()])]
       : UNLOCKABLE_DUNGEONS;
-    return availableMaps.filter((id) => effective.has(id));
+    return availableMaps.filter(
+      (id) =>
+        effective.has(id) &&
+        canAccessOverlandDestination(session.ai.library, id, { quickTest: isAnyQuickTest() }),
+    );
   };
   const isStarterTutorialMap = (mapId) =>
     mapId === 'mill' || (mapId === 'ruins' && !unlockedBaseWorlds().includes('mill'));
@@ -96,33 +136,23 @@ export function createDestinations(context) {
   const dialog = $('#destination-dialog');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let preview = null;
-  let routePreview = null;
   let touch = null;
+  let catalogueTap = null;
   let drag = null;
   let suppressClick = false;
+  let suppressPreviewClick = false;
   let closingDiscovery = false;
   const rawResponse = createRawResponse(events, 'map-raw-response', '地图 API 原始回复');
   let stage = 'region';
-  let stripPage = 0;
   let request = null;
-  const strip = document.createElement('div');
-  strip.className = 'destination-strip';
-  $('#destination-regions').before(strip);
-  const previous = document.createElement('button');
-  const next = document.createElement('button');
-  previous.textContent = '‹';
-  next.textContent = '›';
-  previous.setAttribute('aria-label', '上一页地图');
-  next.setAttribute('aria-label', '下一页地图');
-  strip.append(previous, $('#destination-regions'), next);
-  const expand = document.createElement('button');
-  expand.id = 'destination-expand';
-  expand.textContent = '扩充世界观';
-  $('#destination-back').before(expand);
+  const expand = $('#destination-expand');
+  const detailsButton = $('#destination-details');
+  const waypoints = $('#destination-waypoints');
   const form = document.createElement('dialog');
   form.id = 'world-construction';
   form.innerHTML =
-    '<header><div><small>MULTIVERSE / SINGULARITY</small><h2>构筑前往的世界</h2></div><button data-world-close aria-label="关闭">×</button></header><div class="world-blackhole" aria-hidden="true"><i></i></div><textarea id="world-brief" maxlength="10000" rows="6" placeholder="希望前往怎样的世界？可以补充时代、建筑、势力、人物与希望经历的故事…" aria-label="世界构筑要求"></textarea><p id="world-status" role="status"></p><footer><button data-world-config>配置地图 API</button><button data-world-submit class="primary">构筑世界</button></footer>';
+    '<header><h2 id="world-title">构筑前往的世界</h2><button data-world-close aria-label="关闭">×</button></header><div class="world-blackhole" aria-hidden="true"><i></i></div><textarea id="world-brief" maxlength="10000" rows="6" placeholder="希望前往怎样的世界？可以补充时代、建筑、势力、人物与希望经历的故事…" aria-label="世界构筑要求"></textarea><p id="world-status" role="status"></p><footer><button data-world-config>配置地图 API</button><button data-world-submit class="primary">构筑世界</button></footer>';
+  form.setAttribute('aria-labelledby', 'world-title');
   document.body.append(form);
   const lore = document.createElement('dialog');
   lore.id = 'destination-lore';
@@ -133,15 +163,27 @@ export function createDestinations(context) {
   const more = document.createElement('button');
   more.id = 'destination-description';
   more.type = 'button';
-  more.textContent = '展开世界背景';
   more.hidden = true;
   more.setAttribute('aria-haspopup', 'dialog');
   more.setAttribute('aria-controls', lore.id);
+  more.textContent = '世界背景';
+  expand.before(more);
+  const details = document.createElement('dialog');
+  details.id = 'destination-intel';
+  details.setAttribute('aria-labelledby', 'destination-intel-title');
+  details.innerHTML = html`<header>
+      <h2 id="destination-intel-title"></h2>
+      <button aria-label="关闭地点详情">×</button>
+    </header>
+    <article></article>
+    <footer><button type="button" data-destination-lore>世界背景</button></footer>`;
+  document.body.append(details);
+  detailsButton.setAttribute('aria-controls', details.id);
   const castPicker = document.createElement('fieldset');
   castPicker.id = 'destination-story-cast';
   castPicker.className = 'destination-story-cast';
   castPicker.hidden = true;
-  $('#destination-sites').after(castPicker);
+  details.querySelector('footer').before(castPicker);
   let castDraft = null;
   const usesReservation = (node) =>
     Boolean(
@@ -158,6 +200,8 @@ export function createDestinations(context) {
     const prepared = context.generation.preparedFor(node);
     if (!usesReservation(node) || !characters.length) {
       castPicker.hidden = true;
+      detailsButton.textContent = '详情';
+      detailsButton.removeAttribute('aria-label');
       return;
     }
     const last = scripts.findLast((entry) => entry.party?.length)?.party.map(({ id }) => id);
@@ -175,6 +219,8 @@ export function createDestinations(context) {
       .slice(0, 6);
     castPicker.hidden = false;
     castPicker.disabled = Boolean(pending || prepared);
+    detailsButton.textContent = '详情';
+    detailsButton.setAttribute('aria-label', `详情，剧情主角团 ${selected.length} 人`);
     castPicker.innerHTML =
       '<legend>' +
       (castPicker.disabled ? '剧情主角团 · 已锁定' : '剧情主角团 · 选择 1～6 人') +
@@ -204,28 +250,38 @@ export function createDestinations(context) {
     session.ai.library.storyParty = [...castDraft];
     session.ai.storyCastIds = [...castDraft];
     context.generation.save();
+    const memberId = event.target.dataset.storyCast;
     renderStoryCast();
+    [...castPicker.querySelectorAll('input')]
+      .find((input) => input.dataset.storyCast === memberId)
+      ?.focus({ preventScroll: true });
   });
-  const actions = document.createElement('div');
-  actions.className = 'destination-footer-actions';
-  actions.append(more, $('#destination-region-confirm'), $('#destination-start'));
-  dialog.querySelector('footer').append(actions);
   events.on(lore.querySelector('button'), 'click', () => lore.close());
-  events.on(more, 'click', () => {
+  function openLore() {
     const region = regionFor(session.journey.regionMap);
     lore.querySelector('h2').textContent = region.name;
     lore.querySelector('article').textContent = region.description;
+    context.audio.play('destination-paper');
     lore.showModal();
+  }
+  events.on(more, 'click', openLore);
+  events.on(details.querySelector('[data-destination-lore]'), 'click', openLore);
+  events.on(details.querySelector('header button'), 'click', () => details.close());
+  events.on(detailsButton, 'click', () => {
+    context.audio.play('destination-paper');
+    details.showModal();
   });
   const hole = document.createElement('div');
   hole.className = 'singularity-art';
   hole.setAttribute('aria-hidden', 'true');
   hole.innerHTML =
-    '<i class="singularity-stars"></i><i class="singularity-halo"></i><i class="singularity-disc"></i><i class="singularity-core"></i><span>MULTIVERSE</span>';
+    '<i class="singularity-stars"></i><i class="singularity-halo"></i><i class="singularity-disc"></i><i class="singularity-core"></i>';
   $('#destination-preview').append(hole);
   let expanding = null;
   let continuation = false;
   function openWorld(extension = false, prepareContinuation = false) {
+    if (form.open) return;
+    context.audio.play('destination-gate');
     continuation = prepareContinuation;
     const id = session.journey.regionMap;
     const region = regionFor(id);
@@ -254,14 +310,6 @@ export function createDestinations(context) {
     form.showModal();
     form.querySelector('#world-brief').focus();
   }
-  events.on(previous, 'click', () => {
-    stripPage = Math.max(0, stripPage - 1);
-    render();
-  });
-  events.on(next, 'click', () => {
-    stripPage = Math.min(Math.ceil(maps().length / 5) - 1, stripPage + 1);
-    render();
-  });
   events.on(expand, 'click', () => openWorld(true));
   events.on(form.querySelector('[data-world-close]'), 'click', () => {
     request?.abort();
@@ -318,7 +366,6 @@ export function createDestinations(context) {
       context.audio.play('generation-ready');
       session.journey.regionMap = world.id;
       session.journey.selectedNode = structuredClone(recommended(world.id));
-      stripPage = Math.floor(maps().indexOf(world.id) / 5);
       form.close();
       setStage(continuation ? 'route' : 'region');
       context.shell.toast(`世界已保存 · 输入约 ${result.request?.tokens?.inputEstimate || 0} TK`);
@@ -410,19 +457,72 @@ export function createDestinations(context) {
     if (reduced.matches) return;
     element.animate(
       [
-        { opacity: 0, transform: `translateX(${direction * 28}px)` },
+        { opacity: 0, transform: `translateX(${direction * 14}px)` },
         { opacity: 1, transform: 'translateX(0)' },
       ],
-      { duration: 420, easing: 'cubic-bezier(.16,1,.3,1)' },
+      { duration: 300, easing: 'cubic-bezier(.16,1,.3,1)' },
     );
+  }
+  function flash() {
+    if (reduced.matches) return;
+    const light = dialog.querySelector('.destination-transition');
+    light.getAnimations().forEach((animation) => animation.cancel());
+    light.animate([{ opacity: 0 }, { opacity: 0.7, offset: 0.2 }, { opacity: 0 }], {
+      duration: 400,
+      easing: 'ease-out',
+    });
+  }
+  function renderWaypoints() {
+    const map = session.journey.regionMap;
+    const previous = document.activeElement?.dataset.waypoint;
+    const saved = session.ai.library.exploration[map]?.cleared || [];
+    const replayable = saved.filter((entry) => canRecall(session.ai.library, entry));
+    const nodes = [...nodesFor(map), ...replayable];
+    waypoints.hidden = !nodes.length;
+    waypoints.innerHTML = nodes
+      .map((node) => {
+        const replay = replayable.includes(node);
+        const selected = node.id === session.journey.selectedNode?.id;
+        const spec = explorationSpec(node, node.quickTestBoss ? FINAL_ENCOUNTER : 0);
+        const mapButton = [...$('#destination-map').querySelectorAll('[data-map-node]')].find(
+          (button) => button.dataset.mapNode === node.id,
+        );
+        const name = mapButton?.querySelector('strong').textContent || spec.name;
+        return html`<button data-waypoint="${escapeText(node.id)}" aria-pressed="${selected}">
+          <span aria-hidden="true"
+            >${escapeText(node.label || String((node.sequence || 0) + 1))}</span
+          >
+          <strong>${escapeText(name)}</strong>
+          ${replay ? '<small>回忆</small>' : ''}
+        </button>`;
+      })
+      .join('');
+    if (previous)
+      [...waypoints.querySelectorAll('button')]
+        .find((button) => button.dataset.waypoint === previous)
+        ?.focus({ preventScroll: true });
+    waypoints.querySelector('[aria-pressed="true"]')?.scrollIntoView({
+      block: 'nearest',
+      inline: 'nearest',
+    });
   }
   function renderSite() {
     const node = session.journey.selectedNode;
+    const region = regionFor(session.journey.regionMap);
+    renderWaypoints();
+    details.querySelector('[data-destination-lore]').hidden = !region.description;
     if (!node) {
       $('#destination-sites').innerHTML =
         '<article class="destination-site"><h3>本图已完成</h3><p>当前路线已全部通关。可以返回选择其他地图。</p></article>';
       $('#destination-start').disabled = true;
       $('#destination-start').textContent = '本图已完成';
+      detailsButton.hidden = !region.description;
+      detailsButton.textContent = '世界背景';
+      detailsButton.removeAttribute('aria-label');
+      details.querySelector('h2').textContent = region.name;
+      details.querySelector('article').textContent = region.description;
+      details.querySelector('[data-destination-lore]').hidden = true;
+      castPicker.hidden = true;
       return;
     }
     const spec = explorationSpec(node, node.quickTestBoss ? FINAL_ENCOUNTER : 0);
@@ -437,26 +537,28 @@ export function createDestinations(context) {
         : `第 ${label} 处`;
     const bossId = node.boss || spec.boss;
     const bossDef = bossId ? spec.enemyDefinitions?.[bossId] || DEFINITIONS[bossId] : null;
-    const bossBadge = bossDef
-      ? ` · ${bossDef.overlord || node.overlord ? '♛ 霸主' : '⚔ 首领'}：${escapeText(bossDef.name)}`
-      : '';
+    const siteName = discovered ? regionFor(mapKey).name : spec.name;
+    const state = node.replay ? '回忆' : node.continuation ? '承接伏笔' : '可探索';
     $('#destination-sites').innerHTML = html`<article
       class="destination-site"
-      data-destination="${node.id}"
+      data-destination="${escapeText(node.id)}"
     >
-      <div class="destination-site-main">
-        <div class="destination-site-top">
-          <span class="destination-site-chip">${ordinalText}</span>
-          <small>${node.quickTestBoss ? '直接开战' : '完整五场'}${bossBadge}</small>
-          <em class="destination-site-lv"
-            >${node.replay ? '回忆' : node.continuation ? '承接伏笔' : '可探索'} ·
-            Lv.${spec.level}</em
-          >
-        </div>
-        <h3>${escapeText(discovered ? regionFor(mapKey).name : spec.name)}</h3>
-        ${node.continuation ? `<p>${escapeText(node.continuation)}</p>` : ''}
-      </div>
-      <div class="destination-enemies" title="可能遭遇">
+      <h3>${escapeText(siteName)}</h3>
+      <p>${escapeText(ordinalText)} · Lv.${spec.level} · ${state}</p>
+    </article>`;
+    detailsButton.hidden = false;
+    details.querySelector('h2').textContent = siteName;
+    details.querySelector('article').innerHTML = html`<p>
+        ${escapeText(ordinalText)} · Lv.${spec.level} · ${state} ·
+        ${node.quickTestBoss ? '直接开战' : '完整五场'}
+      </p>
+      ${
+        bossDef
+          ? `<p>${bossDef.overlord || node.overlord ? '♛ 霸主' : '⚔ 首领'} · ${escapeText(bossDef.name)}</p>`
+          : ''
+      }
+      ${node.continuation ? `<p>${escapeText(node.continuation)}</p>` : ''}
+      <div class="destination-enemies" aria-label="可能遭遇">
         ${spec.enemyIds
           .slice(0, 5)
           .map(
@@ -468,8 +570,7 @@ export function createDestinations(context) {
               />`,
           )
           .join('')}<small>可能遭遇</small>
-      </div>
-    </article>`;
+      </div>`;
     $('#destination-start').disabled =
       !canRecall(session.ai.library, node) && !nodesFor(mapKey).some((item) => item.id === node.id);
     $('#destination-start').textContent = node.replay
@@ -516,10 +617,11 @@ export function createDestinations(context) {
         path.classList.toggle('selected-trail', ancestorIds.has(path.dataset.trailTo));
       });
   }
-  function center() {
+  function center(origin = false, smooth = false) {
     const viewport = $('#destination-map');
     const selected =
-      viewport.querySelector('[aria-pressed="true"]') || viewport.querySelector('[data-map-node]');
+      (!origin && viewport.querySelector('[data-map-node][aria-pressed="true"]')) ||
+      viewport.querySelector('[data-map-node]');
     if (!selected) return;
     const maxLeft = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
     const maxTop = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
@@ -539,12 +641,12 @@ export function createDestinations(context) {
     } else {
       top = 0;
     }
-    viewport.scrollTo({ left, top });
+    viewport.scrollTo({ left, top, behavior: smooth && !reduced.matches ? 'smooth' : 'instant' });
   }
   function renderMap() {
     const viewport = $('#destination-map');
     const mapId = session.journey.regionMap;
-    const route = session.ai.library.exploration[mapId];
+    const route = session.ai.library.exploration[mapId] || { frontier: [], cleared: [] };
     const entries = explorationPreview(route, mapId, session.ai.generationOptions);
     const available = new Set(nodesFor(mapId).map((entry) => entry.id));
     const cleared = new Set((route.cleared || []).map((entry) => entry.id));
@@ -644,8 +746,13 @@ export function createDestinations(context) {
       : Boolean(route?.completed >= 6 || region.id);
     dialog.dataset.region = map;
     $('#destination-region-name').textContent = region.name;
-    $('#destination-region-confirm').textContent = `确认「${region.name}」 →`;
-    $('#destination-region-confirm').dataset.requiresAi = String(map === 'singularity');
+    const singularity = map === 'singularity';
+    $('#destination-region-confirm').textContent = singularity ? '构筑世界 →' : '查看路线 →';
+    $('#destination-region-confirm').setAttribute(
+      'aria-label',
+      singularity ? '构筑世界' : `查看${region.name}的路线`,
+    );
+    $('#destination-region-confirm').dataset.requiresAi = String(singularity);
     expand.dataset.requiresAi = 'true';
     $('#destination-region-count').textContent =
       `${String(index + 1).padStart(2, '0')} / ${String(availableMaps.length).padStart(2, '0')}`;
@@ -655,42 +762,50 @@ export function createDestinations(context) {
     $('#destination-summary').textContent =
       description.length > SUMMARY_LIMIT ? description.slice(0, SUMMARY_LIMIT) + '…' : description;
     more.hidden = description.length <= SUMMARY_LIMIT;
-    $('#destination-effect').hidden = true;
-    $('#destination-status').textContent =
-      map === 'singularity'
-        ? '由你选择下一个世界'
-        : isMainlineMap
-          ? `已探索 ${route.completed} 处${endlessReady ? ' · 主线贯通 / 无限延伸' : ' · 主线4关含支线'}`
-          : `已探索 ${route.completed} 处${route.completed >= 1 ? ' · 深入延伸' : ''}`;
-    stripPage = Math.min(stripPage, Math.ceil(availableMaps.length / 5) - 1);
-    previous.disabled = stripPage === 0;
-    next.disabled = (stripPage + 1) * 5 >= availableMaps.length;
-    expand.hidden =
-      map === 'singularity' || !(endlessReady || (route?.completed >= 1 && region.id));
-    $('#destination-regions').innerHTML = availableMaps
-      .slice(stripPage * 5, stripPage * 5 + 5)
-      .map(
-        (id) =>
-          html`<button
-            data-region="${id}"
-            aria-label="${regionFor(id).name}"
-            aria-pressed="${id === map}"
-          >
-            <span>${escapeText(regionFor(id).name)}</span>
-          </button>`,
+    $('#destination-status').textContent = singularity
+      ? ''
+      : isMainlineMap
+        ? `已探索 ${route.completed} 处${endlessReady ? ' · 主线贯通 / 无限延伸' : ' · 主线4关含支线'}`
+        : `已探索 ${route.completed} 处${route.completed >= 1 ? ' · 深入延伸' : ''}`;
+    expand.hidden = singularity || !(endlessReady || (route?.completed >= 1 && region.id));
+    const catalogue = $('#destination-regions');
+    const activeRegion = document.activeElement?.dataset.region;
+    const entries = availableMaps.map((id) => ({ id, name: regionFor(id).name }));
+    if (
+      catalogue.children.length !== entries.length ||
+      entries.some(
+        ({ id, name }, index) =>
+          catalogue.children[index].dataset.region !== id ||
+          catalogue.children[index].lastElementChild.textContent !== name,
       )
-      .join('');
+    ) {
+      catalogue.innerHTML = entries
+        .map(
+          ({ id, name }) =>
+            html`<button data-region="${escapeText(id)}">
+              <i aria-hidden="true">${id === 'singularity' ? '✦' : '◇'}</i>
+              <span>${escapeText(name)}</span>
+            </button>`,
+        )
+        .join('');
+    }
+    for (const button of catalogue.children) {
+      button.setAttribute('aria-pressed', String(button.dataset.region === map));
+    }
+    const selected = catalogue.querySelector('[aria-pressed="true"]');
+    if (activeRegion) selected?.focus({ preventScroll: true });
+    selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if (direction) animate($('#destination-region-copy'), direction);
     try {
       preview ||= createDestinationPreview($('#destination-preview'));
-      $('#destination-preview').classList.toggle('singularity', map === 'singularity');
-      $('#destination-preview').tabIndex = map === 'singularity' ? 0 : -1;
-      $('#destination-preview').setAttribute('role', map === 'singularity' ? 'button' : 'group');
+      $('#destination-preview').classList.toggle('singularity', singularity);
+      $('#destination-preview').tabIndex = singularity ? 0 : -1;
+      $('#destination-preview').setAttribute('role', singularity ? 'button' : 'group');
       $('#destination-preview').setAttribute(
         'aria-label',
-        map === 'singularity' ? '多元奇点，点击构筑新世界' : '场景预览',
+        singularity ? '多元奇点，点击构筑新世界' : '场景预览',
       );
-      if (map === 'singularity') preview.pause();
+      if (singularity) preview.pause();
       else void preview.show(region.biome || region.map || map, direction);
     } catch {
       $('#destination-preview').dataset.error = 'true';
@@ -701,51 +816,27 @@ export function createDestinations(context) {
     dialog.dataset.stage = next;
     const route = next === 'route';
     const region = regionFor(session.journey.regionMap);
-    $('#destination-origin').hidden = !route;
+    const discovery = dialog.dataset.discovery === 'true';
+    $('#destination-origin').hidden = discovery;
     $('#destination-world-screen').hidden = route;
     $('#destination-route-screen').hidden = !route;
-    $('#destination-sites').hidden = !route;
-    if (!route) castPicker.hidden = true;
-    $('#destination-status').hidden = route;
-    $('#destination-region-confirm').hidden = route;
-    $('#destination-start').hidden = !route;
-    $('#destination-back').hidden = !route;
-    $('#destination-step').textContent = route ? '02 / 沿地图探索' : '01 / 选择异境';
-    $('#destination-title').textContent = route ? `${region.name} · 探索地图` : '选择去往的地方';
-    if (!reduced.matches && animateStage) {
-      const target = route ? $('#destination-route-screen') : $('#destination-world-screen');
-      target.getAnimations().forEach((animation) => animation.cancel());
-      target.animate(
-        [
-          { opacity: 0, transform: `translateY(${route ? 8 : -8}px)` },
-          { opacity: 1, transform: 'translateY(0)' },
-        ],
-        { duration: 220, easing: 'cubic-bezier(.16,1,.3,1)' },
+    $('#destination-back').hidden =
+      !route || discovery || !maps().includes(session.journey.regionMap);
+    $('#destination-title').textContent = route ? region.name : '副本之门';
+    dialog.dataset.region = session.journey.regionMap;
+    if (animateStage) {
+      flash();
+      animate(
+        dialog.querySelector(route ? '.destination-route-panel' : '.destination-showcase'),
+        route ? 1 : -1,
       );
     }
     if (route) {
-      more.hidden = region.description.length <= SUMMARY_LIMIT;
       preview?.pause();
-      const routeHost = $('#destination-route-preview');
-      if (routeHost && session.journey.regionMap !== 'singularity') {
-        routeHost.hidden = false;
-        try {
-          routePreview ||= createDestinationPreview(routeHost);
-          void routePreview.show(region.biome || region.map || session.journey.regionMap, 1);
-        } catch {
-          routeHost.dataset.error = 'true';
-        }
-      } else if (routeHost) {
-        routeHost.hidden = true;
-        routePreview?.pause();
-      }
       renderMap();
       renderSite();
       $('#destination-map').focus({ preventScroll: true });
     } else {
-      routePreview?.pause();
-      const routeHost = $('#destination-route-preview');
-      if (routeHost) routeHost.hidden = true;
       render();
       $('#destination-region-confirm').focus({ preventScroll: true });
     }
@@ -756,7 +847,7 @@ export function createDestinations(context) {
     const index = availableMaps.indexOf(map);
     if (index < 0) return;
     if (map === session.journey.regionMap) return;
-    stripPage = Math.floor(index / 5);
+    context.audio.play('destination-index');
     session.journey.regionMap = map;
     session.journey.selectedNode = structuredClone(recommended(map) || null);
     render(direction);
@@ -774,6 +865,8 @@ export function createDestinations(context) {
     if (session.runtime.needsStart) return context.onboarding.open();
     if (context.daily && !context.daily.allowDungeon()) return;
     if (context.onboarding && !context.onboarding.allowPortal('script')) return;
+    const retryMap = retry ? routeKey(retry.node) : null;
+    if (MAP_API_ONLY_DUNGEONS.includes(retryMap)) retry = null;
     const availableMaps = maps();
     const tutorialMap = availableMaps.includes('mill') ? 'mill' : availableMaps[0];
     if (
@@ -782,7 +875,6 @@ export function createDestinations(context) {
     ) {
       session.journey.regionMap = tutorialMap;
     }
-    stripPage = Math.max(0, Math.floor(availableMaps.indexOf(session.journey.regionMap) / 5));
     session.journey.selectedNode =
       session.journey.regionMap === 'singularity'
         ? null
@@ -796,14 +888,17 @@ export function createDestinations(context) {
       session.journey.selectedNode.tutorial = true;
     castDraft = retry ? [...retry.partyIds] : null;
     if (retry) {
-      session.journey.regionMap = retry.node.map;
+      session.journey.regionMap = retryMap;
       session.journey.selectedNode = structuredClone(retry.node);
     }
     dialog.showModal();
+    context.audio.play('destination-gate');
     setStage(retry ? 'route' : 'region');
   }
   function openDiscovery(id) {
+    if (MAP_API_ONLY_DUNGEONS.includes(id)) return;
     const library = session.ai.library;
+    if (!canAccessOverlandDestination(library, id, { quickTest: isAnyQuickTest() })) return;
     const canOpen =
       library.atlasDiscoveries.some((entry) => entry.id === id) ||
       library.unlockedDungeons?.includes(id) ||
@@ -820,56 +915,78 @@ export function createDestinations(context) {
       !session.journey.selectedNode.quickTestBoss
     )
       session.journey.selectedNode.tutorial = true;
+    dialog.dataset.discovery = 'true';
     dialog.showModal();
     setStage('route', { animateStage: false });
-    dialog.dataset.discovery = 'true';
-    $('#destination-back').hidden = true;
-    $('#destination-origin').hidden = true;
-    $('#destination-title').textContent = regionFor(id).name;
-    const detail = document.createElement('p');
-    detail.className = 'destination-discovery-description';
-    detail.textContent = regionFor(id).description;
-    detail.title = regionFor(id).description;
-    const host = $('#destination-sites .destination-site-main') || $('#destination-sites');
-    host.append(detail);
-    $('#destination-start').focus();
+    context.audio.play('destination-paper');
   }
-  events.on($('#destination-regions'), 'click', (event) => {
-    const button = event.target.closest('[data-region]');
-    if (!button) return;
-    const map = button.dataset.region;
+  const catalogue = $('#destination-regions');
+  function chooseRegion(map) {
     changeRegion(map, maps().indexOf(map) > maps().indexOf(session.journey.regionMap) ? 1 : -1);
+  }
+  events.on(catalogue, 'click', (event) => {
+    const button = event.target.closest('button[data-region]');
+    if (button) chooseRegion(button.dataset.region);
+  });
+  events.on(catalogue, 'pointerdown', (event) => {
+    if (event.pointerType !== 'touch' || !event.isPrimary) return;
+    const button = event.target.closest('button[data-region]');
+    catalogueTap = button && {
+      id: event.pointerId,
+      button,
+      x: event.clientX,
+      y: event.clientY,
+    };
+  });
+  events.on(catalogue, 'pointerup', (event) => {
+    if (event.pointerId !== catalogueTap?.id) return;
+    const { button, x, y } = catalogueTap;
+    catalogueTap = null;
+    // Chromium can suppress a compatibility click after scrolling a touch catalogue.
+    if (Math.hypot(event.clientX - x, event.clientY - y) <= 8) chooseRegion(button.dataset.region);
+  });
+  events.on(catalogue, 'pointercancel', (event) => {
+    if (event.pointerId === catalogueTap?.id) catalogueTap = null;
   });
   events.on($('#destination-region-prev'), 'click', () => pageRegion(-1));
   events.on($('#destination-region-next'), 'click', () => pageRegion(1));
-  events.on($('#destination-region-confirm'), 'click', () =>
-    session.journey.regionMap === 'singularity' ? openWorld() : setStage('route'),
-  );
-  events.on($('#destination-back'), 'click', () => setStage('region'));
-  events.on($('#destination-origin'), 'click', () => {
-    const viewport = $('#destination-map');
-    const first = viewport.querySelector('[data-map-node]');
-    if (first)
-      viewport.scrollTo({
-        left: Math.max(0, first.offsetLeft - 80),
-        top: Math.max(0, first.offsetTop - viewport.clientHeight / 2),
-      });
+  events.on($('#destination-region-confirm'), 'click', () => {
+    if (session.journey.regionMap === 'singularity') return openWorld();
+    context.audio.play('destination-paper');
+    setStage('route');
   });
-  events.on($('#destination-center'), 'click', center);
+  function backToCatalogue() {
+    context.audio.play('destination-return');
+    setStage('region');
+  }
+  events.on($('#destination-back'), 'click', backToCatalogue);
+  events.on($('#destination-origin'), 'click', () => {
+    context.audio.play('destination-pin');
+    center(true, true);
+  });
+  events.on($('#destination-center'), 'click', () => {
+    context.audio.play('destination-pin');
+    center(false, true);
+  });
   events.on(window, 'resize', () => {
     if (dialog.open && stage === 'route') center();
   });
   events.on($('#destination-map'), 'keydown', () => {
     suppressClick = false;
   });
-  events.on($('#destination-map'), 'click', (event) => {
-    if (suppressClick) return;
-    const button = event.target.closest('[data-map-node]');
-    const route = session.ai.library.exploration[session.journey.regionMap];
-    const node = [...nodesFor(session.journey.regionMap), ...(route?.cleared || [])].find(
-      (entry) => entry.id === button?.dataset.mapNode,
-    );
+  function chooseSite(id, navigate = false) {
+    const map = session.journey.regionMap;
+    const route = session.ai.library.exploration[map];
+    const recalled = (route?.cleared || []).filter((entry) => canRecall(session.ai.library, entry));
+    const node = [...nodesFor(map), ...recalled].find((entry) => entry.id === id);
     if (!node) return;
+    if (node.id === session.journey.selectedNode?.id) {
+      if (navigate) {
+        context.audio.play('destination-pin');
+        center(false, true);
+      }
+      return;
+    }
     session.journey.selectedNode = structuredClone(node);
     if (!node.quickTestBoss && canRecall(session.ai.library, node))
       session.journey.selectedNode.replay = true;
@@ -879,19 +996,22 @@ export function createDestinations(context) {
       !node.quickTestBoss
     )
       session.journey.selectedNode.tutorial = true;
+    context.audio.play(
+      node.replay || recalled.includes(node) ? 'destination-return' : 'destination-pin',
+    );
     renderSite();
-    center();
-    if (
-      !reduced.matches &&
-      !document.documentElement.matches('[data-game-layout="mobile"], [data-android-web-view]')
-    ) {
-      button.animate([{ filter: 'brightness(1.5)' }, { filter: 'brightness(1)' }], {
-        duration: 350,
-      });
-    }
+    animate($('#destination-sites'), 1);
+    if (navigate) center(false, true);
+  }
+  events.on($('#destination-map'), 'click', (event) => {
+    if (!suppressClick) chooseSite(event.target.closest('[data-map-node]')?.dataset.mapNode);
+  });
+  events.on(waypoints, 'click', (event) => {
+    const button = event.target.closest('[data-waypoint]');
+    if (button) chooseSite(button.dataset.waypoint, true);
   });
   events.on($('#destination-map'), 'pointerdown', (event) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (!event.isPrimary || event.button !== 0) return;
     suppressClick = false;
     drag = {
       id: event.pointerId,
@@ -926,6 +1046,7 @@ export function createDestinations(context) {
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
     if (stage === 'route') {
       const viewport = $('#destination-map');
+      if (!viewport.contains(event.target)) return;
       const deltaX = event.key === 'ArrowLeft' ? -120 : event.key === 'ArrowRight' ? 120 : 0;
       const deltaY = event.key === 'ArrowUp' ? -120 : event.key === 'ArrowDown' ? 120 : 0;
       if (deltaX || deltaY) {
@@ -940,7 +1061,7 @@ export function createDestinations(context) {
     pageRegion(step);
   });
   events.on($('#destination-preview'), 'click', () => {
-    if (session.journey.regionMap === 'singularity') openWorld();
+    if (!suppressPreviewClick && session.journey.regionMap === 'singularity') openWorld();
   });
   events.on($('#destination-preview'), 'keydown', (event) => {
     if (session.journey.regionMap === 'singularity' && ['Enter', ' '].includes(event.key)) {
@@ -949,7 +1070,8 @@ export function createDestinations(context) {
     }
   });
   events.on($('#destination-preview'), 'pointerdown', (event) => {
-    if (event.pointerType === 'mouse') return;
+    suppressPreviewClick = false;
+    if (!event.isPrimary || event.pointerType === 'mouse') return;
     touch = { x: event.clientX, y: event.clientY, id: event.pointerId };
     event.currentTarget.setPointerCapture(event.pointerId);
   });
@@ -958,14 +1080,17 @@ export function createDestinations(context) {
     const dx = event.clientX - touch.x;
     const dy = event.clientY - touch.y;
     touch = null;
-    drag = null;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) pageRegion(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      suppressPreviewClick = true;
+      pageRegion(dx < 0 ? 1 : -1);
+    }
   });
   events.on($('#destination-preview'), 'pointercancel', () => {
     touch = null;
   });
   function requestClose() {
     if (!dialog.open || closingDiscovery) return;
+    context.audio.play('destination-return');
     if (dialog.dataset.discovery === 'true' && context.daily?.closeDiscoveryWithTransition) {
       closingDiscovery = true;
       void context.daily
@@ -980,28 +1105,29 @@ export function createDestinations(context) {
     dialog.close();
   }
   events.on(dialog, 'cancel', (event) => {
-    if (dialog.dataset.discovery === 'true' && context.daily?.closeDiscoveryWithTransition) {
-      event.preventDefault();
-      requestClose();
-    }
+    event.preventDefault();
+    if (stage === 'route' && !$('#destination-back').hidden) backToCatalogue();
+    else requestClose();
   });
   events.on(dialog, 'close', () => {
     closingDiscovery = false;
     if (dialog.dataset.discovery) context.daily?.leaveDiscovery();
     delete dialog.dataset.discovery;
     touch = null;
+    catalogueTap = null;
     drag = null;
     suppressClick = false;
+    suppressPreviewClick = false;
     preview?.pause();
-    routePreview?.pause();
-    dialog
-      .querySelectorAll('*')
-      .forEach((element) => element.getAnimations().forEach((animation) => animation.cancel()));
+    $('#destination-map').classList.remove('dragging');
+    if (details.open) details.close();
+    if (lore.open) lore.close();
   });
   events.on($('#destination-close'), 'click', requestClose);
-  events.on($('#destination-start'), 'click', () => {
+  events.on($('#destination-start'), 'click', async () => {
     if (stage !== 'route' || !session.journey.selectedNode) return;
     if (session.journey.selectedNode.replay) {
+      context.audio.play('destination-depart');
       void context.journey.startBattle();
       return;
     }
@@ -1018,18 +1144,28 @@ export function createDestinations(context) {
     }
     const node = session.journey.selectedNode;
     if (context.generation.preparedFor(node)) {
+      context.audio.play('destination-depart');
       context.generation.departPrepared();
       return;
     }
     if (context.generation.noticePendingReservation(node)) {
+      context.audio.play('destination-paper');
       dialog.close();
       return;
     }
     if (!castPicker.hidden) {
+      if (context.onboarding?.recruitPreparationPending()) {
+        const priorCast = session.ai.library.storyParty;
+        if (!(await context.departure.choose())) return;
+        if (session.ai.library.storyParty !== priorCast) castDraft = null;
+        renderStoryCast();
+      }
       const chosen = [...castPicker.querySelectorAll('[data-story-cast]:checked')].map(
         (input) => input.dataset.storyCast,
       );
       if (!chosen.length || chosen.length > 6) {
+        context.audio.play('error');
+        details.showModal();
         context.shell.toast('剧情主角团需要选择 1～6 位角色。');
         return;
       }
@@ -1051,10 +1187,12 @@ export function createDestinations(context) {
         !context.generation.cancelReservation({ clearPrepared: true })
       )
         return;
+      context.audio.play('destination-depart');
       dialog.close();
       void context.generation.reserveScript(node, chosen);
       return;
     }
+    context.audio.play('destination-depart');
     void context.generation.portal('script');
   });
   return {
@@ -1079,7 +1217,9 @@ export function createDestinations(context) {
       }
     },
     render: () => {
-      if (dialog.open) render();
+      if (!dialog.open) return;
+      if (stage === 'route') renderSite();
+      else render();
     },
     expandContinuationBackground,
     refreshReservation() {
@@ -1094,9 +1234,9 @@ export function createDestinations(context) {
       request?.abort();
       form.remove();
       lore.remove();
+      details.remove();
       rawResponse.dispose();
       preview?.dispose();
-      routePreview?.dispose();
     },
   };
 }

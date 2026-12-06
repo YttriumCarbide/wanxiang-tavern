@@ -30,8 +30,10 @@ export function createJourneyVariables(context) {
         : { invitationHistory: owner.invitationHistory, daily: owner.daily }),
     };
     for (const [key, data] of Object.entries(prior)) owner[key] = structuredClone(data);
+    let equipment = [];
     try {
-      if (job.input.mode === 'dungeon') applyDungeonVariables(owner, job.outcome, job.result);
+      if (job.input.mode === 'dungeon')
+        equipment = applyDungeonVariables(owner, job.outcome, job.result);
       else applyInvitationVariables(owner, job.id, job.result);
       if (!context.generation.save()) throw Error('结果未能保存，请整理存档空间后重试。');
     } catch (failure) {
@@ -52,9 +54,15 @@ export function createJourneyVariables(context) {
       detail: readyText,
     };
     context.shell.toast(
-      job.input.mode === 'dungeon' ? '旅途见闻已收录' : '约见回忆与下次话题已收录',
+      equipment.length
+        ? `旅途见闻已收录，${equipment.length} 件装备已放入背包。`
+        : job.input.mode === 'dungeon'
+          ? '旅途见闻已收录'
+          : '约见回忆与下次话题已收录',
     );
+    if (equipment.length) context.backpack?.refreshInnBag();
     if (job.input.mode === 'invitation') context.daily?.refresh();
+    context.shell?.renderParty?.();
     syncLedger();
   }
 
@@ -165,7 +173,16 @@ export function createJourneyVariables(context) {
     }
     return {
       people: [...people.values()],
-      bondCandidate: candidate ? { pair: candidate.pair, tier: candidate.tier } : null,
+      bondCandidate: candidate
+        ? {
+            pair: candidate.pair,
+            tier: candidate.tier,
+            settingScope: 'pure-daily-detached',
+            minCharacters: 500,
+            guidance:
+              '完全脱离当前副本/关卡/敌人或本次约见事件进度，写成任何时候翻看都自然成立的纯粹日常向剧情（如酒馆大厅、壁炉边、露台、工坊、午茶、保养装备、散步闲聊）；对话与旁白总计至少 500 字（建议 550～800 字、8～16 句，用【旁白】... 与【对白：角色名】... 交替演出）。',
+          }
+        : null,
     };
   }
 

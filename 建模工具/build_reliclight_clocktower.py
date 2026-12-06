@@ -144,6 +144,8 @@ RELIC_THEME = TowerTheme(
         "Motion_Belfry_Astrolabe",
         "Motion_Belfry_Weight_L",
         "Motion_Belfry_Weight_R",
+        "Motion_Dial_Minute_Hand",
+        "Motion_Dial_Hour_Hand",
     ),
 )
 
@@ -180,11 +182,21 @@ RADIANT_THEME = TowerTheme(
         "Motion_Clocktower_Gear_B",
         "Motion_Clocktower_Pendulum",
         "Motion_Clocktower_Bench_Gear",
+        "Motion_Clocktower_Bench_Gear_B",
+        "Motion_Clocktower_West_Halo",
         "Motion_Belfry_Astrolabe",
         "Motion_Belfry_Great_Bell",
         "Motion_Belfry_Carillon_Halo",
+        "Motion_Carillon_Pipe_0",
+        "Motion_Carillon_Pipe_1",
+        "Motion_Carillon_Pipe_2",
+        "Motion_Carillon_Pipe_3",
+        "Motion_Carillon_Pipe_4",
+        "Motion_Carillon_Pipe_5",
         "Motion_Belfry_Weight_L",
         "Motion_Belfry_Weight_R",
+        "Motion_Dial_Minute_Hand",
+        "Motion_Dial_Hour_Hand",
     ),
 )
 
@@ -491,20 +503,40 @@ def build_battle_floor(model, theme):
             "06_Central_Clock_Ticks",
             glow=major,
         )
-    model.stroke(
-        (0.0, 0.128, 0.0),
-        (0.0, 0.128, -dial_r * 0.68),
+    dial_pivot = (0.0, 0.128, 0.0)
+    model.box(
+        -0.036,
+        0.118,
+        -dial_r * 0.72,
+        0.072,
+        0.038,
+        dial_r * 0.78,
         col_map(C_GLOW_WARM),
-        0.044,
-        "06_Dial_Hands",
+        "Motion_Dial_Minute_Hand",
         glow=True,
+        pivot=dial_pivot,
     )
-    model.stroke(
-        (0.0, 0.128, 0.0),
-        (dial_r * 0.44, 0.128, -dial_r * 0.22),
+    model.box(
+        -0.028,
+        0.132,
+        -0.028,
+        dial_r * 0.50,
+        0.036,
+        0.056,
         col_map(C_GOLD_BRIGHT),
-        0.034,
-        "06_Dial_Hands",
+        "Motion_Dial_Hour_Hand",
+        glow=True,
+        pivot=dial_pivot,
+    )
+    model.box(
+        -0.09,
+        0.116,
+        -0.09,
+        0.18,
+        0.068,
+        0.18,
+        col_map(C_GLOW_GOLD),
+        "06_Central_Clock_Dial",
         glow=True,
     )
     model.box(-0.14, 0.112, -0.14, 0.28, 0.034, 0.28, col_map(C_SLATE_DARK), "06_Dial_Hub")
@@ -980,16 +1012,20 @@ def build_west_gallery(b, theme):
     for x, z in ((-12.15, -3.35), (-7.68, -4.11)):
         lantern(b, x, 0.34, z, 0.42, "West_Winding_Arch")
 
-    # Put the crossbeam behind the moving objects so the battle camera can see the rod and gear.
+    # Three interlocking horizontal gears (axis="y") above the recessed escapement channel.
     for x in (-11.32, -7.53):
         stone_pier(b, x, 0.33, -1.98, 0.73, 2.85, group)
         b(x - 0.19, 2.83, -1.99, 0.38, 0.30, 1.30, C_VERDIGRIS_DARK, group)
     b(-11.72, 3.18, -2.35, 4.59, 0.27, 0.50, C_SLATE_DARK, group)
     b(-11.62, 3.45, -2.41, 4.39, 0.15, 0.62, C_PLASTER, group)
-    b(-9.49, 3.11, -2.32, 0.32, 0.22, 1.48, C_BRONZE_DARK, group)
-    pendulum(b, -9.33, 3.18, -0.91, 2.12, "Motion_Clocktower_Pendulum", moving=True)
-    gear(b, -7.80, 1.42, -0.75, 0.88, "z", "Motion_Clocktower_Gear_A", moving=True)
-    gear(b, -10.94, 1.24, 0.45, 0.80, "x", "Motion_Clocktower_Gear_B", moving=True)
+    for ax, az in ((-7.95, -0.35), (-9.60, -1.15), (-10.85, 0.15)):
+        b(ax - 0.16, 0.42, az - 0.16, 0.32, 0.62, 0.32, C_BRONZE_DARK, group)
+        b(ax - 0.22, 0.42, az - 0.22, 0.44, 0.12, 0.44, C_SLATE_DARK, group)
+    gear(b, -9.60, 1.05, -1.15, 0.66, "y", "Motion_Clocktower_Pendulum", moving=True)
+    gear(b, -7.95, 1.05, -0.35, 0.88, "y", "Motion_Clocktower_Gear_A", moving=True)
+    gear(b, -10.85, 1.05, 0.15, 0.84, "y", "Motion_Clocktower_Gear_B", moving=True)
+    if theme.animated_wings:
+        build_carillon_halo(b, -9.50, 2.65, -0.45, 0.72, "Motion_Clocktower_West_Halo")
 
     bed = "West_Escapement_Channel"
     b(-10.98, 0.33, -1.15, 3.94, 0.09, 2.95, C_VOID, bed)
@@ -1016,10 +1052,12 @@ def build_west_gallery(b, theme):
     b(-9.61, 1.04, 2.65, 2.40, 0.14, 1.76, C_BRONZE_DARK, station)
     b(-9.54, 1.18, 2.72, 2.26, 0.07, 1.62, C_STONE_LIGHT, station)
     bench_gear_group = "Motion_Clocktower_Bench_Gear" if theme.animated_wings else station
-    gear(b, -8.83, 1.30, 3.46, 0.54, "y", bench_gear_group, moving=theme.animated_wings)
-    b(-8.12, 1.25, 3.10, 0.53, 0.17, 0.84, C_SLATE_DARK, station)
-    for index in range(3):
-        b(-8.07, 1.42, 3.17 + index * 0.25, 0.42, 0.08, 0.15, C_VERDIGRIS, station)
+    gear(b, -8.98, 1.30, 3.36, 0.48, "y", bench_gear_group, moving=theme.animated_wings)
+    if theme.animated_wings:
+        gear(b, -7.96, 1.30, 3.80, 0.38, "y", "Motion_Clocktower_Bench_Gear_B", moving=True)
+    b(-8.08, 1.25, 2.82, 0.50, 0.17, 0.56, C_SLATE_DARK, station)
+    for index in range(2):
+        b(-8.03, 1.42, 2.88 + index * 0.24, 0.40, 0.08, 0.14, C_VERDIGRIS, station)
     lantern(b, -7.39, 0.54, 4.62, 0.40, station)
     add_accent_cluster(b, -11.96, 0.34, 5.03, theme, 1.04, "West_Moss")
     add_accent_cluster(b, -7.41, 0.34, -3.17, theme, 0.85, "West_Moss")
@@ -1068,6 +1106,8 @@ def build_east_belfry(b, theme):
     for index, height in enumerate((1.28, 1.78, 2.08, 1.60, 1.18, 0.91)):
         x = 7.43 + index * 0.53
         z = 1.97 + abs(index - 2) * 0.36
+        pipe_group = f"Motion_Carillon_Pipe_{index}" if theme.animated_wings else chimes
+        pipe_pivot = (x, 0.65, z) if theme.animated_wings else None
         b(
             x - 0.20,
             0.65,
@@ -1076,10 +1116,45 @@ def build_east_belfry(b, theme):
             height,
             0.40,
             C_VERDIGRIS if index % 2 else C_BRONZE,
-            chimes,
+            pipe_group,
+            pivot=pipe_pivot,
         )
-        b(x - 0.26, 0.65 + height, z - 0.26, 0.52, 0.13, 0.52, C_GOLD, chimes)
-        b(x - 0.14, 0.78 + height, z - 0.14, 0.28, 0.027, 0.28, C_VOID, chimes)
+        b(
+            x - 0.26,
+            0.65 + height,
+            z - 0.26,
+            0.52,
+            0.13,
+            0.52,
+            C_GOLD,
+            pipe_group,
+            pivot=pipe_pivot,
+        )
+        b(
+            x - 0.14,
+            0.78 + height,
+            z - 0.14,
+            0.28,
+            0.027,
+            0.28,
+            C_GLOW_GOLD if theme.animated_wings else C_VOID,
+            pipe_group,
+            glow=theme.animated_wings,
+            pivot=pipe_pivot,
+        )
+        if theme.animated_wings:
+            b(
+                x - 0.23,
+                0.65 + height * 0.52,
+                z - 0.23,
+                0.46,
+                0.08,
+                0.46,
+                C_GLOW_WARM,
+                pipe_group,
+                glow=True,
+                pivot=pipe_pivot,
+            )
         b(x - 0.052, 0.72, z + 0.25, 0.104, 0.083, 3.97 - z, C_BRONZE_DARK, chimes)
     b(7.15, 0.72, 3.97, 3.39, 0.18, 0.31, C_VERDIGRIS_DARK, chimes)
     if theme.animated_wings:
@@ -1197,8 +1272,8 @@ def build_preview(theme):
     pendulum_name = "Motion_Clocktower_Pendulum" if theme.animated_wings else "Preview_Pendulum"
     gear_name = "Motion_Clocktower_Gear_A" if theme.animated_wings else "Preview_Escapement"
     bell_name = "Motion_Belfry_Great_Bell" if theme.animated_wings else "Preview_Suspended_Bell"
-    pendulum(b, -1.50, 2.27, -0.74, 1.25, pendulum_name, moving=theme.animated_wings)
-    gear(b, -2.17, 1.06, -0.14, 0.58, "z", gear_name, moving=theme.animated_wings)
+    gear(b, -1.30, 0.55, -0.45, 0.44, "y", pendulum_name, moving=theme.animated_wings)
+    gear(b, -2.18, 0.55, 0.18, 0.58, "y", gear_name, moving=theme.animated_wings)
     bell_trestle(
         b,
         1.20,

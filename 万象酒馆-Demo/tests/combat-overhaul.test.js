@@ -490,6 +490,7 @@ test('archive-enemies places alchemicalPuppet in canonical overlord order when d
       'arenaQualifierIronCoach',
       'reliclightClock',
       'firmamentSkyShark',
+      'reliclightPatroller',
     ],
   );
 });

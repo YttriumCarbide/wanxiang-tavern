@@ -44,6 +44,7 @@ import {
 } from '../dc.js';
 
 const STARTER_GEAR_IDS = ['tutorial-starter-gear-1', 'tutorial-starter-gear-2'];
+const FIRST_RECRUIT_ID = 'official-aegis';
 
 /** Creation is transactional: the active save changes only after a reviewed AI result. */
 export function createOnboarding(context) {
@@ -635,6 +636,77 @@ export function createOnboarding(context) {
     context.generation.save();
     refresh();
   }
+  function recruitPreparationStep() {
+    const { campaign, characters } = session.ai.library;
+    const step = campaign?.tasks?.recruitPreparation;
+    if (
+      campaign?.firstRecruit &&
+      (step === 'combat' || step === 'story') &&
+      characters.some(({ id }) => id === FIRST_RECRUIT_ID)
+    )
+      return step;
+    return null;
+  }
+  function renderRecruitPreparation(mode, storyIds, storyLocked) {
+    const panel = $('#party-panel');
+    const hint = $('#prepare-recruit-guide');
+    panel
+      .querySelector('.recruit-preparation-focus')
+      ?.classList.remove('recruit-preparation-focus', 'tutorial-focus');
+    const step = recruitPreparationStep();
+    hint.hidden = !step || session.ai.formationLocked || storyLocked;
+    if (hint.hidden) return;
+
+    let target;
+    let instruction;
+    if (mode !== step) {
+      target = `[data-prepare-roster-mode="${step}"]`;
+      instruction =
+        step === 'combat'
+          ? '切换到「参战角色」，这里决定谁上场战斗。'
+          : '切换到「故事角色」，这里决定谁会在剧本里出场。';
+    } else if (step === 'combat') {
+      target = `[data-prepare-hero="${FIRST_RECRUIT_ID}"]`;
+      instruction = session.ai.library.party.includes(FIRST_RECRUIT_ID)
+        ? '在「参战角色」中点选月汐，确认她在出战阵容里。拖动角色可以调整站位。'
+        : '将待命区的月汐拖到出战位，再点选她。';
+    } else if (storyIds.includes(FIRST_RECRUIT_ID)) {
+      target = `[data-story-inspect="${FIRST_RECRUIT_ID}"]`;
+      instruction = '在剧情主角团里点选月汐，确认她会在下一段故事中出场。';
+    } else {
+      target = `[data-story-add="${FIRST_RECRUIT_ID}"]:enabled`;
+      instruction =
+        storyIds.length < 6
+          ? '点击月汐卡片上的「入团」，让她参加下一段故事。'
+          : '剧情主角团已满。先移出一位成员，再点击月汐卡片上的「入团」。';
+    }
+    if (hint.textContent !== instruction) hint.textContent = instruction;
+    panel.querySelector(target)?.classList.add('recruit-preparation-focus', 'tutorial-focus');
+  }
+  function recruitPreparationSelected(mode, id) {
+    if (
+      id !== FIRST_RECRUIT_ID ||
+      mode !== recruitPreparationStep() ||
+      session.ai.formationLocked ||
+      session.ai.departureParty ||
+      session.ai.backgroundScriptReservation?.status === 'pending'
+    )
+      return false;
+    const library = session.ai.library;
+    const tasks = tutorialTasks(library.campaign);
+    if (mode === 'combat') {
+      if (!library.party.includes(id)) return false;
+      tasks.recruitPreparation = 'story';
+    } else {
+      const cast = library.storyParty?.length ? library.storyParty : library.party.filter(Boolean);
+      if (!cast.includes(id)) return false;
+      library.storyParty = [...cast];
+      session.ai.storyCastIds = [...cast];
+      delete tasks.recruitPreparation;
+    }
+    context.generation.save();
+    return true;
+  }
   function highlight(selector) {
     focus?.classList.remove('tutorial-focus');
     focus = selector ? document.querySelector(selector) : null;
@@ -808,6 +880,7 @@ export function createOnboarding(context) {
       dialogue.show(FIRST_RECRUIT_DIALOGUE, () => {
         campaign.tutorial = 'complete';
         campaign.tableTalkCompleted = true;
+        tutorialTasks(campaign).recruitPreparation = 'combat';
         campaign.optionalGuides = { open: true, chat: false, service: false, workshop: false };
         context.generation.save();
         refresh();
@@ -1588,6 +1661,9 @@ export function createOnboarding(context) {
     preparationOpened() {
       playPlaceGuide('prep');
     },
+    recruitPreparationPending: () => Boolean(recruitPreparationStep()),
+    renderRecruitPreparation,
+    recruitPreparationSelected,
     vendingOpened() {
       playPlaceGuide('potion');
     },

@@ -58,8 +58,8 @@ export const FROST_ENEMIES = [
     'brass-seeker',
     '仍按旧班表沿轨切割矿石的无人采矿机，感应器已将移动的热源当成矿障。',
     [
-      move('回转切割', '对暴露位置造成14伤害。', [hit(14)]),
-      move('液压加压', '获得10护盾并攻击15伤害。', [hit(15)], { selfShield: 10 }),
+      move('切割', '对暴露位置造成14伤害。', [hit(14)]),
+      move('压击', '获得10护盾并攻击15伤害。', [hit(15)], { selfShield: 10 }),
     ],
     { mode: 'survivor', target: 'exposed' },
   ),
@@ -70,7 +70,7 @@ export const FROST_ENEMIES = [
     3,
     'tomb-beetle',
     '钻头状口器贴着铁轨捕捉振动，体内嵌入的机件会随蜕壳换位。',
-    [move('循轨突进', '追击hp最低的位置，造成14伤害、4流血。', [hit(14), buff('bleed', 4)])],
+    [move('钻击', '追击hp最低的位置，造成14伤害、4流血。', [hit(14), buff('bleed', 4)])],
     { target: 'wounded' },
   ),
   enemy(
@@ -81,8 +81,8 @@ export const FROST_ENEMIES = [
     'facet-skitter',
     '由检修小车进化的六足巡线机，以交叉焊线封锁轨道岔口。',
     [
-      move('交叉焊线', '相邻两位各11伤害。', [hit(11)], { adjacent: true }),
-      move('高压点焊', '对护盾厚的位置造成18伤害。', [hit(18)]),
+      move('焊线', '相邻两位各11伤害。', [hit(11)], { adjacent: true }),
+      move('点焊', '对护盾厚的位置造成18伤害。', [hit(18)]),
     ],
     { mode: 'breaker', target: 'shielded' },
   ),
@@ -135,7 +135,7 @@ export const FROST_ENEMIES = [
     4,
     'void-parasite',
     '吸附在通电导管上的透明矿虫，受惊时会扑向能量充沛的活物。',
-    [move('导能吸附', '攻击sp较高的位置14伤害，并回复自身8hp。', [hit(14)], { selfHeal: 8 })],
+    [move('吸附', '攻击sp较高的位置14伤害，并回复自身8hp。', [hit(14)], { selfHeal: 8 })],
     { target: 'charged' },
   ),
   enemy(
@@ -146,7 +146,7 @@ export const FROST_ENEMIES = [
     'shell-gatherer',
     '维修站积存的金属粉屑养活了成群小虫，终端启动的振动令它们倾巢而出。',
     [
-      move('群虫穿隙', '相邻两位各11伤害、4流血。', [hit(11), buff('bleed', 4)], {
+      move('啃噬', '相邻两位各11伤害、4流血。', [hit(11), buff('bleed', 4)], {
         adjacent: true,
       }),
     ],
@@ -159,8 +159,8 @@ export const FROST_ENEMIES = [
     'rift-mote',
     '脱离岩壁的活性结晶团，对稳定供电会产生趋光般的聚集反应。',
     [
-      move('晶光迸射', '全体各10伤害。', [hit(10)], { slots: [0, 1, 2] }),
-      move('重新聚晶', '为受损同类回复14hp。', [{ type: 'heal', value: 14, target: 'lowestAlly' }]),
+      move('晶光', '全体各10伤害。', [hit(10)], { slots: [0, 1, 2] }),
+      move('聚晶', '为受损同类回复14hp。', [{ type: 'heal', value: 14, target: 'lowestAlly' }]),
     ],
     { mode: 'medic', target: 'fixed' },
   ),
@@ -195,10 +195,8 @@ export const FROST_ENEMIES = [
     'root-hauler',
     '载着不属于自身的备用零件，导航错误使它不再区分货物与行人。',
     [
-      move('货架撞击', '攻击15伤害。', [hit(15)]),
-      move('装甲遮护', '为受损同类施加14护盾。', [
-        { type: 'shield', value: 14, target: 'lowestAlly' },
-      ]),
+      move('撞击', '攻击15伤害。', [hit(15)]),
+      move('护盾', '为受损同类施加14护盾。', [{ type: 'shield', value: 14, target: 'lowestAlly' }]),
     ],
     { mode: 'protector', target: 'exposed' },
   ),
@@ -210,10 +208,8 @@ export const FROST_ENEMIES = [
     'hollow-sentry',
     '损坏的识别镜头只剩高温警示，偶尔仍会伸手替同类接回断线。',
     [
-      move('电弧弹跳', '相邻两位各13伤害。', [hit(13)], { adjacent: true }),
-      move('临时焊补', '为hp最低同类回复16hp。', [
-        { type: 'heal', value: 16, target: 'lowestAlly' },
-      ]),
+      move('电弧', '相邻两位各13伤害。', [hit(13)], { adjacent: true }),
+      move('焊补', '为hp最低同类回复16hp。', [{ type: 'heal', value: 16, target: 'lowestAlly' }]),
     ],
     { mode: 'medic', target: 'fixed' },
   ),
@@ -267,7 +263,7 @@ export const FROST_ENEMIES = [
     4,
     'patrol-hound',
     '为军用设施看守通道的四足机器，正在追捕一切不在旧授权表中的单位。',
-    [move('扑咬检定', '追击hp最低的位置16伤害。', [hit(16)])],
+    [move('扑咬', '追击hp最低的位置16伤害。', [hit(16)])],
     { target: 'wounded' },
   ),
   enemy(
@@ -277,7 +273,7 @@ export const FROST_ENEMIES = [
     4,
     'moon-eye',
     '观测镜片嵌满霜晶，标定的红光会追着同伴的护盾移动。',
-    [move('破甲标定', '对护盾较厚的位置15伤害、2易伤。', [hit(15), buff('vulnerable', 2)])],
+    [move('标定', '对护盾较厚的位置15伤害、2易伤。', [hit(15), buff('vulnerable', 2)])],
     { target: 'shielded' },
   ),
   enemy(
@@ -287,7 +283,7 @@ export const FROST_ENEMIES = [
     3,
     'returning-core',
     '从冷却管中浮出的能量结团，会把进入控制室的活物视为新的导电介质。',
-    [move('过压放电', '全体各12伤害。', [hit(12)], { slots: [0, 1, 2] })],
+    [move('放电', '全体各12伤害。', [hit(12)], { slots: [0, 1, 2] })],
   ),
   {
     ...enemy(
@@ -445,7 +441,7 @@ export const FROST_BOSSES = [
           buff('bind', 1),
           buff('vulnerable', 2),
         ]),
-        move('应急装甲焊合', '两侧各13伤害，自身获得20护盾。', [hit(13)], {
+        move('装甲焊合', '两侧各13伤害，自身获得20护盾。', [hit(13)], {
           slots: [0, 2],
           selfShield: 20,
         }),

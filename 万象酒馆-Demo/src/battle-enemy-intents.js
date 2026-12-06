@@ -1,9 +1,28 @@
 import { definition } from './catalog.js';
-import { overlordTargetStage, overlordPhaseProfile, pickBombTarget } from './overlord-mechanics.js';
+import {
+  overlordTargetStage,
+  overlordPhaseProfile,
+  pickBombTarget,
+  patrollerActionAdjustment,
+  patrollerSpeedPenalty,
+  patrollerBrokenCount,
+} from './overlord-mechanics.js';
 import { shouldEnrage, aresDecision } from './ares.js';
 import { leveledIntent } from './enemy-growth.js';
 import { tacticalDecision } from './enemy-tactics.js';
 import { livingEnemies } from './battle-state-readers.js';
+function pickDynamicSlot(s, id, actionIndex, move) {
+  if (!move?.randomSlot) return null;
+  const front = (s.formation || [])
+    .slice(0, 3)
+    .map((actor, slot) => (actor && s.units?.[actor]?.hp > 0 ? slot : -1))
+    .filter((slot) => slot >= 0);
+  const pool = front.length ? front : [0, 1, 2];
+  let hash =
+    ((Number(s.seed) || 37) + Math.imul(Math.max(1, s.round), 1103515245) + actionIndex * 97) >>> 0;
+  for (const ch of String(id || '')) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return pool[hash % pool.length];
+}
 export function enemyActionsCount(s, id) {
   const def = definition(s, id);
   const unit = s?.units?.[id];
@@ -12,7 +31,11 @@ export function enemyActionsCount(s, id) {
   const fixedExtra = def.fixedFirstSlot ? 1 : 0;
   if (Array.isArray(def.overlordPhases) && def.overlordPhases.length >= 2) {
     const stage = Math.max(unit.bossStage || 1, overlordTargetStage(unit, def));
-    return overlordPhaseProfile(def, stage).regularActions + fixedExtra;
+    let reg = overlordPhaseProfile(def, stage).regularActions;
+    if (id === 'reliclightPatroller' && stage >= 2) {
+      reg = patrollerActionAdjustment(unit, reg);
+    }
+    return reg + fixedExtra;
   }
   const enraged = !!(
     def.boss &&
@@ -43,6 +66,53 @@ function fixedFirstIntent(s, id, authored) {
   };
 }
 export function intent(s, id, actionIndex = 0) {
+  const rawIntent = resolveRawIntent(s, id, actionIndex);
+  if (id === 'reliclightPatroller' && patrollerBrokenCount(s?.units?.[id]) >= 6 && rawIntent) {
+    const isStampedeOrLeg =
+      ['奔袭践踏', '狂踏奔袭', '六足横扫'].includes(rawIntent.name) ||
+      ((rawIntent.clip === 'Patroller_Stampede' || rawIntent.clip === 'Talon_Rend') &&
+        !/激光|日冕/.test(rawIntent.name || ''));
+    if (isStampedeOrLeg) {
+      const unit = s?.units?.[id];
+      const authored = definition(s, id);
+      const bossStage = Array.isArray(authored?.overlordPhases)
+        ? Math.max(unit?.bossStage || 1, overlordTargetStage(unit, authored))
+        : 1;
+      const isEnragedOrStage3 = Boolean(rawIntent.enraged || unit?.enraged || bossStage >= 2);
+      const pool = [
+        ...(authored?.finalPhaseIntents || []),
+        ...(authored?.enragedIntents || []),
+        ...(authored?.intents || []),
+      ];
+      const preferredNames = isEnragedOrStage3
+        ? actionIndex % 2 === 1
+          ? ['日冕扫射', '定点激光', '锁定激光']
+          : ['定点激光', '日冕扫射', '锁定激光']
+        : ['锁定激光', '定点激光', '日冕扫射'];
+      const pickedLaser =
+        preferredNames.map((n) => pool.find((m) => m.name === n)).find(Boolean) ||
+        pool.find((m) => /激光|日冕/.test(m.name || '')) ||
+        rawIntent;
+      const fallbackSlot = pickedLaser.slot ?? rawIntent.slot ?? 1;
+      const fallbackSlots = pickedLaser.slots || [fallbackSlot];
+      const scaledLaser = leveledIntent(
+        {
+          ...pickedLaser,
+          slot: fallbackSlot,
+          slots: [...fallbackSlots],
+          effects: [...(pickedLaser.effects || [])],
+          enraged: isEnragedOrStage3 || Boolean(pickedLaser.enraged),
+        },
+        unit?.attackBonus,
+        unit?.damageScale,
+      );
+      return scaledLaser;
+    }
+  }
+  return rawIntent;
+}
+
+function resolveRawIntent(s, id, actionIndex = 0) {
   const authored = definition(s, id);
   const scaleIntent = (move) =>
     move.fixedFirstSlot
@@ -153,17 +223,25 @@ export function intent(s, id, actionIndex = 0) {
     }
     const offset = useOpening ? regIndex - 1 : regIndex;
     const tacticalIndex = (tactical.index + offset) % list.length;
-    if (regIndex === 0 && !hasFixedFirst) {
-      return scaleIntent({ ...list[tacticalIndex], ...tactical });
-    }
     const move = list[tacticalIndex];
+    const dynamicSlot = pickDynamicSlot(s, id, regIndex, move);
+    if (regIndex === 0 && !hasFixedFirst) {
+      if (dynamicSlot !== null) {
+        return scaleIntent({ ...move, ...tactical, slot: dynamicSlot, slots: [dynamicSlot] });
+      }
+      return scaleIntent({ ...move, ...tactical });
+    }
     const targetSlot =
-      def.tactic?.target === 'fixed'
-        ? (move.slot ?? tactical.slot ?? 1)
-        : (move.slot ?? tactical.slot);
+      dynamicSlot !== null
+        ? dynamicSlot
+        : def.tactic?.target === 'fixed'
+          ? (move.slot ?? tactical.slot ?? 1)
+          : (move.slot ?? tactical.slot);
     const targetSlots =
-      move.slots ||
-      (move.adjacent ? [targetSlot, targetSlot === 2 ? 1 : targetSlot + 1] : [targetSlot]);
+      dynamicSlot !== null
+        ? [dynamicSlot]
+        : move.slots ||
+          (move.adjacent ? [targetSlot, targetSlot === 2 ? 1 : targetSlot + 1] : [targetSlot]);
     return scaleIntent({
       ...move,
       slot: targetSlot,
@@ -198,8 +276,10 @@ export function intent(s, id, actionIndex = 0) {
         : s.units[id].openingUsedRound === s.round
           ? list[Math.max(0, regIndex - 1) % list.length]
           : list[(Math.max(1, s.round) - 1 + regIndex) % list.length];
+  const dynamicSlot = pickDynamicSlot(s, id, regIndex, move);
   return scaleIntent({
     ...move,
+    ...(dynamicSlot !== null ? { slot: dynamicSlot, slots: [dynamicSlot] } : {}),
     ...(move.lowestHpPosition
       ? s.openingTargetSlots?.[id] !== undefined
         ? { slot: s.openingTargetSlots[id] }
@@ -231,7 +311,11 @@ function buildTimelineEntries(s, extraSlow = {}) {
     const stage =
       unit?.bossStage || (Array.isArray(e.overlordPhases) ? overlordTargetStage(unit, e) : 1);
     const chargingStage3 = Boolean(e.overlord && unit?.chargingMove && stage >= 3);
-    const baseSpeed = chargingStage3 ? Math.max(1, e.speed - 1) : e.speed;
+    const legPenalty = e.id === 'reliclightPatroller' ? patrollerSpeedPenalty(unit) : 0;
+    const baseSpeed = Math.max(
+      1,
+      (chargingStage3 ? Math.max(1, e.speed - 1) : e.speed) - legPenalty,
+    );
     const priority = Boolean(e.tactic?.mode === 'ares' && aresDecision(s, e.id, e).priority);
     return {
       def: e,
@@ -255,8 +339,16 @@ function buildRegularActionItems(s, entries, length, minSlot, actionSlows = {}) 
     if (!regularCount) continue;
     const speedFor = (actionIndex) => {
       if (entry.priority) return length + 1;
-      const slow = actionSlows[`${entry.id}:${actionIndex}`] || 0;
-      return Math.max(1, entry.baseSpeed - slow);
+      const move = intent(s, entry.id, actionIndex);
+      const actionSlow = actionSlows[`${entry.id}:${actionIndex}`] || 0;
+      if (move?.fixedSpeed !== undefined && move?.fixedSpeed !== null) {
+        const slowPenalty = actionSlow + (s.units?.[entry.id]?.buffs?.slow || 0);
+        return Math.max(1, Number(move.fixedSpeed) - slowPenalty);
+      }
+      if (move?.isCharge || move?.isChargedRelease) {
+        return Math.max(1, Math.min(entry.baseSpeed, 2) - actionSlow);
+      }
+      return Math.max(1, entry.baseSpeed - actionSlow);
     };
     if (entry.def.ironCoachMechanic) {
       const normalCount = Math.max(0, regularCount - 1);
@@ -347,18 +439,7 @@ function buildRegularActionItems(s, entries, length, minSlot, actionSlows = {}) 
       for (let actionIndex = 0; actionIndex < regularCount; actionIndex++) {
         const actionIdx = actionIndex + (entry.fixedFirst ? 1 : 0);
         const speed = speedFor(actionIdx);
-        const first = Math.max(
-          minSlot,
-          Math.min(length - regularCount, length - speed - (regularCount - 1)),
-        );
-        const span = length - 1 - first;
-        const desired =
-          regularCount === 2 && actionIndex === 1
-            ? Math.min(length - 1, first + Math.min(3, span))
-            : Math.min(
-                length - 1,
-                first + Math.round((actionIndex * span) / Math.max(1, regularCount - 1)),
-              );
+        const desired = Math.max(minSlot, Math.min(length - 1, length - speed));
         actions.push({
           id: entry.id,
           speed,

@@ -6,10 +6,60 @@ import {
   overlandOrigin,
   overlandPlan,
 } from '../overland-travel.js';
-import { IMPERIAL_BRANCH_LEGS } from '../content/imperial-network.js';
+import {
+  IMPERIAL_BRANCH_LEGS,
+  IMPERIAL_CROSSROADS,
+  IMPERIAL_DUNGEONS,
+} from '../content/imperial-network.js';
 import { ATLAS_PLACES, ATLAS_ROUTES, ATLAS_SILVER_ROAD } from '../content/atlas-geography.js';
 import { edgeExploreKey } from '../skirmishes.js';
 import { animatePathWalk, MAP_WALKER_SVG } from '../destination-map.js';
+import { MAP_API_ONLY_DUNGEONS, REGIONS } from '../content/regions.js';
+import { WILDERNESS_LEVEL_RANGE } from '../content/wilderness-encounters.js';
+
+const ALL_ATLAS_NODES = [...IMPERIAL_CROSSROADS, ...IMPERIAL_DUNGEONS];
+
+const CROSSROAD_BY_ID = Object.freeze(
+  Object.fromEntries(ALL_ATLAS_NODES.map((node) => [node.id, node])),
+);
+
+function isDungeonClearedInExploration(dungeonId, exploration) {
+  if (!dungeonId || !exploration || typeof exploration !== 'object') return false;
+  const route = exploration[dungeonId];
+  if (!route || typeof route !== 'object') return false;
+  const cleared = Array.isArray(route.cleared) ? route.cleared : [];
+  const overlord = REGIONS[dungeonId]?.nodes?.find((node) => node.overlord);
+  if (overlord && cleared.some((entry) => entry?.nodeId === overlord.id)) return true;
+  if (
+    dungeonId === 'wilderness' &&
+    cleared.some((entry) => entry?.nodeId === 'wilderness-outpost')
+  ) {
+    return true;
+  }
+  return (route.completed || 0) > 0;
+}
+
+export function deriveClearedDungeons(clearedDungeons, exploration) {
+  const result = new Set(Array.isArray(clearedDungeons) ? clearedDungeons : []);
+  if (isDungeonClearedInExploration('wilderness', exploration)) {
+    result.add('wilderness');
+  }
+  return result;
+}
+
+export function isCrossroadVisible(
+  place,
+  { clearedDungeons, exploration, includeLockedDungeons = false } = {},
+) {
+  const entry = typeof place === 'string' ? CROSSROAD_BY_ID[place] : place;
+  if (!entry?.requiresCleared) return true;
+  if (includeLockedDungeons) return true;
+  const clearedSet =
+    clearedDungeons instanceof Set
+      ? clearedDungeons
+      : deriveClearedDungeons(clearedDungeons, exploration);
+  return clearedSet.has(entry.requiresCleared);
+}
 
 const STOP_LABELS = Object.freeze({
   outskirts: { city: true },
@@ -37,6 +87,8 @@ const STOP_LABELS = Object.freeze({
   'ash-foundry': { dungeon: true },
   'astral-sanctum': { dungeon: true },
   'clocktower-gallery': { dungeon: true },
+  'firmament-cascade': { dungeon: true },
+  wilderness: { dungeon: true, above: true },
 });
 const LEG_ANCHORS = Object.freeze({
   'bridge-patrol': { x: -15.5, y: -2.9, above: true },
@@ -60,6 +112,9 @@ export function createAtlasTravel({ dialog, events, scene, onTravel }) {
   let discoveryPins = [];
   let knownLegs = new Set();
   let unlockedDungeons = new Set();
+  let clearedDungeons = new Set();
+  let explorationState = null;
+  let includeLockedDungeons = false;
   let skirmishes = {};
   const originPoint = ATLAS_PLACES[origin]?.point;
   let walkerAnchor = originPoint ? { x: originPoint[0], y: originPoint[1] } : null;
@@ -73,6 +128,33 @@ export function createAtlasTravel({ dialog, events, scene, onTravel }) {
   layer.append(walker);
   const roads = dialog.querySelector('[data-atlas-roads]');
   const edgePaths = [...dialog.querySelectorAll('[data-atlas-edge]')];
+  const hiddenHiddenNodes = new Set();
+
+  function isPlaceShown(id) {
+    return isCrossroadVisible(id, {
+      clearedDungeons,
+      exploration: explorationState,
+      includeLockedDungeons,
+    });
+  }
+
+  function syncHiddenGeography() {
+    hiddenHiddenNodes.clear();
+    for (const entry of ALL_ATLAS_NODES) {
+      if (!isPlaceShown(entry.id)) hiddenHiddenNodes.add(entry.id);
+    }
+    for (const el of dialog.querySelectorAll('[data-atlas-landmark]')) {
+      const id = el.dataset.atlasLandmark;
+      el.hidden = hiddenHiddenNodes.has(id);
+    }
+    for (const el of dialog.querySelectorAll(
+      '[data-atlas-road], [data-atlas-edge], [data-atlas-preview-leg]',
+    )) {
+      const key = el.dataset.atlasRoad || el.dataset.atlasEdge || el.dataset.atlasPreviewLeg || '';
+      const [a, b] = key.split(':');
+      el.hidden = hiddenHiddenNodes.has(a) || hiddenHiddenNodes.has(b);
+    }
+  }
 
   function preview() {
     const destination = hovered || focused;
@@ -121,9 +203,10 @@ export function createAtlasTravel({ dialog, events, scene, onTravel }) {
     forge: 'Lv.22-26',
     'astral-sanctum': 'Lv.25-28',
     tide: 'Lv.26-30',
-    'clocktower-gallery': 'Lv.12-18',
-    'clocktower-radiant': 'Lv.16-18',
-    'firmament-cascade': 'Lv.5-8',
+    'clocktower-gallery': 'Lv.17-22',
+    'clocktower-radiant': 'Lv.20-22',
+    'firmament-cascade': 'Lv.11-16',
+    wilderness: `Lv.${WILDERNESS_LEVEL_RANGE.join('-')}`,
   });
 
   const DUNGEON_ARCH_SVG =
@@ -291,7 +374,12 @@ export function createAtlasTravel({ dialog, events, scene, onTravel }) {
       tag.className = 'street-atlas-road-tag';
       tag.textContent = `${turns}回合 · Lv.${level}`;
       layer.append(tag);
-      return { anchor: { x: mid[0], y: mid[1] }, label: tag };
+      return {
+        from,
+        to,
+        anchor: { x: mid[0], y: mid[1] },
+        label: tag,
+      };
     })
     .filter(Boolean);
 
@@ -311,12 +399,18 @@ export function createAtlasTravel({ dialog, events, scene, onTravel }) {
     balance.hidden = view.detail === 'world';
     const pinSize = Math.min(44, Math.max(16, view.scale * 11 - 2));
     layer.style.setProperty('--atlas-pin-size', `${pinSize}px`);
-    for (const { button, anchor } of [...pins, ...discoveryPins]) {
-      project(button, anchor, view.detail !== 'world');
+    for (const { id, button, anchor } of [...pins, ...discoveryPins]) {
+      project(button, anchor, view.detail !== 'world' && isPlaceShown(id));
     }
     for (const { label, anchor } of labels)
       project(label, anchor, view.detail === 'local' && !compact);
-    for (const { label, anchor } of roadTags) project(label, anchor, view.detail !== 'world');
+    for (const { from, to, label, anchor } of roadTags) {
+      project(
+        label,
+        anchor,
+        view.detail !== 'world' && !hiddenHiddenNodes.has(from) && !hiddenHiddenNodes.has(to),
+      );
+    }
     if (walkerAnchor) project(walker, walkerAnchor, available && view.detail !== 'world');
     else walker.hidden = true;
     preview();
@@ -380,7 +474,7 @@ export function createAtlasTravel({ dialog, events, scene, onTravel }) {
   }
 
   function walkTo(toId) {
-    if (!available || !toId || walking) return;
+    if (!available || !toId || walking || !isPlaceShown(toId)) return;
     if (toId === origin || outingState?.locked) {
       onTravel(toId);
       return;
@@ -434,6 +528,13 @@ export function createAtlasTravel({ dialog, events, scene, onTravel }) {
         ? '初探指引 · 点击星钟城旁的绿蕨磨坊'
         : `已外出 ${outing.turns || 0} 回合`;
     for (const { id, button, detail, availability } of [...pins, ...discoveryPins]) {
+      const visible = isPlaceShown(id);
+      button.hidden = !visible;
+      if (!visible) {
+        if (hovered === id) hovered = null;
+        if (focused === id) focused = null;
+        continue;
+      }
       const current = id === origin;
       const isDungeon = button.dataset.kind === 'dungeon';
       const cost = current
@@ -444,7 +545,14 @@ export function createAtlasTravel({ dialog, events, scene, onTravel }) {
             discoveries.find((entry) => entry.id === id),
           ).turns;
       const tutorialBlocked = tutorialOnly && !current && id !== 'mill';
-      const reason = outing.locked ? '行程进行中' : tutorialBlocked ? '完成绿蕨磨坊初探后开放' : '';
+      const dungeonPaused = MAP_API_ONLY_DUNGEONS.includes(id);
+      const reason = dungeonPaused
+        ? '固定副本入口暂停'
+        : outing.locked
+          ? '行程进行中'
+          : tutorialBlocked
+            ? '完成绿蕨磨坊初探后开放'
+            : '';
       button.disabled = current || Boolean(reason);
       button.dataset.current = String(current);
       button.dataset.tutorialTarget = String(tutorialOnly && id === 'mill' && !current);
@@ -454,7 +562,7 @@ export function createAtlasTravel({ dialog, events, scene, onTravel }) {
         ? '当前位置'
         : tutorialOnly && id === 'mill'
           ? '新手指引 · 步行前往'
-          : isDungeon
+          : isDungeon && !dungeonPaused
             ? unlockedDungeons.has(id)
               ? `${cost} 回合 · 已入界门`
               : `${cost} 回合 · 步行解锁`
@@ -490,7 +598,15 @@ export function createAtlasTravel({ dialog, events, scene, onTravel }) {
   }
 
   function setHovered(id) {
-    if (id && !pins.some((pin) => pin.id === id) && !discoveryPins.some((pin) => pin.id === id)) {
+    if (
+      id &&
+      !isPlaceShown(id) &&
+      !pins.some((pin) => pin.id === id) &&
+      !discoveryPins.some((pin) => pin.id === id)
+    ) {
+      id = null;
+    }
+    if (id && !isPlaceShown(id)) {
       id = null;
     }
     if (hovered === id) return;
@@ -506,9 +622,19 @@ export function createAtlasTravel({ dialog, events, scene, onTravel }) {
     exploration,
     skirmishes: nextSkirmishes,
     unlockedDungeons: nextDungeons,
+    clearedDungeons: nextClearedDungeons,
+    includeLockedDungeons: nextIncludeLockedDungeons,
   } = {}) {
+    explorationState = exploration;
     knownLegs = new Set(Array.isArray(exploration?.legs) ? exploration.legs : []);
     if (Array.isArray(nextDungeons)) unlockedDungeons = new Set(nextDungeons);
+    if (Array.isArray(nextClearedDungeons) || nextClearedDungeons instanceof Set || exploration) {
+      clearedDungeons = deriveClearedDungeons(nextClearedDungeons, exploration);
+    }
+    if (typeof nextIncludeLockedDungeons === 'boolean') {
+      includeLockedDungeons = nextIncludeLockedDungeons;
+    }
+    syncHiddenGeography();
     skirmishes =
       nextSkirmishes && typeof nextSkirmishes === 'object'
         ? nextSkirmishes.nodes || nextSkirmishes

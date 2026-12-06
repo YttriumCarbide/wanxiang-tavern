@@ -443,6 +443,8 @@ export function createSettlement(context) {
     backLabel = '返回酒馆',
     journal,
     retreat,
+    hideDefeatGuide = false,
+    exitToInn = null,
   }) {
     const grouped = totals(awards);
     const activeMode =
@@ -632,6 +634,31 @@ export function createSettlement(context) {
         </section>`
       : '';
 
+    const showDefeatGuide = tone === 'defeat' && !hideDefeatGuide && !expedition?.prologueBattle;
+    const defeatGuideSection = showDefeatGuide
+      ? html`<section class="settlement-defeat-guide" aria-label="战力提升引导">
+          <p class="settlement-defeat-guide-copy">
+            战力不足时，可先回酒馆兑换装备，再去整备给角色穿戴装备。
+          </p>
+          <div class="settlement-defeat-guide-actions">
+            <button
+              type="button"
+              class="settlement-btn settlement-btn-ghost"
+              data-result-guide="exchange"
+            >
+              ${RESULT_ICONS.equip}<span>兑换装备</span>
+            </button>
+            <button
+              type="button"
+              class="settlement-btn settlement-btn-ghost"
+              data-result-guide="equip"
+            >
+              ${RESULT_ICONS.trophy}<span>去整备穿装备</span>
+            </button>
+          </div>
+        </section>`
+      : '';
+
     panel.innerHTML = html`<div class="settlement-shell">
       <div class="settlement-ambient" aria-hidden="true">
         <span class="settlement-sunburst"></span>
@@ -692,7 +719,7 @@ export function createSettlement(context) {
           </header>
           <div class="experience-list">${experienceRows(grouped)}</div>
         </section>
-        ${harvestSection} ${lootSection}
+        ${harvestSection} ${lootSection} ${defeatGuideSection}
       </div>
       <footer class="result-buttons">
         ${
@@ -728,6 +755,35 @@ export function createSettlement(context) {
       next.onclick = () => (session.journey.expedition.restPending ? void rest(onward) : onward());
     const story = panel.querySelector('#result-journal');
     if (story) story.onclick = journal;
+    const leaveToInnForGuide = () => {
+      if (presenting) return false;
+      if (panel.open) panel.close();
+      const exited = exitToInn ? exitToInn() : context.journey?.returnInn?.();
+      return exited !== false && session.runtime.mode === 'inn';
+    };
+    const guideExchange = panel.querySelector('[data-result-guide="exchange"]');
+    if (guideExchange) {
+      guideExchange.onclick = () => {
+        if (!leaveToInnForGuide()) return;
+        context.equipment?.openExchangeDirect?.();
+        context.shell?.toast?.('已打开装备兑换台，可先兑换装备再重新挑战。');
+      };
+    }
+    const guideEquip = panel.querySelector('[data-result-guide="equip"]');
+    if (guideEquip) {
+      guideEquip.onclick = () => {
+        if (!leaveToInnForGuide()) return;
+        session.ai.preparationTab = 'status';
+        session.ai.preparationStatusSubtab = 'equip';
+        const partyPanel = document.querySelector('#party-panel');
+        if (partyPanel && document.documentElement.dataset.gameLayout === 'mobile') {
+          partyPanel.dataset.mobileView = 'inspect';
+        }
+        context.shell?.renderParty?.();
+        if (partyPanel && !partyPanel.open) partyPanel.showModal();
+        context.shell?.toast?.('已打开整备界面，请为出战角色穿戴装备。');
+      };
+    }
 
     if (!panel.open) panel.showModal();
     context.gal?.syncTopLayer?.();
@@ -753,7 +809,7 @@ export function createSettlement(context) {
     }
 
     presenting = true;
-    const buttons = [...panel.querySelectorAll('.result-buttons button')];
+    const buttons = [...panel.querySelectorAll('.result-buttons button, [data-result-guide]')];
     buttons.forEach((button) => {
       button.disabled = true;
     });

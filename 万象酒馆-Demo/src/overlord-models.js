@@ -195,6 +195,41 @@ function resolveClipName(entry, move = {}) {
   return candidates.find((name) => Boolean(entry.clips[name])) || null;
 }
 
+function syncPatrollerLegs(figure, brokenLegs = []) {
+  if (!figure) return 0;
+  const brokenSet = new Set(
+    (Array.isArray(brokenLegs) ? brokenLegs : [])
+      .map((idx) => Number(idx))
+      .filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < 6),
+  );
+  for (let i = 0; i < 6; i++) {
+    const isBroken = brokenSet.has(i);
+    const hipNode = figure.getObjectByName(`Leg_${i}_Hip`);
+    if (hipNode) {
+      hipNode.visible = !isBroken;
+      hipNode.traverse((child) => {
+        child.visible = !isBroken;
+      });
+    }
+    for (const part of ['Knee', 'Foot']) {
+      const node = figure.getObjectByName(`Leg_${i}_${part}`);
+      if (!node) continue;
+      if (!node.userData.__baseScale) {
+        node.userData.__baseScale = node.scale.clone();
+      }
+      node.visible = !isBroken;
+      node.scale.copy(node.userData.__baseScale);
+    }
+  }
+  return brokenSet.size;
+}
+
+function sharkStanceTargetOffsetY(entry) {
+  if (!entry || entry.id !== 'firmamentSkyShark') return 0;
+  if (entry.casterMotion?.style === 'shark-breach') return 0;
+  return entry.sharkStance === 'breached' ? 0.24 : -0.48;
+}
+
 function setCardArtworkTint(root, tintHex) {
   const targetColor = new THREE.Color(tintHex);
   root.traverse((node) => {
@@ -331,6 +366,10 @@ export async function createOverlordModels({
         record.id === APEP_ID && unit?.enraged ? 2 : unit?.bossStage || (unit?.enraged ? 2 : 1);
       const isCharging = Boolean(unit?.chargingMove || unit?.breakWindow?.source === 'charge');
       const isBroken = Boolean(unit?.broken);
+      const patrollerLegsBroken = Array.isArray(unit?.patrollerLegsBroken)
+        ? [...unit.patrollerLegsBroken]
+        : [];
+      const sharkStance = unit?.sharkStance === 'breached' ? 'breached' : 'submerged';
       const current = mounted.get(record);
       if (current?.id === record.id) {
         if (current.stage !== unitStage) {
@@ -339,6 +378,9 @@ export async function createOverlordModels({
         }
         current.charging = isCharging;
         current.broken = isBroken;
+        current.patrollerLegsBroken = patrollerLegsBroken;
+        current.brokenLegCount = syncPatrollerLegs(current.figure, patrollerLegsBroken);
+        current.sharkStance = sharkStance;
         continue;
       }
       unmount(record);
@@ -408,6 +450,9 @@ export async function createOverlordModels({
       record.root.add(mount);
       setCardArtworkTint(record.root, '#36444b');
 
+      const brokenLegCount = syncPatrollerLegs(figure, patrollerLegsBroken);
+      const initialSharkOffsetY =
+        record.id === 'firmamentSkyShark' ? (sharkStance === 'breached' ? 0.24 : -0.48) : 0;
       const entry = {
         id: record.id,
         model: def.model,
@@ -415,6 +460,10 @@ export async function createOverlordModels({
         stage: unitStage,
         charging: isCharging,
         broken: isBroken,
+        patrollerLegsBroken,
+        brokenLegCount,
+        sharkStance,
+        sharkOffsetY: initialSharkOffsetY,
         overlord: Boolean(def.overlord),
         standOnCard: true,
         assembled,
@@ -588,11 +637,25 @@ export async function createOverlordModels({
           lungeX = L.dx * travel;
           lungeY = lift;
           lungeZ = L.dz * travel;
+          if (!L.aoe && Math.abs(L.dx) > 0.05) {
+            const aimWeight =
+              u < 0.13
+                ? Math.sin((u / 0.13) * Math.PI * 0.5)
+                : u < 0.62
+                  ? 1
+                  : Math.cos(((u - 0.62) / 0.38) * Math.PI * 0.5);
+            rotY += Math.atan2(L.dx, Math.max(2.2, L.dz + 1.18)) * 0.72 * aimWeight;
+          }
         }
       }
       if (entry.casterMotion) {
         const C = entry.casterMotion;
-        const clipSynced = C.style === 'shark-breach' || C.style === 'shark-spit';
+        const clipSynced =
+          C.style === 'shark-breach' ||
+          C.style === 'shark-spit' ||
+          C.style === 'patroller-stampede' ||
+          C.style === 'patroller-laser-aim' ||
+          C.style === 'aim-target';
         let u;
         if (clipSynced && C.clipAction) {
           const clipDur = Math.max(0.001, C.clipAction.getClip()?.duration || 1);
@@ -640,6 +703,9 @@ export async function createOverlordModels({
           lungeY += 0.34 * forward;
           lungeZ += C.dz * 0.85 * forward;
           rotX = 0.16 * forward;
+          if (Math.abs(C.dx) > 0.05) {
+            rotY = Math.atan2(C.dx, Math.max(2.2, C.dz + 1.6)) * 0.55 * forward;
+          }
         } else if (C.style === 'shark-breach') {
           const yaw = Math.atan2(C.dx, C.dz);
           let travel = 0;
@@ -691,6 +757,60 @@ export async function createOverlordModels({
           }
           const kick = u > 0.34 && u < 0.78 ? Math.sin(((u - 0.34) / 0.44) * Math.PI) : 0;
           lungeZ -= 0.22 * kick;
+        } else if (C.style === 'patroller-stampede') {
+          const parentScale = Math.max(0.5, Number(record.restScale) || 1.08);
+          const bottomExitZ = 18.8 / parentScale;
+          const topSpawnZ = -13.6 / parentScale;
+          const topSpawnY = 5.4 / parentScale;
+          const yaw = Math.atan2(C.dx, Math.max(2.5, C.dz));
+          if (u < 0.13) {
+            // Rear back slightly with front legs raised before charging down-screen
+            const p = u / 0.13;
+            const ease = Math.sin(p * Math.PI * 0.5);
+            lungeZ -= (0.65 / parentScale) * ease;
+            lungeY += (0.14 / parentScale) * ease;
+            rotY = yaw * ease;
+          } else if (u < 0.38) {
+            // Charge straight into our hero target card while keeping feet grounded
+            const p = (u - 0.13) / 0.25;
+            const accel = p * p * (2.2 - 1.2 * p);
+            lungeX += C.dx * accel;
+            lungeZ += -(0.65 / parentScale) * (1 - accel) + C.dz * accel;
+            lungeY += (0.06 / parentScale) * Math.abs(Math.sin(p * Math.PI * 4));
+            rotY = yaw;
+          } else if (u < 0.62) {
+            // Keep trampling right past our front line all the way off the bottom edge of the screen
+            const p = (u - 0.38) / 0.24;
+            const rush = p * (1.35 - 0.35 * p);
+            lungeX += C.dx * (1 + 0.32 * rush);
+            lungeZ += C.dz + (bottomExitZ - C.dz) * rush;
+            lungeY += (0.06 / parentScale) * Math.abs(Math.sin(p * Math.PI * 4));
+            rotY = yaw * (1 - 0.35 * p);
+          } else if (u < 0.65) {
+            // Off-screen wrap from bottom exit to straight above top center
+            lungeX = 0;
+            lungeY = topSpawnY + 3.6;
+            lungeZ = topSpawnZ - 3.0;
+          } else if (u < 0.89) {
+            // Scuttle back into view straight from the top center onto its home card
+            const p = (u - 0.65) / 0.24;
+            const ease = 1 - Math.pow(1 - p, 2.25);
+            lungeX = 0;
+            lungeZ += topSpawnZ * (1 - ease);
+            lungeY += topSpawnY * Math.pow(1 - p, 2.4);
+            rotX = 0.08 * (1 - ease);
+          }
+        } else if (C.style === 'patroller-laser-aim' || C.style === 'aim-target') {
+          const aimYaw =
+            Math.atan2(C.dx, Math.max(2.5, C.dz)) *
+            (C.style === 'patroller-laser-aim' ? 0.72 : 0.62);
+          const weight =
+            u < 0.14
+              ? Math.sin((u / 0.14) * Math.PI * 0.5)
+              : u < 0.86
+                ? 1
+                : Math.cos(((u - 0.86) / 0.14) * Math.PI * 0.5);
+          rotY = aimYaw * weight;
         } else if (C.style === 'shell-coil') {
           const arc = Math.sin(u * Math.PI);
           lungeY += 0.36 * arc;
@@ -755,12 +875,25 @@ export async function createOverlordModels({
           entry.chargeHalo.rotation.y = -t * 2.6;
         }
       }
+      const legDropY = entry.id === 'reliclightPatroller' ? -0.12 * (entry.brokenLegCount || 0) : 0;
+      if (entry.id === 'firmamentSkyShark') {
+        const targetSharkOffsetY = sharkStanceTargetOffsetY(entry);
+        const blend = Math.min(1, dt * 7.5);
+        entry.sharkOffsetY += (targetSharkOffsetY - entry.sharkOffsetY) * blend;
+        if (Math.abs(targetSharkOffsetY - entry.sharkOffsetY) > 0.002) {
+          hasAnimation = true;
+        } else {
+          entry.sharkOffsetY = targetSharkOffsetY;
+        }
+      } else {
+        entry.sharkOffsetY = 0;
+      }
       entry.figure.position.set(
         entry.baseX + lungeX,
-        entry.baseY + hover + casterHover + lungeY + staggerY,
+        entry.baseY + hover + casterHover + lungeY + staggerY + legDropY + entry.sharkOffsetY,
         entry.baseZ + lungeZ,
       );
-      if (entry.casterMotion || entry.id === APEP_ID) {
+      if (entry.casterMotion || entry.lunge || entry.id === APEP_ID) {
         entry.figure.rotation.set(
           rotX,
           (!entry.mixer ? Math.sin(t * 0.9 + index * 1.15) * 0.06 : 0) + rotY,
@@ -768,6 +901,8 @@ export async function createOverlordModels({
         );
       } else if (!entry.mixer) {
         entry.figure.rotation.set(0, Math.sin(t * 0.9 + index * 1.15) * 0.06, 0);
+      } else {
+        entry.figure.rotation.set(0, 0, 0);
       }
       const sealRate = entry.broken
         ? 0.2
@@ -791,6 +926,21 @@ export async function createOverlordModels({
     entry.charging = false;
     if (entry.chargeHalo) entry.chargeHalo.visible = false;
     return playAction(id, { clip: 'Break_Stagger', hasDamage: false });
+  }
+
+  function syncPatrollerLegsById(id, brokenLegs = []) {
+    const entry = [...mounted.values()].find((item) => item.id === id);
+    if (!entry) return 0;
+    entry.patrollerLegsBroken = Array.isArray(brokenLegs) ? [...brokenLegs] : [];
+    entry.brokenLegCount = syncPatrollerLegs(entry.figure, entry.patrollerLegsBroken);
+    return entry.brokenLegCount;
+  }
+
+  function setSharkStance(id, stance) {
+    const entry = [...mounted.values()].find((item) => item.id === id);
+    if (!entry) return null;
+    entry.sharkStance = stance === 'breached' ? 'breached' : 'submerged';
+    return entry.sharkStance;
   }
 
   function status() {
@@ -819,5 +969,14 @@ export async function createOverlordModels({
     };
   }
 
-  return { sync, actionDurationMs, playAction, playBreak, update, status };
+  return {
+    sync,
+    actionDurationMs,
+    playAction,
+    playBreak,
+    syncPatrollerLegs: syncPatrollerLegsById,
+    setSharkStance,
+    update,
+    status,
+  };
 }

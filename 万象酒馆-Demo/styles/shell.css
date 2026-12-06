@@ -23,7 +23,7 @@ body:not(.in-battle) .app-header {
   display: none;
 }
 .in-battle .app-header {
-  padding-right: max(176px, calc(env(safe-area-inset-right) + 168px));
+  padding-right: max(268px, calc(env(safe-area-inset-right) + 260px));
 }
 .in-battle :is(#scene-visitors-refresh, #scene-return-tavern) {
   display: none;
@@ -332,19 +332,17 @@ dialog h2 {
   cursor: grabbing;
 }
 #toast {
-  background: #253b2bcf;
-  backdrop-filter: blur(6px);
-  border-color: #c9b28077;
+  backdrop-filter: blur(8px);
   max-width: 500px;
   text-align: center;
   line-height: 1.7;
 }
-dialog {
-  background: #142729e6;
-  backdrop-filter: blur(12px);
+#toast:is(.is-error, .error) {
+  border-color: rgba(240, 118, 118, 0.56);
+  color: #ffb2b2;
 }
-dialog::backdrop {
-  background: #08191a90;
+dialog {
+  backdrop-filter: blur(12px);
 }
 @media (max-height: 850px) and (min-width: 761px) {
   .stage-caption strong {
@@ -764,10 +762,11 @@ dialog::backdrop {
   z-index: 55;
   width: 205px;
   padding: 10px;
-  background: #152b2aee;
-  border: 1px solid #b1bd9977;
-  box-shadow: 0 6px 30px #0007;
-  border-radius: 5px;
+  background: var(--astral-hatch), var(--astral-panel-bg);
+  color: var(--astral-text);
+  border: 1px solid var(--border-gold);
+  box-shadow: var(--astral-frame-shadow);
+  border-radius: 4px;
   backdrop-filter: blur(9px);
 }
 #drag-menu > span {

@@ -41,9 +41,23 @@ export async function dcMotionChecks({ browser, baseURL, output }) {
       const { dice, context, member } = window.dcFixture;
       window.dcFixture.finished = false;
       window.dcFixture.phases = [];
+      window.dcFixture.judgedNodes = [];
+      window.dcFixture.rollingPips = [];
       const overlay = document.querySelector('#dc-stage');
+      overlay.addEventListener('animationstart', ({ animationName, target }) => {
+        if (animationName !== 'die-tumble' || overlay.dataset.phase !== 'summon') return;
+        const pips = [...target.querySelectorAll('.pip')];
+        window.dcFixture.rollingPips.push(pips.map((pip) => Number(getComputedStyle(pip).opacity)));
+      });
       const observer = new MutationObserver(() => {
         const phase = overlay.dataset.phase;
+        if (phase === 'judge') {
+          const node = overlay.querySelector('.fr-node.on')?.dataset.frNode;
+          const { judgedNodes } = window.dcFixture;
+          if (node !== undefined && judgedNodes.at(-1) !== Number(node)) {
+            judgedNodes.push(Number(node));
+          }
+        }
         if (!phase || window.dcFixture.phases.at(-1)?.phase === phase) return;
         const gal = document.querySelector('#gal-stage');
         window.dcFixture.phases.push({
@@ -51,7 +65,11 @@ export async function dcMotionChecks({ browser, baseURL, output }) {
           dialogueVisible: !gal.hidden && getComputedStyle(gal).visibility === 'visible',
         });
       });
-      observer.observe(overlay, { attributes: true, attributeFilter: ['data-phase'] });
+      observer.observe(overlay, {
+        attributes: true,
+        subtree: true,
+        attributeFilter: ['data-phase', 'class'],
+      });
       const actionText = '尝试沿着墙边悄悄走过石桥并查看门后留下的刻痕';
       void dice
         .playReply(
@@ -96,7 +114,20 @@ export async function dcMotionChecks({ browser, baseURL, output }) {
     ]);
     assert(await gal.isHidden());
     await dice.locator('.fr-dice .die-wrap').first().waitFor();
+    const judgedNodes = await page.evaluate(() => window.dcFixture.judgedNodes);
+    assert(judgedNodes.length > 6, 'The indicator tours the attribute nodes');
+    assert.equal(judgedNodes.at(-1), 1, 'The last stop is the actual Dexterity check');
+    assert(
+      judgedNodes.slice(1).every((node, i) => node === (judgedNodes[i] + 1) % 6),
+      'The indicator reaches the result through adjacent nodes',
+    );
     await verifyResult(page, output, 'free-844');
+    const rollingPips = await page.evaluate(() => window.dcFixture.rollingPips);
+    assert.equal(rollingPips.length, 2, 'Both free-event dice tumble before settling');
+    assert(
+      rollingPips.every((die) => die.length === 21 && die.every((opacity) => opacity > 0.75)),
+      'The pips on all six faces are visible as each die starts tumbling',
+    );
     await page.waitForFunction(() => window.dcFixture.finished);
 
     for (const [style, viewport, reduced] of [

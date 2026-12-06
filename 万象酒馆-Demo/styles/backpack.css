@@ -300,7 +300,7 @@
   background: rgba(8, 10, 26, 0.72);
 }
 .bag-ledger-icon img,
-.bag-ledger-icon .food-art {
+.bag-ledger-icon :is(.food-art, .equipment-art) {
   width: 36px;
   height: 36px;
   max-width: 38px;

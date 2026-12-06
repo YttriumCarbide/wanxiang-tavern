@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { newCampaign } from '../../src/campaign.js';
 import { officialCharacter } from '../../src/ai/library.js';
 import { defaultProtagonist } from '../../src/content/qingyuan.js';
+import { instantiateEquipmentFromDescriptor } from '../../src/equipment.js';
 import { dismissAutomaticJournals } from './legacy-session.mjs';
 
 export async function diskStorageChecks({ browser, baseURL, output }) {
@@ -14,6 +15,15 @@ export async function diskStorageChecks({ browser, baseURL, output }) {
   legacy.progression.pandoraJoined = true;
   legacy.daily.tutorial = 'done';
   legacy.inventory.gold = 326;
+  const { template: loot } = instantiateEquipmentFromDescriptor({
+    id: 'variable-disk-run-0',
+    name: '回廊短剑',
+    category: 'weapon',
+    value: 10,
+    flavor: '旅途收获',
+    source: { runId: 'disk-run', map: 'ruins' },
+  });
+  legacy.equipment.catalog.push(loot);
 
   const first = await browser.newPage({ viewport: { width: 1120, height: 700 } });
   try {
@@ -43,6 +53,14 @@ export async function diskStorageChecks({ browser, baseURL, output }) {
     await first.goto(baseURL + '/?display=landscape');
     await first.waitForFunction(() => window.demo?.getLibrary().inventory.gold === 326);
     assert.equal(await first.locator('meta[name="wanxiang-disk-storage"]').count(), 1);
+    await first.locator('#ledger-handle').click();
+    await first.locator('#inn-backpack-open').click();
+    const bag = first.locator('#inn-backpack');
+    await bag.locator('[data-bag-tab="equipment"]').click();
+    const drop = bag.locator(`[data-bag-equipment="loot-${loot.id}"]`);
+    await drop.waitFor();
+    assert.match(await drop.innerText(), /回廊短剑/);
+    await bag.getByRole('button', { name: '关闭背包' }).click();
     await first.locator('[data-daily="outing"]').click();
     await first.locator('[data-tavern-exit="city-center"]').click();
     const saved = first.waitForResponse((response) => {

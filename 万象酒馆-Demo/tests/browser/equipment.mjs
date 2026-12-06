@@ -7,6 +7,7 @@ import { newCampaign, firstCompanion } from '../../src/campaign.js';
 import { defaultProtagonist } from '../../src/content/qingyuan.js';
 import { normalizeCharacter, normalizeScript } from '../../src/ai/contracts.js';
 import { adventureTestScript } from '../../src/content/generation-mode.js';
+import { completeExploration } from '../../src/exploration.js';
 import { characterDocument, tavernPresetFixture } from '../fixtures/ai.js';
 import {
   blacksmithSaleGold,
@@ -99,7 +100,11 @@ export async function equipmentChecks({ browser, baseURL, output }) {
     library.inventory.summonContracts = 5;
     firstCompanion(library);
     library.campaign.tutorial = 'complete';
-    library.unlockedDungeons = ['ruins', 'forest'];
+    library.unlockedDungeons = ['ruins', 'forest', 'mill'];
+    for (const id of ['mill-1-canal', 'mill-2-hall']) {
+      const node = library.exploration.mill.frontier.find(({ nodeId }) => nodeId === id);
+      assert(completeExploration(library.exploration, node));
+    }
     // Mark the mainline route complete using the persisted field checked by gameplay.
     library.exploration.ruins.completed = 6;
     library.inventory.ether = 40;
@@ -377,8 +382,14 @@ export async function equipmentChecks({ browser, baseURL, output }) {
     await page.waitForFunction(() => demo.getLibrary().progression.pandoraJoined);
     await readGal();
     await innMessage('enter-dungeon');
-    await page.locator('#destination-regions button[data-region="forest"]').click();
+    await page.locator('#destination-regions button[data-region="mill"]').click();
     await page.locator('#destination-region-confirm').click();
+    const loft = await page.evaluate(
+      () =>
+        demo.getLibrary().exploration.mill.frontier.find(({ nodeId }) => nodeId === 'mill-3-loft')
+          .id,
+    );
+    await page.locator(`#destination-map [data-map-node="${loft}"]`).click();
     await page.locator('#destination-start').click();
     await page.locator('#ledger-handle[data-request-state="ready"]').waitFor();
     await page.locator('#ledger-handle').click();
@@ -401,48 +412,38 @@ export async function equipmentChecks({ browser, baseURL, output }) {
         }));
         throw Error(error.message + '\n' + JSON.stringify(state));
       });
-    await readGal(true);
+    await page.locator('#formation-lesson:not([hidden])').waitFor({ state: 'attached' });
+    await readGal();
+    await page.locator('#formation-lesson').waitFor();
     await page.waitForFunction(() => !demo.getStatus().animating);
     assert.equal(await page.locator('#back-inn').isVisible(), false);
     await page.evaluate(() => demo.returnInn());
     assert.equal(await page.evaluate(() => demo.getStatus().mode), 'battle');
-    await page.locator('#commit').click();
-    assert.equal(await page.evaluate(() => demo.getState().phase), 'opening');
     const state = await page.evaluate(() => demo.getState());
-    const rear = state.formation.slice(3).find(Boolean);
-    const front = state.formation.slice(0, 3).find(Boolean);
-    await page.locator(`[data-rear="${rear}"]`).click();
-    await page.locator(`[data-unit="${front}"]`).click();
+    const pandora = state.formation
+      .slice(3)
+      .find((id) => state.heroDefinitions[id]?.name === '潘多拉');
+    assert.equal(state.phase, 'opening');
+    assert(state.units[pandora].entryReady);
+    const beetle = 'millShellBeetle';
+    assert.deepEqual(state.enemyIds, ['millDustBat', beetle]);
     await page.locator('#commit').click();
-    await page.waitForFunction(() => demo.getLibrary().progression.swapLesson === 'retreat');
-    await readGal(true);
-    await page.waitForFunction(() => !demo.getStatus().playing);
-    const retreatState = await page.evaluate(() => demo.getState());
-    const actor = retreatState.formation.slice(0, 3).find(Boolean);
-    const empty = retreatState.formation.findIndex((id, index) => index >= 3 && !id);
-    await page.locator(`[data-unit="${actor}"]`).click();
-    await page.locator(`[data-empty-slot="${empty}"]`).click();
-    await page.locator('#commit').click();
-    await page.waitForFunction(() => demo.getLibrary().progression.swapLesson === 'done');
-    assert.equal(await page.locator('#formation-lesson').isVisible(), false);
-    await page.waitForFunction(() => !demo.getStatus().playing);
-    await page.locator('#commit').click();
-    await page.waitForFunction(() => demo.getLibrary().progression.entryLesson === 'ready');
-    await readGal(true);
-    await page.waitForFunction(() => !demo.getStatus().playing);
-    const charged = await page.evaluate(() => {
-      const state = demo.getState();
-      return state.formation.slice(3).find((id) => id && state.units[id].entryReady);
-    });
-    await page.locator(`[data-rear="${charged}"]`).click();
-    const target = await page.evaluate(() => {
-      const state = demo.getState();
-      const id = state.formation[0];
-      return id ? `[data-unit="${id}"]` : '[data-empty-slot="0"]';
-    });
-    await page.locator(target).click();
+    await page.waitForFunction(() => demo.getState().round === 1 && !demo.getStatus().playing);
+    await page.locator('#formation-lesson').filter({ hasText: '大壳甲虫正对' }).waitFor();
+    const front = state.formation[2];
+    await page.locator(`[data-rear="${pandora}"]`).click();
+    await page.locator(front ? `[data-unit="${front}"]` : '[data-empty-slot="2"]').click();
+    const { events } = await page.evaluate(() => demo.getForecast());
+    assert(events.some(({ type, actor }) => type === 'entrySkill' && actor === pandora));
+    assert(
+      events.some(
+        ({ type, actor, blockedBy }) => type === 'skip' && actor === beetle && blockedBy === 'bind',
+      ),
+    );
     await page.locator('#commit').click();
     await page.waitForFunction(() => demo.getLibrary().progression.entryLesson === 'done');
+    await page.locator('#formation-lesson').waitFor({ state: 'hidden' });
+    await page.screenshot({ path: path.join(output, 'mill-loft-entry-lesson.png') });
     assert.deepEqual(errors, []);
     assert.deepEqual(calls, ['npc', 'script']);
     return {
@@ -528,6 +529,7 @@ async function forgeWorkspaceChecks({ browser, baseURL, output }) {
     const closeParty = async () => {
       await page.locator('#prepare-done').click();
       await page.locator('#ledger-drawer-host.is-open #ledger-close').click();
+      await page.locator('#ledger-drawer-host').waitFor({ state: 'hidden' });
     };
     const socket = (category) =>
       page.locator(`[data-equipment-id="ui-owned-${category}"][data-decoration-slot="0"]`);

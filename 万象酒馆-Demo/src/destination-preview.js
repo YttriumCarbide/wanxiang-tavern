@@ -80,11 +80,15 @@ export function createDestinationPreview(host) {
       if (flame) flame.scale.y = reduced.matches ? 1 : 1 + Math.sin(now * 0.007) * 0.06;
       const t = reduced.matches ? 0 : now * 0.001;
       const previewGear = current.getObjectByName('Motion_Clocktower_Gear_A');
-      if (previewGear) previewGear.rotation.z = t * 0.55;
+      if (previewGear) previewGear.rotation.y = t * 0.56;
       const previewPendulum = current.getObjectByName('Motion_Clocktower_Pendulum');
-      if (previewPendulum) previewPendulum.rotation.z = Math.sin(t * 1.45) * 0.24;
+      if (previewPendulum) previewPendulum.rotation.y = -t * ((0.56 * 16) / 12) + Math.PI / 12;
       const previewBell = current.getObjectByName('Motion_Belfry_Great_Bell');
-      if (previewBell) previewBell.rotation.z = Math.sin(t * 1.05 + 0.6) * 0.13;
+      if (previewBell) previewBell.rotation.z = Math.sin(t * 1.25 + 0.6) * 0.34;
+      const previewVane = current.getObjectByName('Motion_Wilderness_Weathervane');
+      if (previewVane) previewVane.rotation.y = t * 0.9 + Math.sin(t * 0.6) * 0.35;
+      const previewBanner = current.getObjectByName('Motion_Wilderness_Banner');
+      if (previewBanner) previewBanner.rotation.z = Math.sin(t * 2.1) * 0.08;
       const previewHalo = current.getObjectByName('Motion_Belfry_Carillon_Halo');
       if (previewHalo) {
         if (previewHalo.userData.baseY === undefined) {

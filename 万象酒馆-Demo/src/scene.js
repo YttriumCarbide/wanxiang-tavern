@@ -544,6 +544,19 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
       );
     first = false;
     overlords.sync(enemyRecords, s);
+    fx.syncClockDial?.(s, playing);
+    const clockUnit = s?.units?.reliclightClock;
+    if (clockUnit) {
+      ambience.setClocktowerMechanismState?.({
+        hand: clockUnit.clockHand ?? 0,
+        mode: clockUnit.clockMode || 'normal',
+        phase: clockUnit.bossStage || (clockUnit.enraged ? 2 : 1),
+      });
+    }
+    const sharkUnit = s?.units?.firmamentSkyShark;
+    if (sharkUnit) {
+      ambience.setSharkStance?.(sharkUnit.sharkStance === 'breached' ? 'breached' : 'submerged');
+    }
     const currentPlague = apepPlague(s);
     const nextPlague = playing ? null : apepPlague(forecast.final);
     for (const r of records) {
@@ -806,8 +819,14 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
         } else moving = true;
       }
       if (r.hit) {
-        const h = r.hit,
-          t = Math.max(0, Math.min(1, (now - h.start) / h.duration));
+        const h = r.hit;
+        if (now < h.start) {
+          moving = true;
+          continue;
+        }
+        const t = Math.max(0, Math.min(1, (now - h.start) / h.duration));
+        const flashWhite = t < 0.28 ? Math.sin((t / 0.28) * Math.PI) : 0;
+        const flashWarm = Math.sin(t * Math.PI);
         r.root.traverse((o) => {
           if (o.isMesh)
             (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) =>
@@ -815,21 +834,29 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
                 ?.copy(m.userData.baseEmission)
                 .add(
                   new THREE.Color(
-                    h.heavy ? 0.55 : 0.38,
-                    h.heavy ? 0.16 : 0.22,
+                    h.heavy ? 0.62 : 0.42,
+                    h.heavy ? 0.18 : 0.24,
                     0.12,
-                  ).multiplyScalar(Math.sin(t * Math.PI)),
-                ),
+                  ).multiplyScalar(flashWarm),
+                )
+                .add(new THREE.Color(0.92, 0.88, 0.78).multiplyScalar(flashWhite)),
             );
         });
+        const squash = Math.sin(Math.min(1, t * 2.2) * Math.PI) * (1 - t * 0.45);
+        r.root.scale.set(
+          1 + squash * (h.heavy ? 0.19 : 0.11),
+          1 - squash * (h.heavy ? 0.17 : 0.1),
+          1,
+        );
         if (h.heavy) {
           r.root.position.y -= Math.sin(t * Math.PI) * 0.22;
           r.root.rotation.x = Math.sin(t * Math.PI) * 0.2;
         }
-        r.root.position.x += Math.sin(t * Math.PI * 5) * (1 - t) * (h.heavy ? 0.11 : 0.055);
-        r.root.rotation.z = Math.sin(t * Math.PI * 4) * (1 - t) * (h.heavy ? 0.05 : 0.025);
+        r.root.position.x += Math.sin(t * Math.PI * 5.5) * (1 - t) * (h.heavy ? 0.15 : 0.085);
+        r.root.rotation.z = Math.sin(t * Math.PI * 4.5) * (1 - t) * (h.heavy ? 0.085 : 0.045);
         if (t === 1) {
           r.hit = null;
+          r.root.scale.set(1, 1, 1);
           r.root.rotation.x = 0;
           r.root.rotation.z = 0;
         } else moving = true;
@@ -939,12 +966,15 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
       const waitMs = Math.max(0, delay) / Math.max(0.4, animationSpeed);
       setTimeout(() => {
         if (disposed) return;
-        if (heavy) hitStopUntil = performance.now() + hitStopMs;
-        stage.classList.remove('vfx-shake');
+        if (hitStopMs > 0) hitStopUntil = performance.now() + hitStopMs;
+        stage.classList.remove('vfx-shake', 'vfx-shake-heavy');
         void stage.offsetWidth;
-        stage.classList.add('vfx-shake');
+        stage.classList.add(heavy ? 'vfx-shake-heavy' : 'vfx-shake');
         clearTimeout(shakeTimer);
-        shakeTimer = setTimeout(() => stage.classList.remove('vfx-shake'), 240);
+        shakeTimer = setTimeout(
+          () => stage.classList.remove('vfx-shake', 'vfx-shake-heavy'),
+          heavy ? 270 : 230,
+        );
       }, waitMs);
     },
   });
@@ -991,10 +1021,16 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
     const durationOverride = isOverlordEnemy
       ? overlords.actionDurationMs?.(e.actor, clipSpec) || 1850
       : 0;
+    const patrollerLaser =
+      e.type === 'enemy' &&
+      e.actor === 'reliclightPatroller' &&
+      (e.clip === 'Special_Attack' || e.clip === 'Special_Action');
     let sourceOverride;
-    if (lambAttack || lambPhase) {
-      const actor = enemyRecords.find(({ id }) => id === APEP_ID);
-      const eye = actor?.overlordMount?.figure.getObjectByName('Apep_Sternum_Eye');
+    if (lambAttack || lambPhase || patrollerLaser) {
+      const actor = enemyRecords.find(({ id }) => id === e.actor);
+      const eye = actor?.overlordMount?.figure.getObjectByName(
+        patrollerLaser ? 'Laser_Beam_FX' : 'Apep_Sternum_Eye',
+      );
       if (eye) {
         const point = eye.getWorldPosition(new THREE.Vector3()).project(camera);
         sourceOverride = { x: (point.x * 0.5 + 0.5) * width, y: (-point.y * 0.5 + 0.5) * height };
@@ -1065,8 +1101,30 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
           parentScale: bossRec.restScale || 1,
           durationMs: (durationOverride || duration || 2350) / Math.max(0.4, animationSpeed),
         };
+      } else if (e.actor === 'reliclightPatroller' && e.clip === 'Patroller_Stampede' && bossRec) {
+        casterMotion = {
+          style: 'patroller-stampede',
+          dx: avg ? avg.x - bossRec.goal.x : 0,
+          dz: avg ? avg.z - bossRec.goal.z + 0.35 : 5.05,
+          parentScale: bossRec.restScale || 1.08,
+          durationMs: (durationOverride || duration || 2500) / Math.max(0.4, animationSpeed),
+        };
+      } else if (
+        e.actor === 'reliclightPatroller' &&
+        e.clip === 'Special_Attack' &&
+        bossRec &&
+        avg
+      ) {
+        casterMotion = {
+          style: 'patroller-laser-aim',
+          dx: avg.x - bossRec.goal.x,
+          dz: Math.max(2.5, avg.z - bossRec.goal.z),
+          parentScale: bossRec.restScale || 1.08,
+          durationMs: (durationOverride || duration || 2400) / Math.max(0.4, animationSpeed),
+        };
       } else if (
         !lambPhase &&
+        !patrollerLaser &&
         isOverlordEnemy &&
         !actorDef.overlordAnchored &&
         !e.fixedFirstSlot &&
@@ -1083,6 +1141,21 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
           durationMs:
             Math.min(1360, (durationOverride || 1850) * 0.68) / Math.max(0.4, animationSpeed),
         };
+      } else if (
+        !lambPhase &&
+        isOverlordEnemy &&
+        tRecs.length &&
+        bossRec &&
+        avg &&
+        Math.abs(avg.x - bossRec.goal.x) > 0.05
+      ) {
+        casterMotion = {
+          style: 'aim-target',
+          dx: avg.x - bossRec.goal.x,
+          dz: Math.max(2.5, avg.z - bossRec.goal.z),
+          parentScale: bossRec.restScale || 1,
+          durationMs: (durationOverride || duration || 1850) / Math.max(0.4, animationSpeed),
+        };
       }
       overlords.playAction?.(e.actor, {
         ...clipSpec,
@@ -1094,6 +1167,34 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
     for (const trig of e.statusTriggers || []) {
       if (trig.type === 'break' && trig.id) {
         overlords.playBreak?.(trig.id);
+      }
+    }
+    if (e.patrollerLegBreak || Array.isArray(e.patrollerLegsBroken)) {
+      const brokenLegs = Array.isArray(e.patrollerLegsBroken)
+        ? e.patrollerLegsBroken
+        : e.after?.units?.reliclightPatroller?.patrollerLegsBroken;
+      overlords.syncPatrollerLegs?.('reliclightPatroller', brokenLegs);
+      schedule();
+    }
+    if (e.sharkStanceChange || e.sharkStance) {
+      const nextStance =
+        e.sharkStanceChange ||
+        e.sharkStance ||
+        e.after?.units?.firmamentSkyShark?.sharkStance ||
+        'submerged';
+      overlords.setSharkStance?.('firmamentSkyShark', nextStance);
+      ambience.setSharkStance?.(nextStance === 'breached' ? 'breached' : 'submerged');
+      schedule();
+    }
+    if (e.clockTick || e.clockBellToll || e.clockRewind || e.type === 'bossPhase') {
+      const clockUnit = e.after?.units?.reliclightClock || currentState?.units?.reliclightClock;
+      if (clockUnit) {
+        fx.syncClockDial?.(e.after || currentState, true);
+        ambience.setClocktowerMechanismState?.({
+          hand: e.clockHand ?? clockUnit.clockHand ?? 0,
+          mode: e.clockMode ?? clockUnit.clockMode ?? 'normal',
+          phase: e.phaseStage ?? clockUnit.bossStage ?? (clockUnit.enraged ? 2 : 1),
+        });
       }
     }
     if (e.bombArmed && e.actor) {
@@ -1278,19 +1379,37 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
         y: Math.max(12, Math.min(82, (-p.y * 0.5 + 0.5) * 100)),
       };
     },
-    playOverlordClip(id, clip, speed = animationSpeed) {
-      const ok = overlords.playAction?.(id, { clip, hasDamage: false, speed });
+    playOverlordClip(id, clip, speed = animationSpeed, targetSlot = null) {
+      const bossRec = enemyRecords.find((r) => r.id === id);
+      let casterMotion = null;
+      if (Number.isInteger(targetSlot) && targetSlot >= 0 && targetSlot <= 2 && bossRec) {
+        const targetX = [-3.014, 0, 3.014][targetSlot];
+        const targetZ = 2.345;
+        casterMotion = {
+          style:
+            id === 'reliclightPatroller' && clip === 'Patroller_Stampede'
+              ? 'patroller-stampede'
+              : id === 'reliclightPatroller' && clip === 'Special_Attack'
+                ? 'patroller-laser-aim'
+                : 'aim-target',
+          dx: targetX - bossRec.goal.x,
+          dz: Math.max(2.5, targetZ - bossRec.goal.z),
+          parentScale: bossRec.restScale || 1,
+          durationMs: 2200 / Math.max(0.4, speed),
+        };
+      }
+      const ok = overlords.playAction?.(id, { clip, hasDamage: false, speed, casterMotion });
       if (ok) schedule();
       return ok;
     },
     triggerImpact({ heavy = true, hitStopMs = 95 } = {}) {
       if (reduced) return;
-      if (heavy) hitStopUntil = performance.now() + hitStopMs;
-      stage.classList.remove('vfx-shake');
+      if (hitStopMs > 0) hitStopUntil = performance.now() + hitStopMs;
+      stage.classList.remove('vfx-shake', 'vfx-shake-heavy');
       void stage.offsetWidth;
-      stage.classList.add('vfx-shake');
+      stage.classList.add(heavy ? 'vfx-shake-heavy' : 'vfx-shake');
       clearTimeout(shakeTimer);
-      shakeTimer = setTimeout(() => stage.classList.remove('vfx-shake'), 260);
+      shakeTimer = setTimeout(() => stage.classList.remove('vfx-shake', 'vfx-shake-heavy'), 270);
       schedule();
     },
     isAnimating() {
@@ -1313,7 +1432,7 @@ export async function createBattleView(stage, onUnitClick, options = {}) {
       cancelAnimationFrame(raf);
       clearTimeout(shakeTimer);
       clearTimeout(sanctumSwapTimer);
-      stage.classList.remove('vfx-shake');
+      stage.classList.remove('vfx-shake', 'vfx-shake-heavy');
       ro.disconnect();
       modalObserver.disconnect();
       events.dispose();

@@ -348,7 +348,7 @@ async function exerciseLedgerAtlasExit(page) {
   const frame = page.locator('#daily-atlas-frame');
   const atlas = page.frameLocator('#daily-atlas-frame');
   const map = atlas.locator('#street-map[open]');
-  const close = atlas.getByRole('button', { name: '关闭地图' });
+  const close = page.locator('#ledger-corner #street-atlas-close');
   const travelState = () =>
     page.evaluate(() => {
       const { daily, atlasDiscoveries, overlandExploration } = demo.getLibrary();
@@ -374,7 +374,7 @@ async function exerciseLedgerAtlasExit(page) {
 
   async function closeAtlas({ reducedMotion = false, reopen = false } = {}) {
     await close.focus();
-    assert(await frame.evaluate((element) => document.activeElement === element));
+    assert(await close.evaluate((element) => document.activeElement === element));
     await frame.evaluate((element, rapidReopen) => {
       const observeClose = (event) => {
         if (
@@ -657,17 +657,22 @@ async function exerciseLegacyDialogExit(page) {
 }
 export async function dialogMotionChecks({ browser, baseURL, output }) {
   const page = await browser.newPage({ viewport: VIEWPORT });
+  const atlasPage = await browser.newPage({ viewport: VIEWPORT });
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.stack || error.message));
 
   try {
+    await legacySession(atlasPage);
+    await atlasPage.goto(baseURL);
+    await atlasPage.waitForFunction(() => !!window.demo);
+    const atlasExit = await exerciseLedgerAtlasExit(atlasPage);
+    await atlasPage.close();
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await legacySession(page);
     await seedInvitationWorkspace(page);
     await page.goto(baseURL);
     await page.waitForFunction(() => !!window.demo);
     const invitationExit = await exerciseInvitationWorkspaceExit(page);
-    const atlasExit = await exerciseLedgerAtlasExit(page);
 
     const dialog = page.locator(DIALOG_SELECTOR);
     const close = page.locator('#prepare-close');
@@ -843,6 +848,7 @@ export async function dialogMotionChecks({ browser, baseURL, output }) {
       dialog: DIALOG_SELECTOR,
     };
   } finally {
+    if (!atlasPage.isClosed()) await atlasPage.close();
     await page
       .evaluate((id) => document.getElementById(id)?.remove(), SCROLL_PROBE_ID)
       .catch(() => {});

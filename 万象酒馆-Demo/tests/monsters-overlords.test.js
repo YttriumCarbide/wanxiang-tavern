@@ -106,6 +106,12 @@ test("all 22 Jacob's Ladder monsters, 18 common monsters, lore, drops and worldb
       .filter((e) => e.extensions?.wanxiang?.monsterId)
       .map((e) => [e.extensions.wanxiang.monsterId, e]),
   );
+  const groupedEntriesByMonster = new Map();
+  for (const entry of Object.values(book.entries || {})) {
+    for (const mid of entry.extensions?.wanxiang?.monsterIds || []) {
+      groupedEntriesByMonster.set(mid, entry);
+    }
+  }
   const apepEntry = worldEntriesByMonster.get('apepLamb');
   assert(apepEntry);
   assert.deepEqual(apepEntry.key, ['apepLamb', '阿佩普的羔羊']);
@@ -133,7 +139,12 @@ test("all 22 Jacob's Ladder monsters, 18 common monsters, lore, drops and worldb
     assert(portraitDrops.has(def.portrait), `Missing DROP_GROUPS for ${def.portrait}`);
     assert(ALL_MONSTER_LORE[def.id], `Missing ALL_MONSTER_LORE for ${def.id}`);
     assert(monsterWorldbook(def.id, def.name).length > 10);
-    assert(worldEntriesByMonster.has(def.id), `Missing builtin-worldbook entry for ${def.id}`);
+    assert(
+      def.boss || def.overlord
+        ? worldEntriesByMonster.has(def.id)
+        : groupedEntriesByMonster.has(def.id),
+      `Missing builtin-worldbook entry for ${def.id}`,
+    );
   }
 });
 
@@ -159,7 +170,7 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
   assert.equal(shouldStandOnCard(DEFINITIONS.mossSlime), false);
 
   const urls = overlordAssetUrls(DEFINITIONS);
-  assert.equal(urls.length, 11);
+  assert.equal(urls.length, 12);
   for (const modelName of [
     'apep-lamb.glb',
     'radiant-wyvern.glb',
@@ -172,6 +183,7 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
     'arena-q-iron-coach.glb',
     'reliclight-clock.glb',
     'firmament-shark.glb',
+    'reliclight-patroller.glb',
   ]) {
     assert(urls.includes(`./assets/${modelName}`), `Missing overlord URL ${modelName}`);
   }
@@ -245,6 +257,7 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
     'darkscale-warlord.glb',
     'bandit-syndicate-king.glb',
     'firmament-shark.glb',
+    'reliclight-patroller.glb',
   ]) {
     const portraitSlug = modelName.replace(/\.glb$/, '');
     const portraitSvg = await readFile(
@@ -262,6 +275,36 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
     assert.equal(info.doc.extras?.voxelBoxes ?? 0, 0, `${modelName}: expected voxelBoxes=0`);
     assert(info.meshes >= 6, `${modelName}: expected >= 6 meshes`);
     assert(info.triangles >= 4000, `${modelName}: expected >= 4000 triangles`);
+    if (modelName === 'firmament-shark.glb' || modelName === 'reliclight-patroller.glb') {
+      assert(!info.doc.nodes.some(({ name }) => /halo/i.test(name)), `${modelName}: back halo`);
+      const clips = new Set(info.doc.animations.map(({ name }) => name));
+      for (const clip of [
+        'Idle',
+        'Normal_Attack',
+        'Special_Attack',
+        'Special_Action',
+        'Talon_Rend',
+      ]) {
+        assert(clips.has(clip), `${modelName}: missing ${clip}`);
+      }
+    }
+    if (modelName === 'reliclight-patroller.glb') {
+      const nodes = new Map(info.doc.nodes.map((node, index) => [node.name, index]));
+      assert(
+        info.doc.animations.some(({ name }) => name === 'Patroller_Stampede'),
+        'reliclight-patroller.glb: missing Patroller_Stampede',
+      );
+      const strike = info.doc.animations.find(({ name }) => name === 'Normal_Attack');
+      const animated = new Set(strike.channels.map(({ target }) => target.node));
+      for (let index = 0; index < 6; index++) {
+        const hip = nodes.get(`Leg_${index}_Hip`);
+        const knee = nodes.get(`Leg_${index}_Knee`);
+        const foot = nodes.get(`Leg_${index}_Foot`);
+        assert(info.doc.nodes[hip]?.children.includes(knee), `leg ${index}: missing knee joint`);
+        assert(info.doc.nodes[knee]?.children.includes(foot), `leg ${index}: missing foot joint`);
+        if (index < 2) assert(animated.has(foot), `leg ${index}: front foot must animate`);
+      }
+    }
     if (!['radiant-wyvern.glb', 'bandit-syndicate-king.glb'].includes(modelName))
       overlordTris.push(info.triangles);
   }
@@ -269,7 +312,7 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
   assert.equal(mobTris.length, 21);
   assert.equal(eliteTris.length, 9);
   assert.equal(bossTris.length, 8);
-  assert.equal(overlordTris.length, 11);
+  assert.equal(overlordTris.length, 12);
   assert(Math.max(...mobTris) < Math.min(...eliteTris), 'Mobs must have fewer tris than elites');
   assert(
     Math.max(...eliteTris) < Math.min(...bossTris),
@@ -285,7 +328,7 @@ test('syncBuiltinWorldbook resets legacy blue-light monster entries back to gree
   const builtin = JSON.parse(await readFile(path.join(ASSETS, 'builtin-worldbook.json'), 'utf8'));
   const saved = syncBuiltinWorldbook({ entries: {} }, builtin);
   for (const entry of Object.values(saved.entries)) {
-    if (entry.extensions?.wanxiang?.monsterId) {
+    if (entry.extensions?.wanxiang?.monsterId || entry.extensions?.wanxiang?.monsterGroupId) {
       entry.constant = true;
       entry.selective = false;
       delete entry.extensions.wanxiang.monsterKeywordFixed;
@@ -293,7 +336,7 @@ test('syncBuiltinWorldbook resets legacy blue-light monster entries back to gree
   }
   const repaired = syncBuiltinWorldbook(saved, builtin);
   for (const entry of Object.values(repaired.entries)) {
-    if (entry.extensions?.wanxiang?.monsterId) {
+    if (entry.extensions?.wanxiang?.monsterId || entry.extensions?.wanxiang?.monsterGroupId) {
       assert.equal(entry.constant, false, `${entry.comment} must reset to keyword green light`);
       assert.equal(entry.selective, true);
       assert.equal(entry.extensions.wanxiang.monsterKeywordFixed, 1);
@@ -321,6 +364,7 @@ test('buildEnemyArchiveEntries splits 4 enemy tiers and combines 3 Mother Tree p
       'arenaQualifierIronCoach',
       'reliclightClock',
       'firmamentSkyShark',
+      'reliclightPatroller',
     ],
   );
   const moonTree = buckets.overlord.find((item) => item.id === 'moonTree');
@@ -332,4 +376,396 @@ test('buildEnemyArchiveEntries splits 4 enemy tiers and combines 3 Mother Tree p
     ['moonCrown', 'moonEye', 'moonRoot'],
   );
   assert.deepEqual(moonTree.models, ['moon-eye.glb', 'moon-eye.glb', 'moon-eye.glb']);
+});
+
+test('reliclightPatroller single-target laser intents can target any front slot across seeds', async () => {
+  const { newEncounter, intent } = await import('../src/engine.js');
+  const { encounterSpec } = await import('../src/data.js');
+  const seenNormal = new Set();
+  const seenEnraged = new Set();
+  for (let seed = 1; seed <= 40; seed++) {
+    const state = newEncounter({ ...encounterSpec(4, 'reliclightPatroller'), level: 10 }, null, 4);
+    state.seed = seed;
+    state.round = 1;
+    state.phase = 'plan';
+    const laser = intent(state, 'reliclightPatroller', 1);
+    assert.equal(laser.clip, 'Special_Attack');
+    assert.equal(laser.slots.length, 1);
+    seenNormal.add(laser.slot);
+
+    state.units.reliclightPatroller.hp = Math.floor(state.units.reliclightPatroller.maxHp * 0.5);
+    state.units.reliclightPatroller.enraged = true;
+    state.units.reliclightPatroller.bossStage = 2;
+    delete state.enemyDecisions;
+    const enragedLaser = intent(state, 'reliclightPatroller', 2);
+    assert.equal(enragedLaser.clip, 'Special_Attack');
+    assert.equal(enragedLaser.slots.length, 1);
+    seenEnraged.add(enragedLaser.slot);
+  }
+  assert.deepEqual([...seenNormal].sort(), [0, 1, 2]);
+  assert.deepEqual([...seenEnraged].sort(), [0, 1, 2]);
+});
+
+test('reliclightPatroller six legs break progressively on weakness/break and apply penalties', async () => {
+  const { newEncounter, preview, advance, enemyTimeline } = await import('../src/engine.js');
+  const { encounterSpec } = await import('../src/data.js');
+  const state = advance(
+    preview(newEncounter({ ...encounterSpec(4, 'reliclightPatroller'), level: 1 }, null, 4), []),
+  );
+  const boss = state.units.reliclightPatroller;
+  assert.equal(boss.patrollerLegsTotal, 6);
+  assert.deepEqual(boss.patrollerLegsBroken, []);
+  assert.equal(boss.patrollerLegWear, 0);
+
+  // Use official front hero aegis (bastion is axe weakness) across 2 rounds to exceed leg-break threshold (32)
+  const s0 = enemyTimeline(state).findIndex((x) => x === null);
+  const hitRes1 = preview(state, [
+    {
+      id: 'a1',
+      actor: 'aegis',
+      kind: 'skill',
+      skill: 'bastion',
+      target: 'reliclightPatroller',
+      start: s0,
+      ap: 1,
+    },
+  ]);
+  const round2State = advance(hitRes1);
+  const s1 = enemyTimeline(round2State).findIndex((x) => x === null);
+  const hitRes = preview(round2State, [
+    {
+      id: 'a2',
+      actor: 'aegis',
+      kind: 'skill',
+      skill: 'bastion',
+      target: 'reliclightPatroller',
+      start: s1,
+      ap: 1,
+    },
+  ]);
+  const after1 = hitRes.final.units.reliclightPatroller;
+  assert.ok(after1.patrollerLegsBroken.length >= 1, 'weakness hits should break at least one leg');
+  assert.ok(
+    after1.hp < round2State.units.reliclightPatroller.hp - 21,
+    'leg break deals structural bonus damage',
+  );
+  const legEv = hitRes.events.find((ev) => ev.patrollerLegBreak);
+  assert.ok(legEv, 'event should carry patrollerLegBreak');
+  assert.deepEqual(legEv.patrollerLegsBroken, after1.patrollerLegsBroken);
+
+  // Break trigger breaks an additional leg
+  const breakState = structuredClone(state);
+  breakState.units.reliclightPatroller.toughness = 1;
+  breakState.units.reliclightPatroller.maxToughness = 3;
+  breakState.units.reliclightPatroller.breakWindow = {
+    active: true,
+    mode: 'special',
+    current: 1,
+    max: 3,
+    majorWeakness: 'axe',
+    minorWeaknesses: ['lightning', 'brawl', 'dark'],
+    weaknesses: ['axe', 'lightning', 'brawl', 'dark'],
+    triggerActionIndex: 1,
+  };
+  const tlB = enemyTimeline(breakState);
+  const sb = tlB.findIndex((x) => x === null);
+  const breakRes = preview(breakState, [
+    {
+      id: 'b1',
+      actor: 'aegis',
+      kind: 'skill',
+      skill: 'bastion',
+      target: 'reliclightPatroller',
+      start: sb,
+      ap: 1,
+    },
+  ]);
+  assert.equal(breakRes.final.units.reliclightPatroller.broken, true);
+  assert.ok(breakRes.final.units.reliclightPatroller.patrollerLegsBroken.length >= 1);
+
+  // Full 6 legs broken: +25% incoming damage and zero selfShield
+  const crippledState = structuredClone(state);
+  crippledState.units.reliclightPatroller.patrollerLegsBroken = [0, 1, 2, 3, 4, 5];
+  crippledState.units.reliclightPatroller.patrollerLegWear = 0;
+  crippledState.units.reliclightPatroller.block = 0;
+  const beforeHp = crippledState.units.reliclightPatroller.hp;
+  const tlC = enemyTimeline(crippledState);
+  const sc = tlC.findIndex((x) => x === null);
+  const cripRes = preview(crippledState, [
+    {
+      id: 'c1',
+      actor: 'aegis',
+      kind: 'skill',
+      skill: 'bastion',
+      target: 'reliclightPatroller',
+      start: sc,
+      ap: 1,
+    },
+  ]);
+  const hpLost = beforeHp - cripRes.final.units.reliclightPatroller.hp;
+  assert.ok(hpLost >= 19, `crippled patroller takes 1.25x damage (15 -> ~19, lost ${hpLost})`);
+  assert.equal(cripRes.final.units.reliclightPatroller.block, 0);
+});
+
+test('firmamentSkyShark submerged reduces damage 35%, breach/break exposes +30% and extra break', async () => {
+  const { newEncounter, preview, advance, enemyTimeline } = await import('../src/engine.js');
+  const { encounterSpec } = await import('../src/data.js');
+  const baseState = advance(
+    preview(newEncounter({ ...encounterSpec(4, 'firmamentSkyShark'), level: 1 }, null, 4), []),
+  );
+  const shark = baseState.units.firmamentSkyShark;
+  assert.equal(shark.sharkStance, 'submerged');
+  assert.equal(shark.sharkBreachTurns, 0);
+
+  // Bind shark for slot 0 so it stays submerged when aegis attacks -> 35% reduction (15 * 0.65 = 10)
+  const subState = structuredClone(baseState);
+  subState.units.firmamentSkyShark.buffs.bind = 1;
+  const tlSub = enemyTimeline(subState);
+  const sSub = tlSub.findIndex((x) => x === null);
+  const subRes = preview(subState, [
+    {
+      id: 's1',
+      actor: 'aegis',
+      kind: 'skill',
+      skill: 'bastion',
+      target: 'firmamentSkyShark',
+      start: sSub,
+      ap: 1,
+    },
+  ]);
+  const subHeroEv = subRes.events.find((e) => e.actor === 'aegis' && e.type === 'hero');
+  assert.ok(subHeroEv, 'hero bastion event recorded while shark submerged');
+  // 15 base dmg * 0.65 submerged = 10
+  assert.equal(
+    subState.units.firmamentSkyShark.hp - subHeroEv.after.units.firmamentSkyShark.hp,
+    10,
+  );
+
+  // Without bind, pick slot right after shark's first action (破浪跃噬 at speed 4 -> slot 1, so slot 2) -> hits breached (+30%: 15 -> 20)
+  const firstSharkSlot = tlSub.indexOf('firmamentSkyShark');
+  const sAfterShark = tlSub.findIndex((x, idx) => x === null && idx > firstSharkSlot);
+  assert.ok(sAfterShark > firstSharkSlot);
+  const naturalBreachRes = preview(structuredClone(baseState), [
+    {
+      id: 's1b',
+      actor: 'aegis',
+      kind: 'skill',
+      skill: 'bastion',
+      target: 'firmamentSkyShark',
+      start: sAfterShark,
+      ap: 1,
+    },
+  ]);
+  const natEvIdx = naturalBreachRes.events.findIndex(
+    (e) => e.actor === 'aegis' && e.type === 'hero',
+  );
+  const natBefore = naturalBreachRes.events[natEvIdx - 1]?.after || baseState;
+  const natEv = naturalBreachRes.events[natEvIdx];
+  assert.equal(natBefore.units.firmamentSkyShark.sharkStance, 'breached');
+  assert.equal(natBefore.units.firmamentSkyShark.hp - natEv.after.units.firmamentSkyShark.hp, 20);
+
+  // Breached stance increases damage by 30% (15 -> 20) and weakness deals +1 extra break delta
+  const breachState = structuredClone(baseState);
+  breachState.units.firmamentSkyShark.sharkStance = 'breached';
+  breachState.units.firmamentSkyShark.sharkBreachTurns = 1;
+  breachState.units.firmamentSkyShark.toughness = 2;
+  breachState.units.firmamentSkyShark.maxToughness = 3;
+  breachState.units.firmamentSkyShark.breakWindow = {
+    active: true,
+    mode: 'special',
+    current: 2,
+    max: 3,
+    majorWeakness: 'spear',
+    minorWeaknesses: ['lightning', 'axe', 'dark'],
+    weaknesses: ['spear', 'lightning', 'axe', 'dark'],
+    triggerActionIndex: 1,
+  };
+  const tlBr = enemyTimeline(breachState);
+  const sBr = tlBr.findIndex((x) => x === null);
+  const breachRes = preview(breachState, [
+    {
+      id: 's2',
+      actor: 'aegis',
+      kind: 'skill',
+      skill: 'bastion',
+      target: 'firmamentSkyShark',
+      start: sBr,
+      ap: 1,
+    },
+  ]);
+  const brEvIdx = breachRes.events.findIndex((e) => e.actor === 'aegis' && e.type === 'hero');
+  const brBefore = breachRes.events[brEvIdx - 1]?.after || breachState;
+  const brHeroEv = breachRes.events[brEvIdx];
+  assert.ok(brHeroEv);
+  // 15 base dmg * 1.30 breached = 20
+  assert.equal(brBefore.units.firmamentSkyShark.hp - brHeroEv.after.units.firmamentSkyShark.hp, 20);
+  // Minor weakness (-1) + breached extra (-1) = 2 -> breaks toughness from 2 to 0
+  assert.equal(brHeroEv.after.units.firmamentSkyShark.broken, true);
+
+  // Breaking shark while submerged forces it to surface ('breached')
+  const forceSurfaceState = structuredClone(baseState);
+  forceSurfaceState.units.firmamentSkyShark.buffs.bind = 1;
+  forceSurfaceState.units.firmamentSkyShark.toughness = 1;
+  forceSurfaceState.units.firmamentSkyShark.maxToughness = 3;
+  forceSurfaceState.units.firmamentSkyShark.breakWindow = {
+    active: true,
+    mode: 'special',
+    current: 1,
+    max: 3,
+    majorWeakness: 'spear',
+    minorWeaknesses: ['lightning', 'axe', 'dark'],
+    weaknesses: ['spear', 'lightning', 'axe', 'dark'],
+    triggerActionIndex: 1,
+  };
+  const tlFs = enemyTimeline(forceSurfaceState);
+  const sFs = tlFs.findIndex((x) => x === null);
+  const fsRes = preview(forceSurfaceState, [
+    {
+      id: 's3',
+      actor: 'aegis',
+      kind: 'skill',
+      skill: 'bastion',
+      target: 'firmamentSkyShark',
+      start: sFs,
+      ap: 1,
+    },
+  ]);
+  const fsHeroEv = fsRes.events.find((e) => e.actor === 'aegis' && e.type === 'hero');
+  assert.equal(fsHeroEv.after.units.firmamentSkyShark.broken, true);
+  assert.equal(fsHeroEv.after.units.firmamentSkyShark.sharkStance, 'breached');
+  assert.equal(fsHeroEv.sharkStanceChange, 'breached');
+});
+
+test('timeline orders dual speed-5 actions in front slots and caps charge/release speed at 2', async () => {
+  const { newEncounter, enemyTimeline } = await import('../src/engine.js');
+  const dualFastState = newEncounter(
+    {
+      map: 'wilderness-outpost',
+      enemyIds: ['customFastDual'],
+      enemyDefinitions: {
+        customFastDual: {
+          id: 'customFastDual',
+          name: '双速先锋',
+          category: 'other',
+          color: '#ffffff',
+          portrait: 'moss-slime',
+          model: 'moss-slime.glb',
+          attackStyle: 'claw-pounce',
+          attackType: 'brawl',
+          weaknesses: ['sword'],
+          toughness: 2,
+          hp: 100,
+          speed: 3,
+          actions: 2,
+          splitActions: true,
+          intents: [
+            {
+              name: '疾风一击',
+              slots: [0],
+              fixedSpeed: 5,
+              effects: [{ type: 'damage', value: 6 }],
+            },
+            {
+              name: '疾风二击',
+              slots: [1],
+              fixedSpeed: 5,
+              effects: [{ type: 'damage', value: 6 }],
+            },
+          ],
+        },
+      },
+    },
+    null,
+    4,
+  );
+  dualFastState.phase = 'plan';
+  dualFastState.round = 1;
+  const tl = enemyTimeline(dualFastState);
+  assert.equal(tl[0], 'customFastDual');
+  assert.equal(tl[1], 'customFastDual');
+
+  const chargeState = newEncounter(
+    {
+      map: 'wilderness-outpost',
+      enemyIds: ['customChargeBoss'],
+      enemyDefinitions: {
+        customChargeBoss: {
+          id: 'customChargeBoss',
+          name: '蓄力构装',
+          category: 'other',
+          color: '#ffffff',
+          portrait: 'moss-slime',
+          model: 'moss-slime.glb',
+          attackStyle: 'stone-slam',
+          attackType: 'brawl',
+          weaknesses: ['axe'],
+          toughness: 3,
+          hp: 200,
+          speed: 6,
+          actions: 2,
+          splitActions: true,
+          intents: [
+            { name: '蓄力前摇', slots: [0], isCharge: true, effects: [] },
+            {
+              name: '蓄力释放',
+              slots: [0, 1],
+              isChargedRelease: true,
+              effects: [{ type: 'damage', value: 15 }],
+            },
+          ],
+        },
+      },
+    },
+    null,
+    4,
+  );
+  chargeState.phase = 'plan';
+  chargeState.round = 1;
+  const chargeTl = enemyTimeline(chargeState);
+  const chargeSlots = chargeTl
+    .map((id, idx) => (id === 'customChargeBoss' ? idx : -1))
+    .filter((idx) => idx >= 0);
+  assert.equal(chargeSlots.length, 2);
+  // With base speed 6 capped to 2 and timeline length 5, desired slot is 5 - 2 = 3 (tail end, not slot 0)
+  assert.ok(chargeSlots[0] >= 2, `charge action should not take front slot 0, got ${chargeSlots}`);
+  assert.ok(
+    chargeSlots[1] >= 2,
+    `charged release should not take front slot 0, got ${chargeSlots}`,
+  );
+});
+
+test('reliclightPatroller with all 6 legs broken only returns laser intents and never stampede or leg sweeps', async () => {
+  const { newEncounter, enemyIntents } = await import('../src/engine.js');
+  const { encounterSpec } = await import('../src/data.js');
+  for (const enraged of [false, true]) {
+    for (let round = 1; round <= 4; round++) {
+      const state = newEncounter(
+        { ...encounterSpec(4, 'reliclightPatroller'), level: 10 },
+        null,
+        4,
+      );
+      state.seed = 100 + round;
+      state.round = round;
+      state.phase = 'plan';
+      const unit = state.units.reliclightPatroller;
+      unit.patrollerLegsBroken = [0, 1, 2, 3, 4, 5];
+      unit.patrollerLegWear = 0;
+      if (enraged) {
+        unit.hp = Math.floor(unit.maxHp * 0.4);
+        unit.enraged = true;
+        unit.bossStage = 2;
+      }
+      const moves = enemyIntents(state, 'reliclightPatroller');
+      assert.ok(moves.length >= 2);
+      for (const m of moves) {
+        assert.ok(
+          !['奔袭践踏', '狂踏奔袭', '六足横扫'].includes(m.name),
+          `crippled patroller must not use ${m.name}`,
+        );
+        assert.notEqual(m.clip, 'Patroller_Stampede');
+        assert.notEqual(m.clip, 'Talon_Rend');
+        assert.ok(/激光|日冕/.test(m.name), `expected laser intent, got ${m.name}`);
+      }
+    }
+  }
 });

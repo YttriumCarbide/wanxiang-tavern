@@ -16,16 +16,299 @@ import { roundBanner } from './motion.js';
 import { createApepEffects } from './apep-effects.js';
 import { createOverlordEffects } from './overlord-effects.js';
 import { APEP_ID, APEP_PALETTE, APEP_RELEASE, apepAttack } from './apep-presentation.js';
+import { createDamageNumberController } from './damage-numbers.js';
+import { reliclightClockRoman } from './battle-overlord-mechanics.js';
+
+const CLOCK_ROMAN_NUMERALS = [
+  'XII',
+  'I',
+  'II',
+  'III',
+  'IV',
+  'V',
+  'VI',
+  'VII',
+  'VIII',
+  'IX',
+  'X',
+  'XI',
+];
+
+function buildClockDialSvg(handValue = 0, mode = 'normal', phase = 1) {
+  const clamped = Math.max(0, Math.min(12, Number(handValue) || 0));
+  const minuteDeg = (clamped / 12) * 360;
+  const hourDeg = ((clamped % 12) / 12) * 360;
+  const numerals = CLOCK_ROMAN_NUMERALS.map((label, idx) => {
+    const angleRad = ((idx * 30 - 90) * Math.PI) / 180;
+    const x = 50 + Math.cos(angleRad) * 36;
+    const y = 50 + Math.sin(angleRad) * 36;
+    const active = Math.round(clamped) % 12 === idx;
+    return `<text x="${x.toFixed(1)}" y="${(y + 2.6).toFixed(1)}" class="clock-dial-numeral${active ? ' is-active' : ''}">${label}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <circle class="clock-dial-ring-outer" cx="50" cy="50" r="46" />
+    <circle class="clock-dial-ring-inner" cx="50" cy="50" r="29" />
+    ${numerals}
+    <g class="clock-dial-hour" style="transform: rotate(${hourDeg.toFixed(2)}deg); transform-origin: 50px 50px;">
+      <line x1="50" y1="53" x2="50" y2="27" />
+    </g>
+    <g class="clock-dial-minute" style="transform: rotate(${minuteDeg.toFixed(2)}deg); transform-origin: 50px 50px;">
+      <line x1="50" y1="55" x2="50" y2="15" />
+    </g>
+    <circle class="clock-dial-hub" cx="50" cy="50" r="4.2" data-mode="${mode}" data-phase="${phase}" />
+  </svg>`;
+}
+
+function buildFullscreenClockSvg(handDeg = 0) {
+  const ticks = Array.from({ length: 12 }, (_, idx) => {
+    const deg = idx * 30;
+    const label = CLOCK_ROMAN_NUMERALS[idx];
+    return `<g transform="rotate(${deg} 150 150)">
+      <line x1="150" y1="12" x2="150" y2="${idx % 3 === 0 ? 34 : 26}" class="clock-manifest-tick" />
+      <text x="150" y="48" class="clock-manifest-roman">${label}</text>
+    </g>`;
+  }).join('');
+  const gearTeeth = Array.from({ length: 24 }, (_, idx) => {
+    const deg = idx * 15;
+    return `<line x1="150" y1="92" x2="150" y2="100" transform="rotate(${deg} 150 150)" class="clock-manifest-gear-tooth" />`;
+  }).join('');
+  return `<svg viewBox="0 0 300 300" aria-hidden="true">
+    <defs>
+      <radialGradient id="clockManifestCoreGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92" />
+        <stop offset="32%" stop-color="#ffe38a" stop-opacity="0.62" />
+        <stop offset="68%" stop-color="#f2b841" stop-opacity="0.22" />
+        <stop offset="100%" stop-color="#f2b841" stop-opacity="0" />
+      </radialGradient>
+    </defs>
+    <circle cx="150" cy="150" r="112" fill="url(#clockManifestCoreGlow)" class="clock-manifest-core" />
+    <g class="clock-manifest-ring-cw">
+      <circle cx="150" cy="150" r="138" class="clock-manifest-orbit" />
+      <circle cx="150" cy="150" r="122" class="clock-manifest-orbit clock-manifest-orbit--dashed" />
+    </g>
+    <g class="clock-manifest-ring-ccw">
+      <circle cx="150" cy="150" r="104" class="clock-manifest-orbit clock-manifest-orbit--inner" />
+      ${gearTeeth}
+      ${ticks}
+    </g>
+    <g class="clock-manifest-fractures">
+      <path d="M150 12L144 68L156 106L146 150L158 214L150 288" />
+      <path d="M24 92L86 116L122 134" />
+      <path d="M276 196L212 172L174 158" />
+    </g>
+    <g class="clock-manifest-hand" style="transform: rotate(${Number(handDeg) || 0}deg); transform-origin: 150px 150px;">
+      <line x1="150" y1="166" x2="150" y2="44" />
+      <polygon points="150,30 142,54 158,54" />
+    </g>
+    <circle cx="150" cy="150" r="9.5" class="clock-manifest-pivot" />
+  </svg>`;
+}
+
 export function createEffects(layer, center, getSpeed, options = {}) {
   const active = new Set();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pixelFx = createPixelFxStage(layer, getSpeed);
+  const damageNumbers = createDamageNumberController({ layer, active, getSpeed, reduced });
+  let clockHudEl = null;
+
+  function clearClockHud() {
+    if (clockHudEl) {
+      clockHudEl.remove();
+      clockHudEl = null;
+    }
+  }
+
+  function syncClockDial(state, playing = false) {
+    const unit = state?.units?.reliclightClock;
+    const isEnded = !state || ['victory', 'defeat'].includes(state.phase);
+    if (!unit || isEnded) {
+      clearClockHud();
+      return;
+    }
+    const hand = Math.max(0, Math.min(12, Number(unit.clockHand) || 0));
+    const mode = unit.clockMode || 'normal';
+    const phase = unit.bossStage || (unit.enraged ? 2 : 1);
+    const roman = reliclightClockRoman(hand);
+    const dialTitle =
+      mode === 'halted'
+        ? `遗光十二刻星轨表盘 ${roman}/XII · 刻律停摆 · 破盾易伤`
+        : phase >= 3
+          ? `遗光十二刻星轨表盘 ${roman}/XII · 钟鸣双响 · 满 XII 必杀`
+          : `遗光十二刻星轨表盘 ${roman}/XII · 满 XII 钟鸣`;
+    if (!clockHudEl) {
+      clockHudEl = document.createElement('aside');
+      clockHudEl.className = 'clock-overlord-dial';
+      clockHudEl.setAttribute('aria-label', '遗光十二刻星轨表盘');
+      layer.appendChild(clockHudEl);
+    }
+    clockHudEl.setAttribute('title', dialTitle);
+    clockHudEl.dataset.urgency = hand >= 10 && mode !== 'halted' ? 'high' : 'normal';
+    clockHudEl.dataset.halted = mode === 'halted' ? 'true' : 'false';
+    clockHudEl.dataset.phase = String(phase);
+    clockHudEl.dataset.playing = playing ? 'true' : 'false';
+    clockHudEl.innerHTML = `${buildClockDialSvg(hand, mode, phase)}<span class="clock-dial-readout">${roman} / XII</span>`;
+  }
+
+  function triggerClockManifest(kind, payload = {}) {
+    if (!layer) return;
+    const w = layer.clientWidth || 1280;
+    const h = layer.clientHeight || 720;
+    const origin = center('reliclightClock') || { x: w * 0.5, y: h * 0.36 };
+    const manifest = document.createElement('div');
+    manifest.className = 'clock-fullscreen-manifest';
+    manifest.dataset.clockKind = kind;
+    manifest.setAttribute('aria-hidden', 'true');
+    const fromDeg = ((Number(payload.from) || 0) / 12) * 360;
+    const toDeg =
+      kind === 'twelve' || kind === 'sanctum'
+        ? 360
+        : (Number(payload.to ?? payload.from ?? 0) / 12) * 360;
+    manifest.innerHTML = buildFullscreenClockSvg(toDeg);
+    const handNode = manifest.querySelector('.clock-manifest-hand');
+    if (kind === 'tick') {
+      manifest.classList.add('is-tick');
+      animate(
+        manifest,
+        [
+          { opacity: 0, transform: 'scale(0.92)' },
+          { opacity: 0.9, transform: 'scale(1)', offset: 0.24 },
+          { opacity: 0.55, transform: 'scale(1.02)', offset: 0.65 },
+          { opacity: 0, transform: 'scale(1.05)' },
+        ],
+        680,
+        0,
+      );
+      if (handNode && !reduced) {
+        handNode.animate(
+          [{ transform: `rotate(${fromDeg}deg)` }, { transform: `rotate(${toDeg}deg)` }],
+          {
+            duration: 420 / Math.max(0.25, getSpeed()),
+            easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)',
+            fill: 'forwards',
+          },
+        );
+      }
+    } else if (kind === 'six' || kind === 'twelve' || kind === 'sanctum') {
+      const isMinorBell = kind === 'six';
+      const peakOpacity = isMinorBell ? 0.96 : 1.0;
+      const totalMs = isMinorBell ? 1200 : 1750;
+      manifest.classList.add('is-bell', `is-bell-${kind}`, kind);
+      const ripple = document.createElement('div');
+      ripple.className = 'clock-manifest-ripple';
+      ripple.style.left = `${origin.x}px`;
+      ripple.style.top = `${origin.y}px`;
+      animate(
+        ripple,
+        [
+          { opacity: 1, transform: 'translate(-50%, -50%) scale(0.15)' },
+          { opacity: 0.72, transform: 'translate(-50%, -50%) scale(0.95)', offset: 0.45 },
+          { opacity: 0, transform: 'translate(-50%, -50%) scale(1.65)' },
+        ],
+        isMinorBell ? 1050 : 1550,
+        0,
+      );
+      const outerRipple = document.createElement('div');
+      outerRipple.className = 'clock-manifest-ripple clock-manifest-ripple--outer';
+      outerRipple.style.left = `${origin.x}px`;
+      outerRipple.style.top = `${origin.y}px`;
+      animate(
+        outerRipple,
+        [
+          { opacity: 0.92, transform: 'translate(-50%, -50%) scale(0.2)' },
+          { opacity: 0, transform: 'translate(-50%, -50%) scale(1.85)' },
+        ],
+        isMinorBell ? 1150 : 1700,
+        120,
+      );
+      animate(
+        manifest,
+        [
+          { opacity: 0, transform: 'scale(0.82)' },
+          { opacity: peakOpacity, transform: 'scale(1.02)', offset: 0.2 },
+          {
+            opacity: isMinorBell ? 0.68 : 0.88,
+            transform: 'scale(1.05)',
+            offset: 0.68,
+          },
+          { opacity: 0, transform: 'scale(1.12)' },
+        ],
+        totalMs,
+        0,
+      );
+      if (handNode && !reduced) {
+        handNode.animate(
+          [{ transform: `rotate(${fromDeg}deg)` }, { transform: `rotate(${toDeg + 360}deg)` }],
+          {
+            duration: (isMinorBell ? 780 : 1180) / Math.max(0.25, getSpeed()),
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            fill: 'forwards',
+          },
+        );
+      }
+      if (kind === 'twelve' || kind === 'sanctum') {
+        options.onImpact?.({ heavy: true, delay: 40, hitStopMs: 120 });
+      }
+    } else if (kind === 'rewind') {
+      manifest.classList.add('is-rewind');
+      const rewindRipple = document.createElement('div');
+      rewindRipple.className = 'clock-manifest-ripple clock-manifest-ripple--rewind';
+      rewindRipple.style.left = `${origin.x}px`;
+      rewindRipple.style.top = `${origin.y}px`;
+      animate(
+        rewindRipple,
+        [
+          { opacity: 0.95, transform: 'translate(-50%, -50%) scale(1.25)' },
+          { opacity: 0, transform: 'translate(-50%, -50%) scale(0.2)' },
+        ],
+        1150,
+        0,
+      );
+      animate(
+        manifest,
+        [
+          { opacity: 0, transform: 'scale(1.08)' },
+          { opacity: 1.0, transform: 'scale(1.01)', offset: 0.22 },
+          { opacity: 0.82, transform: 'scale(0.98)', offset: 0.72 },
+          { opacity: 0, transform: 'scale(0.94)' },
+        ],
+        1450,
+        0,
+      );
+      if (handNode && !reduced) {
+        handNode.animate(
+          [
+            { transform: `rotate(${fromDeg}deg)` },
+            { transform: `rotate(${fromDeg - 420}deg)`, offset: 0.68 },
+            { transform: `rotate(${toDeg}deg)` },
+          ],
+          {
+            duration: 1050 / Math.max(0.25, getSpeed()),
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            fill: 'forwards',
+          },
+        );
+      }
+      options.onImpact?.({ heavy: true, delay: 30, hitStopMs: 95 });
+    }
+    options.onSpawn?.();
+  }
   function animate(el, frames, duration = 650, delay = 0) {
     active.add(el);
     layer.append(el);
+    const patrollerCue =
+      el.classList.contains('patroller-sightline') ||
+      el.classList.contains('patroller-laser') ||
+      el.classList.contains('patroller-muzzle-halo');
     el.animate(
       reduced && !el.classList.contains('overlord-mechanic-fx')
-        ? [{ opacity: 0 }, { opacity: 0.65, offset: 0.2 }, { opacity: 0 }]
+        ? patrollerCue
+          ? [
+              { opacity: 0 },
+              { opacity: 0.92, offset: 0.16 },
+              { opacity: 0.92, offset: 0.72 },
+              { opacity: 0 },
+            ]
+          : [{ opacity: 0 }, { opacity: 0.65, offset: 0.2 }, { opacity: 0 }]
         : frames,
       {
         duration: duration / getSpeed(),
@@ -52,6 +335,51 @@ export function createEffects(layer, center, getSpeed, options = {}) {
         { opacity: 0, scale: '1.65' },
       ],
       480,
+      delay,
+    );
+  }
+  function patrollerMuzzleHalo(origin, duration, delay) {
+    const halo = document.createElement('div');
+    halo.className = 'patroller-muzzle-halo';
+    halo.style.left = `${origin.x}px`;
+    halo.style.top = `${origin.y}px`;
+    animate(
+      halo,
+      [
+        { opacity: 0, scale: '.28' },
+        { opacity: 1, scale: '1.08', offset: 0.16 },
+        { opacity: 0.92, scale: '.94', offset: 0.58 },
+        { opacity: 0, scale: '1.48' },
+      ],
+      duration,
+      delay,
+    );
+  }
+  function patrollerBeam(origin, target, duration, delay, aiming = false) {
+    const dx = target.x - origin.x;
+    const dy = target.y - origin.y;
+    const el = document.createElement('div');
+    el.className = aiming ? 'patroller-sightline' : 'patroller-laser';
+    el.style.left = `${origin.x}px`;
+    el.style.top = `${origin.y}px`;
+    el.style.width = `${Math.hypot(dx, dy)}px`;
+    el.style.rotate = `${Math.atan2(dy, dx)}rad`;
+    animate(
+      el,
+      aiming
+        ? [
+            { opacity: 0 },
+            { opacity: 0.65, offset: 0.16 },
+            { opacity: 1, offset: 0.92 },
+            { opacity: 0 },
+          ]
+        : [
+            { opacity: 0, scale: '1 .34' },
+            { opacity: 1, scale: '1 1.48', offset: 0.09 },
+            { opacity: 1, scale: '1 1.06', offset: 0.76 },
+            { opacity: 0, scale: '1 .18' },
+          ],
+      duration,
       delay,
     );
   }
@@ -294,6 +622,54 @@ export function createEffects(layer, center, getSpeed, options = {}) {
         pixelFx.spawn('parry', { x: point.x, y: point.y, scale: 1.45, delay: 70 });
         spawned = true;
       }
+    } else if (e.patrollerLegBreak) {
+      const targetPt = center('reliclightPatroller') || source;
+      if (targetPt) {
+        const sparkCount = reduced ? 6 : 18;
+        ring(targetPt, '#ffe484', 'impact-ring', impactDelay);
+        sparks(targetPt, '#fff6c7', sparkCount, impactDelay);
+        sparks(targetPt, '#ffd15c', Math.max(4, Math.floor(sparkCount * 0.65)), impactDelay + 45);
+        pixelFx.spawn('spark-arc', {
+          x: targetPt.x,
+          y: targetPt.y,
+          palette: SANCTUM_GOLD_PALETTE,
+          scale: 1.65,
+          delay: impactDelay,
+        });
+        pixelFx.spawn('crit-hit', {
+          x: targetPt.x,
+          y: targetPt.y,
+          palette: BRASS_SHARD_PALETTE,
+          scale: 1.45,
+          delay: impactDelay + 50,
+        });
+        spawned = true;
+      }
+    } else if (e.sharkStanceChange) {
+      const targetPt = center('firmamentSkyShark') || source;
+      if (targetPt) {
+        const isBreached = e.sharkStanceChange === 'breached';
+        const sparkColor = isBreached ? '#a8f2ff' : '#4ec3e8';
+        ring(targetPt, isBreached ? '#aef0ff' : '#35a7d6', 'impact-ring', impactDelay);
+        sparks(targetPt, sparkColor, reduced ? 5 : 14, impactDelay);
+        pixelFx.spawn(isBreached ? 'geyser' : 'ripples', {
+          x: targetPt.x,
+          y: targetPt.y,
+          palette: [
+            '#0c2b42',
+            '#144b72',
+            '#1e77a8',
+            '#35a7d6',
+            '#69d6f4',
+            '#aef0ff',
+            '#e3fbff',
+            '#ffffff',
+          ],
+          scale: isBreached ? 1.85 : 1.5,
+          delay: impactDelay,
+        });
+        spawned = true;
+      }
     } else if (e.bombArmed) {
       if (targetPoints[0]?.p) {
         const tp = targetPoints[0].p;
@@ -411,6 +787,159 @@ export function createEffects(layer, center, getSpeed, options = {}) {
         });
         spawned = true;
       }
+    } else if (e.type === 'enemy' && e.actor === 'reliclightPatroller') {
+      const isLaser = e.clip === 'Special_Attack' || e.clip === 'Special_Action';
+      const totalMs = totalDuration || 2150;
+      const PATROLLER_LASER_PALETTE = [
+        '#2a1d0c',
+        '#6d4b18',
+        '#b8842c',
+        '#e6b64c',
+        '#ffd978',
+        '#ffefb0',
+        '#dffaff',
+        '#ffffff',
+      ];
+      if (isLaser) {
+        const sweep = e.clip === 'Special_Action';
+        const windup = totalMs * 0.02;
+        if (source) {
+          patrollerMuzzleHalo(source, totalMs * (sweep ? 0.44 : 0.4), totalMs * 0.48);
+          pixelFx.spawn('sunburst', {
+            x: source.x,
+            y: source.y,
+            anchorToOrigin: true,
+            palette: PATROLLER_LASER_PALETTE,
+            scale: 2.55,
+            speedRate: 2.0,
+            delay: totalMs * 0.52,
+          });
+        }
+        const orderedTargets = [...targetPoints].sort((a, b) => a.p.x - b.p.x);
+        const span = Math.max(1, orderedTargets.length - 1);
+        for (let idx = 0; idx < orderedTargets.length; idx++) {
+          const { p } = orderedTargets[idx];
+          const fire = totalMs * (sweep ? 0.5 + (idx / span) * 0.2 : 0.54);
+          if (source) {
+            patrollerBeam(source, p, fire - windup, windup, true);
+            patrollerBeam(source, p, totalMs * (sweep ? 0.26 : 0.38), fire);
+          }
+          ring(p, '#ffe699', 'impact-ring', fire);
+          sparks(p, '#fff8d6', reduced ? 5 : 12, fire);
+          pixelFx.spawn('dark-explosion', {
+            x: p.x,
+            y: p.y,
+            anchorToOrigin: true,
+            palette: PATROLLER_LASER_PALETTE,
+            scale: 2.65,
+            speedRate: 2.1,
+            delay: fire,
+          });
+          pixelFx.spawn('mana-burst', {
+            x: p.x,
+            y: p.y,
+            anchorToOrigin: true,
+            palette: PATROLLER_LASER_PALETTE,
+            scale: 2.25,
+            speedRate: 2.2,
+            delay: fire + 25,
+          });
+        }
+        options.onImpact?.({ heavy: true, delay: Math.round(totalMs * 0.54), hitStopMs: 95 });
+      } else if (e.clip === 'Patroller_Stampede') {
+        const homePoint = e.actor ? center(e.actor, { settled: true }) || source : source;
+        const h = layer.clientHeight || 720;
+        const avgTarget = targetPoints.length
+          ? {
+              x: targetPoints.reduce((acc, item) => acc + item.p.x, 0) / targetPoints.length,
+              y: targetPoints.reduce((acc, item) => acc + item.p.y, 0) / targetPoints.length,
+            }
+          : null;
+        if (homePoint && avgTarget) {
+          for (let step = 1; step <= 4; step++) {
+            const f = step * 0.38;
+            pixelFx.spawn('quake', {
+              x: homePoint.x + (avgTarget.x - homePoint.x) * Math.min(1.25, f),
+              y: homePoint.y + (avgTarget.y - homePoint.y) * f,
+              anchorToOrigin: true,
+              palette: PATROLLER_LASER_PALETTE,
+              scale: 1.45 + step * 0.16,
+              speedRate: 2.3,
+              delay: Math.round(totalMs * (0.14 + step * 0.085)),
+            });
+          }
+          pixelFx.spawn('heavy-landing', {
+            x: avgTarget.x,
+            y: Math.min(h - 14, avgTarget.y + h * 0.2),
+            anchorToOrigin: true,
+            palette: PATROLLER_LASER_PALETTE,
+            scale: 2.1,
+            speedRate: 2.2,
+            delay: Math.round(totalMs * 0.52),
+          });
+        }
+        for (const { p } of targetPoints) {
+          ring(p, '#ffe394', 'shockwave', Math.round(totalMs * 0.38));
+          sparks(p, '#fff3c4', reduced ? 5 : 14, Math.round(totalMs * 0.38));
+          pixelFx.spawn('ground-slam', {
+            x: p.x,
+            y: p.y,
+            anchorToOrigin: true,
+            palette: PATROLLER_LASER_PALETTE,
+            scale: 2.35,
+            speedRate: 2.0,
+            delay: Math.round(totalMs * 0.36),
+          });
+          pixelFx.spawn('heavy-landing', {
+            x: p.x,
+            y: p.y + 10,
+            anchorToOrigin: true,
+            palette: PATROLLER_LASER_PALETTE,
+            scale: 2.05,
+            speedRate: 2.0,
+            delay: Math.round(totalMs * 0.4),
+          });
+        }
+        if (homePoint) {
+          ring(homePoint, '#ffe699', 'shockwave', Math.round(totalMs * 0.89));
+          pixelFx.spawn('heavy-landing', {
+            x: homePoint.x,
+            y: homePoint.y + 12,
+            anchorToOrigin: true,
+            palette: PATROLLER_LASER_PALETTE,
+            scale: 2.25,
+            speedRate: 2.0,
+            delay: Math.round(totalMs * 0.88),
+          });
+        }
+        options.onImpact?.({ heavy: true, delay: Math.round(totalMs * 0.38), hitStopMs: 95 });
+        options.onImpact?.({ heavy: true, delay: Math.round(totalMs * 0.89), hitStopMs: 65 });
+      } else {
+        // Mechanical leg heavy slam / wide sweep shockwaves
+        const isSweep = e.clip === 'Talon_Rend';
+        for (const { p } of targetPoints) {
+          pixelFx.spawn(isSweep ? 'heavy-cleave' : 'ground-slam', {
+            x: p.x,
+            y: p.y,
+            anchorToOrigin: true,
+            palette: PATROLLER_LASER_PALETTE,
+            scale: isSweep ? 2.05 : 2.2,
+            speedRate: 1.9,
+            delay: Math.round(totalMs * 0.44),
+          });
+          pixelFx.spawn('heavy-landing', {
+            x: p.x,
+            y: p.y + 8,
+            anchorToOrigin: true,
+            palette: PATROLLER_LASER_PALETTE,
+            scale: 1.85,
+            speedRate: 2.0,
+            delay: Math.round(totalMs * 0.48),
+          });
+        }
+        options.onImpact?.({ heavy: true, delay: Math.round(totalMs * 0.46), hitStopMs: 75 });
+      }
+      spawned = true;
     } else if (e.type === 'enemy' && e.actor === 'firmamentSkyShark') {
       const isSpit = e.clip === 'Special_Action';
       const totalMs = Math.max(900, totalDuration || 2250);
@@ -716,6 +1245,7 @@ export function createEffects(layer, center, getSpeed, options = {}) {
           sparks(p, '#ffffff', reduced ? 3 : 8, impactDelay + 95);
         }
         options.onSanctumTransform?.(e.sanctumTransform, impactDelay);
+        triggerClockManifest('sanctum', { from: e.clockHand ?? 0, to: 12 });
         options.onImpact?.({ heavy: true, delay: impactDelay + 16, hitStopMs: 135 });
         spawned = true;
       } else {
@@ -784,22 +1314,43 @@ export function createEffects(layer, center, getSpeed, options = {}) {
       }
     }
 
+    const isActionEvent = ['hero', 'enemy', 'entrySkill', 'counter'].includes(e.type);
+    const anyDamage = Object.values(e.after?.units || {}).some(
+      (u) => (before?.units?.[u.id]?.hp ?? u.hp) - u.hp > 0,
+    );
+    const anyWeaknessOrBreak = Object.values(e.after?.units || {}).some((u) => {
+      const old = before?.units?.[u.id];
+      if (!old || old.hp - u.hp <= 0) return false;
+      return (
+        old.broken ||
+        (old.breakWindow?.active && ((u.toughness ?? 0) < (old.toughness ?? 0) || u.broken))
+      );
+    });
     const heavyHit =
       (e.type === 'enemy' && d?.overlord && Boolean(e.damageType)) ||
+      anyWeaknessOrBreak ||
       Object.values(e.after?.units || {}).some(
-        (u) => (before?.units?.[u.id]?.hp ?? u.hp) - u.hp >= 10,
+        (u) => (before?.units?.[u.id]?.hp ?? u.hp) - u.hp >= 12,
       );
     if (
       e.type !== 'bombDetonate' &&
       !(e.type === 'bossPhase' && e.overlord) &&
-      !e.sanctumTransform &&
-      heavyHit
-    )
-      options.onImpact?.({
-        heavy: true,
-        delay: impactDelay * 0.94,
-        hitStopMs: d?.overlord ? 115 : 85,
-      });
+      !e.sanctumTransform
+    ) {
+      if (heavyHit) {
+        options.onImpact?.({
+          heavy: true,
+          delay: impactDelay * 0.94,
+          hitStopMs: d?.overlord ? 115 : 80,
+        });
+      } else if (isActionEvent && (anyDamage || e.damageType)) {
+        options.onImpact?.({
+          heavy: false,
+          delay: impactDelay * 0.94,
+          hitStopMs: 28,
+        });
+      }
+    }
     if (spawned) options.onSpawn?.();
   }
 
@@ -960,7 +1511,39 @@ export function createEffects(layer, center, getSpeed, options = {}) {
         options.onSpawn?.();
       }
     }
-    if (attack && isAction && !lambAttack && !d?.overlordAnchored) {
+    if (e.patrollerLegBreak) {
+      const legPt = center('reliclightPatroller') || source;
+      if (legPt) {
+        const legIdx = Number(e.patrollerLegBreak.legIndex);
+        const brokenCount = Number(e.patrollerLegBreak.brokenCount) || 1;
+        const remaining = Math.max(0, 6 - brokenCount);
+        const legText =
+          e.patrollerLegBreak.crippled || brokenCount >= 6
+            ? '六足尽断 · 瘫痪'
+            : `断足 #${Number.isInteger(legIdx) && legIdx >= 0 ? legIdx + 1 : brokenCount}（剩余 ${remaining}/6）`;
+        floating({ x: legPt.x, y: legPt.y - 46 }, legText, 'break-number', impactDelay + 30);
+      }
+    }
+    if (e.sharkStanceChange) {
+      const sharkPt = center('firmamentSkyShark') || source;
+      if (sharkPt) {
+        const stanceText =
+          e.sharkStanceChange === 'breached' ? '破水露身 · 弱点暴露' : '潜入深渊 · 减伤开启';
+        floating(
+          { x: sharkPt.x, y: sharkPt.y - 44 },
+          stanceText,
+          e.sharkStanceChange === 'breached' ? 'break-number' : 'shield-number',
+          impactDelay + 30,
+        );
+      }
+    }
+    if (
+      attack &&
+      isAction &&
+      !lambAttack &&
+      !d?.overlordAnchored &&
+      e.clip !== 'Patroller_Stampede'
+    ) {
       const overlordLeap = Boolean(
         d?.overlord &&
         (e.type === 'enemy' || (e.type === 'counter' && e.isOverlordCounter)) &&
@@ -994,12 +1577,19 @@ export function createEffects(layer, center, getSpeed, options = {}) {
         sparks(p, '#b2e0a1', 5, impactDelay);
       } else if (isAction) {
         const r = records.find((r) => r.id === id);
-        if (r)
+        if (r) {
+          const hpLoss = (old.hp ?? 0) - (u.hp ?? 0);
+          const weaknessOrBreak =
+            hpLoss > 0 &&
+            (old.broken ||
+              (old.breakWindow?.active && ((u.toughness ?? 0) < (old.toughness ?? 0) || u.broken)));
+          const isHeavyTarget = Boolean(d?.overlord) || weaknessOrBreak || hpLoss >= 12;
           r.hit = {
             start: performance.now() + impactDelay / getSpeed(),
-            duration: (d?.overlord ? 340 : 240) / getSpeed(),
-            heavy: Boolean(d?.overlord),
+            duration: (isHeavyTarget ? 320 : 230) / getSpeed(),
+            heavy: isHeavyTarget,
           };
+        }
         if (!lambAttack && e.actor !== 'reliclightClock') details.trace(p, style, impactDelay);
         if (old.block > u.block)
           statuses.shield(p, u.block === 0 ? 'break' : 'absorb', impactDelay);
@@ -1014,27 +1604,71 @@ export function createEffects(layer, center, getSpeed, options = {}) {
       const hp = u.hp - old.hp,
         shield = u.block - old.block,
         mp = u.mp - old.mp;
-      if (hp)
-        floating(
-          p,
-          `${hp > 0 ? '+' : ''}${hp}`,
-          hp > 0
-            ? 'heal'
-            : e.type === 'sinkingPlague'
-              ? 'apep-plague-number'
-              : e.type === 'poison'
-                ? 'poison-number'
-                : old.broken && hp < 0
-                  ? 'break-amp-number'
-                  : '',
-          impactDelay,
+      if (hp) {
+        const brokenTarget = Boolean(old.broken && hp < 0);
+        const weaknessHit = Boolean(
+          hp < 0 &&
+          old.breakWindow?.active &&
+          ((u.toughness ?? 0) < (old.toughness ?? 0) || u.broken),
         );
+        const isHostileHit =
+          isAction &&
+          e.actor &&
+          e.actor !== id &&
+          (e.confusionTarget || before.units[e.actor]?.side !== u.side);
+        damageNumbers.spawn({
+          targetId: id,
+          sourceId: e.actor || e.type,
+          point: p,
+          source: isHostileHit ? source : null,
+          value: hp,
+          text: `${hp > 0 ? '+' : ''}${hp}`,
+          kind:
+            hp > 0
+              ? 'heal'
+              : e.type === 'sinkingPlague'
+                ? 'apep-plague-number'
+                : e.type === 'poison'
+                  ? 'poison-number'
+                  : brokenTarget
+                    ? 'break-amp-number'
+                    : '',
+          damageType: e.damageType || null,
+          brokenTarget,
+          weaknessHit,
+          heavy: brokenTarget || weaknessHit || Math.abs(hp) >= 12,
+          eventType: e.type,
+          delay: impactDelay,
+        });
+      }
       if (shield > 0) {
         const shieldCenter = center(id, { settled: true }) || p;
-        floating(shieldCenter, `+${shield} 盾`, 'shield-number', impactDelay);
+        damageNumbers.spawn({
+          targetId: id,
+          sourceId: e.actor || e.type,
+          point: shieldCenter,
+          source: null,
+          value: shield,
+          text: `+${shield} 盾`,
+          kind: 'shield-number',
+          compact: true,
+          delay: impactDelay,
+        });
         statuses.shield(shieldCenter, 'gain', impactDelay);
       }
-      if (mp) floating({ x: p.x + 28, y: p.y + 35 }, `${mp > 0 ? '+' : ''}${mp} 蓝`, 'mana-number');
+      if (mp) {
+        damageNumbers.spawn({
+          targetId: id,
+          sourceId: e.actor || e.type,
+          point: { x: p.x + 28, y: p.y + 30 },
+          source: null,
+          value: mp,
+          text: `${mp > 0 ? '+' : ''}${mp} 蓝`,
+          kind: 'mana-number',
+          compact: true,
+          delay: impactDelay * 0.35,
+        });
+      }
       if (e.type === 'item') {
         const added = Object.keys(u.buffs).filter(
           (key) => (u.buffs[key] || 0) > (old.buffs[key] || 0),
@@ -1058,6 +1692,16 @@ export function createEffects(layer, center, getSpeed, options = {}) {
         sparks(p, '#aca399', 9, impactDelay);
       }
     }
+    if (e.clockRewind) {
+      triggerClockManifest('rewind', e.clockRewind);
+    } else if (e.clockBellToll?.kind) {
+      triggerClockManifest(e.clockBellToll.kind, {
+        from: e.clockTick?.from ?? e.clockHand ?? 0,
+        to: e.clockBellToll.kind === 'twelve' ? 12 : 6,
+      });
+    } else if (e.clockTick && Number(e.clockTick.delta) !== 0) {
+      triggerClockManifest('tick', e.clockTick);
+    }
     return Math.max(
       duration,
       mechanicEnd,
@@ -1068,10 +1712,15 @@ export function createEffects(layer, center, getSpeed, options = {}) {
   }
   return {
     play,
+    syncClockDial,
+    triggerClockManifest,
+    clearClockHud,
     update: pixelFx.update,
     status: pixelFx.status,
     dispose() {
+      clearClockHud();
       pixelFx.dispose();
+      damageNumbers.clear();
       for (const el of active) {
         el.getAnimations().forEach((a) => a.cancel());
         el.remove();

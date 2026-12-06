@@ -40,6 +40,7 @@ import {
   settleSkirmishVictory,
 } from '../src/skirmishes.js';
 import { beginEncounter, carrySkirmishWave, newExpedition } from '../src/expedition.js';
+import { newEncounter } from '../src/engine.js';
 import { DEFINITIONS } from '../src/data.js';
 import { EMBLEM_ID } from '../src/emblems.js';
 import { SERVICE_PATCHES } from '../src/service-gestures.js';
@@ -204,8 +205,11 @@ test('Phase D.2: Wild 3-wave skirmishes claim Gold, Ether, valid INGREDIENTS & m
 
   const goldBefore = lib.inventory.gold;
   const etherBefore = lib.inventory.ether;
-  const res = settleSkirmishVictory(lib, plan);
+  assert.equal(plan.rewards.ether, plan.rewards.gold);
+  const savedPlan = { ...plan, rewards: { ...plan.rewards, ether: 2 } };
+  const res = settleSkirmishVictory(lib, savedPlan);
   assert.equal(res.claimed, true);
+  assert.equal(res.rewards.ether, plan.rewards.gold);
   assert.equal(lib.inventory.gold, goldBefore + plan.rewards.gold);
   assert.equal(lib.inventory.ether, etherBefore + plan.rewards.ether);
   for (const [id, cnt] of Object.entries(plan.rewards.ingredients)) {
@@ -325,6 +329,85 @@ test('3x3 wild skirmishes produce 9 distinct tier/wave structures and reward pro
     assert(normalPlan.rewards.ether < elitePlan.rewards.ether);
     assert(elitePlan.rewards.ether < bossPlan.rewards.ether);
   }
+});
+
+test('ordinary wild skirmish mobs use threat-based base stats and growth rates', () => {
+  const chosen = new Map();
+  const planForSeed = (seed) =>
+    buildSkirmishEncounterPlan({
+      id: `normalized-${seed}`,
+      nodeId: 'cross-meadow',
+      ecology: 'plains',
+      tier: 'normal',
+      waveCount: 1,
+      level: 1,
+      seed,
+    });
+  for (let seed = 1; seed <= 500 && chosen.size < 4; seed++) {
+    const plan = planForSeed(seed);
+    for (const id of plan.encounters[0].enemies) {
+      if (['mossSlime', 'goblinScavenger', 'hound', 'trailArbalist'].includes(id)) {
+        chosen.set(id, plan.encounters[0].enemyDefinitions[id]);
+      }
+    }
+  }
+
+  assert.equal(chosen.size, 4, 'Expected to sample light, standard, and heavy ordinary mobs');
+  assert(chosen.get('mossSlime').hp >= 25 && chosen.get('mossSlime').hp <= 31);
+  assert(
+    chosen.get('mossSlime').skirmishGrowthRate >= 0.88 &&
+      chosen.get('mossSlime').skirmishGrowthRate <= 0.96,
+  );
+  assert(chosen.get('goblinScavenger').hp >= 36 && chosen.get('goblinScavenger').hp <= 44);
+  assert(
+    chosen.get('goblinScavenger').skirmishGrowthRate >= 0.97 &&
+      chosen.get('goblinScavenger').skirmishGrowthRate <= 1.04,
+  );
+  for (const id of ['hound', 'trailArbalist']) {
+    assert(chosen.get(id).hp >= 48 && chosen.get(id).hp <= 56);
+    assert(chosen.get(id).skirmishGrowthRate >= 1.05 && chosen.get(id).skirmishGrowthRate <= 1.12);
+  }
+  for (const [id, definition] of chosen) {
+    const strongestMove = Math.max(
+      ...definition.intents.map((move) =>
+        move.effects.reduce((total, effect) => {
+          if (effect.type === 'damage') return total + effect.value;
+          if (effect.type === 'buff' && ['poison', 'bleed'].includes(effect.buff))
+            return total + effect.value;
+          return total;
+        }, 0),
+      ),
+    );
+    assert(strongestMove <= 15, `${id} should stay within its 1-level action budget`);
+    assert.notEqual(definition, DEFINITIONS[id]);
+  }
+  assert.equal(DEFINITIONS.hound.hp, 64);
+  assert.equal(DEFINITIONS.trailArbalist.intents[1].effects[0].value, 25);
+
+  assert.deepEqual(
+    planForSeed(17).encounters[0].enemyDefinitions,
+    planForSeed(17).encounters[0].enemyDefinitions,
+  );
+  const houndProfiles = new Set();
+  for (let seed = 1; seed <= 500 && houndProfiles.size < 2; seed++) {
+    const hound = planForSeed(seed).encounters[0].enemyDefinitions.hound;
+    if (hound) houndProfiles.add(`${hound.hp}:${hound.skirmishGrowthRate}`);
+  }
+  assert(houndProfiles.size > 1, 'Expected stats to vary between seeded encounters');
+
+  const hound = chosen.get('hound');
+  const levelOne = newEncounter({
+    enemyIds: ['hound'],
+    enemyDefinitions: { hound },
+    growthEntry: { level: 1, seed: 10 },
+  });
+  const levelTen = newEncounter({
+    enemyIds: ['hound'],
+    enemyDefinitions: { hound },
+    growthEntry: { level: 10, seed: 10 },
+  });
+  assert(levelTen.units.hound.hp > levelOne.units.hound.hp);
+  assert(levelTen.units.hound.damageScale > levelOne.units.hound.damageScale);
 });
 
 test('Reliclight skirmishes spawn in wild refreshes and never mix with Erosion across 150 seeds', () => {

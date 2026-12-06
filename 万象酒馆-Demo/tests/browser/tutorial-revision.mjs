@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { dismissAutomaticJournals, finishGalDialogue } from './legacy-session.mjs';
+import { dismissAutomaticJournals, finishGalDialogue, legacySession } from './legacy-session.mjs';
 import { newCampaign, firstCompanion } from '../../src/campaign.js';
 import { defaultProtagonist } from '../../src/content/qingyuan.js';
 import { compileRoster } from '../../src/ai/library.js';
@@ -15,8 +15,71 @@ import { createAdventureState } from '../../src/adventure/state.js';
 import { validAdventureSnapshot } from '../../src/adventure/snapshot.js';
 import { normalizeScript } from '../../src/ai/contracts.js';
 import { adventureTestScript } from '../../src/content/generation-mode.js';
+import { completeExploration } from '../../src/exploration.js';
+
+async function recruitPreparationChecks({ browser, baseURL, output }) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 836 } });
+  const library = newCampaign(defaultProtagonist());
+  library.campaign.completed = true;
+  library.inventory.summonContracts = 1;
+  library.unlockedDungeons = ['mill'];
+  completeExploration(library.exploration, library.exploration.mill.frontier[0]);
+  library.storyParty = library.party.filter(Boolean);
+  firstCompanion(library);
+  await legacySession(page);
+  await page.addInitScript((seed) => {
+    if (window.origin === 'null' || sessionStorage.getItem('recruit-preparation-seeded')) return;
+    localStorage.setItem('wanxiang.worldbooks.v1', JSON.stringify(seed));
+    sessionStorage.setItem('recruit-preparation-seeded', 'true');
+  }, library);
+  try {
+    await page.goto(baseURL);
+    await page.locator('#gal-stage[data-owner="guide-dialogue"]').waitFor();
+    await finishGalDialogue(page, 'guide-dialogue');
+    await page.waitForFunction(() => demo.getLibrary().campaign.tutorial === 'complete');
+    await page.evaluate(() => demo.flushStorage());
+    await page.reload();
+    await page.waitForFunction(() => window.demo?.getStatus().mode === 'inn');
+    await page.evaluate(() => demo.startBattle());
+    await page.locator('#destination-regions button[data-region="mill"]').click();
+    await page.locator('#destination-region-confirm').click();
+    await page.locator('[data-map-node]:not(.cleared):not([disabled])').first().click();
+    await page.locator('#destination-start').click();
+
+    const panel = page.locator('#party-panel');
+    const hint = panel.locator('#prepare-recruit-guide');
+    const combat = panel.locator('[data-prepare-hero="official-aegis"].tutorial-focus');
+    const storyTab = panel.locator('[data-prepare-roster-mode="story"].tutorial-focus');
+    const storyAdd = panel.locator('[data-story-add="official-aegis"].tutorial-focus');
+    const done = panel.locator('#prepare-done');
+    await combat.waitFor();
+    assert(
+      await done.evaluate((button) => button.scrollWidth <= button.clientWidth),
+      'The formation confirmation label fits inside its button',
+    );
+    await done.click();
+    assert(await panel.isVisible(), 'The first departure waits for the two selections');
+    await combat.click();
+    await storyTab.click();
+    await storyAdd.waitFor();
+    await page.screenshot({ path: path.join(output, 'first-recruit-preparation.png') });
+    await storyAdd.click();
+    await hint.waitFor({ state: 'hidden' });
+    assert(await panel.locator('.selected [data-story-inspect="official-aegis"]').isVisible());
+    await done.click();
+    await page.waitForFunction(() => {
+      const saved = demo.getLibrary();
+      return saved.scripts
+        .find(({ id }) => id === saved.prepared)
+        ?.party.some(({ id }) => id === 'official-aegis');
+    });
+  } finally {
+    await page.close();
+  }
+}
 
 export async function tutorialRevisionChecks({ browser, baseURL, output }) {
+  await recruitPreparationChecks({ browser, baseURL, output });
   const page = await browser.newPage({ viewport: { width: 1440, height: 836 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -134,6 +197,7 @@ export async function tutorialRevisionChecks({ browser, baseURL, output }) {
       assert.equal(actual.units[id].hp, unit.hp);
     assert.deepEqual(errors, []);
     return {
+      firstRecruitPreparation: true,
       corridorRingAtBoss: true,
       immediateBalanceRequired: true,
       lightningMatchesPreview: true,

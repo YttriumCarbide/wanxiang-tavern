@@ -45,7 +45,7 @@ export const SILVER_CROWN_SYNDICATE_ENEMIES = [
       '孔雀蓝丝绒短燕尾服、银边白鸦短披肩和镂空秘银鸦喙假面，双手反握带翡翠毒槽的弯钩刺剑。',
     intents: [
       {
-        name: '翡翠双钩',
+        name: '双钩',
         text: '对中位连续攻击2次，每次造成8点伤害，随后施加3层中毒。',
         slot: 1,
         effects: [
@@ -55,7 +55,7 @@ export const SILVER_CROWN_SYNDICATE_ENEMIES = [
         ],
       },
       {
-        name: '交刃割袭',
+        name: '割袭',
         text: '对左、右位各造成10点伤害，并各施加2层流血。',
         slots: [0, 2],
         effects: [
@@ -79,7 +79,7 @@ export const SILVER_CROWN_SYNDICATE_ENEMIES = [
     description: '深紫红高领风衣与紫晶单眼瞄准镜，左臂架着带旋转弹鼓的黄铜连弩。',
     intents: [
       {
-        name: '弹鼓三连射',
+        name: '三连射',
         text: '对中位连续射击3次，每次造成5点伤害。',
         slot: 1,
         effects: [
@@ -89,7 +89,7 @@ export const SILVER_CROWN_SYNDICATE_ENEMIES = [
         ],
       },
       {
-        name: '金羽破甲矢',
+        name: '破甲矢',
         text: '对左、右位各造成11点伤害，并各施加1层易伤。',
         slots: [0, 2],
         effects: [
@@ -113,7 +113,7 @@ export const SILVER_CROWN_SYNDICATE_ENEMIES = [
     description: '身穿防酸白皮围裙与蓝绒长袍，背负黄铜双联蒸馏釜，手持熔币铁钳和王水玻璃球。',
     intents: [
       {
-        name: '王水蚀甲球',
+        name: '酸液球',
         text: '对左、中位各造成11点伤害，并各施加2层易伤。',
         slots: [0, 1],
         effects: [
@@ -122,7 +122,7 @@ export const SILVER_CROWN_SYNDICATE_ENEMIES = [
         ],
       },
       {
-        name: '双釜毒雾',
+        name: '毒雾',
         text: '对全前场各造成6点伤害，并各施加3层中毒。',
         slots: [0, 1, 2],
         effects: [
@@ -146,7 +146,7 @@ export const SILVER_CROWN_SYNDICATE_ENEMIES = [
     description: '披挂带银币纹章的秘银重甲与紫金绶带，左执密码圆门盾，右持八棱铸银战锤。',
     intents: [
       {
-        name: '铸银破甲锤',
+        name: '重锤',
         text: '对中位造成20点伤害，并施加2层易伤。',
         slot: 1,
         effects: [
@@ -155,7 +155,7 @@ export const SILVER_CROWN_SYNDICATE_ENEMIES = [
         ],
       },
       {
-        name: '金库门盾推',
+        name: '盾推',
         text: '对中、右位各造成11点伤害，自身获得16点护盾。',
         slots: [1, 2],
         effects: [
@@ -252,7 +252,7 @@ export const SILVER_CROWN_SYNDICATE_ARCHON = {
   standOnCard: true,
   mp: 0,
   hp: 250,
-  speed: 6,
+  speed: 4,
   limit: 1,
   actions: 2,
   enragedActions: 3,
@@ -272,7 +272,7 @@ export const SILVER_CROWN_SYNDICATE_ARCHON = {
     Normal_Attack: '鉴宝杖剑连斩',
     Special_Attack: '三管以太齐射 / 赝品拒收点射',
     Special_Action: '展品品鉴 / 阶段加护',
-    Talon_Rend: '永久封柜 · 录入馆藏',
+    Talon_Rend: '永久封柜',
     Charge_Up: '馆藏落印 · 展柜蓄势',
     Break_Stagger: '展柜碎裂失衡',
   },
@@ -289,23 +289,25 @@ export const SILVER_CROWN_SYNDICATE_ARCHON = {
     firstChargeRound: 1,
     chargeMove: Object.freeze({
       id: 'collector-archive-charge',
-      name: '馆藏落印 · 展柜蓄势',
-      text: '敲响鉴宝槌为展示台落印，自身获得12护盾；下回合露出高韧性馆藏破绽并准备【永久封柜 · 录入馆藏】。未收录的新属性打击可造成+35%伤害与双倍削韧（同属性每回合仅限1次破防）。',
+      name: '馆藏落印',
+      text: '敲响鉴宝槌为展示台落印，自身获得12护盾；下回合露出高韧性馆藏破绽并准备【永久封柜】。未收录的新属性打击可造成+35%伤害与双倍削韧（同属性每回合仅限1次破防）。',
       slot: 1,
       slots: [1],
       selfShield: 12,
       effects: [],
       clip: 'Charge_Up',
       isCharge: true,
+      fixedSpeed: 2,
     }),
     releaseMovesByPhase: Object.freeze([
       Object.freeze({
-        name: '永久封柜 · 录入馆藏',
+        name: '永久封柜',
         text: '挥动金槌十字封存全前场，对所有前场各造成10点伤害、施加1层易伤并获得12点护盾。',
         slots: [0, 1, 2],
         damageType: 'special-magic',
         clip: 'Talon_Rend',
         isChargedRelease: true,
+        fixedSpeed: 1,
         selfShield: 12,
         effects: [
           { type: 'damage', target: 'opponents', value: 10 },
@@ -313,13 +315,14 @@ export const SILVER_CROWN_SYNDICATE_ARCHON = {
         ],
       }),
       Object.freeze({
-        name: '永久封柜 · 鎏金藏品',
+        name: '鎏金封柜',
         text: '天平失衡落下镇馆封印，全前场各受12点伤害、施加2层易伤，自身获得15点护盾。',
         slots: [0, 1, 2],
         enraged: true,
         damageType: 'special-magic',
         clip: 'Talon_Rend',
         isChargedRelease: true,
+        fixedSpeed: 1,
         selfShield: 15,
         effects: [
           { type: 'damage', target: 'opponents', value: 12 },
@@ -327,13 +330,14 @@ export const SILVER_CROWN_SYNDICATE_ARCHON = {
         ],
       }),
       Object.freeze({
-        name: '永久封柜 · 镇馆孤品',
+        name: '孤品封柜',
         text: '倾泻全部展柜以太光束封锁全前场，各造成13点伤害、施加2层易伤与1层虚弱并获18点护盾。',
         slots: [0, 1, 2],
         enraged: true,
         damageType: 'special-magic',
         clip: 'Talon_Rend',
         isChargedRelease: true,
+        fixedSpeed: 1,
         selfShield: 18,
         effects: [
           { type: 'damage', target: 'opponents', value: 13 },
@@ -345,7 +349,7 @@ export const SILVER_CROWN_SYNDICATE_ARCHON = {
   }),
   intents: [
     {
-      name: '三管齐射 · 广域压制',
+      name: '三管齐射',
       text: '高速扣动三管转轮以太铳横扫全前场，各造成5点伤害并施加1层易伤。',
       slots: [0, 1, 2],
       damageType: 'special-weapon',
@@ -356,7 +360,7 @@ export const SILVER_CROWN_SYNDICATE_ARCHON = {
       ],
     },
     {
-      name: '鉴宝杖剑 · 双弧斩',
+      name: '杖剑双弧',
       text: '持杖剑疾掠左、右位各造成7点伤害并施加2层流血。',
       slots: [0, 2],
       damageType: 'sword',
@@ -367,7 +371,7 @@ export const SILVER_CROWN_SYNDICATE_ARCHON = {
       ],
     },
     {
-      name: '防腐雾幕 · 展示框定',
+      name: '防腐雾幕',
       text: '喷洒凝滞封存雾笼罩全前场各造成4点伤害并施加1层虚弱，自身获得10点护盾。',
       slots: [0, 1, 2],
       damageType: 'dark',
@@ -381,7 +385,7 @@ export const SILVER_CROWN_SYNDICATE_ARCHON = {
   ],
   enragedIntents: [
     {
-      name: '三色以太齐射',
+      name: '三色齐射',
       text: '全前场承受三色交织弹幕各6点伤害，附加1层易伤与2层流血。',
       slots: [0, 1, 2],
       damageType: 'special-weapon',
@@ -394,7 +398,7 @@ export const SILVER_CROWN_SYNDICATE_ARCHON = {
       ],
     },
     {
-      name: '馆藏编号斩',
+      name: '编号裁切',
       text: '斜斩中、右位各造成8点伤害并施加2层流血。',
       slots: [1, 2],
       damageType: 'sword',
@@ -406,7 +410,7 @@ export const SILVER_CROWN_SYNDICATE_ARCHON = {
       ],
     },
     {
-      name: '镀金天平失衡',
+      name: '天平倾覆',
       text: '雷弧顺展台倾泻全前场各5点伤害并施加1层虚弱，自身获得12点护盾。',
       slots: [0, 1, 2],
       damageType: 'lightning',
@@ -421,7 +425,7 @@ export const SILVER_CROWN_SYNDICATE_ARCHON = {
   ],
   finalPhaseIntents: [
     {
-      name: '全馆展品齐鸣',
+      name: '百藏齐鸣',
       text: '展柜共鸣轰击全前场各6点伤害，附加2层易伤与2层流血。',
       slots: [0, 1, 2],
       damageType: 'special-weapon',
@@ -434,7 +438,7 @@ export const SILVER_CROWN_SYNDICATE_ARCHON = {
       ],
     },
     {
-      name: '白鸦裁定十字斩',
+      name: '白鸦十字斩',
       text: '杖剑与以太铳交错贯穿左、右位各9点伤害并附加3层流血。',
       slots: [0, 2],
       damageType: 'sword',
@@ -446,7 +450,7 @@ export const SILVER_CROWN_SYNDICATE_ARCHON = {
       ],
     },
     {
-      name: '永恒防腐密室',
+      name: '防腐密室',
       text: '封存领域席卷全前场各5点伤害并施加2层虚弱，自身获得14点护盾。',
       slots: [0, 1, 2],
       damageType: 'dark',

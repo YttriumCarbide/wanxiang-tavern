@@ -10,7 +10,14 @@ import {
 } from '../src/content/mill-encounters.js';
 import { MILL_MONSTER_LORE, ALL_MONSTER_LORE } from '../src/content/monsters.js';
 import { MILL_DUNGEONS } from '../src/content/official-dungeons.js';
-import { DEFINITIONS } from '../src/data.js';
+import { DEFINITIONS, enemySlots } from '../src/data.js';
+import { compileRoster } from '../src/ai/library.js';
+import { newCampaign } from '../src/campaign.js';
+import { defaultProtagonist } from '../src/content/qingyuan.js';
+import { entryLessonActor, joinPandora, prepareEntryLesson } from '../src/companion-events.js';
+import { beginEncounter, newExpedition } from '../src/expedition.js';
+import { advance, preview } from '../src/engine.js';
+import { makeSwap } from '../src/battle-plan-actions.js';
 import { REGIONS } from '../src/content/regions.js';
 import { cityDungeons } from '../src/city-directory.js';
 import { IMPERIAL_DUNGEONS } from '../src/content/imperial-network.js';
@@ -57,6 +64,36 @@ test('greenfern mill biome, 15 monsters, 5 routes, and alchemicalPuppet overlord
   assert.equal(millEncounterSpec(4, 4).enemyIds.includes('alchemicalPuppet'), true);
 });
 
+test('Mill loft starts with Pandora charged to bind the slower enemy on her first entry', () => {
+  const library = newCampaign(defaultProtagonist());
+  library.progression.settlements = ['mill-canal', 'mill-hall'];
+  assert(joinPandora(library));
+  const node = { map: 'mill', nodeId: 'mill-3-loft', sequence: 3, seed: 31 };
+  prepareEntryLesson(library, node);
+  assert.equal(library.party[3], 'official-pandora');
+  const trip = newExpedition('millVampireBat', compileRoster(library), node);
+  trip.partyIds = [...library.party];
+  const actor = entryLessonActor(library, trip);
+  const opening = beginEncounter(trip, { initialEntryReady: [actor] });
+  assert.equal(opening.units[actor].entryReady, true);
+  assert.equal(beginEncounter(trip).units[actor].entryReady, false);
+
+  const firstRound = advance(preview(opening, []));
+  const beetle = opening.enemyIds.find((id) => DEFINITIONS[id].speed === 1);
+  const frontSlot = enemySlots(opening.enemyIds).indexOf(beetle);
+  const actionSlot = preview(firstRound, []).slots.indexOf(null);
+  const result = preview(firstRound, [makeSwap(actor, frontSlot, actionSlot)]);
+  assert(result.valid);
+  assert.equal(result.events.filter((event) => event.type === 'entrySkill').length, 1);
+  assert(
+    result.events.some(
+      (event) => event.actor === beetle && event.type === 'skip' && event.blockedBy === 'bind',
+    ),
+  );
+  library.progression.entryLesson = 'done';
+  assert.equal(entryLessonActor(library, trip), null);
+});
+
 test('builtin worldbook holds mill lore, 15 mill monsters, 5 outlines, and single updated combat encyclopedia', async () => {
   const book = JSON.parse(
     await readFile(new URL('../assets/builtin-worldbook.json', import.meta.url), 'utf8'),
@@ -99,9 +136,12 @@ test('builtin worldbook holds mill lore, 15 mill monsters, 5 outlines, and singl
   assert.equal(ladderDetail?.comment, '地点详情：雅各布天梯');
   assert(ladderDetail?.content.includes('天梯魔蛛，天梯鸦人'));
   assert(ladderDetail?.content.includes('4.霸主：辉光亚龙'));
-  for (const id of [...MILL_ENEMIES, ...MILL_BOSSES].map((enemy) => enemy.id)) {
+  for (const enemy of [...MILL_ENEMIES, ...MILL_BOSSES]) {
+    const { id } = enemy;
     assert(MILL_MONSTER_LORE[id] && ALL_MONSTER_LORE[id], `Missing lore for ${id}`);
-    const match = entries.find((entry) => entry.extensions?.wanxiang?.monsterId === id);
+    const match = enemy.boss
+      ? entries.find((entry) => entry.extensions?.wanxiang?.monsterId === id)
+      : entries.find((entry) => entry.extensions?.wanxiang?.monsterIds?.includes(id));
     assert(match && match.selective === true && match.constant === false);
   }
   for (const outline of MILL_DUNGEONS) {

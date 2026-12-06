@@ -26,3 +26,6 @@
 
 # Local-only UI reference; not a game dependency.
 /skyui/
+
+# GemLatch local snapshots and task reports.
+**/.mcp-trash/

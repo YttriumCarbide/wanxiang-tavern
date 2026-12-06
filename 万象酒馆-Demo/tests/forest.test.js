@@ -261,13 +261,20 @@ test('browser and server send actual forest outline, NPC design and matching mon
       const encountered = new Set(
         FOREST_ROUTES[sequence].battles.flatMap((battle) => battle.enemyIds),
       );
-      for (const { id } of all) {
+      for (const { id } of FOREST_BOSSES) {
         const description = monsterNarrativeText(DEFINITIONS[id].description);
         if (!description) continue;
         assert.equal(
           text.includes(description),
           encountered.has(id),
-          `古林路线 ${sequence + 1} 的怪物设定：${DEFINITIONS[id].name}`,
+          `古林路线 ${sequence + 1} 的首领设定：${DEFINITIONS[id].name}`,
+        );
+      }
+      for (const { id } of FOREST_ENEMIES) {
+        if (!encountered.has(id)) continue;
+        assert(
+          text.includes(`- ${DEFINITIONS[id].name}：`),
+          `古林路线 ${sequence + 1} 的小怪种类设定应包含：${DEFINITIONS[id].name}`,
         );
       }
     }

@@ -263,30 +263,13 @@ export function createRecords(context) {
   }
 
   function renderEnemyFolio(area, item) {
-    const tierInfo = ENEMY_ARCHIVE_TIERS.find((entry) => entry.id === item.tier);
     if (item.overlord) {
       const header = document.createElement('div');
       header.className = 'skyrim-folio-head';
-      header.append(
-        buildBadgeRow([
-          tierInfo?.badge || '灾厄霸主',
-          ENEMY_ARCHIVE_CATEGORIES.find(({ id }) => id === item.category)?.label || '其他',
-          item.baseSpecies,
-          item.isComposite ? '三位一体 · 同台建模' : '高精度非体素雕塑',
-          item.sources,
-        ]),
-      );
       const heading = document.createElement('h3');
       heading.className = 'skyrim-folio-title';
       heading.textContent = item.name;
-      header.append(heading);
-      if (item.subtitle) {
-        const sub = document.createElement('p');
-        sub.className = 'skyrim-overlord-subtitle';
-        sub.textContent = item.subtitle;
-        header.append(sub);
-      }
-      header.append(buildDividerNode());
+      header.append(heading, buildDividerNode());
 
       const stage = document.createElement('div');
       stage.className = 'archive-overlord-stage';
@@ -338,14 +321,6 @@ export function createRecords(context) {
     const entry = item.entry;
     const header = document.createElement('div');
     header.className = 'skyrim-folio-head';
-    header.append(
-      buildBadgeRow([
-        tierInfo?.badge || '敌人情报',
-        ENEMY_ARCHIVE_CATEGORIES.find(({ id }) => id === item.category)?.label || '其他',
-        item.baseSpecies,
-        item.sources,
-      ]),
-    );
     const heading = document.createElement('h3');
     heading.className = 'skyrim-folio-title';
     heading.textContent = entry.name;

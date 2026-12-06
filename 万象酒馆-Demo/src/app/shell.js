@@ -9,6 +9,7 @@ import { TAVERN_VISITORS } from '../content/tavern-visitors.js';
 import { explorationHref } from '../exploration/scenes.js';
 import { tavernTime } from '../daily.js';
 import { grownCombat } from '../growth.js';
+import { hasUnreadBondStories } from '../bond-stories.js';
 
 /** @param {import('./context.js').AppContext} context */
 export function createShell(context) {
@@ -20,8 +21,22 @@ export function createShell(context) {
   document.querySelector('#ai-open').before(visitorRefresh);
   const returnTavern = document.createElement('button');
   returnTavern.id = 'scene-return-tavern';
-  returnTavern.textContent = '返回酒馆';
+  returnTavern.type = 'button';
   returnTavern.hidden = true;
+  function setReturnTavernLabel(label) {
+    returnTavern.title = label;
+    returnTavern.setAttribute('aria-label', label);
+    returnTavern.innerHTML = html`<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>`;
+  }
+  setReturnTavernLabel('返回酒馆');
   document.querySelector('#ai-open').before(returnTavern);
   context.events.on(returnTavern, 'click', () => {
     if (session.runtime.mode !== 'inn') return;
@@ -175,7 +190,7 @@ export function createShell(context) {
     if (event.data?.type === 'scene-ready') {
       setInnSceneLoading(false);
       const upstairs = ['corridor', 'guest-room', 'master-bedroom'].includes(event.data.scene);
-      returnTavern.textContent = upstairs ? '回到大厅' : '返回酒馆';
+      setReturnTavernLabel(upstairs ? '回到大厅' : '返回酒馆');
       returnTavern.hidden =
         !upstairs || session.runtime.mode !== 'inn' || session.runtime.needsStart;
       context.ledger?.sync?.();
@@ -326,6 +341,7 @@ export function createShell(context) {
             class="prepare-slot ${slot === index ? 'selected' : ''}"
             data-prepare-slot="${index}"
             ${entry ? `data-prepare-hero="${entry.id}"` : ''}
+            ${entry && hasUnreadBondStories(library, entry.id) ? 'data-bond-ready="true"' : ''}
             style="--c:${escapeText(tone)}"
             draggable="${!!entry && !session.ai.formationLocked}"
             aria-pressed="${slot === index}"
@@ -354,6 +370,7 @@ export function createShell(context) {
             class="prepare-member ${session.ai.preparationCharacter === entry.id ? 'selected' : ''}"
             data-prepare-view="${entry.id}"
             data-prepare-hero="${entry.id}"
+            ${hasUnreadBondStories(library, entry.id) ? 'data-bond-ready="true"' : ''}
             aria-label="${escapeText(entry.setting.name)}"
             style="--c:${escapeText(tone)}"
             draggable="true"
@@ -425,6 +442,7 @@ export function createShell(context) {
             type="button"
             class="prepare-story-card"
             data-story-inspect="${entry.id}"
+            ${hasUnreadBondStories(library, entry.id) ? 'data-bond-ready="true"' : ''}
             aria-label="查看故事角色 ${escapeText(entry.setting.name)}"
           >
             <span class="prepare-story-order">${index + 1}</span>
@@ -464,6 +482,7 @@ export function createShell(context) {
                 type="button"
                 class="prepare-story-card"
                 data-story-inspect="${entry.id}"
+                ${hasUnreadBondStories(library, entry.id) ? 'data-bond-ready="true"' : ''}
                 aria-label="查看 ${escapeText(entry.setting.name)}"
               >
                 <img src="${portraitUrl(entry.combat)}" alt="" />
@@ -508,6 +527,7 @@ export function createShell(context) {
         : session.ai.departureParty
           ? '生成剧本中 · 名单锁定，可调整位置与装备'
           : `${library.party.filter(Boolean).length} / ${rearUnlocked(library) ? 6 : 3} 位出发 · 自动保存`;
+    context.onboarding?.renderRecruitPreparation?.(rosterMode, storyIds, storyLocked);
     if (
       panel.open &&
       !matchMedia('(prefers-reduced-motion: reduce), (orientation: portrait)').matches

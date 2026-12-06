@@ -13,7 +13,7 @@ import {
   relationship,
   relationshipBetween,
 } from '../relationships.js';
-import { unlockedBondStories } from '../bond-stories.js';
+import { hasUnreadBondStories, unlockedBondStories } from '../bond-stories.js';
 import {
   preparationEquipment,
   preparationEquipmentSkills,
@@ -482,7 +482,9 @@ function bondPanelMarkup(library, inspected) {
               (entry) =>
                 '<button type="button" data-bond-story="' +
                 escapeText(entry.id) +
-                '">' +
+                '"' +
+                (entry.read !== true ? ' data-bond-ready="true"' : '') +
+                '>' +
                 (entry.read ? '回顾' : '观看') +
                 ' · ' +
                 escapeText(entry.tier) +
@@ -545,13 +547,14 @@ export function prepDetailMarkup(library, inspected, activeTab = 'status', optio
     })
     .join('');
   const loadout = preparationLoadoutSummary(library, inspected);
+  const inspectedBondReady = hasUnreadBondStories(library, inspected.id);
 
   return html`<section class="prepare-mobile-subbar">
       <nav class="prepare-mobile-roster" aria-label="切换角色">
         ${library.characters
           .map(
             (member) =>
-              `<button type="button" data-mobile-hero-switch="${escapeText(member.id)}" aria-pressed="${member.id === inspected.id}"><img src="${portraitUrl(member.combat)}" alt="" /><span>${escapeText(member.setting.name)}</span></button>`,
+              `<button type="button" data-mobile-hero-switch="${escapeText(member.id)}" aria-pressed="${member.id === inspected.id}"${hasUnreadBondStories(library, member.id) ? ' data-bond-ready="true"' : ''}><img src="${portraitUrl(member.combat)}" alt="" /><span>${escapeText(member.setting.name)}</span></button>`,
           )
           .join('')}
       </nav>
@@ -647,13 +650,19 @@ export function prepDetailMarkup(library, inspected, activeTab = 'status', optio
           <button type="button" data-mobile-inspect="skill">技能</button>
           <button type="button" data-mobile-inspect="job">营业</button>
           <button type="button" data-mobile-inspect="lore">背景</button>
-          <button type="button" data-mobile-inspect="bond">羁绊</button>
+          <button
+            type="button"
+            data-mobile-inspect="bond"
+            ${inspectedBondReady ? 'data-bond-ready="true"' : ''}
+          >
+            羁绊
+          </button>
         </div>
       </div>
       <nav class="prepare-tabs" role="tablist" aria-label="角色详情分页">
         ${TABS.map(
           ([key, label]) =>
-            `<button type="button" role="tab" data-prepare-tab="${key}" aria-selected="${key === tab}" class="${key === tab ? 'on' : ''}">${label}</button>`,
+            `<button type="button" role="tab" data-prepare-tab="${key}" aria-selected="${key === tab}" class="${key === tab ? 'on' : ''}"${key === 'bond' && inspectedBondReady ? ' data-bond-ready="true"' : ''}>${label}</button>`,
         ).join('')}
       </nav>
       <div class="prepare-tabpanels">

@@ -36,11 +36,11 @@ export const UNIVERSAL_ENEMIES = [
     { role: '负伤追猎', target: 'wounded' },
     '以气味追踪伤者的灰毛猎兽。没有所属与固定产地，常与其他猎食者结伴。',
     [
-      move('追伤扑咬', '锁定回合开始时hp最低的前场位置：16伤害、4流血。', [
+      move('扑咬', '锁定回合开始时hp最低的前场位置：16伤害、4流血。', [
         damage(16),
         buff('bleed', 4),
       ]),
-      move('低伏撕咬', '锁定回合开始时hp最低的前场位置：18伤害。', [damage(18)]),
+      move('撕咬', '锁定回合开始时hp最低的前场位置：18伤害。', [damage(18)]),
     ],
   ),
   creature(
@@ -53,7 +53,7 @@ export const UNIVERSAL_ENEMIES = [
     { role: '低血防御', target: 'exposed', mode: 'survivor' },
     '背甲由交错晶质薄片构成的游虫。受重伤后会收紧甲壳，短暂修复裂口。',
     [
-      move('棱角切割', '攻击回合开始时护盾最少的前场位置：16伤害、4流血。', [
+      move('切割', '攻击回合开始时护盾最少的前场位置：16伤害、4流血。', [
         damage(16),
         buff('bleed', 4),
       ]),
@@ -110,11 +110,11 @@ export const UNIVERSAL_ENEMIES = [
     { role: '强者干扰', target: 'empowered' },
     '将尘埃和符片缠在衣上的无名施术者。会辨认对手身上的强化，优先施加咒缚。',
     [
-      move('钝化符缚', '锁定回合开始时强化最多的位置：2虚弱、2易伤。', [
+      move('符缚', '锁定回合开始时强化最多的位置：2虚弱、2易伤。', [
         buff('weak', 2),
         buff('vulnerable', 2),
       ]),
-      move('符尘刺击', '锁定回合开始时强化最多的位置：15伤害。', [damage(15)]),
+      move('符刺', '锁定回合开始时强化最多的位置：15伤害。', [damage(15)]),
     ],
   ),
   creature(
@@ -127,11 +127,11 @@ export const UNIVERSAL_ENEMIES = [
     { role: '持续施毒', target: 'unpoisoned' },
     '薄翼、细针与环状腹甲组成的群居飞虫。会寻找尚未中毒的目标，避免浪费毒液。',
     [
-      move('寻隙毒针', '优先锁定回合开始时未中毒的位置：11伤害、5中毒。', [
+      move('毒针', '优先锁定回合开始时未中毒的位置：11伤害、5中毒。', [
         damage(11),
         buff('poison', 5),
       ]),
-      move('振翼突刺', '优先锁定回合开始时未中毒的位置：16伤害。', [damage(16)]),
+      move('突刺', '优先锁定回合开始时未中毒的位置：16伤害。', [damage(16)]),
     ],
   ),
   creature(
@@ -144,11 +144,11 @@ export const UNIVERSAL_ENEMIES = [
     { role: '蓄力狙击', target: 'charged', mode: 'artillery' },
     '携带折叠弩与旧披肩的沉默猎手。先拉弦蓄力，再向sp储量最多的位置发射重矢。',
     [
-      move('稳固拉弦', '奇数回合架弩：自身获得10护盾、1力量。', [
+      move('上弦', '奇数回合架弩：自身获得10护盾、1力量。', [
         { type: 'shield', value: 10, target: 'self' },
         buff('strength', 1, 'self'),
       ]),
-      move('穿隙重矢', '偶数回合射击回合开始时sp最多的位置：25伤害、2易伤。', [
+      move('重矢', '偶数回合射击回合开始时sp最多的位置：25伤害、2易伤。', [
         damage(25),
         buff('vulnerable', 2),
       ]),
@@ -164,8 +164,8 @@ export const UNIVERSAL_ENEMIES = [
     { role: '同伴护持', target: 'exposed', mode: 'protector' },
     '背负层层旧壳的拾荒生物。会把碎壳搭在最虚弱的同伴身前，独处时用前肢自卫。',
     [
-      move('壳片砸落', '攻击回合开始时护盾最少的位置：17伤害。', [damage(17)]),
-      move('为伤者覆甲', '每隔一回合可为受伤且护盾不足4的敌方同伴提供15护盾。', [
+      move('砸壳', '攻击回合开始时护盾最少的位置：17伤害。', [damage(17)]),
+      move('覆甲', '每隔一回合可为受伤且护盾不足4的敌方同伴提供15护盾。', [
         { type: 'shield', value: 15, target: 'lowestAlly' },
       ]),
     ],
@@ -180,11 +180,11 @@ export const UNIVERSAL_ENEMIES = [
     { role: '扩散骚扰', target: 'empowered' },
     '碎片围绕一团微光漂浮的无定形生命。可在不同环境中凝聚，对能量变化尤为敏感。',
     [
-      move('碎光牵引', '锁定回合开始时强化最多的位置：14伤害、1易伤。', [
+      move('碎光', '锁定回合开始时强化最多的位置：14伤害、1易伤。', [
         damage(14),
         buff('vulnerable', 1),
       ]),
-      move('离散光雨', '隔回合散开碎片，攻击三个前场位置，各10伤害。', [damage(10)], {
+      move('光雨', '隔回合散开碎片，攻击三个前场位置，各10伤害。', [damage(10)], {
         slots: [0, 1, 2],
       }),
     ],

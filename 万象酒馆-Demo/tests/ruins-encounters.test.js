@@ -101,17 +101,19 @@ test('ruins worldbook migration preserves edits and controls and is idempotent w
   assert.equal(source.entries[42].content, '自定义大纲');
   assert.equal(migrated.entries[42].disable, true);
   assert.equal(migrated.entries[42].order, 123);
-  assert.equal(
-    Object.values(migrated.entries).filter(
-      (entry) =>
-        entry.extensions?.wanxiang?.monsterId &&
-        Object.prototype.hasOwnProperty.call(
-          RUINS_MONSTER_LORE,
-          entry.extensions.wanxiang.monsterId,
-        ),
-    ).length,
-    19,
-  );
+  const coveredRuinsIds = new Set();
+  for (const entry of Object.values(migrated.entries)) {
+    const mid = entry.extensions?.wanxiang?.monsterId;
+    if (mid && Object.prototype.hasOwnProperty.call(RUINS_MONSTER_LORE, mid)) {
+      coveredRuinsIds.add(mid);
+    }
+    for (const groupedId of entry.extensions?.wanxiang?.monsterIds || []) {
+      if (Object.prototype.hasOwnProperty.call(RUINS_MONSTER_LORE, groupedId)) {
+        coveredRuinsIds.add(groupedId);
+      }
+    }
+  }
+  assert.equal(coveredRuinsIds.size, 19);
   for (const route of RUINS_ROUTES) {
     const matches = Object.values(migrated.entries).filter((entry) =>
       [

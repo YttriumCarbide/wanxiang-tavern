@@ -9,6 +9,8 @@ import { MILL_ENEMIES, MILL_BOSSES } from './content/mill-adversaries.js';
 import { QUARRY_ENEMIES, QUARRY_BOSSES } from './content/quarry-adversaries.js';
 import { RELICLIGHT_ENEMIES, RELICLIGHT_BOSSES } from './content/reliclight-adversaries.js';
 import { FIRMAMENT_ENEMIES, FIRMAMENT_BOSSES } from './content/firmament-adversaries.js';
+import { ELEMENTAL_SPIRIT_ENEMIES } from './content/elemental-spirits.js';
+import { WILDERNESS_ENEMIES, WILDERNESS_BOSSES } from './content/wilderness-adversaries.js';
 import {
   ARENA_QUALIFIER_ENEMIES,
   ARENA_QUALIFIER_BOSSES,
@@ -41,6 +43,7 @@ const OVERLORD_MODEL_OVERRIDES = Object.freeze({
   silverCrownSyndicateArchon: { model: 'silver-crown-syndicate-archon.glb' },
   reliclightClock: { model: 'reliclight-clock.glb' },
   firmamentSkyShark: { model: 'firmament-shark.glb' },
+  reliclightPatroller: { model: 'reliclight-patroller.glb' },
 });
 
 function prepareEnemyDefinition(entry) {
@@ -288,7 +291,7 @@ export const ENEMIES = [
     buffs: {},
     intents: [
       {
-        name: '轻撞左位',
+        name: '轻撞',
         slot: 0,
         text: '攻击左位7伤害',
         effects: [{ type: 'damage', value: 7 }],
@@ -310,7 +313,7 @@ export const ENEMIES = [
     buffs: {},
     intents: [
       {
-        name: '敲打右位',
+        name: '敲打',
         slot: 2,
         text: '攻击右位6伤害',
         effects: [{ type: 'damage', value: 6 }],
@@ -332,7 +335,7 @@ export const ENEMIES = [
     buffs: {},
     intents: [
       {
-        name: '缩壳碰撞',
+        name: '缩壳撞',
         slot: 1,
         text: '获得3护盾，攻击中位7伤害',
         selfShield: 3,
@@ -355,7 +358,7 @@ export const ENEMIES = [
     buffs: {},
     intents: [
       {
-        name: '撕咬左位',
+        name: '撕咬',
         slot: 0,
         text: '攻击左位17伤害，施加4流血',
         effects: [
@@ -364,7 +367,7 @@ export const ENEMIES = [
         ],
       },
       {
-        name: '扑袭右位',
+        name: '扑击',
         slot: 2,
         text: '攻击右位18伤害',
         effects: [{ type: 'damage', value: 18 }],
@@ -427,7 +430,7 @@ export const ENEMIES = [
     buffs: {},
     intents: [
       {
-        name: '毒焰右位',
+        name: '毒焰',
         slot: 2,
         text: '攻击右位13伤害，施加5中毒',
         effects: [
@@ -436,7 +439,7 @@ export const ENEMIES = [
         ],
       },
       {
-        name: '衰败中位',
+        name: '衰败咒',
         slot: 1,
         text: '攻击中位14伤害，施加2虚弱',
         effects: [
@@ -456,6 +459,8 @@ export const ENEMIES = [
   ...SILVER_CROWN_SYNDICATE_ENEMIES,
   ...RELICLIGHT_ENEMIES,
   ...FIRMAMENT_ENEMIES,
+  ...ELEMENTAL_SPIRIT_ENEMIES,
+  ...WILDERNESS_ENEMIES,
 ].map(prepareEnemyDefinition);
 export const BOSSES = [
   {
@@ -502,7 +507,7 @@ export const BOSSES = [
           { type: 'buff', buff: 'bleed', value: 2 },
         ],
       },
-      { name: '崩解全场', slots: [0, 1, 2], effects: [{ type: 'damage', value: 6 }] },
+      { name: '崩壁震击', slots: [0, 1, 2], effects: [{ type: 'damage', value: 6 }] },
       {
         name: '残垣压顶',
         slots: [0, 2],
@@ -535,7 +540,7 @@ export const BOSSES = [
     phaseThreshold: 0.5,
     intents: [
       {
-        name: '毒花右位',
+        name: '毒花绽放',
         slot: 2,
         effects: [
           { type: 'damage', value: 7 },
@@ -543,7 +548,7 @@ export const BOSSES = [
         ],
       },
       {
-        name: '缠根左中位',
+        name: '缠根缚',
         slots: [0, 1],
         effects: [
           { type: 'damage', value: 6 },
@@ -559,7 +564,7 @@ export const BOSSES = [
     ],
     enragedIntents: [
       {
-        name: '孢子风全场',
+        name: '狂孢风暴',
         slots: [0, 1, 2],
         effects: [
           { type: 'damage', value: 5 },
@@ -567,7 +572,7 @@ export const BOSSES = [
         ],
       },
       {
-        name: '噬生左位',
+        name: '噬生藤',
         slot: 0,
         selfHeal: 5,
         effects: [
@@ -595,6 +600,7 @@ export const BOSSES = [
   ...SILVER_CROWN_SYNDICATE_BOSSES,
   ...RELICLIGHT_BOSSES,
   ...FIRMAMENT_BOSSES,
+  ...WILDERNESS_BOSSES,
 ].map(prepareEnemyDefinition);
 const additionalEnemies = [
   ...RUINS_ADVERSARIES,
@@ -670,6 +676,12 @@ const BOSS_MAP_OVERRIDES = Object.freeze({
   reliclightSolarValkyrie: 'wilderness',
   reliclightGrandOrrery: 'wilderness',
   reliclightSovereignAutomaton: 'wilderness',
+  wildernessWindwolfMatriarch: 'wilderness',
+  wildernessSkybannerGriffin: 'wilderness',
+  wildernessCairnTitan: 'wilderness',
+  wildernessMeadowSovereign: 'wilderness',
+  wildernessSunroadCenturion: 'wilderness',
+  reliclightPatroller: 'wilderness',
   reliclightClock: 'clocktower-gallery',
   firmamentLeviathanSerpent: 'firmament-cascade',
   firmamentSkyRoc: 'firmament-cascade',
@@ -719,6 +731,12 @@ const bossSquadFor = (boss) => {
     firmamentSkyRoc: ['firmamentSkyGull', boss, 'firmamentHaloSwallow'],
     firmamentAetherUndine: ['firmamentFoamSprite', boss, 'firmamentGaleWisp'],
     firmamentSkyShark: [boss],
+    wildernessWindwolfMatriarch: ['wildernessGrassHound', boss, 'wildernessGaleHawk'],
+    wildernessSkybannerGriffin: ['wildernessGaleHawk', boss, 'wildernessBreezeWasp'],
+    wildernessCairnTitan: ['wildernessCairnGolem', boss, 'wildernessPebbleBeetle'],
+    wildernessMeadowSovereign: ['wildernessCloverSlime', boss, 'wildernessSuncapShroom'],
+    wildernessSunroadCenturion: ['wildernessRoadScout', boss, 'wildernessSteppeRam'],
+    reliclightPatroller: [boss],
   };
   return squads[boss] || ['hound', boss, 'hexer'];
 };

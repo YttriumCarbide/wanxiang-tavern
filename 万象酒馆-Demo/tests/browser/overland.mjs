@@ -7,6 +7,7 @@ import { legacySession } from './legacy-session.mjs';
 import { worldFixture } from '../fixtures/multiverse.js';
 import { mapResponse } from '../../src/ai/pipeline/map-request.js';
 import {
+  openCityFacility,
   verifyCityFacilityDistribution,
   verifyTavernInteriorChatPlaces,
 } from './city-facility.mjs';
@@ -102,6 +103,7 @@ export async function overlandChecks({ browser, baseURL, output }) {
     return route.fulfill({ json: { content: reply, display: reply } });
   });
   const frame = page.frameLocator('#inn-frame iframe');
+  const atlasClose = page.locator('#ledger-corner #street-atlas-close');
   const chooseExit = (id) => page.locator(`[data-tavern-exit="${id}"]`);
   async function waitForStreet(id) {
     await page.waitForFunction((id) => {
@@ -194,6 +196,8 @@ export async function overlandChecks({ browser, baseURL, output }) {
   try {
     await page.goto(baseURL);
     await page.waitForFunction(() => Boolean(window.demo));
+    await page.locator('#ledger-corner #ai-open').waitFor();
+    assert(!(await atlasClose.isVisible()), 'The tavern toolbar has no atlas close button');
     await page.locator('[data-daily="outing"]').click();
     await page.locator('#tavern-exit-picker[open]').waitFor();
     await chooseExit('city-center').click();
@@ -236,12 +240,25 @@ export async function overlandChecks({ browser, baseURL, output }) {
     const bridgeAfter = await bridge.boundingBox();
     assert(bridgeAfter.x > bridgeBefore.x + 80 && bridgeAfter.y > bridgeBefore.y + 20);
 
-    await atlas.getByRole('button', { name: '关闭地图' }).click();
+    assert.equal(await atlas.locator('.street-map-close').isVisible(), false);
+    const atlasCornerBox = await page.locator('#ledger-corner').boundingBox();
+    assert(atlasCornerBox && atlasCornerBox.y <= 24);
+    await atlasClose.waitFor();
+    const closeBox = await atlasClose.boundingBox();
+    const settingsBox = await page.locator('#ledger-corner #ai-open').boundingBox();
+    assert.deepEqual(
+      [closeBox.width, closeBox.height, closeBox.y],
+      [settingsBox.width, settingsBox.height, settingsBox.y],
+      'The atlas close button shares the settings button size and alignment',
+    );
+    await atlasClose.click();
     await atlas.waitFor({ state: 'hidden' });
+    await atlasClose.waitFor({ state: 'hidden' });
     await page.locator('#hud-plaque').waitFor({ state: 'visible' });
     await page.setViewportSize({ width: 390, height: 700 });
     await openAtlas();
     await capital.waitFor();
+    assert.equal((await atlasClose.boundingBox())?.height, 30);
     await page.locator('#hud-plaque').waitFor({ state: 'hidden' });
     assert.equal(await page.locator('#ledger-handle').isVisible(), true);
     const visiblePins = await atlas.locator('.street-atlas-pin').evaluateAll(
@@ -257,7 +274,7 @@ export async function overlandChecks({ browser, baseURL, output }) {
           );
         }).length,
     );
-    assert.equal(visiblePins, 8, 'all map pins can be reached on the narrow layout');
+    assert.equal(visiblePins, 9, 'all map pins can be reached on the narrow layout');
     const overlaps = await atlas.locator('.street-atlas-travel').evaluate((layer) => {
       const pins = [...layer.querySelectorAll('.street-atlas-pin-label')];
       const legs = [...layer.querySelectorAll('.street-atlas-leg')];
@@ -295,10 +312,17 @@ export async function overlandChecks({ browser, baseURL, output }) {
     await page.mouse.move(640, 365);
     await page.mouse.wheel(0, 700);
     await atlas.locator('[data-detail="region"]').waitFor();
+    const clocktowerPin = pin('clocktower-gallery');
+    assert(!(await clocktowerPin.isDisabled()));
+    const cascadePin = pin('firmament-cascade');
+    assert(!(await cascadePin.isDisabled()));
+    const wildernessPin = pin('wilderness');
+    assert(!(await wildernessPin.isDisabled()));
+    assert.match(await wildernessPin.innerText(), /Lv\.8-13[\s\S]*晴风旷野/);
     const labelBoxes = await atlas
       .locator('.street-atlas-pin:not([data-travel-to^="world-"]) .street-atlas-pin-label:visible')
       .evaluateAll((labels) => labels.map((label) => label.getBoundingClientRect().toJSON()));
-    assert.equal(labelBoxes.length, 14);
+    assert.equal(labelBoxes.length, 15);
     for (const [i, a] of labelBoxes.entries())
       assert(
         !labelBoxes
@@ -308,17 +332,10 @@ export async function overlandChecks({ browser, baseURL, output }) {
           ),
       );
     await page.screenshot({ path: path.join(output, 'travel-map-region.png') });
-    await atlas.getByRole('button', { name: '全图', exact: true }).click();
-    const fullSheet = atlas.locator('[data-detail="world"]');
-    await fullSheet.waitFor();
-    assert(await fullSheet.evaluate((svg) => svg.viewBox.baseVal.width >= 3072));
-    assert.equal(await atlas.locator('.street-atlas-pin:visible').count(), 0);
-    assert(await atlas.locator('.street-atlas-turns').isHidden());
-    await page.screenshot({ path: path.join(output, 'travel-map-world.png') });
-    await atlas.getByRole('button', { name: '回到两城', exact: true }).click();
-    await capital.waitFor();
-    assert.equal(await capital.getAttribute('aria-current'), 'location');
-    await atlas.getByRole('button', { name: '关闭地图' }).click();
+    assert.equal(await atlas.locator('.street-map-close').isVisible(), false);
+    const regionCornerBox = await page.locator('#ledger-corner').boundingBox();
+    assert(regionCornerBox && regionCornerBox.y <= 24);
+    await page.locator('#ledger-corner #street-atlas-close').click();
     await waitForStreet('road-capital');
     assert(
       (await frame.locator('canvas').evaluate(() => window.streetPreview.state().image)).endsWith(
@@ -453,8 +470,7 @@ export async function overlandChecks({ browser, baseURL, output }) {
       'the capital directory exposes the Eternal City arena qualifier dungeon',
     );
     await page.screenshot({ path: path.join(output, 'eternal-city-blueprint.png') });
-    await frame.locator('#street-city-submap [data-city-facility="guild"]').click();
-    await page.locator('#guild-dialog[open]').waitFor();
+    await openCityFacility(page, 'guild', { cityId: 'eternal' });
     await page.screenshot({ path: path.join(output, 'guild-hall.png') });
     await page.locator('#guild-dialog [data-guild-accept="bounty-moss-clear"]').click();
     const acceptedBanner = page.locator('#skyrim-quest-banner');
@@ -630,7 +646,8 @@ export async function overlandChecks({ browser, baseURL, output }) {
     const highlight = streetMap.locator('[data-quest-target]');
     await highlight.and(streetMap.locator('[data-travel-to="moss-hollow"]')).waitFor();
     assert.equal(await highlight.count(), 1, 'only the known bounty target is highlighted');
-    await streetMap.getByRole('button', { name: '关闭地图' }).click();
+    assert.equal(await streetMap.locator('.street-map-close').isVisible(), false);
+    await page.locator('#ledger-corner #street-atlas-close').click();
     if (embeddedStreet) {
       await streetMap.waitFor({ state: 'hidden' });
     } else {

@@ -528,7 +528,7 @@ export async function generationRequest(kind, input, source, options = {}) {
       content: input.protagonist
         ? '玩家主角设定：' +
           JSON.stringify(input.protagonist) +
-          '。输出 setting.protagonistBond 为3～5句短互动；self 指本次生成角色，player 指这位主角，不得写成第三人或其他队友。'
+          '。输出 setting.protagonistBond 为完全脱离副本与当前事件进度的纯日常向羁绊剧情（如酒馆大厅、壁炉边、露台、工坊、午茶、保养装备、散步闲聊，任何时候翻看都自然成立），对话总计至少 500 字（建议 550～800 字、8～16 句，上限 24 句）；self 指本次生成角色，player 指这位主角，不得写成第三人或其他队友。'
         : '当前没有已设定的玩家主角，setting.protagonistBond 必须为 null。',
     });
   if (kind === 'character' && input.questCharacter)
@@ -575,6 +575,7 @@ export async function generationRequest(kind, input, source, options = {}) {
       content:
         baseText +
         '\n正文、尾声及选项说话人仅用本次剧情主角团与本关实际登场的 NPC。主角未入剧组时，禁止用 user 代其发言；data.npcs 只列极简占位。装备、下一章伏笔与总结均不在本轮输出。\n' +
+        '【NPC 出场克制】未要求 request.npcInteraction.required 时，localNpcPool、focusNpcs 与地区 NPC 池均为可选参考，严禁为凑剧情每关硬塞路人、幸存者或巡逻兵；废弃建筑内部、遗迹深处、魔兽巢穴与荒野默认 0 外部 NPC，优先以环境线索、怪物生态与主角团互动推进。\n' +
         adventureScriptModeInstruction(node2Mode, node4Mode),
     });
     messages.splice(

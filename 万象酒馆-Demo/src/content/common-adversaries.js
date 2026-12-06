@@ -99,8 +99,8 @@ export const COMMON_ENEMIES = [
     4,
     '蒙面短袍的官道亡命徒，擅长从侧翼突刺抹喉，专门盯防疏于防御的队友。',
     [
-      move('黑刃突刺', '瞄准薄盾位置造成14伤害、3流血。', [hit(14), buff('bleed', 3)]),
-      move('飞刀牵制', '造成11伤害、2虚弱。', [hit(11), buff('weak', 2)]),
+      move('突刺', '瞄准薄盾位置造成14伤害、3流血。', [hit(14), buff('bleed', 3)]),
+      move('飞刀', '造成11伤害、2虚弱。', [hit(11), buff('weak', 2)]),
     ],
   ),
   commonMob(
@@ -113,8 +113,8 @@ export const COMMON_ENEMIES = [
     4,
     '携带带倒钩猎弩的盗猎者，习惯瞄准高蓝量施法者点射倒刺箭。',
     [
-      move('倒钩毒箭', '点射造成13伤害、3中毒。', [hit(13), buff('poison', 3)]),
-      move('连弦齐射', '对两侧造成10伤害。', [hit(10)], { slots: [0, 2] }),
+      move('毒箭', '点射造成13伤害、3中毒。', [hit(13), buff('poison', 3)]),
+      move('连射', '对两侧造成10伤害。', [hit(10)], { slots: [0, 2] }),
     ],
     { tactic: { target: 'charged' } },
   ),
@@ -128,8 +128,8 @@ export const COMMON_ENEMIES = [
     2,
     '身披拼接铁肩甲的高大悍匪，双手抡起铁箍战锤正面破盾。',
     [
-      move('破盾重锤', '猛砸高护盾目标造成18伤害、2易伤。', [hit(18), buff('vulnerable', 2)]),
-      move('铁甲横挡', '自身获14护盾，扫击左中位各10伤害。', [hit(10)], {
+      move('重锤', '猛砸高护盾目标造成18伤害、2易伤。', [hit(18), buff('vulnerable', 2)]),
+      move('横挡', '自身获14护盾，扫击左中位各10伤害。', [hit(10)], {
         slots: [0, 1],
         selfShield: 14,
       }),
@@ -146,10 +146,10 @@ export const COMMON_ENEMIES = [
     3,
     '腰挂黑火药瓶与烟熏袋的地下调剂师，抛洒劣质炼金炸弹干扰前排阵型。',
     [
-      move('焦油爆裂瓶', '对左中右三格造成9伤害、2虚弱。', [hit(9), buff('weak', 2)], {
+      move('火油瓶', '对左中右三格造成9伤害、2虚弱。', [hit(9), buff('weak', 2)], {
         slots: [0, 1, 2],
       }),
-      move('淬毒烟囊', '对中位造成13伤害、4中毒。', [hit(13), buff('poison', 4)], { slot: 1 }),
+      move('毒烟', '对中位造成13伤害、4中毒。', [hit(13), buff('poison', 4)], { slot: 1 }),
     ],
   ),
   commonMob(
@@ -183,8 +183,8 @@ export const COMMON_ENEMIES = [
     4,
     '戴着生锈铁锅当头盔的矮小绿皮杂兵，手举绑骨长矛借群势乱刺。',
     [
-      move('乱矛捅刺', '戳击目标造成13伤害、2流血。', [hit(13), buff('bleed', 2)]),
-      move('铁锅抱头', '获得12护盾并轻敲中位9伤害。', [hit(9)], { slot: 1, selfShield: 12 }),
+      move('捅刺', '戳击目标造成13伤害、2流血。', [hit(13), buff('bleed', 2)]),
+      move('缩防', '获得12护盾并轻敲中位9伤害。', [hit(9)], { slot: 1, selfShield: 12 }),
     ],
   ),
   commonMob(
@@ -197,8 +197,8 @@ export const COMMON_ENEMIES = [
     4,
     '躲在同伴身后甩动皮绳投石的狡猾哥布林，专挑低防目标砸石击晕。',
     [
-      move('尖石投掷', '造成13伤害、2易伤。', [hit(13), buff('vulnerable', 2)]),
-      move('散石乱飞', '向三格丢出碎石各8伤害。', [hit(8)], { slots: [0, 1, 2] }),
+      move('投石', '造成13伤害、2易伤。', [hit(13), buff('vulnerable', 2)]),
+      move('乱石', '向三格丢出碎石各8伤害。', [hit(8)], { slots: [0, 1, 2] }),
     ],
   ),
   commonMob(
@@ -211,8 +211,8 @@ export const COMMON_ENEMIES = [
     3,
     '戴着野兽头骨面具、手持铃铛骨杖的部落巫医，擅长熬制草药毒汤救护部下。',
     [
-      move('苦毒咒烟', '喷吐紫绿诅咒造成11伤害、3中毒。', [hit(11), buff('poison', 3)]),
-      move('祖灵药膏', '为生命最低友方回复16生命、施加3层再生。', [
+      move('毒烟', '喷吐紫绿诅咒造成11伤害、3中毒。', [hit(11), buff('poison', 3)]),
+      move('药膏', '为生命最低友方回复16生命、施加3层再生。', [
         heal(16, 'lowestAlly'),
         buff('regen', 3, 'lowestAlly'),
       ]),
@@ -229,10 +229,10 @@ export const COMMON_ENEMIES = [
     4,
     '背着冒火星黑火药桶与大号引信剪的狂热哥布林，冲上去就是一记烈焰爆破。',
     [
-      move('火药桶炸击', '对左中位各13伤害、2虚弱。', [hit(13), buff('weak', 2)], {
+      move('火药桶', '对左中位各13伤害、2虚弱。', [hit(13), buff('weak', 2)], {
         slots: [0, 1],
       }),
-      move('火花乱抛', '造成15伤害、3流血。', [hit(15), buff('bleed', 3)]),
+      move('掷火', '造成15伤害、3流血。', [hit(15), buff('bleed', 3)]),
     ],
   ),
   commonMob(
@@ -264,8 +264,8 @@ export const COMMON_ENEMIES = [
     4,
     '从往生界裂隙爬出的低阶四足蚀鳞，背生锯齿黑紫骨刺，受创时裂纹微亮。',
     [
-      move('黑棘爪撕', '造成15伤害、3流血。', [hit(15), buff('bleed', 3)]),
-      move('裂隙俯冲', '对左中位各11伤害。', [hit(11)], { slots: [0, 1] }),
+      move('爪撕', '造成15伤害、3流血。', [hit(15), buff('bleed', 3)]),
+      move('俯冲', '对左中位各11伤害。', [hit(11)], { slots: [0, 1] }),
     ],
   ),
   commonMob(
@@ -278,12 +278,12 @@ export const COMMON_ENEMIES = [
     3,
     '颈侧膨大毒囊翻涌黑紫浊液的蚀鳞怪，从远处喷吐强酸毒液腐蚀甲胄。',
     [
-      move('蚀骨酸液', '造成13伤害、4中毒、1易伤。', [
+      move('吐酸', '造成13伤害、4中毒、1易伤。', [
         hit(13),
         buff('poison', 4),
         buff('vulnerable', 1),
       ]),
-      move('腐雾弥散', '全体前场各8伤害、2虚弱。', [hit(8), buff('weak', 2)], { slots: [0, 1, 2] }),
+      move('腐雾', '全体前场各8伤害、2虚弱。', [hit(8), buff('weak', 2)], { slots: [0, 1, 2] }),
     ],
   ),
   commonMob(
@@ -296,8 +296,8 @@ export const COMMON_ENEMIES = [
     5,
     '失去双眼的无面黑鳞猎犬，仅靠感知乙太波动撕咬伤痕累累的冒险者。',
     [
-      move('蚀脉狂咬', '对伤者造成17伤害、4流血。', [hit(17), buff('bleed', 4)]),
-      move('影鳞穿梭', '造成14伤害并获得10护盾。', [hit(14)], { selfShield: 10 }),
+      move('撕咬', '对伤者造成17伤害、4流血。', [hit(17), buff('bleed', 4)]),
+      move('突袭', '造成14伤害并获得10护盾。', [hit(14)], { selfShield: 10 }),
     ],
     { tactic: { target: 'wounded' } },
   ),
@@ -311,8 +311,8 @@ export const COMMON_ENEMIES = [
     5,
     '生有紫黑色骨翼膜的白骨飞兽，围绕战阵上空高速盘旋骚扰两翼。',
     [
-      move('暮翼斩击', '掠击两侧各12伤害、2虚弱。', [hit(12), buff('weak', 2)], { slots: [0, 2] }),
-      move('黑羽俯刺', '俯冲造成14伤害，自身获1层飞行。', [hit(14), buff('flying', 1, 'self')]),
+      move('翼斩', '掠击两侧各12伤害、2虚弱。', [hit(12), buff('weak', 2)], { slots: [0, 2] }),
+      move('俯刺', '俯冲造成14伤害，自身获1层飞行。', [hit(14), buff('flying', 1, 'self')]),
     ],
   ),
   commonMob(
@@ -456,7 +456,7 @@ export const COMMON_BOSSES = [
           damageType: 'special-weapon',
           clip: 'Normal_Attack',
         }),
-        move('鸦王黑铳连射', '疾退连射两翼各6伤害并获6护盾，并附带本回合锁定暗器效果。', [hit(6)], {
+        move('黑铳连射', '疾退连射两翼各6伤害并获6护盾，并附带本回合锁定暗器效果。', [hit(6)], {
           slots: [0, 2],
           selfShield: 6,
           enraged: true,
@@ -495,7 +495,7 @@ export const COMMON_BOSSES = [
       }),
     ],
     [
-      move('碎铁暴走车轮', '践踏全前场各17伤害、2易伤。', [hit(17), buff('vulnerable', 2)], {
+      move('狂轮冲撞', '践踏全前场各17伤害、2易伤。', [hit(17), buff('vulnerable', 2)], {
         slots: [0, 1, 2],
       }),
       move('狼王夺命锤', '重砸中位35伤害，自身获16护盾。', [hit(35)], { slot: 1, selfShield: 16 }),

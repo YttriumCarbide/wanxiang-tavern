@@ -35,8 +35,72 @@ import { mapInput, mapResponse } from '../src/ai/pipeline/map-request.js';
 import { combatCues } from '../src/audio/cues.js';
 import { triggeredStatusVisuals } from '../src/status-effects.js';
 import { DUNGEON_SCENE_IDS } from '../src/content/regions.js';
+import { needsContinuationWorld } from '../src/continuation-world.js';
+import { ATLAS_PLACES } from '../src/content/atlas-geography.js';
+import { overlandPlan } from '../src/overland-travel.js';
 
 const world = () => normalizeWorld(worldFixture());
+
+test('the wilderness atlas entrance leads to six fixed levels and then supports generated continuation', () => {
+  const library = newLibrary();
+  assert.equal(ATLAS_PLACES.wilderness.name, '晴风旷野');
+  assert.equal(overlandPlan('outskirts', 'wilderness').stages.at(-1).to.id, 'wilderness');
+  const fixed = library.exploration.wilderness;
+  let node = fixed.frontier[0];
+  for (let level = 8; level <= 13; level++) {
+    assert.equal(explorationSpec(node, 0).level, level);
+    const encounters = Array.from({ length: 5 }, (_, index) => explorationSpec(node, index));
+    assert.equal(encounters[4].enemyIds.includes(node.boss), true);
+    assert.deepEqual(
+      validateEncounters(encounters, node),
+      encounters.map(({ enemyIds }) => ({ enemyIds })),
+    );
+    for (const [index, spec] of encounters.entries()) {
+      const state = newEncounter(spec, null, index);
+      assert(
+        state.enemyIds.every((id) => state.units[id].level >= 8 && state.units[id].level <= 13),
+      );
+    }
+    if (level === 13) assert.deepEqual(encounters[4].enemyIds, ['reliclightPatroller']);
+    node = completeExploration(library.exploration, node);
+  }
+  assert.equal(node.label, '7');
+  assert(needsContinuationWorld(library, node));
+  const fixture = {
+    ...worldFixture(),
+    map: 'wilderness',
+    linkId: 'wilderness',
+    direction: '东北',
+    goals: ['核对界碑', '找到路标', '查看远丘'],
+  };
+  const input = mapInput({ brief: '在旷野开拓一处地点' });
+  assert.deepEqual(
+    input.reference.styles.find(({ id }) => id === 'wilderness').levelRange,
+    [8, 13],
+  );
+  const discovery = mapResponse(JSON.stringify(fixture), {
+    discovery: { route: [{ id: 'wilderness' }] },
+  });
+  assert.equal(discovery.discovery.linkId, 'wilderness');
+  const continuation = mapResponse(JSON.stringify(fixture), {
+    existing: {
+      id: 'wilderness',
+      map: 'wilderness',
+      name: '晴风旷野',
+      background: '晴风旷野旧路',
+      landmarks: [],
+      enemyIds: ['reliclightPatroller'],
+      enemyDefinitions: {},
+    },
+    continuation: { map: 'wilderness' },
+  });
+  addWorldRoute(library.exploration, continuation);
+  const restored = restoreExploration(library.exploration, 17371, [continuation]).wilderness;
+  assert(restored.cleared.every((entry) => !entry.world));
+  assert.equal(restored.frontier[0].world.id, 'wilderness');
+  assert.equal(explorationSpec(restored.cleared[0], 0).level, 8);
+});
+
 function battle() {
   const w = world();
   return newBattle(

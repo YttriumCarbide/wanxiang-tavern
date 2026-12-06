@@ -484,6 +484,8 @@ export function createDailyInvitation(context, { getScene, navigate, complete, r
       record,
     );
     if (dismissAfterFinish) void context.gal.dismissWorkspace(owner);
+    context.shell?.renderParty?.();
+    context.ledger?.sync?.();
     if (text) context.journeyVariables?.invitation(run.id, run.member, party(run));
   }
 

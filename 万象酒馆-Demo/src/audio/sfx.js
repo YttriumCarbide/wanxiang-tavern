@@ -70,10 +70,11 @@ function gainFor(name) {
   if (name === 'boss-death-charge') return 0.55;
   if (name === 'boss-death-break') return 0.78;
   if (name === 'boss-death-tail') return 0.58;
-  if (name === 'reliclight-bell-toll') return 0.86;
+  if (name === 'reliclight-bell-toll') return 1.0;
   if (name === 'combine') return 0.64;
   if (name.endsWith('-hit')) return 0.78;
-  if (name === 'victory' || name === 'defeat') return 0.55;
+  if (name === 'victory') return 0.55;
+  if (name === 'defeat') return 0.78;
   if (name === 'gate' || name === 'round') return 0.56;
   return 0.68;
 }

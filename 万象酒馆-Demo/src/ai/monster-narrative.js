@@ -6,8 +6,9 @@ export function isMonsterWorldEntry(entry) {
   if (marker?.characterId) return false;
   return !!(
     marker?.monsterId ||
+    marker?.monsterGroupId ||
     marker?.generationRule === 'universal-enemies' ||
-    /怪物图鉴|怪物设定/.test(entry.comment || '') ||
+    /怪物图鉴|怪物设定|怪物种类/.test(entry.comment || '') ||
     (entry.content?.includes('习性与能力：') && entry.content?.includes('行动方式：'))
   );
 }

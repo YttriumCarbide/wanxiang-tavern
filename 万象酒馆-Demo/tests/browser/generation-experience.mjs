@@ -337,6 +337,13 @@ export async function generationExperienceChecks({ browser, baseURL, output }) {
     await page.locator('#destination-start').click();
     await page.locator('#destination-dialog').waitFor({ state: 'hidden' });
     await page.locator('#ledger-handle[data-request-state="ready"]').waitFor();
+    const readyBanner = page.locator('#script-ready-banner');
+    await readyBanner.waitFor({ state: 'visible' });
+    const readyBannerBox = await readyBanner.boundingBox();
+    const viewport = page.viewportSize();
+    assert(readyBannerBox && viewport);
+    assert.equal(await readyBanner.evaluate((node) => getComputedStyle(node).position), 'fixed');
+    assert(readyBannerBox.x > viewport.width / 2 && readyBannerBox.y > viewport.height / 2);
     await page.locator('#ledger-handle').click();
     await page.locator('#ledger-drawer-host.is-open').waitFor();
     const departButton = page

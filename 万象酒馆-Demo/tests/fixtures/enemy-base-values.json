@@ -2427,6 +2427,7 @@
   {
     "id": "arenaQualifierIronCoach",
     "hp": 260,
+    "speed": 4,
     "intents": [
       [
         16
@@ -2441,6 +2442,7 @@
   {
     "id": "silverCrownSyndicateArchon",
     "hp": 250,
+    "speed": 4,
     "intents": [
       [
         5
@@ -2848,25 +2850,25 @@
   },
   {
     "id": "reliclightClock",
-    "hp": 240,
+    "hp": 295,
     "intents": [
       [
         11
       ],
       [
-        9
+        8
       ],
       [
         8
       ],
       [
-        14
+        11
       ],
       [
-        19
+        16
       ],
       [
-        12
+        10
       ]
     ]
   },
@@ -2935,10 +2937,398 @@
   },
   {
     "id": "firmamentSkyShark",
-    "hp": 310,
+    "hp": 275,
+    "speed": 4,
+    "intents": [
+      [
+        10
+      ],
+      [
+        7
+      ],
+      [
+        7
+      ],
+      [
+        8
+      ],
+      [
+        12
+      ],
+      [
+        8
+      ]
+    ]
+  },
+  {
+    "id": "basicWaterSpirit",
+    "hp": 40,
+    "intents": [
+      [
+        8
+      ],
+      []
+    ]
+  },
+  {
+    "id": "basicFireSpirit",
+    "hp": 38,
+    "intents": [
+      [
+        9
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "basicWindSpirit",
+    "hp": 34,
+    "intents": [
+      [
+        6
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "basicLightningSpirit",
+    "hp": 36,
+    "intents": [
+      [
+        8
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "basicLightSpirit",
+    "hp": 39,
+    "intents": [
+      [
+        8
+      ],
+      []
+    ]
+  },
+  {
+    "id": "basicDarkSpirit",
+    "hp": 39,
+    "intents": [
+      [
+        8
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "abundantWaterSpirit",
+    "hp": 96,
+    "intents": [
+      [
+        11
+      ],
+      [
+        12
+      ],
+      []
+    ]
+  },
+  {
+    "id": "abundantFireSpirit",
+    "hp": 94,
+    "intents": [
+      [
+        10
+      ],
+      [
+        16
+      ],
+      []
+    ]
+  },
+  {
+    "id": "abundantWindSpirit",
+    "hp": 88,
+    "intents": [
+      [
+        10
+      ],
+      [
+        12
+      ],
+      []
+    ]
+  },
+  {
+    "id": "abundantLightningSpirit",
+    "hp": 90,
+    "intents": [
+      [
+        10
+      ],
+      [
+        17
+      ],
+      []
+    ]
+  },
+  {
+    "id": "abundantLightSpirit",
+    "hp": 96,
+    "intents": [
+      [
+        13
+      ],
+      [],
+      [
+        9
+      ]
+    ]
+  },
+  {
+    "id": "abundantDarkSpirit",
+    "hp": 98,
+    "intents": [
+      [
+        10
+      ],
+      [
+        15
+      ],
+      []
+    ]
+  },
+  {
+    "id": "wildernessGrassHound",
+    "hp": 34,
+    "intents": [
+      [
+        7
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "wildernessGaleHawk",
+    "hp": 30,
+    "intents": [
+      [
+        7
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "wildernessMeadowViper",
+    "hp": 36,
+    "intents": [
+      [
+        6
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "wildernessCloverSlime",
+    "hp": 38,
+    "intents": [
+      [
+        7
+      ],
+      []
+    ]
+  },
+  {
+    "id": "wildernessPebbleBeetle",
+    "hp": 42,
+    "intents": [
+      [
+        7
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "wildernessBreezeWasp",
+    "hp": 28,
+    "intents": [
+      [
+        6
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "wildernessSuncapShroom",
+    "hp": 36,
+    "intents": [
+      [
+        7
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "wildernessCairnGolem",
+    "hp": 46,
+    "intents": [
+      [
+        9
+      ],
+      []
+    ]
+  },
+  {
+    "id": "wildernessRoadScout",
+    "hp": 34,
+    "intents": [
+      [
+        8
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "wildernessSteppeRam",
+    "hp": 40,
+    "intents": [
+      [
+        9
+      ],
+      []
+    ]
+  },
+  {
+    "id": "wildernessPackAlpha",
+    "hp": 94,
+    "intents": [
+      [
+        14
+      ],
+      [],
+      [
+        10
+      ]
+    ]
+  },
+  {
+    "id": "wildernessSuncrestRoc",
+    "hp": 86,
     "intents": [
       [
         15
+      ],
+      [
+        9
+      ],
+      []
+    ]
+  },
+  {
+    "id": "wildernessBrambleBoar",
+    "hp": 108,
+    "intents": [
+      [
+        16
+      ],
+      [
+        9
+      ],
+      [
+        8
+      ]
+    ]
+  },
+  {
+    "id": "wildernessMilepostColossus",
+    "hp": 112,
+    "intents": [
+      [
+        17
+      ],
+      [],
+      [
+        10
+      ]
+    ]
+  },
+  {
+    "id": "wildernessThornShaman",
+    "hp": 88,
+    "intents": [
+      [
+        11
+      ],
+      [],
+      [
+        8
+      ]
+    ]
+  },
+  {
+    "id": "wildernessGaleStag",
+    "hp": 92,
+    "intents": [
+      [
+        15
+      ],
+      [
+        10
+      ],
+      []
+    ]
+  },
+  {
+    "id": "wildernessWindwolfMatriarch",
+    "hp": 154,
+    "intents": [
+      [
+        14
+      ],
+      [
+        10
+      ],
+      [],
+      [
+        11
+      ],
+      [
+        18
+      ],
+      []
+    ]
+  },
+  {
+    "id": "wildernessSkybannerGriffin",
+    "hp": 162,
+    "intents": [
+      [
+        16
+      ],
+      [
+        9
       ],
       [
         11
@@ -2947,13 +3337,93 @@
         12
       ],
       [
-        14
+        19
+      ],
+      []
+    ]
+  },
+  {
+    "id": "wildernessCairnTitan",
+    "hp": 184,
+    "intents": [
+      [
+        18
+      ],
+      [
+        10
+      ],
+      [],
+      [
+        13
+      ],
+      [
+        21
+      ],
+      []
+    ]
+  },
+  {
+    "id": "wildernessMeadowSovereign",
+    "hp": 168,
+    "intents": [
+      [
+        12
+      ],
+      [],
+      [
+        9
+      ],
+      [
+        11
+      ],
+      [
+        18
+      ],
+      []
+    ]
+  },
+  {
+    "id": "wildernessSunroadCenturion",
+    "hp": 172,
+    "intents": [
+      [
+        16
+      ],
+      [
+        11
+      ],
+      [],
+      [
+        12
       ],
       [
         20
       ],
+      []
+    ]
+  },
+  {
+    "id": "reliclightPatroller",
+    "hp": 375,
+    "speed": 4,
+    "intents": [
       [
-        13
+        18
+      ],
+      [
+        22
+      ],
+      [
+        15
+      ],
+      [
+        18
+      ],
+      [
+        17
+      ],
+      [
+        25
       ]
     ]
   }

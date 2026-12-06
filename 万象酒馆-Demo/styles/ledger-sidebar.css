@@ -27,16 +27,12 @@
   height: 14px;
   flex: 0 0 14px;
 }
-body.street-atlas-open .ledger-corner {
-  inset: max(64px, calc(env(safe-area-inset-top) + 56px)) max(10px, env(safe-area-inset-right)) auto
-    auto;
-}
 body.ring-cabinet-open :is(.ledger-corner, .ledger-edge-handle) {
   visibility: hidden;
   pointer-events: none;
 }
 
-.ledger-corner :is(#saves-open, #audio-toggle, #fullscreen-toggle, #ai-open) {
+#ledger-corner button[data-corner-icon] {
   position: relative;
   display: inline-grid;
   place-items: center;
@@ -60,8 +56,7 @@ body.ring-cabinet-open :is(.ledger-corner, .ledger-edge-handle) {
     background 150ms ease,
     box-shadow 150ms ease;
 }
-.ledger-corner :is(#saves-open, #audio-toggle, #fullscreen-toggle, #ai-open):enabled:hover,
-.ledger-corner :is(#saves-open, #audio-toggle, #fullscreen-toggle, #ai-open):enabled:focus-visible {
+#ledger-corner button[data-corner-icon]:enabled:is(:hover, :focus-visible) {
   border-color: var(--astral-gold-hi);
   color: #fff;
   background: linear-gradient(180deg, rgba(56, 70, 146, 0.94), rgba(22, 28, 68, 0.96));
@@ -71,11 +66,11 @@ body.ring-cabinet-open :is(.ledger-corner, .ledger-edge-handle) {
   transform: translateY(-1px);
   outline: 0;
 }
-.ledger-corner :is(#saves-open, #audio-toggle, #fullscreen-toggle, #ai-open):disabled {
+#ledger-corner button[data-corner-icon]:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
-.ledger-corner :is(#saves-open, #audio-toggle, #fullscreen-toggle, #ai-open) svg {
+#ledger-corner button[data-corner-icon] svg {
   width: 17px;
   height: 17px;
   display: block;
@@ -97,7 +92,7 @@ body.ring-cabinet-open :is(.ledger-corner, .ledger-edge-handle) {
   color: var(--astral-cyan);
 }
 
-.ledger-corner :is(#scene-return-tavern, #scene-visitors-refresh) {
+.ledger-corner #scene-visitors-refresh {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -120,8 +115,7 @@ body.ring-cabinet-open :is(.ledger-corner, .ledger-edge-handle) {
 .ledger-corner [data-corner-group='scene']:last-of-type {
   margin-right: 4px;
 }
-.ledger-corner :is(#scene-return-tavern, #scene-visitors-refresh):hover,
-.ledger-corner :is(#scene-return-tavern, #scene-visitors-refresh):focus-visible {
+.ledger-corner #scene-visitors-refresh:is(:hover, :focus-visible) {
   border-color: var(--astral-gold-hi);
   background: linear-gradient(180deg, rgba(56, 70, 146, 0.95), rgba(22, 28, 68, 0.96));
   color: #fff;
@@ -258,6 +252,24 @@ body.gal-playing .ledger-corner :is(#scene-return-tavern, #scene-visitors-refres
 .ledger-handle-dot[data-kind='promo'] {
   background: #ffb85c;
   box-shadow: 0 0 6px rgba(255, 184, 92, 0.8);
+}
+.ledger-handle-dot[data-kind='bond'] {
+  background: radial-gradient(circle, #fff4cc 0%, #8fd6f0 70%, #4ba3d9 100%);
+  box-shadow:
+    0 0 8px rgba(143, 214, 240, 0.95),
+    0 0 12px rgba(243, 210, 133, 0.7);
+  animation: ledger-bond-pulse 1.8s ease-in-out infinite;
+}
+@keyframes ledger-bond-pulse {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 1;
+  }
 }
 .ledger-handle-status {
   position: absolute;
@@ -868,6 +880,29 @@ body.gal-playing .ledger-corner :is(#scene-return-tavern, #scene-visitors-refres
 .ledger-tile [data-promotion-ready='true']:enabled::before {
   color: #1c1406;
 }
+.ledger-tile button[data-bond-ready='true']:enabled {
+  position: relative;
+  border-color: rgba(143, 214, 240, 0.72);
+  box-shadow:
+    var(--astral-btn-shadow),
+    0 0 14px rgba(143, 214, 240, 0.24),
+    inset 0 0 0 1px rgba(243, 210, 133, 0.28);
+}
+.ledger-tile button[data-bond-ready='true']:enabled::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff5cf 0%, #8fd6f0 72%, #3f8fd6 100%);
+  box-shadow:
+    0 0 8px rgba(143, 214, 240, 0.95),
+    0 0 12px rgba(243, 210, 133, 0.65);
+  pointer-events: none;
+  animation: ledger-bond-pulse 1.8s ease-in-out infinite;
+}
 
 .ledger-foot {
   position: relative;
@@ -909,16 +944,16 @@ body.gal-playing .ledger-corner :is(#scene-return-tavern, #scene-visitors-refres
     inset: max(7px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) auto auto;
     gap: 5px;
   }
-  .ledger-corner :is(#saves-open, #audio-toggle, #fullscreen-toggle, #ai-open) {
+  #ledger-corner button[data-corner-icon] {
     width: 30px;
     min-width: 30px;
     height: 30px;
   }
-  .ledger-corner :is(#saves-open, #audio-toggle, #fullscreen-toggle, #ai-open) svg {
+  #ledger-corner button[data-corner-icon] svg {
     width: 15px;
     height: 15px;
   }
-  .ledger-corner :is(#scene-return-tavern, #scene-visitors-refresh) {
+  .ledger-corner #scene-visitors-refresh {
     min-height: 28px;
     padding: 3px 8px;
     font-size: 11px;
@@ -963,6 +998,10 @@ body.gal-playing .ledger-corner :is(#scene-return-tavern, #scene-visitors-refres
   .ledger-return-btn,
   .ledger-tile button {
     transition: none;
+  }
+  .ledger-handle-dot[data-kind='bond'],
+  .ledger-tile button[data-bond-ready='true']:enabled::after {
+    animation: none;
   }
 }
 

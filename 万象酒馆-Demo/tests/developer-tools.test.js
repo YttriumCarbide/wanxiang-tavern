@@ -91,7 +91,7 @@ test('sandbox roster and encounter changes preserve source data and sanitize exp
   }
   const unlocked = tuneDeveloperLibrary(library, 'unlock');
   assert(unlocked.unlockedDungeons.includes('clocktower-gallery'));
-  assert(unlocked.unlockedDungeons.includes('clocktower-radiant'));
+  assert(!unlocked.unlockedDungeons.includes('clocktower-radiant'));
   assert(unlocked.unlockedDungeons.includes('firmament-cascade'));
   assert(!unlocked.unlockedDungeons.includes('clocktower-belfry'));
   assert.deepEqual(

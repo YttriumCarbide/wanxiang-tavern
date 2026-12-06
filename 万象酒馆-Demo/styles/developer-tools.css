@@ -368,10 +368,10 @@
   gap: 10px;
   min-height: 38px;
   padding: 0 12px;
-  border: 1px solid #6c7f734d;
-  border-radius: 6px;
-  background: #13231d;
-  color: #e8dec5;
+  border: 1px solid var(--astral-line);
+  border-radius: 4px;
+  background: var(--astral-card-bg);
+  color: var(--astral-text);
   font-size: 13px;
   cursor: pointer;
 }
@@ -380,7 +380,7 @@
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: #dfbf7d;
+  accent-color: var(--astral-gold);
 }
 
 .developer-sections output[data-failure] {
@@ -388,16 +388,16 @@
   align-items: center;
   min-height: 34px;
   padding: 6px 10px;
-  border: 1px solid #c8a96838;
-  border-radius: 6px;
-  background: #12211b;
-  color: #efd8a5;
+  border: 1px solid var(--border-gold);
+  border-radius: 4px;
+  background: var(--astral-card-bg);
+  color: var(--astral-gold-hi);
   font-size: 12px;
 }
 
 .developer-sections output[data-failure]:empty::before {
   content: '当前未设置单次故障注入。';
-  color: #869684;
+  color: var(--astral-muted);
 }
 
 .developer-errors-card {
@@ -413,7 +413,7 @@
 }
 
 .developer-errors-toolbar > span {
-  color: #a8b6a2;
+  color: var(--astral-sub);
   font-size: 12px;
 }
 
@@ -423,10 +423,10 @@
   max-height: 180px;
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid #6c7f7345;
-  border-radius: 6px;
-  background: #101e18;
-  color: #d6dfd0;
+  border: 1px solid var(--astral-line);
+  border-radius: 4px;
+  background: rgba(11, 14, 34, 0.9);
+  color: var(--astral-text);
   font-family: Consolas, 'Courier New', monospace;
   font-size: 12px;
   line-height: 1.45;
@@ -441,15 +441,16 @@
   max-height: 88dvh;
   overflow: auto;
   padding: 16px;
-  border: 1px solid #b49b6466;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #1d3129 0%, #15241e 100%);
-  color: #f1e4c9;
-  box-shadow: 0 20px 60px #000000b3;
+  border: 1px solid var(--border-gold);
+  border-radius: 4px;
+  background: var(--astral-hatch), var(--astral-panel-bg);
+  color: var(--astral-text);
+  box-shadow: var(--astral-frame-shadow);
 }
 
 .developer-battle-panel::backdrop {
-  background: #08120fb8;
+  background: rgba(4, 5, 14, 0.78);
+  backdrop-filter: blur(6px);
 }
 
 .developer-battle-header {
@@ -458,12 +459,12 @@
   justify-content: space-between;
   gap: 10px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #b49b6438;
+  border-bottom: 1px solid var(--astral-line);
 }
 
 .developer-battle-header [data-dev-info] {
   margin: 0;
-  color: #f1dcaa;
+  color: var(--astral-gold-hi);
   font-size: 14px;
   font-weight: 600;
 }
@@ -484,9 +485,9 @@
   gap: 12px;
   margin: 14px 0 0;
   padding: 12px;
-  border: 1px solid #8fa39338;
-  border-radius: 8px;
-  background: #13231d;
+  border: 1px solid var(--astral-line);
+  border-radius: 4px;
+  background: var(--astral-card-bg);
 }
 
 .developer-battle-panel [role='status'] {

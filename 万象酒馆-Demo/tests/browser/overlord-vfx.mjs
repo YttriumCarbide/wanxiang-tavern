@@ -316,6 +316,120 @@ export async function overlordVfxChecks({ browser, baseURL, output }) {
       };
     });
 
+    checking = 'Patroller wide stance';
+    const stanceWidth = await page.evaluate(async () => {
+      const fixture = window.overlordVfxFixture;
+      await fixture.load('reliclightPatroller');
+      const figure = fixture.view.scene.getObjectByName('Overlord_Figure_reliclightPatroller');
+      const left = figure.getObjectByName('Leg_2_Foot');
+      const right = figure.getObjectByName('Leg_3_Foot');
+      return (
+        right.getWorldPosition(right.position.clone()).x -
+        left.getWorldPosition(left.position.clone()).x
+      );
+    });
+    assert(stanceWidth > 5, `Expected a wide battle stance, measured ${stanceWidth}`);
+    await page.screenshot({ path: path.join(output, 'patroller-stance.png') });
+
+    checking = 'Patroller optic lock and laser';
+    await page.evaluate(() => {
+      const fixture = window.overlordVfxFixture;
+      const id = 'reliclightPatroller';
+      let state = fixture.session.battle.state;
+      for (let round = 0; round < 4; round++) {
+        const result = fixture.engine.preview(state, []);
+        const index = result.events.findIndex(
+          (event) => event.actor === id && event.clip === 'Special_Attack' && event.targets.length,
+        );
+        if (index >= 0) {
+          const event = result.events[index];
+          fixture.view.draw(event.after, result, null, null, true);
+          fixture.view.playEvent(event, result.events[index - 1]?.after || state);
+          return;
+        }
+        state = fixture.engine.advance(result);
+      }
+      throw Error('The engine did not produce a Patroller laser event');
+    });
+    await page.waitForFunction(() => {
+      const sightline = document.querySelector('.patroller-sightline');
+      return sightline && Number(getComputedStyle(sightline).opacity) > 0.35;
+    });
+    await page.waitForFunction(() => {
+      const beam = document.querySelector('.patroller-laser');
+      return beam && Number(getComputedStyle(beam).opacity) > 0.65 && beam.offsetWidth > 80;
+    });
+    await page.screenshot({ path: path.join(output, 'patroller-laser.png') });
+    await page.locator('.patroller-laser').waitFor({ state: 'detached' });
+
+    checking = 'Patroller full-screen stampede charge and top return';
+    const stampedeHome = await page.evaluate(async () => {
+      const fixture = window.overlordVfxFixture;
+      const id = 'reliclightPatroller';
+      await fixture.load(id);
+      let state = fixture.session.battle.state;
+      for (let round = 0; round < 4; round++) {
+        const result = fixture.engine.preview(state, []);
+        const index = result.events.findIndex(
+          (event) =>
+            event.actor === id && event.clip === 'Patroller_Stampede' && event.targets.length,
+        );
+        if (index >= 0) {
+          const fig = fixture.view.scene.getObjectByName('Overlord_Figure_reliclightPatroller');
+          if (!fig) throw Error('Missing Overlord_Figure_reliclightPatroller');
+          fixture.view.scene.updateMatrixWorld(true);
+          const home = fig.getWorldPosition(fig.position.clone());
+          const event = result.events[index];
+          fixture.view.draw(event.after, result, null, null, true);
+          fixture.view.playEvent(event, result.events[index - 1]?.after || state);
+          return { x: home.x, y: home.y, z: home.z };
+        }
+        state = fixture.engine.advance(result);
+      }
+      throw Error('The engine did not produce a Patroller_Stampede event');
+    });
+    await page.waitForFunction(() => {
+      const fig = window.overlordVfxFixture.view.scene.getObjectByName(
+        'Overlord_Figure_reliclightPatroller',
+      );
+      if (!fig) return false;
+      window.overlordVfxFixture.view.scene.updateMatrixWorld(true);
+      const pos = fig.getWorldPosition(fig.position.clone());
+      return pos.z > 2.4 && pos.z < 7.5;
+    });
+    await page.screenshot({ path: path.join(output, 'patroller-stampede.png') });
+    await page.waitForFunction(() => {
+      const fig = window.overlordVfxFixture.view.scene.getObjectByName(
+        'Overlord_Figure_reliclightPatroller',
+      );
+      window.overlordVfxFixture.view.scene.updateMatrixWorld(true);
+      return fig.getWorldPosition(fig.position.clone()).z > 10.5;
+    });
+    await page.waitForFunction(() => {
+      const fig = window.overlordVfxFixture.view.scene.getObjectByName(
+        'Overlord_Figure_reliclightPatroller',
+      );
+      window.overlordVfxFixture.view.scene.updateMatrixWorld(true);
+      const pos = fig.getWorldPosition(fig.position.clone());
+      return pos.z < -8.0 && Math.abs(pos.x) < 0.25;
+    });
+    await page.waitForFunction(
+      (homeZ) => {
+        const fixture = window.overlordVfxFixture;
+        const status = fixture.view
+          .overlordStatus()
+          .mounted.find(({ id }) => id === 'reliclightPatroller');
+        const fig = fixture.view.scene.getObjectByName('Overlord_Figure_reliclightPatroller');
+        fixture.view.scene.updateMatrixWorld(true);
+        const pos = fig.getWorldPosition(fig.position.clone());
+        return (
+          status?.playingClip === 'Idle' && Math.abs(pos.z - homeZ) < 0.2 && Math.abs(pos.x) < 0.15
+        );
+      },
+      stampedeHome.z,
+      { timeout: 15000 },
+    );
+
     checking = 'Reliclight protagonist self-shield and enemy absorption';
     const shieldAnchors = await page.evaluate(async () => {
       const { buildPresetProtagonist } = await import('/src/content/qingyuan.js');
@@ -482,7 +596,33 @@ export async function overlordVfxChecks({ browser, baseURL, output }) {
     }));
     assert.equal(afterClockTransform.biome, 'clocktower-radiant');
     assert.equal(afterClockTransform.art.biome, 'clocktower-radiant');
-    assert.equal(afterClockTransform.art.mechanisms.length, 15);
+    const radiantClocktowerMechanisms = [
+      'Motion_Clocktower_Gear_A',
+      'Motion_Clocktower_Gear_B',
+      'Motion_Clocktower_Pendulum',
+      'Motion_Clocktower_Bench_Gear',
+      'Motion_Clocktower_Bench_Gear_B',
+      'Motion_Clocktower_West_Halo',
+      'Motion_Belfry_Astrolabe',
+      'Motion_Belfry_Great_Bell',
+      'Motion_Belfry_Carillon_Halo',
+      'Motion_Carillon_Pipe_0',
+      'Motion_Carillon_Pipe_1',
+      'Motion_Carillon_Pipe_2',
+      'Motion_Carillon_Pipe_3',
+      'Motion_Carillon_Pipe_4',
+      'Motion_Carillon_Pipe_5',
+      'Motion_Belfry_Weight_L',
+      'Motion_Belfry_Weight_R',
+      'Motion_Dial_Minute_Hand',
+      'Motion_Dial_Hour_Hand',
+    ];
+    assert(
+      radiantClocktowerMechanisms.every((name) =>
+        afterClockTransform.art.mechanisms.includes(name),
+      ),
+      'The radiant clocktower must retain its animated clockwork, carillon, and dial mechanisms',
+    );
     assert.equal(afterClockTransform.awakened, true);
     const clockMoves = await page.evaluate(() =>
       window.overlordVfxFixture.seen
@@ -814,6 +954,8 @@ export async function overlordVfxChecks({ browser, baseURL, output }) {
       ironShedToZero: true,
       disposeCleanup: true,
       reliclightClockBelfryPlayback: true,
+      patrollerLaserPlayback: true,
+      patrollerStampedePlayback: true,
       protagonistShieldAnchors: true,
       reducedMotionLockCue: true,
       errors,

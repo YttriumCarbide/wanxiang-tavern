@@ -87,7 +87,12 @@ export function cityStreetPlace(scene) {
 const CITY_FIXED_DUNGEONS = Object.freeze({
   starbell: Object.freeze([
     { id: 'black-market', name: '暗巷黑市', level: 7, streetScene: 'market-alley' },
-    { id: 'firmament-cascade', name: '穹苍天瀑（试玩）', level: 5, streetScene: 'city-center' },
+    {
+      id: 'wilderness',
+      name: REGIONS.wilderness.name,
+      level: REGIONS.wilderness.level,
+      streetScene: 'outskirts',
+    },
   ]),
   'silver-crown': Object.freeze([
     {

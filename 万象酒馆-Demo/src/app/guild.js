@@ -98,12 +98,11 @@ export function createGuild(context) {
           const current = isActive ? existing.objectives?.[0]?.current || 0 : 0;
           const gold = Math.round(bounty.gold * scale);
           const ether = Math.round(bounty.ether * scale);
-          return `<article data-bounty-id="${escapeText(bounty.id)}" ${noticePlacement(bounty.id, day, index, cols)} class="guild-card guild-notice ${isReady ? 'is-ready' : isActive ? 'is-active' : ''}">
+          return `<article data-bounty-id="${escapeText(bounty.id)}" aria-label="${escapeText(bounty.title)}。${escapeText(bounty.description)}" ${noticePlacement(bounty.id, day, index, cols)} class="guild-card guild-notice ${isReady ? 'is-ready' : isActive ? 'is-active' : ''}">
           <div class="guild-card-top">
             <span class="guild-rank-seal">${escapeText(bounty.rank)}</span>
             <div class="guild-card-meta">
               <small>${escapeText(bounty.tier)} · 推荐 Lv.${bounty.level}</small>
-              <h3>${escapeText(bounty.title)}</h3>
             </div>
             ${
               isReady
@@ -115,7 +114,6 @@ export function createGuild(context) {
                     : ''
             }
           </div>
-          <p class="guild-card-desc">${escapeText(bounty.description)}</p>
           <p class="guild-card-obj">◆ ${escapeText(targets.join(' / '))} <b>${current}/${bounty.targetCount}</b></p>
           <footer class="guild-card-foot">
             <span class="guild-reward-text">金币 ${gold} · 以太 ${ether} · 功勋 +${bounty.merit}</span>

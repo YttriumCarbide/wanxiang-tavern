@@ -89,7 +89,7 @@ export async function createStreetView() {
     if (event.data?.type === 'daily-open-atlas') {
       openAtlas(event.data.preview === true, event.data.questTarget);
     } else if (event.data?.type === 'daily-close-atlas') {
-      mapChoice = 'route';
+      mapChoice = event.data.dismiss ? '' : 'route';
       if (mapDialog.open) mapDialog.close();
     } else if (event.data?.type === 'daily-reset-atlas-walker') {
       worldMap.resetWalker?.();
@@ -147,6 +147,8 @@ export async function createStreetView() {
         exploration: event.data.exploration,
         skirmishes: event.data.skirmishes,
         unlockedDungeons: event.data.unlockedDungeons,
+        clearedDungeons: event.data.clearedDungeons,
+        includeLockedDungeons: event.data.includeLockedDungeons === true,
       });
     });
     const disposeAtlasOnly = () => {
@@ -294,6 +296,8 @@ export async function createStreetView() {
         exploration: event.data.exploration,
         skirmishes: event.data.skirmishes,
         unlockedDungeons: event.data.unlockedDungeons,
+        clearedDungeons: event.data.clearedDungeons,
+        includeLockedDungeons: event.data.includeLockedDungeons === true,
       });
       citySubmap.update({
         discoveries: event.data.discoveries,

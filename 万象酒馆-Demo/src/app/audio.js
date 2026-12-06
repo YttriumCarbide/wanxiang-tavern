@@ -344,6 +344,8 @@ export function createAudio(context) {
     (event) => {
       const button = event.target.closest('button,summary');
       if (!button || button.disabled || context.session.runtime.drag?.moved) return;
+      if (button.closest('#destination-dialog') || button.matches('[data-destination-lore]'))
+        return;
       const cue = button.matches('#gate-nav')
         ? 'gate'
         : button.matches('[data-unit],[data-rear],.time-cell')

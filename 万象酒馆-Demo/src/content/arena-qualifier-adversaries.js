@@ -70,12 +70,12 @@ const ARENA_QUALIFIER_ARCHIVE_DEFINITIONS = Object.freeze(
         toughness: 1,
         rawIntents: [
           {
-            name: '木棍横挥',
+            name: '横挥',
             slots: [1],
             effects: [{ type: 'damage', target: 'opponents', power: 'low' }],
           },
           {
-            name: '举棍防守',
+            name: '防守',
             slots: [1],
             effects: [{ type: 'shield', target: 'self', power: 'low' }],
           },
@@ -97,7 +97,7 @@ const ARENA_QUALIFIER_ARCHIVE_DEFINITIONS = Object.freeze(
         toughness: 1,
         rawIntents: [
           {
-            name: '短剑突刺',
+            name: '突刺',
             slots: [1],
             effects: [{ type: 'damage', target: 'opponents', power: 'low' }],
           },
@@ -124,12 +124,12 @@ const ARENA_QUALIFIER_ARCHIVE_DEFINITIONS = Object.freeze(
         toughness: 1,
         rawIntents: [
           {
-            name: '皮兜投石',
+            name: '投石',
             slots: [1],
             effects: [{ type: 'damage', target: 'opponents', power: 'low' }],
           },
           {
-            name: '收兜防守',
+            name: '防守',
             slots: [1],
             effects: [{ type: 'shield', target: 'self', power: 'low' }],
           },
@@ -151,7 +151,7 @@ const ARENA_QUALIFIER_ARCHIVE_DEFINITIONS = Object.freeze(
         toughness: 1,
         rawIntents: [
           {
-            name: '长棍直击',
+            name: '直击',
             slots: [1],
             effects: [{ type: 'damage', target: 'opponents', power: 'low' }],
           },
@@ -178,7 +178,7 @@ const ARENA_QUALIFIER_ARCHIVE_DEFINITIONS = Object.freeze(
         toughness: 1,
         rawIntents: [
           {
-            name: '双木刀连斩',
+            name: '连斩',
             slots: [1],
             effects: [{ type: 'damage', target: 'opponents', power: 'low' }],
           },
@@ -205,12 +205,12 @@ const ARENA_QUALIFIER_ARCHIVE_DEFINITIONS = Object.freeze(
         toughness: 1,
         rawIntents: [
           {
-            name: '草叉前刺',
+            name: '前刺',
             slots: [1],
             effects: [{ type: 'damage', target: 'opponents', power: 'low' }],
           },
           {
-            name: '横叉防守',
+            name: '防守',
             slots: [1],
             effects: [{ type: 'shield', target: 'self', power: 'low' }],
           },
@@ -232,12 +232,12 @@ const ARENA_QUALIFIER_ARCHIVE_DEFINITIONS = Object.freeze(
         toughness: 1,
         rawIntents: [
           {
-            name: '粗网抽打',
+            name: '抽打',
             slots: [1],
             effects: [{ type: 'damage', target: 'opponents', power: 'low' }],
           },
           {
-            name: '收网防守',
+            name: '防守',
             slots: [1],
             effects: [{ type: 'shield', target: 'self', power: 'low' }],
           },
@@ -259,7 +259,7 @@ const ARENA_QUALIFIER_ARCHIVE_DEFINITIONS = Object.freeze(
         toughness: 1,
         rawIntents: [
           {
-            name: '铁锤下砸',
+            name: '重砸',
             slots: [1],
             effects: [{ type: 'damage', target: 'opponents', power: 'low' }],
           },
@@ -313,12 +313,12 @@ const ARENA_QUALIFIER_ARCHIVE_DEFINITIONS = Object.freeze(
         toughness: 1,
         rawIntents: [
           {
-            name: '低头顶撞',
+            name: '顶撞',
             slots: [1],
             effects: [{ type: 'damage', target: 'opponents', power: 'low' }],
           },
           {
-            name: '收蹄防守',
+            name: '伏守',
             slots: [1],
             effects: [{ type: 'shield', target: 'self', power: 'low' }],
           },
@@ -776,7 +776,7 @@ const ARENA_QUALIFIER_ARCHIVE_DEFINITIONS = Object.freeze(
         displayPlinth: false,
         mp: 0,
         hp: 260,
-        speed: 6,
+        speed: 4,
         limit: 1,
         actions: 2,
         enragedActions: 2,
@@ -796,7 +796,7 @@ const ARENA_QUALIFIER_ARCHIVE_DEFINITIONS = Object.freeze(
           Normal_Attack: '重棍抢攻 / 非弱点截击',
           Special_Attack: '铁臂蓄势横扫',
           Special_Action: '稳桩架势 / 阶段气魄',
-          Talon_Rend: '速度1蓄力重击',
+          Talon_Rend: '重棍崩台',
           Charge_Up: '擂台沉腰蓄势',
           Break_Stagger: '擂台破防失衡',
         },
@@ -912,7 +912,7 @@ const ARENA_QUALIFIER_ARCHIVE_DEFINITIONS = Object.freeze(
               ]),
               defenses: Object.freeze([
                 Object.freeze({
-                  name: '不屈护台势',
+                  name: '不屈护台',
                   text: '铁臂交叠死守中门，自身获得26点护盾与2层铁皮。',
                   slot: 1,
                   slots: [1],
@@ -928,7 +928,7 @@ const ARENA_QUALIFIER_ARCHIVE_DEFINITIONS = Object.freeze(
           ]),
           chargeSlamsByPhase: Object.freeze([
             Object.freeze({
-              name: '速度1蓄力 · 重棍崩台',
+              name: '重棍崩台',
               text: '固定速度1在回合末抡棍下砸中位造成24点伤害并施加1层易伤；破防可将其彻底打断。',
               slot: 1,
               slots: [1],
@@ -942,7 +942,7 @@ const ARENA_QUALIFIER_ARCHIVE_DEFINITIONS = Object.freeze(
               ],
             }),
             Object.freeze({
-              name: '速度1蓄力 · 震台崩拳',
+              name: '震台崩拳',
               text: '固定速度1砸击左、右位各造成18点伤害并施加2层易伤；非弱点攻击会触发教头截击反击。',
               slots: [0, 2],
               damageType: 'brawl',
@@ -956,7 +956,7 @@ const ARENA_QUALIFIER_ARCHIVE_DEFINITIONS = Object.freeze(
               ],
             }),
             Object.freeze({
-              name: '速度1蓄力 · 终结轰台',
+              name: '终结轰台',
               text: '固定速度1全力轰击全前场各造成19点伤害并施加2层虚弱与2层易伤。',
               slots: [0, 1, 2],
               damageType: 'brawl',
@@ -1038,7 +1038,7 @@ const ARENA_QUALIFIER_ARCHIVE_DEFINITIONS = Object.freeze(
             ],
           },
           {
-            name: '不屈护台势',
+            name: '不屈护台',
             text: '自身获得26点护盾与2层铁皮。',
             slots: [1],
             clip: 'Special_Action',

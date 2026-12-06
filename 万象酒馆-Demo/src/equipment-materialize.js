@@ -426,6 +426,7 @@ export function normalizeEquipment(raw, source) {
     ...(raw.source && typeof raw.source === 'object'
       ? { source: structuredClone(raw.source) }
       : {}),
+    ...(raw.lootReceived === true ? { lootReceived: true } : {}),
     ...(raw.statRanges ? { statRanges: structuredClone(raw.statRanges) } : {}),
     ...(raw.statBasis && typeof raw.statBasis === 'object'
       ? { statBasis: structuredClone(raw.statBasis) }
