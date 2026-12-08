@@ -39,7 +39,8 @@ async function main() {
     const tier = enemy.boss ? 'boss' : enemy.elite ? 'elite' : 'mob';
     const [minimum, maximum] = TIER_BOUNDS[tier];
     const groups = new Set(blocks.map(({ group }) => group));
-    const height = Math.max(...blocks.map(({ y, h }) => y + h)) - Math.min(...blocks.map(({ y }) => y));
+    const height =
+      Math.max(...blocks.map(({ y, h }) => y + h)) - Math.min(...blocks.map(({ y }) => y));
     if (blocks.length < minimum || blocks.length > maximum) {
       throw new Error(`${enemy.id} has ${blocks.length} blocks outside [${minimum}, ${maximum}]`);
     }

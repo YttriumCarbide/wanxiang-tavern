@@ -45,17 +45,17 @@ function monsterEntriesById(book) {
   );
 }
 
-test('the official enemy pools use 14 standard species and six categories, with protected names unchanged', () => {
+test('the official enemy pools use 16 standard species and six categories, with protected names unchanged', () => {
   assert.deepEqual(
     officialEnemyPools.map((pool) => Object.keys(pool).length),
-    [262, 7, 27, 7],
+    [319, 7, 27, 7],
   );
-  assert.equal(new Set(officialEnemyPools.flatMap((pool) => Object.keys(pool))).size, 269);
+  assert.equal(new Set(officialEnemyPools.flatMap((pool) => Object.keys(pool))).size, 326);
   assert.deepEqual(
     ENEMY_ARCHIVE_CATEGORIES.map(({ label }) => label),
     ['野兽/魔兽', '虫甲/奇异', '构装/机械', '人形阵营', '灵体/能量', '其他'],
   );
-  assert.equal(new Set(ENEMY_ARCHIVE_CATEGORIES.flatMap(({ species }) => species)).size, 14);
+  assert.equal(new Set(ENEMY_ARCHIVE_CATEGORIES.flatMap(({ species }) => species)).size, 16);
 
   const counts = Object.fromEntries(ENEMY_ARCHIVE_CATEGORIES.map(({ id }) => [id, 0]));
   let speciesCount = 0;
@@ -82,14 +82,14 @@ test('the official enemy pools use 14 standard species and six categories, with 
     counts[enemy.category] += 1;
   }
   assert.deepEqual(counts, {
-    beast: 49,
-    insect: 32,
-    construct: 46,
+    beast: 69,
+    insect: 34,
+    construct: 65,
     humanoid: 38,
-    spirit: 26,
+    spirit: 42,
     other: 78,
   });
-  assert.equal(speciesCount, 116);
+  assert.equal(speciesCount, 173);
 
   const archivedMinionNames = {
     arenaClockworkLion: '发条机兵',
@@ -217,7 +217,7 @@ test('archive categories narrow each tier without bypassing seen IDs or splittin
   const full = filterEnemyArchiveBuckets(buckets, { category: 'construct', unlockAll: true });
   const constructs = full.visibleBuckets.minion.filter((item) => item.category === 'construct');
   assert(constructs.some(({ id }) => id === 'scrapHound'));
-  assert.deepEqual(full.categoryStats.construct, { unlocked: 24, total: 24 });
+  assert.deepEqual(full.categoryStats.construct, { unlocked: 35, total: 35 });
   assert.equal(constructs.length, full.categoryStats.construct.total);
   assert(full.visibleBuckets.elite.length > 0, 'non-minion tiers ignore category filtering');
 });
@@ -420,7 +420,7 @@ test('builtin UID 28 documents taxonomy and fresh and saved monster entries keep
     for (const name of species) assert(mapEntry.content.includes(name), `UID 28 species ${name}`);
   }
   assert(mapEntry.content.includes('[2字词缀]+[基础种]'));
-  assert(mapEntry.content.includes('普通小怪优先从下列十四种基础种中选择原型'));
+  assert(mapEntry.content.includes('普通小怪优先从下列十六种基础种中选择原型'));
   assert(mapEntry.content.includes('自定义种类可省略 baseSpecies'));
   for (const name of [
     '苔藓史莱姆',
@@ -453,6 +453,7 @@ test('builtin UID 28 documents taxonomy and fresh and saved monster entries keep
       'category必须且只能是beast/insect/construct/humanoid/spirit/other之一',
     ),
   );
+  assert(mapSystemPrompt.includes('普通小怪优先从下列十六种基础种中选择原型'));
   for (const { id, species } of ENEMY_ARCHIVE_CATEGORIES) {
     assert(mapSystemPrompt.includes(id), `map system prompt category ${id}`);
     for (const name of species)

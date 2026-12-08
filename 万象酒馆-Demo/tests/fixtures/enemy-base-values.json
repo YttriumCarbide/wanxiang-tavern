@@ -3570,5 +3570,761 @@
         31
       ]
     ]
+  },
+  {
+    "id": "graveLanternWisp",
+    "hp": 24,
+    "intents": [
+      [
+        5
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "graveBellShade",
+    "hp": 29,
+    "intents": [
+      [
+        6
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "graveCoffinCrawler",
+    "hp": 34,
+    "intents": [
+      [
+        7
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "graveGallowsCrow",
+    "hp": 22,
+    "intents": [
+      [
+        5
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "graveHearthPoltergeist",
+    "hp": 25,
+    "intents": [
+      [
+        5
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "graveBurialHound",
+    "hp": 30,
+    "intents": [
+      [
+        6
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "graveMourningBride",
+    "hp": 27,
+    "intents": [
+      [
+        5
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "graveDrownedCaretaker",
+    "hp": 32,
+    "intents": [
+      [
+        6
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "graveTombScribe",
+    "hp": 28,
+    "intents": [
+      [
+        5
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "graveGraveyardMoth",
+    "hp": 23,
+    "intents": [
+      [
+        5
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "gravePaleMourner",
+    "hp": 36,
+    "intents": [
+      [
+        7
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "graveGhoulPatriarch",
+    "hp": 54,
+    "intents": [
+      [
+        10
+      ],
+      [
+        9
+      ]
+    ]
+  },
+  {
+    "id": "graveWraithMarshal",
+    "hp": 58,
+    "intents": [
+      [
+        10
+      ],
+      [
+        9
+      ]
+    ]
+  },
+  {
+    "id": "graveCryptBehemoth",
+    "hp": 64,
+    "intents": [
+      [
+        11
+      ],
+      [
+        10
+      ]
+    ]
+  },
+  {
+    "id": "graveShroudCaller",
+    "hp": 51,
+    "intents": [
+      [
+        9
+      ],
+      [
+        8
+      ]
+    ]
+  },
+  {
+    "id": "shedChapelServo",
+    "hp": 26,
+    "intents": [
+      [
+        5
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "shedRuneMoth",
+    "hp": 22,
+    "intents": [
+      [
+        5
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "shedReliquaryCrab",
+    "hp": 34,
+    "intents": [
+      [
+        7
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "shedVotiveHound",
+    "hp": 29,
+    "intents": [
+      [
+        6
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "shedCandleDrone",
+    "hp": 24,
+    "intents": [
+      [
+        5
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "shedScriptureTurret",
+    "hp": 31,
+    "intents": [
+      [
+        7
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "shedAegisPawn",
+    "hp": 43,
+    "intents": [
+      [
+        7
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "shedCantor",
+    "hp": 27,
+    "intents": [
+      [
+        6
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "shedGearDeacon",
+    "hp": 38,
+    "intents": [
+      [
+        7
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "shedHaloSentry",
+    "hp": 32,
+    "intents": [
+      [
+        6
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "shedBellMechanist",
+    "hp": 35,
+    "intents": [
+      [
+        7
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "shedAshenSexton",
+    "hp": 52,
+    "intents": [
+      [
+        10
+      ],
+      [
+        9
+      ]
+    ]
+  },
+  {
+    "id": "shedCrimsonAuditor",
+    "hp": 56,
+    "intents": [
+      [
+        10
+      ],
+      [
+        9
+      ]
+    ]
+  },
+  {
+    "id": "shedReliquaryBishop",
+    "hp": 61,
+    "intents": [
+      [
+        11
+      ],
+      [
+        10
+      ]
+    ]
+  },
+  {
+    "id": "shedDragonLector",
+    "hp": 54,
+    "intents": [
+      [
+        10
+      ],
+      [
+        9
+      ]
+    ]
+  },
+  {
+    "id": "huskShedling",
+    "hp": 23,
+    "intents": [
+      [
+        5
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "huskScaleDrudge",
+    "hp": 31,
+    "intents": [
+      [
+        6
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "huskClawTechnician",
+    "hp": 29,
+    "intents": [
+      [
+        6
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "huskVialSpitter",
+    "hp": 25,
+    "intents": [
+      [
+        6
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "huskWingRover",
+    "hp": 27,
+    "intents": [
+      [
+        5
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  {
+    "id": "huskFossilStalker",
+    "hp": 33,
+    "intents": [
+      [
+        7
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "huskToxinCenser",
+    "hp": 35,
+    "intents": [
+      [
+        7
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "huskRivetDevourer",
+    "hp": 37,
+    "intents": [
+      [
+        7
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "huskBloodArchivist",
+    "hp": 30,
+    "intents": [
+      [
+        6
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "huskNestWarden",
+    "hp": 40,
+    "intents": [
+      [
+        7
+      ],
+      [
+        6
+      ]
+    ]
+  },
+  {
+    "id": "huskPitRunner",
+    "hp": 26,
+    "intents": [
+      [
+        6
+      ],
+      [
+        5
+      ]
+    ]
+  },
+  {
+    "id": "huskSpecimenAlpha",
+    "hp": 55,
+    "intents": [
+      [
+        10
+      ],
+      [
+        9
+      ]
+    ]
+  },
+  {
+    "id": "huskScaleCaptain",
+    "hp": 60,
+    "intents": [
+      [
+        10
+      ],
+      [
+        9
+      ]
+    ]
+  },
+  {
+    "id": "huskWyrmHandler",
+    "hp": 53,
+    "intents": [
+      [
+        9
+      ],
+      [
+        8
+      ]
+    ]
+  },
+  {
+    "id": "huskChimeraSenior",
+    "hp": 63,
+    "intents": [
+      [
+        11
+      ],
+      [
+        10
+      ]
+    ]
+  },
+  {
+    "id": "graveUndertakerAbomination",
+    "hp": 126,
+    "intents": [
+      [
+        14
+      ],
+      [
+        13
+      ],
+      [
+        19
+      ],
+      [
+        18
+      ]
+    ]
+  },
+  {
+    "id": "graveWhiteCoffin",
+    "hp": 142,
+    "intents": [
+      [
+        15
+      ],
+      [
+        14
+      ],
+      [
+        20
+      ],
+      [
+        19
+      ]
+    ]
+  },
+  {
+    "id": "graveBellMatron",
+    "hp": 150,
+    "intents": [
+      [
+        15
+      ],
+      [
+        14
+      ],
+      [
+        20
+      ],
+      [
+        19
+      ]
+    ]
+  },
+  {
+    "id": "graveCorruptedKeeper",
+    "hp": 184,
+    "intents": [
+      [
+        17
+      ],
+      [
+        16
+      ],
+      [
+        22
+      ],
+      [
+        21
+      ]
+    ]
+  },
+  {
+    "id": "shedSanctumLancer",
+    "hp": 130,
+    "intents": [
+      [
+        14
+      ],
+      [
+        13
+      ],
+      [
+        19
+      ],
+      [
+        18
+      ]
+    ]
+  },
+  {
+    "id": "shedVotiveColossus",
+    "hp": 148,
+    "intents": [
+      [
+        15
+      ],
+      [
+        14
+      ],
+      [
+        20
+      ],
+      [
+        19
+      ]
+    ]
+  },
+  {
+    "id": "shedChoirArchon",
+    "hp": 156,
+    "intents": [
+      [
+        16
+      ],
+      [
+        15
+      ],
+      [
+        21
+      ],
+      [
+        20
+      ]
+    ]
+  },
+  {
+    "id": "shedPrismaticCube",
+    "hp": 190,
+    "intents": [
+      [
+        18
+      ],
+      [
+        17
+      ],
+      [
+        23
+      ],
+      [
+        22
+      ]
+    ]
+  },
+  {
+    "id": "huskLimbSculptor",
+    "hp": 132,
+    "intents": [
+      [
+        14
+      ],
+      [
+        13
+      ],
+      [
+        19
+      ],
+      [
+        18
+      ]
+    ]
+  },
+  {
+    "id": "huskPaleHydra",
+    "hp": 148,
+    "intents": [
+      [
+        15
+      ],
+      [
+        14
+      ],
+      [
+        20
+      ],
+      [
+        19
+      ]
+    ]
+  },
+  {
+    "id": "huskThroneReclaimer",
+    "hp": 156,
+    "intents": [
+      [
+        16
+      ],
+      [
+        15
+      ],
+      [
+        21
+      ],
+      [
+        20
+      ]
+    ]
+  },
+  {
+    "id": "huskProfessor",
+    "hp": 192,
+    "intents": [
+      [
+        18
+      ],
+      [
+        17
+      ],
+      [
+        23
+      ],
+      [
+        22
+      ]
+    ]
   }
 ]

@@ -411,7 +411,15 @@ export function planPeriphery(map, occupied = () => false) {
           box(0.02, 0.99, -0.12, 0.24, 0.16, 0.24, color(3), true);
         } else if (variant === 2) {
           for (let row = 0; row < 3; row++) {
-            box(0, 0.17 + row * 0.14, -0.28 + row * 0.2, 1.2 - row * 0.16, 0.12, 0.28, color(row % 2));
+            box(
+              0,
+              0.17 + row * 0.14,
+              -0.28 + row * 0.2,
+              1.2 - row * 0.16,
+              0.12,
+              0.28,
+              color(row % 2),
+            );
           }
         } else {
           box(-0.24, 0.17, -0.1, 0.2, 0.64, 0.2, color(1));
@@ -427,7 +435,15 @@ export function planPeriphery(map, occupied = () => false) {
           box(0, 1.03, -0.12, 0.82, 0.14, 0.22, color(2), true);
         } else if (variant === 1) {
           for (let level = 0; level < 3; level++) {
-            box(0, 0.17 + level * 0.22, 0, 1.15 - level * 0.2, 0.18, 0.86 - level * 0.14, level % 2 ? color(2) : color(1));
+            box(
+              0,
+              0.17 + level * 0.22,
+              0,
+              1.15 - level * 0.2,
+              0.18,
+              0.86 - level * 0.14,
+              level % 2 ? color(2) : color(1),
+            );
           }
           box(0, 0.89, 0, 0.28, 0.24, 0.28, color(3), true);
         } else if (variant === 2) {

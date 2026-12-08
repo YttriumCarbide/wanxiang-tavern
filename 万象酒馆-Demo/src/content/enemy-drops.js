@@ -108,6 +108,7 @@ export const DROP_GROUPS = Object.freeze({
     'husk-rivet-devourer',
     'husk-blood-archivist',
     'husk-nest-warden',
+    'husk-toxin-censer',
     'husk-pit-runner',
     'husk-specimen-alpha',
     'husk-scale-captain',

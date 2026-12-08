@@ -67,7 +67,16 @@ function ghostShape(b, enemy) {
     const t = layer / 5;
     const width = 2.1 - t * 1.35;
     const depth = 1.8 - t * 1.1;
-    add('Shroud', -0.18 + t * 0.1, 0.35 + layer * 0.58, 0, width, depth, 0.55, layer % 2 ? base : dark);
+    add(
+      'Shroud',
+      -0.18 + t * 0.1,
+      0.35 + layer * 0.58,
+      0,
+      width,
+      depth,
+      0.55,
+      layer % 2 ? base : dark,
+    );
   }
   add('Torso', 0.08, 2.2, 0, 1.22, 1.18, 1.5, base);
   add('Head', 0.72, 3.48, 0, 1.04, 1.08, 0.98, enemy.id === 'gravePaleMourner' ? light : dark);
@@ -101,7 +110,17 @@ function birdShape(b, enemy) {
   add('Beak', 1.58, 2.92, 0, 0.66, 0.32, 0.32, '#c6a266');
   eyes(1.36, 3.22, 0.34, 0.18, '#f5e5a5');
   pair('Talons', -0.12, 0.52, 0.55, 0.3, 0.28, 0.72, '#796854');
-  wingPair('Wings', -0.32, 2.68, 0.68, enemy.elite || enemy.boss ? 2.55 : 1.95, 1.1, wingColor, b.dark, 6);
+  wingPair(
+    'Wings',
+    -0.32,
+    2.68,
+    0.68,
+    enemy.elite || enemy.boss ? 2.55 : 1.95,
+    1.1,
+    wingColor,
+    b.dark,
+    6,
+  );
   tailSweep('Tail', -1.1, 1.45, 6, -0.44, 0.16, 0.62, 0.45, b.mid, enemy.color);
   spineRidge('Wing_Spurs', -0.62, 3.2, 0.28, 5, 0.42, enemy.color);
   if (enemy.id === 'shedRuneMoth' || enemy.id === 'graveGraveyardMoth') {
@@ -136,7 +155,7 @@ function quadrupedShape(b, enemy) {
 }
 
 function constructShape(b, enemy) {
-  const { add, pair, eyes, line, limbPair, wingPair, orbitingShards } = b;
+  const { add, pair, eyes, line, limbPair, orbitingShards } = b;
   const holy = enemy.id.startsWith('shed');
   const trim = holy ? '#cba766' : '#b88b62';
   const ring = (group, x, y, z, radius, color, width) => {
@@ -158,8 +177,26 @@ function constructShape(b, enemy) {
     add('Cube_Core', 0.04, 2.15, 0, 2.65, 2.65, 2.65, '#c74c43');
     for (const side of [-1, 1]) {
       add('Cube_Face', 0.13, 2.18, side * 1.36, 2.4, 0.12, 2.4, side > 0 ? '#eee4d4' : '#c4473e');
-      add('Cube_Face', 0.13, 2.18 + side * 1.36, 0, 2.4, 2.4, 0.12, side > 0 ? '#d8bb7c' : '#f2e6cf');
-      add('Cube_Face', 0.13 + side * 1.36, 2.18, 0, 0.12, 2.4, 2.4, side > 0 ? '#b8433d' : '#e6d5bb');
+      add(
+        'Cube_Face',
+        0.13,
+        2.18 + side * 1.36,
+        0,
+        2.4,
+        2.4,
+        0.12,
+        side > 0 ? '#d8bb7c' : '#f2e6cf',
+      );
+      add(
+        'Cube_Face',
+        0.13 + side * 1.36,
+        2.18,
+        0,
+        0.12,
+        2.4,
+        2.4,
+        side > 0 ? '#b8433d' : '#e6d5bb',
+      );
     }
     ring('Dragonhusk_Orbit', -0.15, 2.2, 0, 2.05, trim, 0.12);
     orbitingShards('Loose_Facets', 0, 2.4, 0, 2.35, 10, 0.35, '#e1bd77', 0.42);
@@ -209,7 +246,16 @@ function constructShape(b, enemy) {
     add('Mask', 0.62, 3.2, 0, 1.05, 1.08, 0.86, '#a74a42');
     eyes(1.18, 3.45, 0.33, 0.16, '#f4cd76');
     for (let i = 0; i < 5; i++) {
-      add('Pipe_Organ', -0.1 - i * 0.15, 2.25 + i * 0.22, 1.0 + i * 0.3, 0.16, 0.2, 1.2 - i * 0.12, trim);
+      add(
+        'Pipe_Organ',
+        -0.1 - i * 0.15,
+        2.25 + i * 0.22,
+        1.0 + i * 0.3,
+        0.16,
+        0.2,
+        1.2 - i * 0.12,
+        trim,
+      );
     }
     ring('Choir_Halo', -0.1, 4.18, 0, 1.18, '#e2be77', 0.12);
     pair('Sleeves', 0.08, 2.32, 1.25, 0.42, 0.46, 1.22, '#d7c7ad');
@@ -246,13 +292,49 @@ function constructShape(b, enemy) {
     return;
   }
   const scale = enemy.elite || enemy.boss ? 1.14 : 1;
-  limbPair('Mechanical_Legs', -0.12, 1.72 * scale, 0.64 * scale, 1.6 * scale, 0.45 * scale, b.dark, b.mid);
+  limbPair(
+    'Mechanical_Legs',
+    -0.12,
+    1.72 * scale,
+    0.64 * scale,
+    1.6 * scale,
+    0.45 * scale,
+    b.dark,
+    b.mid,
+  );
   add('Chassis', 0.05, 1.62 * scale, 0, 1.56 * scale, 1.5 * scale, 1.72 * scale, b.base);
-  add('Breastplate', 0.52, 1.9 * scale, 0, 0.42, 1.18 * scale, 1.24 * scale, holy ? '#e4d6c0' : b.mid);
+  add(
+    'Breastplate',
+    0.52,
+    1.9 * scale,
+    0,
+    0.42,
+    1.18 * scale,
+    1.24 * scale,
+    holy ? '#e4d6c0' : b.mid,
+  );
   add('Dragonhusk_Core', 0.8, 2.0 * scale, 0, 0.16, 0.58, 0.62, holy ? '#e35a49' : '#c97652');
-  add('Head', 0.22, 3.14 * scale, 0, 1.1 * scale, 1.08 * scale, 0.92 * scale, holy ? '#d9c9ad' : b.dark);
+  add(
+    'Head',
+    0.22,
+    3.14 * scale,
+    0,
+    1.1 * scale,
+    1.08 * scale,
+    0.92 * scale,
+    holy ? '#d9c9ad' : b.dark,
+  );
   eyes(0.82 * scale, 3.36 * scale, 0.3 * scale, 0.16, '#f4cf7a');
-  pair('Shoulders', 0.02, 2.86 * scale, 0.96 * scale, 0.86 * scale, 0.72, 0.68, holy ? '#c4473d' : b.mid);
+  pair(
+    'Shoulders',
+    0.02,
+    2.86 * scale,
+    0.96 * scale,
+    0.86 * scale,
+    0.72,
+    0.68,
+    holy ? '#c4473d' : b.mid,
+  );
   pair('Arms', 0.2, 1.95 * scale, 1.04 * scale, 0.42, 0.44, 1.2 * scale, b.dark);
   pair('Hands', 0.78, 1.22 * scale, 1.04 * scale, 0.3, 0.3, 0.46, trim);
   for (let side of [-1, 1]) {
@@ -281,8 +363,26 @@ function researcherShape(b, enemy) {
     pair('Reclaimer_Cables', -0.46, 2.04, 0.78, 0.18, 0.18, 1.75, '#c49a6f');
   } else {
     limbPair('Digitigrade_Legs', -0.05, 1.7, 0.64, 1.65, 0.46, '#44383a', b.mid);
-    add('Labcoat_Torso', 0.08, 1.78, 0, 1.38, 1.55, 1.92, enemy.elite || enemy.boss ? '#ded2bf' : b.base);
-    add('Crossed_Coat_Panel', 0.52, 1.6, 0, 0.18, 1.24, 1.52, enemy.elite || enemy.boss ? '#f0e4d2' : b.light);
+    add(
+      'Labcoat_Torso',
+      0.08,
+      1.78,
+      0,
+      1.38,
+      1.55,
+      1.92,
+      enemy.elite || enemy.boss ? '#ded2bf' : b.base,
+    );
+    add(
+      'Crossed_Coat_Panel',
+      0.52,
+      1.6,
+      0,
+      0.18,
+      1.24,
+      1.52,
+      enemy.elite || enemy.boss ? '#f0e4d2' : b.light,
+    );
     add('Research_Belt', 0.26, 1.2, 0, 0.16, 1.56, 0.18, '#b58a64');
     add('Scale_Chest', 0.79, 2.12, 0, 0.18, 0.9, 1.16, b.base);
     add('Head', 0.46, 3.42, 0, 1.02, 1.05, 0.86, b.mid);

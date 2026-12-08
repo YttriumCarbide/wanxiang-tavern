@@ -130,8 +130,7 @@ const MONSTER_GROUPS = [
     id: 'mistgrave-spirit',
     name: '暮雾亡灵与墓园幽魂',
     aliases: ['暮雾亡灵', '墓园幽魂', '墓镇游魂'],
-    ecology:
-      '暮雾墓镇的墓志、丧钟与未竟葬仪滋生的幽灵和尸骸，依循残存守墓命令巡游街巷与坟坡。',
+    ecology: '暮雾墓镇的墓志、丧钟与未竟葬仪滋生的幽灵和尸骸，依循残存守墓命令巡游街巷与坟坡。',
   },
   {
     id: 'dragonhusk-construct',

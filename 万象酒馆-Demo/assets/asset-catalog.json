@@ -353,6 +353,14 @@
       "bytes": 2462466,
       "hash": "36a812ada38ff24c6b6d6f26e3f5e9a40384226129eeaeb2f864c34385a37c50"
     },
+    "assets/dragonhusk-laboratory.glb": {
+      "bytes": 5117932,
+      "hash": "556d5ee348195051f5a35c9cac22ab326e92daca7f3f68fdc52760b287f9a3a6"
+    },
+    "assets/dragonhusk-sanctum.glb": {
+      "bytes": 5364076,
+      "hash": "268b741042d4665412144eb156d6ea1cc9fc8bc677ace63ecef249a388c96ba9"
+    },
     "assets/dragonscale-sandworm.glb": {
       "bytes": 213188,
       "hash": "ed3f5ebda895f29810682d3353e815b8afa12813bc04b646e730e1ea3a349194"
@@ -425,9 +433,29 @@
       "bytes": 95172,
       "hash": "112d91bf709f8a00d53051e15f84d5a63d7e2a554caf37b9e028d30fe40e9e9e"
     },
+    "assets/erosion-abyss-herald.glb": {
+      "bytes": 237268,
+      "hash": "8c2c092629ae7270fe4f0acf567ffa6f7e2f4a694c17e1490a40b286e95e2aff"
+    },
+    "assets/erosion-alpha-hound.glb": {
+      "bytes": 218252,
+      "hash": "72bbc4a8a22012edc543c13b909978388042b8bd2ddf99042b3d058c54e90ea6"
+    },
+    "assets/erosion-brood-scorpion.glb": {
+      "bytes": 233424,
+      "hash": "edbf22d30d7654543f9b05cc3ea8471f11da15d5cd6737326ba566086a1120d8"
+    },
     "assets/erosion-crawler.glb": {
       "bytes": 58884,
       "hash": "9f60f1a253ff7dbea3fb9573725e9052be739b921172e2a68cd86c67a9c76eed"
+    },
+    "assets/erosion-crystal-colossus.glb": {
+      "bytes": 215160,
+      "hash": "b0ce6aca6be7fa57f2110e42ede87e1d4937e1c777a66c141fad597f403a930d"
+    },
+    "assets/erosion-crystallizer.glb": {
+      "bytes": 150628,
+      "hash": "fd93df79f783bced7257ecba6b928ba3c0fff5c077bdbee3ca5d3818dbba41a9"
     },
     "assets/erosion-hound.glb": {
       "bytes": 62024,
@@ -437,13 +465,33 @@
       "bytes": 128104,
       "hash": "80a005e92fc7f5b492b7ca189fd43ccf22dc0338fb1e18e321159004053c4e5e"
     },
+    "assets/erosion-ravager.glb": {
+      "bytes": 128412,
+      "hash": "890e3978f408c2147d44c082a1019fdd053eb13f421ac0e9e9c79a76e999fba0"
+    },
     "assets/erosion-rift-tyrant.glb": {
       "bytes": 220804,
       "hash": "4ad705d9f6e0467290d43611211b619fb4acf4491001fcf2ed8720d371280615"
     },
+    "assets/erosion-sapper.glb": {
+      "bytes": 52752,
+      "hash": "3d3cafe24013d6b67f5adf735e8873902266b1ac4b52d25f84f7c769d069fbdb"
+    },
     "assets/erosion-spitter.glb": {
       "bytes": 58824,
       "hash": "d70f2d6e853aa59532566a8c10186cd30502f8061dc1573911c82f8de91bee69"
+    },
+    "assets/erosion-stalker.glb": {
+      "bytes": 85044,
+      "hash": "39558ffc55b7ba295fe27d16ea021b64bec4e7e62ae0a181884c719fbb280ab3"
+    },
+    "assets/erosion-vanguard.glb": {
+      "bytes": 154652,
+      "hash": "60e1fb85db5795c82a819d87e3ec456bafd35982ebae57912df88e85a5b25f12"
+    },
+    "assets/erosion-weaver.glb": {
+      "bytes": 64856,
+      "hash": "7982f1b1aff3642e3504f321cc31cd35f06b57eae325f11c1081677f9726500d"
     },
     "assets/erosion-wing.glb": {
       "bytes": 66816,
@@ -1601,6 +1649,82 @@
       "bytes": 129200,
       "hash": "0a7248204b64f323779760bcd8249cbd0135827393daade8a9a79ad56dfd4abe"
     },
+    "assets/grave-bell-matron.glb": {
+      "bytes": 214388,
+      "hash": "55b62644fc09230fd6044982554c48f7e3f8a208a04d4c42437cb72905d0cbc9"
+    },
+    "assets/grave-bell-shade.glb": {
+      "bytes": 62400,
+      "hash": "a19be2d8fba97988f9b046efd35675e71e75b79561d882220e2a236370a8c35f"
+    },
+    "assets/grave-burial-hound.glb": {
+      "bytes": 63328,
+      "hash": "54023b8bfc3ee4725895675084fcdbbfa4410d622b902f7e44b5b42151631e29"
+    },
+    "assets/grave-coffin-crawler.glb": {
+      "bytes": 62256,
+      "hash": "5081c203e2446aebc0adadd8a05b39eaa56d2c2fa57ede4e42008f7fa8550be7"
+    },
+    "assets/grave-corrupted-keeper.glb": {
+      "bytes": 454456,
+      "hash": "b6c851a684c5c046dbd72e4e1396b250bf68a610599952439c452a84d1ce44f7"
+    },
+    "assets/grave-crypt-behemoth.glb": {
+      "bytes": 122788,
+      "hash": "07bd500323a337cdfe7822b03a738ea7d4786c4cdc683cf26ec28c4c9dd2bed9"
+    },
+    "assets/grave-drowned-caretaker.glb": {
+      "bytes": 59972,
+      "hash": "bc318ac8a7baab4ec6d125c8deb6c86e824d56b58d74824538c621d74ed6ddff"
+    },
+    "assets/grave-gallows-crow.glb": {
+      "bytes": 60040,
+      "hash": "3043e25cb15300feae0b198be11eaeb0c589a21ff74d1010bda4f31fd8b9760e"
+    },
+    "assets/grave-ghoul-patriarch.glb": {
+      "bytes": 120484,
+      "hash": "2b01b57a923d85fb59b44c74e8ff6246eb239d6aabeb9295b8aede111af51323"
+    },
+    "assets/grave-graveyard-moth.glb": {
+      "bytes": 63148,
+      "hash": "08b91f85d3ca7e1432a7057c655dcb94682a87c53c35b493d9d5aafe9e79c952"
+    },
+    "assets/grave-hearth-poltergeist.glb": {
+      "bytes": 59960,
+      "hash": "87dd235a5c5acf0dcf5dca2d18d945170120d6448b54a33ccdfd3fd8a6855202"
+    },
+    "assets/grave-lantern-wisp.glb": {
+      "bytes": 60168,
+      "hash": "83f609b96b8816d260731a86793214b17bf362ec7512795a8d139ba826f05a56"
+    },
+    "assets/grave-mourning-bride.glb": {
+      "bytes": 59936,
+      "hash": "01ed2fb4a525505bfa35029639751aa6e66f1f55f8b5b7baa5a6d9f3dea709fa"
+    },
+    "assets/grave-pale-mourner.glb": {
+      "bytes": 59924,
+      "hash": "0da2014b00f1e3b40d27d6eb1e935a8b53dcef2205b5e0b992db8def1a1d7ebf"
+    },
+    "assets/grave-shroud-caller.glb": {
+      "bytes": 120444,
+      "hash": "0f5e40862a52d6250ab6c287994a14365763e8c0e5b9e0054aa80afaedbe168b"
+    },
+    "assets/grave-tomb-scribe.glb": {
+      "bytes": 62220,
+      "hash": "1c7812c71f081928de9f318727810a40f4fdc4fb85657a4e4177472357ad7e3e"
+    },
+    "assets/grave-undertaker-abomination.glb": {
+      "bytes": 215444,
+      "hash": "68914b1a5d96bd486b35f5d7d43ded0538d8b0df717836ac774312a5e0be7c45"
+    },
+    "assets/grave-white-coffin.glb": {
+      "bytes": 213144,
+      "hash": "b0fab19269f1c0796fa02ffbb5f3d59d5a81b98dec841582cdb82fee1fa8bea2"
+    },
+    "assets/grave-wraith-marshal.glb": {
+      "bytes": 120472,
+      "hash": "e3b3d2599b2120161f8c6f5fe4f7fabcf21dbf96aa1e5df5199d74a98a293709"
+    },
     "assets/graystone-quarry.glb": {
       "bytes": 2212812,
       "hash": "b9e868a5fac7ed7e79d8eaad60bd500f4fe87cc3961f86ddbae54a30bfcc4ad5"
@@ -1648,6 +1772,82 @@
     "assets/hound.glb": {
       "bytes": 49060,
       "hash": "234aaa119683e443ea078d3f7832c97bb7565ae7682a3ec7992c33536c327ffc"
+    },
+    "assets/husk-blood-archivist.glb": {
+      "bytes": 67888,
+      "hash": "b729750c3554867e63e2d9a35f6d27c94ee4f5779f7ebf6429c5b699ca1daadd"
+    },
+    "assets/husk-chimera-senior.glb": {
+      "bytes": 126228,
+      "hash": "12e63a02902b1c6ddfb4aa881ca14ea1b94cd9986c4d8cbf9226cbf8c541d16c"
+    },
+    "assets/husk-claw-technician.glb": {
+      "bytes": 65736,
+      "hash": "146a24d78f22d0fe852030d11bf453628ecb76d13b6dcb8c0bb7f01787438518"
+    },
+    "assets/husk-fossil-stalker.glb": {
+      "bytes": 62124,
+      "hash": "b7666fa8d26220101d04e43ed7cb913161250524087c4c87b0156551dabffaf5"
+    },
+    "assets/husk-limb-sculptor.glb": {
+      "bytes": 221184,
+      "hash": "899bce11dadd8b3fa94225a78c7b113047392cbea23550c44184c4882cc0fb03"
+    },
+    "assets/husk-nest-warden.glb": {
+      "bytes": 62148,
+      "hash": "09d099b3c9454b89e295b2bf69914dce608698bdc04f8270288e194924ba8060"
+    },
+    "assets/husk-pale-hydra.glb": {
+      "bytes": 216460,
+      "hash": "a092d9317dfb599df318ab53b1efd44a0317edec0db65f3722e6e1589cf68f59"
+    },
+    "assets/husk-pit-runner.glb": {
+      "bytes": 62144,
+      "hash": "7bdd97431d8a1a8368ac7aa492541eb8ec1bd890e9e2f653b14ba1ccc571f1b3"
+    },
+    "assets/husk-professor.glb": {
+      "bytes": 687320,
+      "hash": "a030c3243d79fa6b3627d71422b11d69113e627097fe82fe4322eed3c8cd04d5"
+    },
+    "assets/husk-rivet-devourer.glb": {
+      "bytes": 57876,
+      "hash": "6e677249c555728a8e84c841a920b49c2dd3087669d2abe03da78391ebbe659b"
+    },
+    "assets/husk-scale-captain.glb": {
+      "bytes": 126228,
+      "hash": "5ba0d1c645c38dadc0255f67b9efbbdf3e951b748e8857089004460c4081c31b"
+    },
+    "assets/husk-scale-drudge.glb": {
+      "bytes": 65728,
+      "hash": "45082368d46ceb80f8a0abdb9334dc84a2b93afc3824918dfc91c4305756023a"
+    },
+    "assets/husk-shedling.glb": {
+      "bytes": 62116,
+      "hash": "d8ab7c2d9d38de26f8cc2047816033627df7b093cfd85b476f901a583bfa67f5"
+    },
+    "assets/husk-specimen-alpha.glb": {
+      "bytes": 122648,
+      "hash": "0a8387154aaffb26f19eea58384e2c0050cb025506141d147331fe869998a406"
+    },
+    "assets/husk-throne-reclaimer.glb": {
+      "bytes": 210084,
+      "hash": "ee376eb594949a756986fe7e687f3a816578620fb7de6dbdcb014d59758ad7a3"
+    },
+    "assets/husk-toxin-censer.glb": {
+      "bytes": 58988,
+      "hash": "9de2ecd2bde7f21c001a1df1de54909c6f72898250a061ee4a2986a4a6005a82"
+    },
+    "assets/husk-vial-spitter.glb": {
+      "bytes": 62124,
+      "hash": "870af83e3a2827a47dfad18c683fa488d9b505f6187349b1b8eb2c6fc5e39162"
+    },
+    "assets/husk-wing-rover.glb": {
+      "bytes": 60008,
+      "hash": "366807c61d86c33aa7d7398b4a1ed7ecc3039db835fee1767705870d42993f38"
+    },
+    "assets/husk-wyrm-handler.glb": {
+      "bytes": 127352,
+      "hash": "ae5a662118dd8024d0bb9f527f5e95c372abd1907bdb8a63a633f192a0d39452"
     },
     "assets/icons/balance.svg": {
       "bytes": 372,
@@ -1856,6 +2056,10 @@
     "assets/mill-vole-pup.glb": {
       "bytes": 82584,
       "hash": "edce461618e111973f06d51df0e02aa125519e4bc9e92393a5574aa932f109f3"
+    },
+    "assets/mistgrave-town.glb": {
+      "bytes": 5722176,
+      "hash": "e98da736da73836f3fee2263320b0e037c5126638c799f8d810ba59fb2ebe865"
     },
     "assets/moon-crown.glb": {
       "bytes": 211948,
@@ -2345,9 +2549,29 @@
       "bytes": 15232,
       "hash": "1f24ad45a7a71bb3724ebd7f1ac87bb4378307c163531d1bd361f8fda2916d54"
     },
+    "assets/portraits/erosion-abyss-herald.svg": {
+      "bytes": 57070,
+      "hash": "3bc8f47738ba18995c448f48775c25092507bf3a9c1e5622096d9c6e9013ce9b"
+    },
+    "assets/portraits/erosion-alpha-hound.svg": {
+      "bytes": 52025,
+      "hash": "819a2eef149eaac7b9e0923ce7519f44fd0a802f885508f760f56ef6fdf3727d"
+    },
+    "assets/portraits/erosion-brood-scorpion.svg": {
+      "bytes": 55824,
+      "hash": "e408c81aede2660fcb11b90ce9ecaa0ce05b74ee65c0f5f4b9d4c1dbd18990c0"
+    },
     "assets/portraits/erosion-crawler.svg": {
       "bytes": 12369,
       "hash": "ade0779a23a6b7d5dbecb4436478fdbc879b1c330049cfac5ad4dafd3616c41f"
+    },
+    "assets/portraits/erosion-crystal-colossus.svg": {
+      "bytes": 51593,
+      "hash": "46b3c76146c6ae63c83d878a5d840a3402e9c004eac320606e04e193a15881bd"
+    },
+    "assets/portraits/erosion-crystallizer.svg": {
+      "bytes": 35654,
+      "hash": "1c1b6e1170e67f62312b3110fe3149ea2ad560e71dbac38fc0f248d1711db344"
     },
     "assets/portraits/erosion-hound.svg": {
       "bytes": 12702,
@@ -2357,13 +2581,33 @@
       "bytes": 27678,
       "hash": "87ffa3a0f3d28b0675f8871e36975faa45ef1a81967311b9afcc159759efd38d"
     },
+    "assets/portraits/erosion-ravager.svg": {
+      "bytes": 30126,
+      "hash": "576f877dc398ad997aa049bd1ce6db3312b2cc11d1f1a9bd8f45cf783ab8f320"
+    },
     "assets/portraits/erosion-rift-tyrant.svg": {
       "bytes": 49845,
       "hash": "8cbbafd3642cd3d9abad904ce7cc4c5fbe10692d58266b5544a2b6c55c8e2520"
     },
+    "assets/portraits/erosion-sapper.svg": {
+      "bytes": 11744,
+      "hash": "b5e366b2ab0c5529f7dfa1ce3ecba8f50115ea258f9d3d35bc2cf4a06dafa6fe"
+    },
     "assets/portraits/erosion-spitter.svg": {
       "bytes": 12486,
       "hash": "29fa02eea6176c4a03777fd1ec3c46f19a6886260951a5f890ff0893905b6cb1"
+    },
+    "assets/portraits/erosion-stalker.svg": {
+      "bytes": 19468,
+      "hash": "892948e2377761ef9ab7b8729dbd19017a16aea39856c60ba0dab8eb3883f615"
+    },
+    "assets/portraits/erosion-vanguard.svg": {
+      "bytes": 36646,
+      "hash": "adf79011bafbacc932a59f12e6f45fd7a2c17b7607d725ccfc39995ee86329b4"
+    },
+    "assets/portraits/erosion-weaver.svg": {
+      "bytes": 14735,
+      "hash": "984ef918b11d171e1a222b13172a9b360272825fa8aaf5abaebc3038816ce707"
     },
     "assets/portraits/erosion-wing.svg": {
       "bytes": 14668,
@@ -2477,6 +2721,86 @@
       "bytes": 6751,
       "hash": "3612162a6a0ab469ba48901275ad7974eecbbcdfc49bf4a1e47d54c5da508f02"
     },
+    "assets/portraits/grave-bell-matron.svg": {
+      "bytes": 50335,
+      "hash": "047c783531c973219a0ca42a24b0bce4283be75a268a873670b1005a8450c11b"
+    },
+    "assets/portraits/grave-bell-shade.svg": {
+      "bytes": 12486,
+      "hash": "620194d76665ee96b8bf8583aa99273fbdede1591d26925830f58daf4520ac74"
+    },
+    "assets/portraits/grave-burial-hound.svg": {
+      "bytes": 12358,
+      "hash": "a8b3b6cf21d18ce90f85f40bc55c2e3422f96e871383f329d72a06a9e399322d"
+    },
+    "assets/portraits/grave-coffin-crawler.svg": {
+      "bytes": 12490,
+      "hash": "992258ac4157673d10191d28b9aa364b044a9ba33cfb64d933285f93206dc5bf"
+    },
+    "assets/portraits/grave-corrupted-keeper.png": {
+      "bytes": 1576811,
+      "hash": "ebef32a9b30279420858403b12c6855108cb2e9f39eb68873630a465ab955bd7"
+    },
+    "assets/portraits/grave-corrupted-keeper.svg": {
+      "bytes": 238,
+      "hash": "bc33493fc1ef554454fbc9f39464c28404501845188a1778bd8e786e142b927d"
+    },
+    "assets/portraits/grave-crypt-behemoth.svg": {
+      "bytes": 27436,
+      "hash": "259acc56fca46fcb5046ce4b4b929132992944bcb0fbe2d7ae07e8566a04e619"
+    },
+    "assets/portraits/grave-drowned-caretaker.svg": {
+      "bytes": 12742,
+      "hash": "53fb798d4ad4d1d98f303754059e25a3314d083bd8ebff4a7c8745943104ef3e"
+    },
+    "assets/portraits/grave-gallows-crow.svg": {
+      "bytes": 12460,
+      "hash": "ec7d7adf34766be3b825243798dab772a85a766d4dde2d1971a74ca59da7023a"
+    },
+    "assets/portraits/grave-ghoul-patriarch.svg": {
+      "bytes": 27683,
+      "hash": "34593135986c6f563338e76edc558a724cae9abdc0caae880e6269531d69d639"
+    },
+    "assets/portraits/grave-graveyard-moth.svg": {
+      "bytes": 12960,
+      "hash": "2d9cc0afa55926b4376c47bd26b72505cd885956866c45755383b9e7f58456b3"
+    },
+    "assets/portraits/grave-hearth-poltergeist.svg": {
+      "bytes": 12743,
+      "hash": "aabf8c05be56feda7432ac773a7a1f54cddcd8f2310bd2e041d206a8173d0881"
+    },
+    "assets/portraits/grave-lantern-wisp.svg": {
+      "bytes": 12488,
+      "hash": "5016ff1eb81e31ab9adbb21cc91697f90020c72cdb3ac650542ff76c90f7f838"
+    },
+    "assets/portraits/grave-mourning-bride.svg": {
+      "bytes": 12739,
+      "hash": "10a5623fc1e4de64467bd682d4a348ce15ff3be638868b0ca639114949deead9"
+    },
+    "assets/portraits/grave-pale-mourner.svg": {
+      "bytes": 12737,
+      "hash": "5aa842d3e13713f70723c4532bbdd5e9b635123a3cd66acb561ac0bc98f5e766"
+    },
+    "assets/portraits/grave-shroud-caller.svg": {
+      "bytes": 27681,
+      "hash": "3e30871634a697d64c529e02e7c23af007c30546f764930d344fdce033ff21c4"
+    },
+    "assets/portraits/grave-tomb-scribe.svg": {
+      "bytes": 12487,
+      "hash": "1bdbe91fdd83d3609148132341e76146beb35f1623df9d8e03d9f0db340aa53e"
+    },
+    "assets/portraits/grave-undertaker-abomination.svg": {
+      "bytes": 50598,
+      "hash": "dce8a13bbaa7e84543849cafce6535019cb79403ea8c4836497982561ef21cbe"
+    },
+    "assets/portraits/grave-white-coffin.svg": {
+      "bytes": 50585,
+      "hash": "25e6952d0df49d796ceb5d5074d11babffaac55e8b2bb566da68fb49a56f648d"
+    },
+    "assets/portraits/grave-wraith-marshal.svg": {
+      "bytes": 27691,
+      "hash": "54b7890193c2604d5225abf29435d6084997779b2af3df42c657fd277ef7aae2"
+    },
     "assets/portraits/grey-prowler.svg": {
       "bytes": 10671,
       "hash": "521433f568655395b6abc32144103ba083081634f489a32115e0edfde1504042"
@@ -2508,6 +2832,86 @@
     "assets/portraits/hound.svg": {
       "bytes": 8721,
       "hash": "d3d0749f111aac0e69103960053d65d35b31e5fc45743ee8a25e0d70034ed427"
+    },
+    "assets/portraits/husk-blood-archivist.svg": {
+      "bytes": 12689,
+      "hash": "ea14554a26b9fe9441d81665ca5a8ff2a9581584940ecb0ea262d785e086101e"
+    },
+    "assets/portraits/husk-chimera-senior.svg": {
+      "bytes": 27244,
+      "hash": "7f9ac0a13f5221ed0208fed816a7154163f429dc5fd823127df93de4a493b2f4"
+    },
+    "assets/portraits/husk-claw-technician.svg": {
+      "bytes": 12436,
+      "hash": "0700942e502da335aa933dfcbeb4ad07786a82ae4fdcaf095166883828706338"
+    },
+    "assets/portraits/husk-fossil-stalker.svg": {
+      "bytes": 12608,
+      "hash": "20540fd2802663eae0cad1f1ee943118595d35724fdf575f3dfa7fc184e393f6"
+    },
+    "assets/portraits/husk-limb-sculptor.svg": {
+      "bytes": 49920,
+      "hash": "9178b9056355d89bbc2cbcec38befc1fc6d7cbbfb5d14f5aaa15ff05cfd7b005"
+    },
+    "assets/portraits/husk-nest-warden.svg": {
+      "bytes": 12605,
+      "hash": "013d8d7b132f7192e586716659f3c2dfb6b33ade059f46454179425528e0af24"
+    },
+    "assets/portraits/husk-pale-hydra.svg": {
+      "bytes": 50089,
+      "hash": "3a5f708f70f0bcdb4e1d42ca1a29efc041e4f160aa6390059b79981336ecf008"
+    },
+    "assets/portraits/husk-pit-runner.svg": {
+      "bytes": 12604,
+      "hash": "0c318a4c946a5e848bb57712bf9a066f66266ecaac66b45490f9b3af5bf58c68"
+    },
+    "assets/portraits/husk-professor.png": {
+      "bytes": 1576890,
+      "hash": "5c83620ada641447a241134bad404faf158af546ba23de1a4d318a098f1e80fa"
+    },
+    "assets/portraits/husk-professor.svg": {
+      "bytes": 230,
+      "hash": "2c73afc1b6e73f244e78c5f43f7086c1e09153dee4168c447fc9f61d889e2f3c"
+    },
+    "assets/portraits/husk-rivet-devourer.svg": {
+      "bytes": 12489,
+      "hash": "b084fe8fb8179a1dc7de9264af7da7c0d181715557b9eeec36378245829f1dd8"
+    },
+    "assets/portraits/husk-scale-captain.svg": {
+      "bytes": 27243,
+      "hash": "c8b37603af5842df512e885cd615b3ff470e9496a501eced10ae0c5025530315"
+    },
+    "assets/portraits/husk-scale-drudge.svg": {
+      "bytes": 12433,
+      "hash": "82ab8c7258ff069ffc7f7296fb3c81095f0cbd0ecdec1b22bac5d40bfb06db21"
+    },
+    "assets/portraits/husk-shedling.svg": {
+      "bytes": 12603,
+      "hash": "74a7d0659638a489edd9975427fd934b9d3ac6d0421c5de8ca710e136d736710"
+    },
+    "assets/portraits/husk-specimen-alpha.svg": {
+      "bytes": 27356,
+      "hash": "75cfd4d78006db66207ae27ec2ff4c042db67c3b1f9c3401f82b4fc81732490b"
+    },
+    "assets/portraits/husk-throne-reclaimer.svg": {
+      "bytes": 50345,
+      "hash": "6dc47592d9b982a1e0f446a48f60789b8b39b1d20d6f33926e05b8e1073ecaec"
+    },
+    "assets/portraits/husk-toxin-censer.svg": {
+      "bytes": 12488,
+      "hash": "ab2dd24d3427c2c80bba6ac348270149f8baa24bdb140e558575f885599d09ae"
+    },
+    "assets/portraits/husk-vial-spitter.svg": {
+      "bytes": 12606,
+      "hash": "855bc291f7730ebf0061671e4a762f12d933a4de5d647a3d6fb4793b698bbbe6"
+    },
+    "assets/portraits/husk-wing-rover.svg": {
+      "bytes": 12457,
+      "hash": "3620381454061f6860de1ce6a8fc161b119cba8148b8f87c8632501dac0b658b"
+    },
+    "assets/portraits/husk-wyrm-handler.svg": {
+      "bytes": 27230,
+      "hash": "dcb8d84a3d4768ae01ce4ec1b7b5ed0b06b516c86de053f4bf9f57c6158a0f1e"
     },
     "assets/portraits/insane-worker.svg": {
       "bytes": 6727,
@@ -2881,6 +3285,86 @@
       "bytes": 27424,
       "hash": "1ef1ba11638f7a764c927eab4c7a463180a3d76f7a4e2a73885fa7970c7b1b9d"
     },
+    "assets/portraits/shed-aegis-pawn.svg": {
+      "bytes": 17465,
+      "hash": "85f8aff4d081d3ca6c068801ee7b2d0837d2d35bca499dd7e9583800e07395cf"
+    },
+    "assets/portraits/shed-ashen-sexton.svg": {
+      "bytes": 27427,
+      "hash": "32e3956963a2256e54e8e41ef45423b6431f9a29b791cd265a6da5c6921048cd"
+    },
+    "assets/portraits/shed-bell-mechanist.svg": {
+      "bytes": 12489,
+      "hash": "4e18e24bf7ac7e8d77a4d800b7446a7892c867da61ad8b2a1c95cbd5cbf3ae2d"
+    },
+    "assets/portraits/shed-candle-drone.svg": {
+      "bytes": 12488,
+      "hash": "42b75b0326be0e048c2067581c5879dd08fca3a04e5dba03763afc6cb30d9bdb"
+    },
+    "assets/portraits/shed-cantor.svg": {
+      "bytes": 12482,
+      "hash": "60dd56d30e86025a90fc5ebf549f91fdea27a4c13cc28a3992f6c061ad2752ee"
+    },
+    "assets/portraits/shed-chapel-servo.svg": {
+      "bytes": 12487,
+      "hash": "f476396c11d89ba19ac1c50fc0c116c775ac1670ece2577ee3c47b020a83b29e"
+    },
+    "assets/portraits/shed-choir-archon.svg": {
+      "bytes": 50338,
+      "hash": "d6b6579f790af61ae4dd1491fb7fcc62b78e77f9c97e5af64130963eaf392af1"
+    },
+    "assets/portraits/shed-crimson-auditor.svg": {
+      "bytes": 27430,
+      "hash": "fe1cccdaf73f912bca005a7a072ca3bd5c3b4363c1ae6e648a9f7dba2eb721d9"
+    },
+    "assets/portraits/shed-dragon-lector.svg": {
+      "bytes": 27428,
+      "hash": "53698df55e93303a3c7b17a65ef6f5e5267f019ef0b5f5553b2664f60c1ce5c2"
+    },
+    "assets/portraits/shed-gear-deacon.svg": {
+      "bytes": 12486,
+      "hash": "3a3fa2ea49c15a5c8819d0c058e0a4a94da455591e8dea761b30dbbf04051933"
+    },
+    "assets/portraits/shed-halo-sentry.svg": {
+      "bytes": 16968,
+      "hash": "5cf52401514bb6d32615991c5be451c0c77551779a74fc284d6815c9625ef180"
+    },
+    "assets/portraits/shed-prismatic-cube.png": {
+      "bytes": 1576893,
+      "hash": "6784bf4db7cf8b59dcd1cdabb8176cbb300dfc4538f502b009bcca5a236e63d2"
+    },
+    "assets/portraits/shed-prismatic-cube.svg": {
+      "bytes": 235,
+      "hash": "6d4451904c9d019df1f57b024c916550ff2088da6ff8ac834e42eebf76fb74e4"
+    },
+    "assets/portraits/shed-reliquary-bishop.svg": {
+      "bytes": 27431,
+      "hash": "dacd01cfd3de5b91264aa4536975baf0bec91e141a07f5412fad1c3bfb86156f"
+    },
+    "assets/portraits/shed-reliquary-crab.svg": {
+      "bytes": 12489,
+      "hash": "2a09a3a2e7fbf183d0f87028d06b6717ec1bfc626b55dfe94919d4c766b39ff6"
+    },
+    "assets/portraits/shed-rune-moth.svg": {
+      "bytes": 12954,
+      "hash": "581bcd5a94f1f937b3712febcddb71138d2c069954c9f889ea38048401aaf71e"
+    },
+    "assets/portraits/shed-sanctum-lancer.svg": {
+      "bytes": 50346,
+      "hash": "6f33a177502306170ebfff45ab2b08843c85f776d321ffb6a65d38f9b6b143e7"
+    },
+    "assets/portraits/shed-scripture-turret.svg": {
+      "bytes": 12492,
+      "hash": "9c74fb6213f6b267d7a2d2c72d136fa922b52a9627fd8e0e869b06620115ec22"
+    },
+    "assets/portraits/shed-votive-colossus.svg": {
+      "bytes": 50339,
+      "hash": "4b2a8e9f4a0d50d5228f965840108e3b3b2adffcb88333a0a466e7a354bb5926"
+    },
+    "assets/portraits/shed-votive-hound.svg": {
+      "bytes": 12606,
+      "hash": "bb9920897723a6bc0d36629ff334330165396528165733065bdfde81249f0d52"
+    },
     "assets/portraits/shell-gatherer.svg": {
       "bytes": 9940,
       "hash": "3fbb0bcdfad43b668d586aef7999cf7993be11d39ec06a0a1293d6643e86bdfa"
@@ -3125,6 +3609,14 @@
       "bytes": 952380,
       "hash": "17240bce43835645c356bc795ed150d876e885fb6825d7e21d736b7fbdf178fd"
     },
+    "assets/preview-dragonhusk-laboratory.glb": {
+      "bytes": 1346524,
+      "hash": "e72763ef2a0c03a2283ead2c93e08414cb9020544ef684b547707418b064d554"
+    },
+    "assets/preview-dragonhusk-sanctum.glb": {
+      "bytes": 1845112,
+      "hash": "c3e58164a86cde99d8db1c370265ece1ca00d66991db280d3c2de4c62cd95f21"
+    },
     "assets/preview-duel-arena.glb": {
       "bytes": 2006132,
       "hash": "b6b3d1fe503f8f0e3a786bb07411f65f7938f73c8d7f9d457235ef65a6b5077c"
@@ -3160,6 +3652,10 @@
     "assets/preview-mill.glb": {
       "bytes": 1250428,
       "hash": "edc6ce95fd0dd2a5673618a8f5d281b197f5acf9c13f67f803fc0f31696b33ed"
+    },
+    "assets/preview-mistgrave-town.glb": {
+      "bytes": 2537728,
+      "hash": "b9352f8846f6d6965bc274d36f6f3ac5db72a4f7c849ee7ab2b65664394eb49c"
     },
     "assets/preview-nexus.glb": {
       "bytes": 1037764,
@@ -3368,6 +3864,82 @@
     "assets/shard-sprite.glb": {
       "bytes": 117244,
       "hash": "0f2dbd95a21ef3632590ca93a3b59e44e7634cdbec859a11fef48e8e94f32006"
+    },
+    "assets/shed-aegis-pawn.glb": {
+      "bytes": 83632,
+      "hash": "87cc06ca95e026fb984100e559f37d03216b626c189930bad94366a24ef4fe4f"
+    },
+    "assets/shed-ashen-sexton.glb": {
+      "bytes": 122932,
+      "hash": "adb26ad81fa2f4bd2b2b58f74eae33cd8fdd6191dad1e4ec6f922bb28b05afac"
+    },
+    "assets/shed-bell-mechanist.glb": {
+      "bytes": 64588,
+      "hash": "e0b05f014e5ea88825225369dc1e00a3074daaf97fc398efc5d60883bc1d72dc"
+    },
+    "assets/shed-candle-drone.glb": {
+      "bytes": 57848,
+      "hash": "c73fd91b6df7b05b89b7a6ed6d70fcb0e0ecd7500d2d00035b547ac6eb0d42ce"
+    },
+    "assets/shed-cantor.glb": {
+      "bytes": 62332,
+      "hash": "09220f3a96265adcfc1e0bdefe2f03725a6b5b497152bf14132a2636e8b3831e"
+    },
+    "assets/shed-chapel-servo.glb": {
+      "bytes": 62328,
+      "hash": "9c8bdb394abaaf127ae28de170db366d1c00d33c44b35e267792e71f7f08be0d"
+    },
+    "assets/shed-choir-archon.glb": {
+      "bytes": 212216,
+      "hash": "ed2e6bac16f8af276813f413465efd32c094768c0c985d03111888f5f1ac9c7e"
+    },
+    "assets/shed-crimson-auditor.glb": {
+      "bytes": 122944,
+      "hash": "2387a493286656aad84166f8716f37a45cb55c325b71837285706f8bfc12dded"
+    },
+    "assets/shed-dragon-lector.glb": {
+      "bytes": 122944,
+      "hash": "ba4e066c5912fa927feea12a314b39b123f502c3d3dd33d779e0a6c3b3057f13"
+    },
+    "assets/shed-gear-deacon.glb": {
+      "bytes": 62352,
+      "hash": "60c92258bcf0a1c4c44acb4c532356c07fef0789e99d5cd735d78fa1fffcb4b0"
+    },
+    "assets/shed-halo-sentry.glb": {
+      "bytes": 79428,
+      "hash": "ebcbc5e65b5c73011ea7e420ba16a3e0e2945e1f138f721e446f9af3add5a5fe"
+    },
+    "assets/shed-prismatic-cube.glb": {
+      "bytes": 400160,
+      "hash": "6568cdda73a20b9f7a5670b8f06d908bff7f00e312c0c76726912934da347f1d"
+    },
+    "assets/shed-reliquary-bishop.glb": {
+      "bytes": 122900,
+      "hash": "fc36224cc34f6909827a74c547d4f01f0f9bd0a16a62753ab50feb858ee95c33"
+    },
+    "assets/shed-reliquary-crab.glb": {
+      "bytes": 56736,
+      "hash": "ed41236f945cfd54dcc13e6ad4b1228a38b6eeec613d4c816b684f7fb0e973fc"
+    },
+    "assets/shed-rune-moth.glb": {
+      "bytes": 63112,
+      "hash": "081e4cbb9df7b2988517861341f143718bf7581a13592d1822cca2ac6ed37bed"
+    },
+    "assets/shed-sanctum-lancer.glb": {
+      "bytes": 215692,
+      "hash": "23c7320c08535199982478119352c719612d1e2bf6794b12e7be83f90730d386"
+    },
+    "assets/shed-scripture-turret.glb": {
+      "bytes": 58948,
+      "hash": "9c8cc0292c9604f959231f9fef2720078f258df4f9bc3508de5a80b9fabde00f"
+    },
+    "assets/shed-votive-colossus.glb": {
+      "bytes": 212256,
+      "hash": "7a9d010669a649647b575135a333ce40295b2830915f07c1ef3a6dad5c1d0ab9"
+    },
+    "assets/shed-votive-hound.glb": {
+      "bytes": 62028,
+      "hash": "611971cd03d0d8ea7aea56eaeb7a5bd9fd09c820477cc0df947499c5ca47da93"
     },
     "assets/shell-gatherer.glb": {
       "bytes": 48644,

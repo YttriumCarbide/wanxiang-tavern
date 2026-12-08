@@ -10,9 +10,7 @@ import { ARENA_QUALIFIER_ENEMIES } from './arena-qualifier-adversaries.js';
 import { SILVER_CROWN_SYNDICATE_ENEMIES } from './silver-crown-syndicate-adversaries.js';
 import { NEW_DUNGEON_REGIONS } from './new-dungeon-regions.js';
 
-export const MAP_API_ONLY_DUNGEONS = Object.freeze([
-  'clocktower-radiant',
-]);
+export const MAP_API_ONLY_DUNGEONS = Object.freeze(['clocktower-radiant']);
 export const DUNGEON_SCENE_IDS = Object.freeze(['duel-arena', 'silver-shield-exhibition']);
 
 /** Existing art themes, fixed environment rules and mainline/regional exploration graphs. */

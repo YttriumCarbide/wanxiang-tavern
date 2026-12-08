@@ -298,8 +298,18 @@ export const SKIRMISH_ECOLOGIES = Object.freeze({
       'graveGraveyardMoth',
       'gravePaleMourner',
     ],
-    elites: ['graveGhoulPatriarch', 'graveWraithMarshal', 'graveCryptBehemoth', 'graveShroudCaller'],
-    bosses: ['graveUndertakerAbomination', 'graveWhiteCoffin', 'graveBellMatron', 'graveCorruptedKeeper'],
+    elites: [
+      'graveGhoulPatriarch',
+      'graveWraithMarshal',
+      'graveCryptBehemoth',
+      'graveShroudCaller',
+    ],
+    bosses: [
+      'graveUndertakerAbomination',
+      'graveWhiteCoffin',
+      'graveBellMatron',
+      'graveCorruptedKeeper',
+    ],
     ingredients: ['mushroom', 'garlic', 'wine', 'frost-oyster', 'stargrain'],
   }),
   dragonhuskSanctum: Object.freeze({

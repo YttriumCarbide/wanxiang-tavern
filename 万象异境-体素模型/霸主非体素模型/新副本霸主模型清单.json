@@ -1,0 +1,18 @@
+{
+  "source": "建模工具/build_new_dungeon_overlords.py",
+  "models": [
+    "grave-corrupted-keeper",
+    "shed-prismatic-cube",
+    "husk-professor"
+  ],
+  "animations": [
+    "Idle",
+    "Charge_Up",
+    "Normal_Attack",
+    "Special_Attack",
+    "Special_Action",
+    "Talon_Rend",
+    "Break_Stagger"
+  ],
+  "previewDir": "万象酒馆-Demo/.runtime/new-dungeon-overlord-previews"
+}

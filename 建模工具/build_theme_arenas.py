@@ -772,7 +772,15 @@ def relic(s):
 def mistgrave_town(s):
     s.base()
     s.path(
-        [(-7.1, -7.7), (-9.0, -5.3), (-8.2, -2.8), (-10.0, -0.2), (-9.1, 2.6), (-11.2, 5.3), (-7.2, 7.8)],
+        [
+            (-7.1, -7.7),
+            (-9.0, -5.3),
+            (-8.2, -2.8),
+            (-10.0, -0.2),
+            (-9.1, 2.6),
+            (-11.2, 5.3),
+            (-7.2, 7.8),
+        ],
         0.94,
         "71627c",
         "Old_Town_Cobble_Road",
@@ -812,8 +820,12 @@ def mistgrave_town(s):
         s.lantern(x, z, name="Purple_Grave_Lantern")
     for x, z in [(-13.2, 1.2), (-9.0, -4.2), (-12.0, 7.7)]:
         s.line((x, 0.12, z), (x - 0.12, 0.72, z - 0.18), 0.16, "403449", "Dead_Tree_Trunk")
-        s.line((x - 0.1, 0.54, z - 0.12), (x + 0.62, 0.88, z - 0.32), 0.1, "55455e", "Dead_Tree_Branch")
-        s.line((x - 0.08, 0.53, z - 0.12), (x - 0.5, 0.96, z + 0.2), 0.09, "55455e", "Dead_Tree_Branch")
+        s.line(
+            (x - 0.1, 0.54, z - 0.12), (x + 0.62, 0.88, z - 0.32), 0.1, "55455e", "Dead_Tree_Branch"
+        )
+        s.line(
+            (x - 0.08, 0.53, z - 0.12), (x - 0.5, 0.96, z + 0.2), 0.09, "55455e", "Dead_Tree_Branch"
+        )
     for x, z in [(-8.0, -2.5), (-9.2, 4.1), (-12.7, -2.9)]:
         s.ring(x, 0.65, z, 0.32, 0.52, "aa8bc0", "Drifting_Spirit_Ring", True)
 
@@ -821,7 +833,15 @@ def mistgrave_town(s):
 def dragonhusk_sanctum(s):
     s.base()
     s.path(
-        [(-7.1, -7.6), (-8.9, -5.7), (-8.2, -3.0), (-10.1, -0.8), (-9.5, 2.1), (-11.3, 4.8), (-7.15, 7.7)],
+        [
+            (-7.1, -7.6),
+            (-8.9, -5.7),
+            (-8.2, -3.0),
+            (-10.1, -0.8),
+            (-9.5, 2.1),
+            (-11.3, 4.8),
+            (-7.15, 7.7),
+        ],
         1.0,
         "e0d0b4",
         "Ivory_Processional_Walk",
@@ -837,7 +857,16 @@ def dragonhusk_sanctum(s):
     # Side altars and a still-running mechanical reliquary.
     s.b(-9.25, 0.16, -5.4, 2.4, 0.24, 2.5, "a8443c", "Reliquary_Altar_Base")
     for level in range(4):
-        s.b(-9.25, 0.36 + level * 0.23, -5.4, 1.85 - level * 0.22, 0.2, 1.95 - level * 0.2, "e2d2b6", "Reliquary_Altar")
+        s.b(
+            -9.25,
+            0.36 + level * 0.23,
+            -5.4,
+            1.85 - level * 0.22,
+            0.2,
+            1.95 - level * 0.2,
+            "e2d2b6",
+            "Reliquary_Altar",
+        )
     s.b(-9.25, 1.34, -5.4, 0.72, 0.44, 0.72, "c45542", "Dragonhusk_Capsule", True)
     for radius in [0.7, 1.0, 1.28]:
         s.ring(-9.25, 1.55, -5.4, radius, radius, "d4b36e", "Altar_Orbit_Ring", True)
@@ -862,7 +891,15 @@ def dragonhusk_sanctum(s):
 def dragonhusk_laboratory(s):
     s.base()
     s.path(
-        [(-7.0, -7.7), (-8.4, -5.1), (-8.1, -2.8), (-10.0, -0.4), (-9.1, 2.4), (-11.3, 5.0), (-7.2, 7.8)],
+        [
+            (-7.0, -7.7),
+            (-8.4, -5.1),
+            (-8.1, -2.8),
+            (-10.0, -0.4),
+            (-9.1, 2.4),
+            (-11.3, 5.0),
+            (-7.2, 7.8),
+        ],
         0.92,
         "b5a28e",
         "Cracked_Ivory_Lab_Walk",
@@ -887,7 +924,9 @@ def dragonhusk_laboratory(s):
         for x in [-10.55, -9.7, -8.85]:
             s.b(x, 0.42, z, 0.16, 0.62, 0.16, "d3c2a7", "Broken_Conduit_Pylon")
             s.b(x, 0.8, z, 0.23, 0.12, 0.23, "c94f42", "Warning_Lamp", True)
-        s.line((-10.9, 0.45, z - 0.4), (-8.4, 0.42, z + 0.4), 0.11, "b77958", "Exposed_Dragonhusk_Pipe")
+        s.line(
+            (-10.9, 0.45, z - 0.4), (-8.4, 0.42, z + 0.4), 0.11, "b77958", "Exposed_Dragonhusk_Pipe"
+        )
     # A toppled record desk and scorched research folios provide readable laboratory props.
     s.b(-8.2, 0.36, -5.7, 2.2, 0.22, 1.0, "69564b", "Overturned_Research_Desk")
     s.b(-8.4, 0.62, -5.75, 1.2, 0.08, 0.7, "d7c6a9", "Scorched_Research_Folio")

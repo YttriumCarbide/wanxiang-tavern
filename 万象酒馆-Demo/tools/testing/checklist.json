@@ -1,9 +1,14 @@
 {
-  "scopes": ["quality", "core", "onboarding"],
+  "scopes": ["quality", "core", "models"],
   "coreFiles": [
     "tests/enemy-taxonomy.test.js",
     "tests/monsters-overlords.test.js",
-    "tests/enemy-base-values.test.js"
+    "tests/enemy-base-values.test.js",
+    "tests/new-dungeons.test.js",
+    "tests/exploration.test.js",
+    "tests/content-topology-region-probes.test.js",
+    "tests/worldbook.test.js",
+    "tests/assets.test.js"
   ],
   "browserConcurrency": 2
 }

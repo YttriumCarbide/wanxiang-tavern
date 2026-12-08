@@ -207,7 +207,9 @@ def add_part(
 
 def build_keeper(config, armature, materials):
     p = config["palette"]
-    add_part(armature, materials["cloth"], "Robe_Core", (-0.12, 0, 1.32), (0.86, 0.72, 1.52), "sphere")
+    add_part(
+        armature, materials["cloth"], "Robe_Core", (-0.12, 0, 1.32), (0.86, 0.72, 1.52), "sphere"
+    )
     for index in range(5):
         z = 0.42 + index * 0.29
         radius = 0.76 - index * 0.095
@@ -219,23 +221,118 @@ def build_keeper(config, armature, materials):
             (radius, radius * 0.86, 0.26),
             "cube",
         )
-    add_part(armature, materials["metal"], "Shoulder_Corruption", (-0.03, 0, 2.52), (0.78, 1.18, 0.48), "ico")
+    add_part(
+        armature,
+        materials["metal"],
+        "Shoulder_Corruption",
+        (-0.03, 0, 2.52),
+        (0.78, 1.18, 0.48),
+        "ico",
+    )
     add_part(armature, materials["skin"], "Keeper_Neck", (0.05, 0, 2.78), (0.24, 0.28, 0.38))
-    add_part(armature, materials["bone"], "Keeper_Skull", (0.12, 0, 3.25), (0.48, 0.44, 0.56), "ico", "Head")
-    add_part(armature, materials["cloth"], "Burial_Hood", (-0.16, 0, 3.5), (0.58, 0.57, 0.24), "cube", "Head")
+    add_part(
+        armature,
+        materials["bone"],
+        "Keeper_Skull",
+        (0.12, 0, 3.25),
+        (0.48, 0.44, 0.56),
+        "ico",
+        "Head",
+    )
+    add_part(
+        armature,
+        materials["cloth"],
+        "Burial_Hood",
+        (-0.16, 0, 3.5),
+        (0.58, 0.57, 0.24),
+        "cube",
+        "Head",
+    )
     for side in (-1, 1):
-        add_part(armature, materials["glow"], f"Keeper_Eye_{side}", (0.48, side * 0.16, 3.32), (0.07, 0.09, 0.08), "ico", "Head")
-        add_part(armature, materials["bone"], f"Robe_Clavicle_{side}", (0.0, side * 0.56, 2.55), (0.55, 0.42, 0.4), "ico")
-        add_part(armature, materials["robe"], f"Robe_Sleeve_{side}", (0.18, side * 0.69, 2.02), (0.34, 0.35, 0.78), "sphere", f"Arm_{'L' if side > 0 else 'R'}")
-        add_part(armature, materials["skin"], f"Keeper_Hand_{side}", (0.32, side * 0.72, 1.47), (0.18, 0.19, 0.24), "ico", f"Arm_{'L' if side > 0 else 'R'}")
-    add_part(armature, materials["metal"], "Burial_Shovel_Handle", (0.46, -0.88, 1.43), (0.11, 0.11, 2.5), "cylinder", "Arm_R", rotation=(0, 0.08, -0.12))
-    add_part(armature, materials["bone"], "Burial_Shovel_Blade", (0.59, -0.91, 0.28), (0.34, 0.16, 0.46), "cube", "Arm_R")
+        add_part(
+            armature,
+            materials["glow"],
+            f"Keeper_Eye_{side}",
+            (0.48, side * 0.16, 3.32),
+            (0.07, 0.09, 0.08),
+            "ico",
+            "Head",
+        )
+        add_part(
+            armature,
+            materials["bone"],
+            f"Robe_Clavicle_{side}",
+            (0.0, side * 0.56, 2.55),
+            (0.55, 0.42, 0.4),
+            "ico",
+        )
+        add_part(
+            armature,
+            materials["robe"],
+            f"Robe_Sleeve_{side}",
+            (0.18, side * 0.69, 2.02),
+            (0.34, 0.35, 0.78),
+            "sphere",
+            f"Arm_{'L' if side > 0 else 'R'}",
+        )
+        add_part(
+            armature,
+            materials["skin"],
+            f"Keeper_Hand_{side}",
+            (0.32, side * 0.72, 1.47),
+            (0.18, 0.19, 0.24),
+            "ico",
+            f"Arm_{'L' if side > 0 else 'R'}",
+        )
+    add_part(
+        armature,
+        materials["metal"],
+        "Burial_Shovel_Handle",
+        (0.46, -0.88, 1.43),
+        (0.11, 0.11, 2.5),
+        "cylinder",
+        "Arm_R",
+        rotation=(0, 0.08, -0.12),
+    )
+    add_part(
+        armature,
+        materials["bone"],
+        "Burial_Shovel_Blade",
+        (0.59, -0.91, 0.28),
+        (0.34, 0.16, 0.46),
+        "cube",
+        "Arm_R",
+    )
     add_part(armature, materials["metal"], "Keeper_Badge", (0.46, 0, 2.4), (0.12, 0.2, 0.19), "ico")
-    add_part(armature, materials["glow"], "Keeper_Chain_Seal", (-0.24, 0, 2.12), (0.64, 0.04), "torus", rotation=(math.pi / 2, 0, 0))
+    add_part(
+        armature,
+        materials["glow"],
+        "Keeper_Chain_Seal",
+        (-0.24, 0, 2.12),
+        (0.64, 0.04),
+        "torus",
+        rotation=(math.pi / 2, 0, 0),
+    )
     for strand in range(3):
         side = strand - 1
-        add_part(armature, materials["bone"], f"Spirit_Orbit_{strand}", (-0.06 + side * 0.12, side * 0.87, 2.1 + strand * 0.36), (0.19, 0.18, 0.27), "ico", "Root")
-        add_part(armature, materials["glow"], f"Spirit_Eye_{strand}", (0.13 + side * 0.12, side * 0.96, 2.18 + strand * 0.36), (0.055, 0.06, 0.06), "ico", "Root")
+        add_part(
+            armature,
+            materials["bone"],
+            f"Spirit_Orbit_{strand}",
+            (-0.06 + side * 0.12, side * 0.87, 2.1 + strand * 0.36),
+            (0.19, 0.18, 0.27),
+            "ico",
+            "Root",
+        )
+        add_part(
+            armature,
+            materials["glow"],
+            f"Spirit_Eye_{strand}",
+            (0.13 + side * 0.12, side * 0.96, 2.18 + strand * 0.36),
+            (0.055, 0.06, 0.06),
+            "ico",
+            "Root",
+        )
     for index in range(7):
         angle = math.tau * index / 7
         add_part(
@@ -262,7 +359,15 @@ def build_cube(config, armature, materials):
         ]
     ):
         bone = "Rotor" if index else "Root"
-        add_part(armature, materials[material_name], f"Prismatic_Cube_Facet_{index}", location, scale, "cube", bone)
+        add_part(
+            armature,
+            materials[material_name],
+            f"Prismatic_Cube_Facet_{index}",
+            location,
+            scale,
+            "cube",
+            bone,
+        )
     for side in (-1, 1):
         for face in range(4):
             angle = face * math.pi / 2
@@ -286,9 +391,21 @@ def build_cube(config, armature, materials):
             (radius, 0.045),
             "torus",
             "Root",
-            rotation=(math.radians(28 + index * 46), math.radians(index * 38), math.radians(index * 24)),
+            rotation=(
+                math.radians(28 + index * 46),
+                math.radians(index * 38),
+                math.radians(index * 24),
+            ),
         )
-    add_part(armature, materials["glow"], "Dragonhusk_Core", (1.22, 0, 2.55), (0.35, 0.35, 0.35), "ico", "Rotor")
+    add_part(
+        armature,
+        materials["glow"],
+        "Dragonhusk_Core",
+        (1.22, 0, 2.55),
+        (0.35, 0.35, 0.35),
+        "ico",
+        "Rotor",
+    )
     for index in range(12):
         angle = math.tau * index / 12
         add_part(
@@ -303,26 +420,140 @@ def build_cube(config, armature, materials):
 
 
 def build_professor(config, armature, materials):
-    add_part(armature, materials["dark"], "Digitigrade_Hips", (-0.06, 0, 1.2), (0.58, 0.66, 0.56), "ico")
+    add_part(
+        armature, materials["dark"], "Digitigrade_Hips", (-0.06, 0, 1.2), (0.58, 0.66, 0.56), "ico"
+    )
     for side in (-1, 1):
-        add_part(armature, materials["dark"], f"Thigh_{side}", (-0.02, side * 0.34, 0.78), (0.34, 0.34, 0.74), "sphere", "Root")
-        add_part(armature, materials["scale"], f"Shin_{side}", (0.25, side * 0.34, 0.36), (0.23, 0.25, 0.56), "ico", "Root")
-        add_part(armature, materials["dark"], f"Clawed_Foot_{side}", (0.47, side * 0.35, 0.13), (0.48, 0.28, 0.18), "cube", "Root")
-        add_part(armature, materials["coat"], f"Coat_Tail_Flap_{side}", (-0.36, side * 0.4, 1.12), (0.48, 0.13, 1.1), "cube", "Torso", rotation=(0, side * 0.1, side * 0.13))
-    add_part(armature, materials["scale"], "Scaled_Torso", (0.02, 0, 1.83), (0.56, 0.55, 0.94), "ico")
-    add_part(armature, materials["coat"], "Tattered_Labcoat_Back", (-0.28, 0, 1.76), (0.18, 0.83, 1.28), "cube")
-    add_part(armature, materials["coat"], "Researcher_Coat_Front", (0.4, 0, 1.74), (0.16, 0.68, 1.1), "cube")
-    add_part(armature, materials["bone"], "Researcher_Collar", (0.25, 0, 2.43), (0.24, 0.83, 0.18), "cube")
+        add_part(
+            armature,
+            materials["dark"],
+            f"Thigh_{side}",
+            (-0.02, side * 0.34, 0.78),
+            (0.34, 0.34, 0.74),
+            "sphere",
+            "Root",
+        )
+        add_part(
+            armature,
+            materials["scale"],
+            f"Shin_{side}",
+            (0.25, side * 0.34, 0.36),
+            (0.23, 0.25, 0.56),
+            "ico",
+            "Root",
+        )
+        add_part(
+            armature,
+            materials["dark"],
+            f"Clawed_Foot_{side}",
+            (0.47, side * 0.35, 0.13),
+            (0.48, 0.28, 0.18),
+            "cube",
+            "Root",
+        )
+        add_part(
+            armature,
+            materials["coat"],
+            f"Coat_Tail_Flap_{side}",
+            (-0.36, side * 0.4, 1.12),
+            (0.48, 0.13, 1.1),
+            "cube",
+            "Torso",
+            rotation=(0, side * 0.1, side * 0.13),
+        )
+    add_part(
+        armature, materials["scale"], "Scaled_Torso", (0.02, 0, 1.83), (0.56, 0.55, 0.94), "ico"
+    )
+    add_part(
+        armature,
+        materials["coat"],
+        "Tattered_Labcoat_Back",
+        (-0.28, 0, 1.76),
+        (0.18, 0.83, 1.28),
+        "cube",
+    )
+    add_part(
+        armature,
+        materials["coat"],
+        "Researcher_Coat_Front",
+        (0.4, 0, 1.74),
+        (0.16, 0.68, 1.1),
+        "cube",
+    )
+    add_part(
+        armature,
+        materials["bone"],
+        "Researcher_Collar",
+        (0.25, 0, 2.43),
+        (0.24, 0.83, 0.18),
+        "cube",
+    )
     add_part(armature, materials["skin"], "Neck", (0.23, 0, 2.48), (0.22, 0.25, 0.34), "sphere")
-    add_part(armature, materials["scale"], "Professor_Head", (0.36, 0, 2.92), (0.4, 0.42, 0.48), "ico", "Head")
-    add_part(armature, materials["scale"], "Long_Apron_Snout", (0.73, 0, 2.76), (0.43, 0.28, 0.22), "ico", "Head")
+    add_part(
+        armature,
+        materials["scale"],
+        "Professor_Head",
+        (0.36, 0, 2.92),
+        (0.4, 0.42, 0.48),
+        "ico",
+        "Head",
+    )
+    add_part(
+        armature,
+        materials["scale"],
+        "Long_Apron_Snout",
+        (0.73, 0, 2.76),
+        (0.43, 0.28, 0.22),
+        "ico",
+        "Head",
+    )
     add_part(armature, materials["dark"], "Jaw", (0.62, 0, 2.62), (0.3, 0.24, 0.13), "cube", "Head")
     for side in (-1, 1):
-        add_part(armature, materials["glow"], f"Professor_Eye_{side}", (0.63, side * 0.22, 3.02), (0.075, 0.07, 0.07), "ico", "Head")
-        add_part(armature, materials["bone"], f"Short_Horn_{side}", (0.17, side * 0.3, 3.26), (0.14, 0.15, 0.34), "cylinder", "Head", rotation=(0, -0.28, side * 0.18))
-        add_part(armature, materials["scale"], f"Shoulder_Plate_{side}", (0.04, side * 0.62, 2.24), (0.42, 0.36, 0.36), "ico")
-        add_part(armature, materials["scale"], f"Scaled_Arm_{side}", (0.28, side * 0.69, 1.83), (0.27, 0.3, 0.67), "sphere", f"Arm_{'L' if side > 0 else 'R'}")
-        add_part(armature, materials["dark"], f"Claw_Palm_{side}", (0.54, side * 0.72, 1.31), (0.25, 0.25, 0.23), "ico", f"Arm_{'L' if side > 0 else 'R'}")
+        add_part(
+            armature,
+            materials["glow"],
+            f"Professor_Eye_{side}",
+            (0.63, side * 0.22, 3.02),
+            (0.075, 0.07, 0.07),
+            "ico",
+            "Head",
+        )
+        add_part(
+            armature,
+            materials["bone"],
+            f"Short_Horn_{side}",
+            (0.17, side * 0.3, 3.26),
+            (0.14, 0.15, 0.34),
+            "cylinder",
+            "Head",
+            rotation=(0, -0.28, side * 0.18),
+        )
+        add_part(
+            armature,
+            materials["scale"],
+            f"Shoulder_Plate_{side}",
+            (0.04, side * 0.62, 2.24),
+            (0.42, 0.36, 0.36),
+            "ico",
+        )
+        add_part(
+            armature,
+            materials["scale"],
+            f"Scaled_Arm_{side}",
+            (0.28, side * 0.69, 1.83),
+            (0.27, 0.3, 0.67),
+            "sphere",
+            f"Arm_{'L' if side > 0 else 'R'}",
+        )
+        add_part(
+            armature,
+            materials["dark"],
+            f"Claw_Palm_{side}",
+            (0.54, side * 0.72, 1.31),
+            (0.25, 0.25, 0.23),
+            "ico",
+            f"Arm_{'L' if side > 0 else 'R'}",
+        )
         for claw in range(3):
             add_part(
                 armature,
@@ -335,19 +566,54 @@ def build_professor(config, armature, materials):
             )
     for index in range(12):
         z = 2.42 - index * 0.105
-        add_part(armature, materials["scale"], f"Dorsal_Spine_{index}", (-0.2 - index * 0.04, 0, z), (0.16, 0.18, 0.24), "ico")
+        add_part(
+            armature,
+            materials["scale"],
+            f"Dorsal_Spine_{index}",
+            (-0.2 - index * 0.04, 0, z),
+            (0.16, 0.18, 0.24),
+            "ico",
+        )
     for index in range(10):
         t = index / 9
         x = -0.36 - t * 1.65
         z = 1.47 - t * 0.52 + math.sin(t * math.pi) * 0.25
         y = math.sin(t * math.pi * 1.4) * 0.18
         size = 0.28 * (1 - t * 0.58)
-        add_part(armature, materials["scale"], f"Professor_Tail_{index}", (x, y, z), (0.38 - t * 0.17, size, size), "ico", "Tail")
-    add_part(armature, materials["bone"], "Research_Stylus", (0.82, -0.95, 1.42), (0.08, 0.09, 1.2), "cylinder", "Arm_R", rotation=(0, 0.1, -0.16))
-    add_part(armature, materials["dark"], "Burnt_Ledger", (0.68, 0.82, 2.0), (0.12, 0.5, 0.72), "cube")
-    add_part(armature, materials["bone"], "Ledger_Latch", (0.77, 0.87, 2.0), (0.08, 0.12, 0.19), "cube")
+        add_part(
+            armature,
+            materials["scale"],
+            f"Professor_Tail_{index}",
+            (x, y, z),
+            (0.38 - t * 0.17, size, size),
+            "ico",
+            "Tail",
+        )
+    add_part(
+        armature,
+        materials["bone"],
+        "Research_Stylus",
+        (0.82, -0.95, 1.42),
+        (0.08, 0.09, 1.2),
+        "cylinder",
+        "Arm_R",
+        rotation=(0, 0.1, -0.16),
+    )
+    add_part(
+        armature, materials["dark"], "Burnt_Ledger", (0.68, 0.82, 2.0), (0.12, 0.5, 0.72), "cube"
+    )
+    add_part(
+        armature, materials["bone"], "Ledger_Latch", (0.77, 0.87, 2.0), (0.08, 0.12, 0.19), "cube"
+    )
     for side in (-1, 1):
-        add_part(armature, materials["glow"], f"Dragonhusk_Graft_{side}", (0.52, side * 0.4, 1.95), (0.1, 0.12, 0.48), "ico")
+        add_part(
+            armature,
+            materials["glow"],
+            f"Dragonhusk_Graft_{side}",
+            (0.52, side * 0.4, 1.95),
+            (0.1, 0.12, 0.48),
+            "ico",
+        )
 
 
 def build_animations(armature, is_cube=False):
@@ -370,28 +636,68 @@ def build_animations(armature, is_cube=False):
                 37: {"Root": {"location": (0, 0, 0.09)}},
             },
             "Normal_Attack": {
-                13: {"Arm_R": {"rotation_euler": (0.12, 0.0, -0.42)}, "Rotor": {"rotation_euler": (0.18, 0.16, 0.12)}},
-                25: {"Arm_R": {"rotation_euler": (-0.08, 0.0, 0.58)}, "Torso": {"rotation_euler": (0.0, 0.12, 0.0)}, "Rotor": {"rotation_euler": (-0.14, -0.12, 0.08)}},
+                13: {
+                    "Arm_R": {"rotation_euler": (0.12, 0.0, -0.42)},
+                    "Rotor": {"rotation_euler": (0.18, 0.16, 0.12)},
+                },
+                25: {
+                    "Arm_R": {"rotation_euler": (-0.08, 0.0, 0.58)},
+                    "Torso": {"rotation_euler": (0.0, 0.12, 0.0)},
+                    "Rotor": {"rotation_euler": (-0.14, -0.12, 0.08)},
+                },
                 37: {"Arm_R": {"rotation_euler": (0, 0, 0.14)}},
             },
             "Special_Attack": {
-                13: {"Arm_L": {"rotation_euler": (0.2, 0.0, 0.42)}, "Arm_R": {"rotation_euler": (0.2, 0.0, -0.42)}},
-                25: {"Root": {"location": (0, 0, 0.16)}, "Torso": {"rotation_euler": (-0.14, 0.0, 0.0)}, "Rotor": {"rotation_euler": (0.34, 0.22, 0.3)}},
+                13: {
+                    "Arm_L": {"rotation_euler": (0.2, 0.0, 0.42)},
+                    "Arm_R": {"rotation_euler": (0.2, 0.0, -0.42)},
+                },
+                25: {
+                    "Root": {"location": (0, 0, 0.16)},
+                    "Torso": {"rotation_euler": (-0.14, 0.0, 0.0)},
+                    "Rotor": {"rotation_euler": (0.34, 0.22, 0.3)},
+                },
                 37: {"Root": {"location": (0, 0, -0.06)}},
             },
             "Special_Action": {
-                13: {"Root": {"location": (0, 0, 0.18)}, "Head": {"rotation_euler": (0.08, 0.0, 0.0)}},
-                25: {"Root": {"location": (0, 0, 0.32)}, "Torso": {"rotation_euler": (0.0, -0.16, 0.0)}, "Rotor": {"rotation_euler": (0.38, 0.28, 0.42)}},
+                13: {
+                    "Root": {"location": (0, 0, 0.18)},
+                    "Head": {"rotation_euler": (0.08, 0.0, 0.0)},
+                },
+                25: {
+                    "Root": {"location": (0, 0, 0.32)},
+                    "Torso": {"rotation_euler": (0.0, -0.16, 0.0)},
+                    "Rotor": {"rotation_euler": (0.38, 0.28, 0.42)},
+                },
                 37: {"Root": {"location": (0, 0, 0.12)}},
             },
             "Talon_Rend": {
-                13: {"Root": {"location": (0, 0, -0.14)}, "Arm_R": {"rotation_euler": (0.22, 0.0, -0.52)}},
-                25: {"Root": {"location": (0.24, 0, 0.22)}, "Torso": {"rotation_euler": (-0.2, 0.08, 0)}, "Arm_R": {"rotation_euler": (-0.18, 0.0, 0.74)}, "Tail": {"rotation_euler": (0.0, -0.24, 0.1)}, "Rotor": {"rotation_euler": (0.62, 0.36, 0.52)}},
-                37: {"Root": {"location": (-0.08, 0, 0.08)}, "Tail": {"rotation_euler": (0.0, 0.1, -0.08)}},
+                13: {
+                    "Root": {"location": (0, 0, -0.14)},
+                    "Arm_R": {"rotation_euler": (0.22, 0.0, -0.52)},
+                },
+                25: {
+                    "Root": {"location": (0.24, 0, 0.22)},
+                    "Torso": {"rotation_euler": (-0.2, 0.08, 0)},
+                    "Arm_R": {"rotation_euler": (-0.18, 0.0, 0.74)},
+                    "Tail": {"rotation_euler": (0.0, -0.24, 0.1)},
+                    "Rotor": {"rotation_euler": (0.62, 0.36, 0.52)},
+                },
+                37: {
+                    "Root": {"location": (-0.08, 0, 0.08)},
+                    "Tail": {"rotation_euler": (0.0, 0.1, -0.08)},
+                },
             },
             "Break_Stagger": {
-                13: {"Root": {"location": (-0.13, 0, -0.08)}, "Torso": {"rotation_euler": (-0.18, 0.14, -0.12)}},
-                25: {"Root": {"location": (0.06, 0, -0.14)}, "Torso": {"rotation_euler": (0.12, -0.16, 0.1)}, "Rotor": {"rotation_euler": (0.14, -0.1, 0.12)}},
+                13: {
+                    "Root": {"location": (-0.13, 0, -0.08)},
+                    "Torso": {"rotation_euler": (-0.18, 0.14, -0.12)},
+                },
+                25: {
+                    "Root": {"location": (0.06, 0, -0.14)},
+                    "Torso": {"rotation_euler": (0.12, -0.16, 0.1)},
+                    "Rotor": {"rotation_euler": (0.14, -0.1, 0.12)},
+                },
                 37: {"Root": {"location": (0, 0, 0.04)}, "Torso": {"rotation_euler": (0.04, 0, 0)}},
             },
         }
@@ -409,14 +715,12 @@ def build_animations(armature, is_cube=False):
         for curve in action.fcurves:
             for point in curve.keyframe_points:
                 point.interpolation = "LINEAR"
-        armature.animation_data.action = action
-        bpy.ops.object.animation_push_down()
-        track = armature.animation_data.nla_tracks[-1]
+        armature.animation_data.action = None
+        track = armature.animation_data.nla_tracks.new()
         track.name = clip
-        track.strips[0].name = clip
-        track.strips[0].frame_start = FRAME_RANGE[0]
-        track.strips[0].action_frame_start = FRAME_RANGE[0]
-        track.strips[0].action_frame_end = FRAME_RANGE[1]
+        strip = track.strips.new(clip, FRAME_RANGE[0], action)
+        strip.action_frame_start = FRAME_RANGE[0]
+        strip.action_frame_end = FRAME_RANGE[1]
         track.mute = False
     armature.animation_data.action = None
 
@@ -434,7 +738,12 @@ def render_setup():
     scene.render.image_settings.quality = 75
     scene.view_settings.view_transform = "AgX"
     scene.world.use_nodes = True
-    scene.world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.025, 0.02, 0.035, 1)
+    scene.world.node_tree.nodes["Background"].inputs["Color"].default_value = (
+        0.025,
+        0.02,
+        0.035,
+        1,
+    )
     scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.36
     scene.render.film_transparent = False
 
@@ -521,7 +830,9 @@ def render_contact_sheet(camera, armature, config):
         files.append(scene.render.filepath)
 
     images = [bpy.data.images.load(filename, check_existing=False) for filename in files]
-    sheet = bpy.data.images.new(f"{config['slug']}_Contact_Sheet", width=768, height=768, alpha=False)
+    sheet = bpy.data.images.new(
+        f"{config['slug']}_Contact_Sheet", width=768, height=768, alpha=False
+    )
     pixels = [0.025, 0.02, 0.035, 1.0] * (768 * 768)
     for panel, image in enumerate(images):
         values = list(image.pixels[:])
@@ -557,6 +868,13 @@ def export_model(armature, config):
         track.mute = False
     armature["enemyId"] = config["id"]
     armature["tier"] = "overlord"
+    metadata = bpy.data.objects.new("00_Overlord_Metadata", None)
+    bpy.context.scene.collection.objects.link(metadata)
+    metadata.empty_display_type = "PLAIN_AXES"
+    metadata.empty_display_size = 0.01
+    metadata.hide_render = True
+    metadata["nonVoxel"] = True
+    metadata["modelType"] = "Articulated procedural creature"
     SOURCE.mkdir(parents=True, exist_ok=True)
     ASSETS.mkdir(parents=True, exist_ok=True)
     source_glb = SOURCE / f"{config['slug']}.glb"
@@ -564,6 +882,7 @@ def export_model(armature, config):
         filepath=str(source_glb),
         export_format="GLB",
         use_selection=False,
+        export_extras=True,
         export_animations=True,
         export_nla_strips=True,
         export_animation_mode="NLA_TRACKS",
@@ -581,7 +900,15 @@ def export_model(armature, config):
 def build_one(config):
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
-    for datablocks in (bpy.data.meshes, bpy.data.curves, bpy.data.materials, bpy.data.armatures, bpy.data.cameras, bpy.data.lights):
+    for datablocks in (
+        bpy.data.meshes,
+        bpy.data.curves,
+        bpy.data.materials,
+        bpy.data.armatures,
+        bpy.data.cameras,
+        bpy.data.lights,
+        bpy.data.actions,
+    ):
         for data in list(datablocks):
             if data.users == 0:
                 datablocks.remove(data)

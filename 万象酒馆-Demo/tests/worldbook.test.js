@@ -325,7 +325,7 @@ test('monster lore splits bosses as standalone entries and compresses minions in
     (entry) => entry.extensions?.wanxiang?.monsterGroupId,
   );
   assert(standaloneEntries.length >= UNIVERSAL_BOSSES.length + 1);
-  assert(groupEntries.length >= 12 && groupEntries.length <= 16);
+  assert.equal(groupEntries.length, 19);
   assert(!Object.values(result.entries).some((entry) => /通用敌人库/.test(entry.comment || '')));
   for (const entry of standaloneEntries) {
     assert.equal(entry.comment, '怪物图鉴：' + entry.key[1]);

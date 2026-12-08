@@ -9,7 +9,16 @@ import { WORLD_PHENOMENA } from '../src/content/world-phenomena.js';
 import { LADDER_ENEMIES, LADDER_BOSSES } from '../src/content/ladder-adversaries.js';
 import { COMMON_ENEMIES, COMMON_BOSSES } from '../src/content/common-adversaries.js';
 import { EROSION_ENEMIES, EROSION_BOSSES } from '../src/content/erosion-adversaries.js';
+import {
+  DRAGONHUSK_BOSSES,
+  DRAGONHUSK_ENEMIES,
+  GRAVE_BOSSES,
+  GRAVE_ENEMIES,
+  LABORATORY_BOSSES,
+  LABORATORY_ENEMIES,
+} from '../src/content/new-dungeon-adversaries.js';
 import { REGIONS } from '../src/content/regions.js';
+import { NEW_DUNGEON_REGIONS } from '../src/content/new-dungeon-regions.js';
 import { DROP_GROUPS } from '../src/content/enemy-drops.js';
 import { ALL_MONSTER_LORE, monsterWorldbook } from '../src/content/monsters.js';
 import { SKIRMISH_ECOLOGIES } from '../src/skirmishes.js';
@@ -161,6 +170,9 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
     'alchemicalPuppet',
     'darkscaleWarlord',
     'banditSyndicateKing',
+    'graveCorruptedKeeper',
+    'shedPrismaticCube',
+    'huskProfessor',
   ]) {
     assert.equal(DEFINITIONS[id].overlord, true, `${id} must be overlord`);
     assert.equal(DEFINITIONS[id].standOnCard, true, `${id} must stand on card`);
@@ -172,7 +184,7 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
   assert.equal(shouldStandOnCard(DEFINITIONS.mossSlime), false);
 
   const urls = overlordAssetUrls(DEFINITIONS);
-  assert.equal(urls.length, 12);
+  assert.equal(urls.length, 15);
   for (const modelName of [
     'apep-lamb.glb',
     'radiant-wyvern.glb',
@@ -186,6 +198,9 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
     'reliclight-clock.glb',
     'firmament-shark.glb',
     'reliclight-patroller.glb',
+    'grave-corrupted-keeper.glb',
+    'shed-prismatic-cube.glb',
+    'husk-professor.glb',
   ]) {
     assert(urls.includes(`./assets/${modelName}`), `Missing overlord URL ${modelName}`);
   }
@@ -226,6 +241,12 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
     ...COMMON_BOSSES,
     ...EROSION_ENEMIES,
     ...EROSION_BOSSES,
+    ...GRAVE_ENEMIES,
+    ...GRAVE_BOSSES,
+    ...DRAGONHUSK_ENEMIES,
+    ...DRAGONHUSK_BOSSES,
+    ...LABORATORY_ENEMIES,
+    ...LABORATORY_BOSSES,
   ]) {
     const svg = await readFile(path.join(ASSETS, 'portraits', `${enemy.portrait}.svg`), 'utf8');
     assert.match(svg, /width="600"\s+height="900"/, `${enemy.portrait}.svg portrait dimensions`);
@@ -267,6 +288,9 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
     'bandit-syndicate-king.glb',
     'firmament-shark.glb',
     'reliclight-patroller.glb',
+    'grave-corrupted-keeper.glb',
+    'shed-prismatic-cube.glb',
+    'husk-professor.glb',
   ]) {
     const portraitSlug = modelName.replace(/\.glb$/, '');
     const portraitSvg = await readFile(
@@ -318,10 +342,10 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
       overlordTris.push(info.triangles);
   }
 
-  assert.equal(mobTris.length, 24);
-  assert.equal(eliteTris.length, 12);
-  assert.equal(bossTris.length, 12);
-  assert.equal(overlordTris.length, 12);
+  assert.equal(mobTris.length, 57);
+  assert.equal(eliteTris.length, 24);
+  assert.equal(bossTris.length, 21);
+  assert.equal(overlordTris.length, 18);
   assert(Math.max(...mobTris) < Math.min(...eliteTris), 'Mobs must have fewer tris than elites');
   assert(
     Math.max(...eliteTris) < Math.min(...bossTris),
@@ -374,6 +398,7 @@ test('buildEnemyArchiveEntries splits 4 enemy tiers and combines 3 Mother Tree p
       'reliclightClock',
       'firmamentSkyShark',
       'reliclightPatroller',
+      ...Object.values(NEW_DUNGEON_REGIONS).map(({ boss }) => boss),
     ],
   );
   const moonTree = buckets.overlord.find((item) => item.id === 'moonTree');

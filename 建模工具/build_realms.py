@@ -105,7 +105,9 @@ class Model:
             for primitive in old["meshes"][index]["primitives"]
             if "material" in primitive
         }
-        material_map = {old_index: new_index for new_index, old_index in enumerate(sorted(source_materials))}
+        material_map = {
+            old_index: new_index for new_index, old_index in enumerate(sorted(source_materials))
+        }
 
         def texture_indices(value):
             if isinstance(value, dict):
@@ -123,19 +125,25 @@ class Model:
             for index in source_materials
             for texture_index in texture_indices(old["materials"][index])
         }
-        texture_map = {old_index: new_index for new_index, old_index in enumerate(sorted(source_textures))}
+        texture_map = {
+            old_index: new_index for new_index, old_index in enumerate(sorted(source_textures))
+        }
         source_images = {
             old["textures"][index]["source"]
             for index in source_textures
             if "source" in old["textures"][index]
         }
-        image_map = {old_index: new_index for new_index, old_index in enumerate(sorted(source_images))}
+        image_map = {
+            old_index: new_index for new_index, old_index in enumerate(sorted(source_images))
+        }
         source_samplers = {
             old["textures"][index]["sampler"]
             for index in source_textures
             if "sampler" in old["textures"][index]
         }
-        sampler_map = {old_index: new_index for new_index, old_index in enumerate(sorted(source_samplers))}
+        sampler_map = {
+            old_index: new_index for new_index, old_index in enumerate(sorted(source_samplers))
+        }
 
         def remap_texture_indices(value):
             if isinstance(value, dict):
@@ -163,7 +171,9 @@ class Model:
                     texture["sampler"] = sampler_map[texture["sampler"]]
                 self.doc["textures"].append(texture)
         if source_samplers:
-            self.doc["samplers"] = [copy.deepcopy(old["samplers"][index]) for index in sorted(source_samplers)]
+            self.doc["samplers"] = [
+                copy.deepcopy(old["samplers"][index]) for index in sorted(source_samplers)
+            ]
 
         def view(index):
             if index not in views:
