@@ -62,8 +62,108 @@ class Model:
         length = struct.unpack_from("<I", raw, 12)[0]
         old = json.loads(raw[20 : 20 + length])
         source = raw[28 + length :]
-        self.doc["materials"] = copy.deepcopy(old["materials"])
         views, accessors, meshes = {}, {}, {}
+
+        active_roots = set(old["scenes"][old.get("scene", 0)]["nodes"])
+        selected_roots = []
+
+        for index, item in enumerate(old["nodes"]):
+            name = item.get("name", "")
+            card = name.startswith("Placeholder_") and "Artwork" not in name
+            floor = (
+                include_floor
+                and index in active_roots
+                and (
+                    name == "01_Continuous_Stone_Floor"
+                    or name.startswith("24_Continuous_Outer_Floor_")
+                    or name == "24_Outer_Floor_Mortar"
+                    or name == "Decorated_Halves_With_Six_Grounded_Stone_Bases"
+                )
+            )
+            if card or floor:
+                selected_roots.append(index)
+
+        source_nodes = set()
+
+        def collect_nodes(index):
+            if index in source_nodes:
+                return
+            source_nodes.add(index)
+            for child in old["nodes"][index].get("children", []):
+                if "Artwork" in old["nodes"][child].get("name", ""):
+                    continue
+                collect_nodes(child)
+
+        for index in selected_roots:
+            collect_nodes(index)
+        source_meshes = {
+            old["nodes"][index]["mesh"] for index in source_nodes if "mesh" in old["nodes"][index]
+        }
+        source_materials = {
+            primitive["material"]
+            for index in source_meshes
+            for primitive in old["meshes"][index]["primitives"]
+            if "material" in primitive
+        }
+        material_map = {old_index: new_index for new_index, old_index in enumerate(sorted(source_materials))}
+
+        def texture_indices(value):
+            if isinstance(value, dict):
+                for key, item in value.items():
+                    if key == "index" and isinstance(item, int):
+                        yield item
+                    else:
+                        yield from texture_indices(item)
+            elif isinstance(value, list):
+                for item in value:
+                    yield from texture_indices(item)
+
+        source_textures = {
+            texture_index
+            for index in source_materials
+            for texture_index in texture_indices(old["materials"][index])
+        }
+        texture_map = {old_index: new_index for new_index, old_index in enumerate(sorted(source_textures))}
+        source_images = {
+            old["textures"][index]["source"]
+            for index in source_textures
+            if "source" in old["textures"][index]
+        }
+        image_map = {old_index: new_index for new_index, old_index in enumerate(sorted(source_images))}
+        source_samplers = {
+            old["textures"][index]["sampler"]
+            for index in source_textures
+            if "sampler" in old["textures"][index]
+        }
+        sampler_map = {old_index: new_index for new_index, old_index in enumerate(sorted(source_samplers))}
+
+        def remap_texture_indices(value):
+            if isinstance(value, dict):
+                for key, item in value.items():
+                    if key == "index" and isinstance(item, int):
+                        value[key] = texture_map[item]
+                    else:
+                        remap_texture_indices(item)
+            elif isinstance(value, list):
+                for item in value:
+                    remap_texture_indices(item)
+
+        self.doc["materials"] = []
+        for old_index in sorted(source_materials):
+            material = copy.deepcopy(old["materials"][old_index])
+            remap_texture_indices(material)
+            self.doc["materials"].append(material)
+        if source_textures:
+            self.doc["textures"] = []
+            for old_index in sorted(source_textures):
+                texture = copy.deepcopy(old["textures"][old_index])
+                if "source" in texture:
+                    texture["source"] = image_map[texture["source"]]
+                if "sampler" in texture:
+                    texture["sampler"] = sampler_map[texture["sampler"]]
+                self.doc["textures"].append(texture)
+        if source_samplers:
+            self.doc["samplers"] = [copy.deepcopy(old["samplers"][index]) for index in sorted(source_samplers)]
 
         def view(index):
             if index not in views:
@@ -97,37 +197,29 @@ class Model:
                         }
                         if "indices" in primitive:
                             primitive["indices"] = accessor(primitive["indices"])
+                        if "material" in primitive:
+                            primitive["material"] = material_map[primitive["material"]]
                     meshes[mesh_index] = len(self.doc["meshes"])
                     self.doc["meshes"].append(mesh)
                 item["mesh"] = meshes[mesh_index]
             if "children" in item:
-                item["children"] = [node(child) for child in item["children"]]
+                item["children"] = [
+                    node(child)
+                    for child in item["children"]
+                    if "Artwork" not in old["nodes"][child].get("name", "")
+                ]
             new_index = len(self.doc["nodes"])
             self.doc["nodes"].append(item)
             return new_index
 
-        active_roots = set(old["scenes"][old.get("scene", 0)]["nodes"])
-        for index, item in enumerate(old["nodes"]):
-            name = item.get("name", "")
-            card = name.startswith("Placeholder_") and "Artwork" not in name
-            floor = (
-                include_floor
-                and index in active_roots
-                and (
-                    name == "01_Continuous_Stone_Floor"
-                    or name.startswith("24_Continuous_Outer_Floor_")
-                    or name == "24_Outer_Floor_Mortar"
-                    or name == "Decorated_Halves_With_Six_Grounded_Stone_Bases"
-                )
-            )
-            if card or floor:
-                self.doc["scenes"][0]["nodes"].append(node(index))
-        for field in ["images", "textures", "samplers"]:
-            if field in old:
-                self.doc[field] = copy.deepcopy(old[field])
-        for image in self.doc.get("images", []):
-            if "bufferView" in image:
-                image["bufferView"] = view(image["bufferView"])
+        self.doc["scenes"][0]["nodes"].extend(node(index) for index in selected_roots)
+        if source_images:
+            self.doc["images"] = []
+            for old_index in sorted(source_images):
+                image = copy.deepcopy(old["images"][old_index])
+                if "bufferView" in image:
+                    image["bufferView"] = view(image["bufferView"])
+                self.doc["images"].append(image)
 
     def box(self, x, y, z, w, h, d, color, group="Architecture", glow=False, pivot=None):
         if min(w, h, d) <= 0:

@@ -679,7 +679,10 @@ export function explorationSpec(entry, index = 0) {
       chosenBoss === 'silverCrownSyndicateArchon' ||
       chosenBoss === 'reliclightClock' ||
       chosenBoss === 'firmamentSkyShark' ||
-      chosenBoss === 'reliclightPatroller'
+      chosenBoss === 'reliclightPatroller' ||
+      chosenBoss === 'graveCorruptedKeeper' ||
+      chosenBoss === 'shedPrismaticCube' ||
+      chosenBoss === 'huskProfessor'
     )
       return [chosenBoss];
     const aides = shuffle(fallbackPool).filter((id) => id !== chosenBoss);

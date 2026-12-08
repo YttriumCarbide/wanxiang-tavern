@@ -1,0 +1,326 @@
+[
+  {
+    "id": "graveLanternWisp",
+    "portrait": "grave-lantern-wisp",
+    "model": "grave-lantern-wisp.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "graveBellShade",
+    "portrait": "grave-bell-shade",
+    "model": "grave-bell-shade.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "graveCoffinCrawler",
+    "portrait": "grave-coffin-crawler",
+    "model": "grave-coffin-crawler.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "graveGallowsCrow",
+    "portrait": "grave-gallows-crow",
+    "model": "grave-gallows-crow.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "graveHearthPoltergeist",
+    "portrait": "grave-hearth-poltergeist",
+    "model": "grave-hearth-poltergeist.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "graveBurialHound",
+    "portrait": "grave-burial-hound",
+    "model": "grave-burial-hound.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "graveMourningBride",
+    "portrait": "grave-mourning-bride",
+    "model": "grave-mourning-bride.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "graveDrownedCaretaker",
+    "portrait": "grave-drowned-caretaker",
+    "model": "grave-drowned-caretaker.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "graveTombScribe",
+    "portrait": "grave-tomb-scribe",
+    "model": "grave-tomb-scribe.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "graveGraveyardMoth",
+    "portrait": "grave-graveyard-moth",
+    "model": "grave-graveyard-moth.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "gravePaleMourner",
+    "portrait": "grave-pale-mourner",
+    "model": "grave-pale-mourner.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "graveGhoulPatriarch",
+    "portrait": "grave-ghoul-patriarch",
+    "model": "grave-ghoul-patriarch.glb",
+    "tier": "elite"
+  },
+  {
+    "id": "graveWraithMarshal",
+    "portrait": "grave-wraith-marshal",
+    "model": "grave-wraith-marshal.glb",
+    "tier": "elite"
+  },
+  {
+    "id": "graveCryptBehemoth",
+    "portrait": "grave-crypt-behemoth",
+    "model": "grave-crypt-behemoth.glb",
+    "tier": "elite"
+  },
+  {
+    "id": "graveShroudCaller",
+    "portrait": "grave-shroud-caller",
+    "model": "grave-shroud-caller.glb",
+    "tier": "elite"
+  },
+  {
+    "id": "graveUndertakerAbomination",
+    "portrait": "grave-undertaker-abomination",
+    "model": "grave-undertaker-abomination.glb",
+    "tier": "boss"
+  },
+  {
+    "id": "graveWhiteCoffin",
+    "portrait": "grave-white-coffin",
+    "model": "grave-white-coffin.glb",
+    "tier": "boss"
+  },
+  {
+    "id": "graveBellMatron",
+    "portrait": "grave-bell-matron",
+    "model": "grave-bell-matron.glb",
+    "tier": "boss"
+  },
+  {
+    "id": "shedChapelServo",
+    "portrait": "shed-chapel-servo",
+    "model": "shed-chapel-servo.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "shedRuneMoth",
+    "portrait": "shed-rune-moth",
+    "model": "shed-rune-moth.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "shedReliquaryCrab",
+    "portrait": "shed-reliquary-crab",
+    "model": "shed-reliquary-crab.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "shedVotiveHound",
+    "portrait": "shed-votive-hound",
+    "model": "shed-votive-hound.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "shedCandleDrone",
+    "portrait": "shed-candle-drone",
+    "model": "shed-candle-drone.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "shedScriptureTurret",
+    "portrait": "shed-scripture-turret",
+    "model": "shed-scripture-turret.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "shedAegisPawn",
+    "portrait": "shed-aegis-pawn",
+    "model": "shed-aegis-pawn.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "shedCantor",
+    "portrait": "shed-cantor",
+    "model": "shed-cantor.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "shedGearDeacon",
+    "portrait": "shed-gear-deacon",
+    "model": "shed-gear-deacon.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "shedHaloSentry",
+    "portrait": "shed-halo-sentry",
+    "model": "shed-halo-sentry.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "shedBellMechanist",
+    "portrait": "shed-bell-mechanist",
+    "model": "shed-bell-mechanist.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "shedAshenSexton",
+    "portrait": "shed-ashen-sexton",
+    "model": "shed-ashen-sexton.glb",
+    "tier": "elite"
+  },
+  {
+    "id": "shedCrimsonAuditor",
+    "portrait": "shed-crimson-auditor",
+    "model": "shed-crimson-auditor.glb",
+    "tier": "elite"
+  },
+  {
+    "id": "shedReliquaryBishop",
+    "portrait": "shed-reliquary-bishop",
+    "model": "shed-reliquary-bishop.glb",
+    "tier": "elite"
+  },
+  {
+    "id": "shedDragonLector",
+    "portrait": "shed-dragon-lector",
+    "model": "shed-dragon-lector.glb",
+    "tier": "elite"
+  },
+  {
+    "id": "shedSanctumLancer",
+    "portrait": "shed-sanctum-lancer",
+    "model": "shed-sanctum-lancer.glb",
+    "tier": "boss"
+  },
+  {
+    "id": "shedVotiveColossus",
+    "portrait": "shed-votive-colossus",
+    "model": "shed-votive-colossus.glb",
+    "tier": "boss"
+  },
+  {
+    "id": "shedChoirArchon",
+    "portrait": "shed-choir-archon",
+    "model": "shed-choir-archon.glb",
+    "tier": "boss"
+  },
+  {
+    "id": "huskShedling",
+    "portrait": "husk-shedling",
+    "model": "husk-shedling.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "huskScaleDrudge",
+    "portrait": "husk-scale-drudge",
+    "model": "husk-scale-drudge.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "huskClawTechnician",
+    "portrait": "husk-claw-technician",
+    "model": "husk-claw-technician.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "huskVialSpitter",
+    "portrait": "husk-vial-spitter",
+    "model": "husk-vial-spitter.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "huskWingRover",
+    "portrait": "husk-wing-rover",
+    "model": "husk-wing-rover.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "huskFossilStalker",
+    "portrait": "husk-fossil-stalker",
+    "model": "husk-fossil-stalker.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "huskToxinCenser",
+    "portrait": "husk-toxin-censer",
+    "model": "husk-toxin-censer.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "huskRivetDevourer",
+    "portrait": "husk-rivet-devourer",
+    "model": "husk-rivet-devourer.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "huskBloodArchivist",
+    "portrait": "husk-blood-archivist",
+    "model": "husk-blood-archivist.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "huskNestWarden",
+    "portrait": "husk-nest-warden",
+    "model": "husk-nest-warden.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "huskPitRunner",
+    "portrait": "husk-pit-runner",
+    "model": "husk-pit-runner.glb",
+    "tier": "mob"
+  },
+  {
+    "id": "huskSpecimenAlpha",
+    "portrait": "husk-specimen-alpha",
+    "model": "husk-specimen-alpha.glb",
+    "tier": "elite"
+  },
+  {
+    "id": "huskScaleCaptain",
+    "portrait": "husk-scale-captain",
+    "model": "husk-scale-captain.glb",
+    "tier": "elite"
+  },
+  {
+    "id": "huskWyrmHandler",
+    "portrait": "husk-wyrm-handler",
+    "model": "husk-wyrm-handler.glb",
+    "tier": "elite"
+  },
+  {
+    "id": "huskChimeraSenior",
+    "portrait": "husk-chimera-senior",
+    "model": "husk-chimera-senior.glb",
+    "tier": "elite"
+  },
+  {
+    "id": "huskLimbSculptor",
+    "portrait": "husk-limb-sculptor",
+    "model": "husk-limb-sculptor.glb",
+    "tier": "boss"
+  },
+  {
+    "id": "huskPaleHydra",
+    "portrait": "husk-pale-hydra",
+    "model": "husk-pale-hydra.glb",
+    "tier": "boss"
+  },
+  {
+    "id": "huskThroneReclaimer",
+    "portrait": "husk-throne-reclaimer",
+    "model": "husk-throne-reclaimer.glb",
+    "tier": "boss"
+  }
+]

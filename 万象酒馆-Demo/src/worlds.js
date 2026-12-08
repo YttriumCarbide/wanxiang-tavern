@@ -42,6 +42,9 @@ export const EMPIRE_TRANSITION_DUNGEONS = Object.freeze([
   'astral-sanctum',
   'clocktower-gallery',
   'clocktower-radiant',
+  'mistgrave-town',
+  'dragonhusk-sanctum',
+  'dragonhusk-laboratory',
 ]);
 export const CITY_DUNGEONS = Object.freeze([
   'black-market',

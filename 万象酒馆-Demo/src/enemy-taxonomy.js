@@ -1,6 +1,6 @@
 export const ENEMY_ARCHIVE_CATEGORIES = Object.freeze([
-  { id: 'beast', label: '野兽/魔兽', species: ['猎犬', '巨蛇', '怪鸟'] },
-  { id: 'insect', label: '虫甲/奇异', species: ['甲虫', '巨蜂', '史莱姆', '魔菇'] },
+  { id: 'beast', label: '野兽/魔兽', species: ['猎犬', '巨蛇', '巨蜥', '怪鸟'] },
+  { id: 'insect', label: '虫甲/奇异', species: ['甲虫', '巨蜂', '飞蛾', '史莱姆', '魔菇'] },
   { id: 'construct', label: '构装/机械', species: ['魔像', '机兵'] },
   { id: 'humanoid', label: '人形阵营', species: ['剑士', '弓手', '术士', '祭司'] },
   { id: 'spirit', label: '灵体/能量', species: ['魔灵'] },

@@ -44,6 +44,21 @@ const CREATURES = [
     description:
       '霸主雕塑 · 潜伏于穹苍天瀑深池的渊海巨鲨霸主，常态露出上半身，攻击时整躯破水跃向目标后潜回原位。',
   },
+  {
+    id: 'grave-corrupted-keeper',
+    name: '腐化守墓人',
+    description: '霸主雕塑 · 以墓铲、锁链和墓雾亡魂封住废镇钟楼的失智守墓人。',
+  },
+  {
+    id: 'shed-prismatic-cube',
+    name: '龙蜕·棱方圣骸',
+    description: '霸主雕塑 · 红白金棱面折叠漂浮、继承龙力研究而成的可变形立方体。',
+  },
+  {
+    id: 'husk-professor',
+    name: '首席研究员·龙蜕',
+    description: '霸主雕塑 · 仍执着研究记录、已彻底亚龙化的研究所首席研究员。',
+  },
 ];
 const DESCRIPTIONS = {
   ruins: '断柱与旧刻痕之间，尘埃仍在缓缓落下。',
@@ -74,6 +89,12 @@ const DESCRIPTIONS = {
     '崭新洁净的象牙白大理石与抛光曜金饰带重现神圣钟庭，左右两侧齿轮、长摆、巨钟、编钟光环与配重金锤齐鸣运转。',
   'firmament-cascade':
     '白金大理石战台与蓝青阶梯水域并置，北侧双层三联天瀑与两翼浮空水台在星金环轮映照下奔涌而落。',
+  'mistgrave-town':
+    '暗紫浓雾缠绕荒废旧街与乱葬岗，歪斜墓碑、残破祈祷堂和钟楼沿石径隐现。',
+  'dragonhusk-sanctum':
+    '圣白石柱与朱红拱廊围合庄严圣堂，鎏金龙纹导轨、祈烛机械和祭坛共同映出赤曜光辉。',
+  'dragonhusk-laboratory':
+    '圣堂式白石廊柱与朱红导轨已破败断裂，倒塌拱门、样本舱和失控龙蜕管线散落在废弃实验区。',
 };
 
 async function creatureView(stage, id, isCurrent) {

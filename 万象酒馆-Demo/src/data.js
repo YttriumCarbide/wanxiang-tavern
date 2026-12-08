@@ -27,6 +27,14 @@ import {
   RUINS_BOSSES,
 } from './content/new-adversaries.js';
 import { EROSION_ENEMIES, EROSION_BOSSES } from './content/erosion-adversaries.js';
+import {
+  DRAGONHUSK_BOSSES,
+  DRAGONHUSK_ENEMIES,
+  GRAVE_BOSSES,
+  GRAVE_ENEMIES,
+  LABORATORY_BOSSES,
+  LABORATORY_ENEMIES,
+} from './content/new-dungeon-adversaries.js';
 
 const OVERLORD_MODEL_OVERRIDES = Object.freeze({
   apepLamb: { model: 'apep-lamb.glb' },
@@ -45,6 +53,9 @@ const OVERLORD_MODEL_OVERRIDES = Object.freeze({
   reliclightClock: { model: 'reliclight-clock.glb' },
   firmamentSkyShark: { model: 'firmament-shark.glb' },
   reliclightPatroller: { model: 'reliclight-patroller.glb' },
+  graveCorruptedKeeper: { model: 'grave-corrupted-keeper.glb' },
+  shedPrismaticCube: { model: 'shed-prismatic-cube.glb' },
+  huskProfessor: { model: 'husk-professor.glb' },
 });
 
 function prepareEnemyDefinition(entry) {
@@ -457,6 +468,9 @@ export const ENEMIES = [
   ...MILL_ENEMIES,
   ...QUARRY_ENEMIES,
   ...EROSION_ENEMIES,
+  ...GRAVE_ENEMIES,
+  ...DRAGONHUSK_ENEMIES,
+  ...LABORATORY_ENEMIES,
   ...ARENA_QUALIFIER_ENEMIES,
   ...SILVER_CROWN_SYNDICATE_ENEMIES,
   ...RELICLIGHT_ENEMIES,
@@ -599,6 +613,9 @@ export const BOSSES = [
   ...MILL_BOSSES,
   ...QUARRY_BOSSES,
   ...EROSION_BOSSES,
+  ...GRAVE_BOSSES,
+  ...DRAGONHUSK_BOSSES,
+  ...LABORATORY_BOSSES,
   ...ARENA_QUALIFIER_BOSSES,
   ...SILVER_CROWN_SYNDICATE_BOSSES,
   ...RELICLIGHT_BOSSES,
@@ -730,6 +747,18 @@ const bossSquadFor = (boss) => {
     erosionRiftTyrant: ['erosionSpitter', boss, 'erosionWing'],
     erosionCrystalColossus: ['erosionSapper', boss, 'erosionWeaver'],
     erosionAbyssHerald: ['erosionStalker', boss, 'erosionWeaver'],
+    graveUndertakerAbomination: ['graveCoffinCrawler', boss, 'graveLanternWisp'],
+    graveWhiteCoffin: ['graveBurialHound', boss, 'graveBellShade'],
+    graveBellMatron: ['graveMourningBride', boss, 'graveGallowsCrow'],
+    graveCorruptedKeeper: [boss],
+    shedSanctumLancer: ['shedVotiveHound', boss, 'shedCandleDrone'],
+    shedVotiveColossus: ['shedAegisPawn', boss, 'shedScriptureTurret'],
+    shedChoirArchon: ['shedCantor', boss, 'shedHaloSentry'],
+    shedPrismaticCube: [boss],
+    huskLimbSculptor: ['huskClawTechnician', boss, 'huskShedling'],
+    huskPaleHydra: ['huskPitRunner', boss, 'huskVialSpitter'],
+    huskThroneReclaimer: ['huskScaleDrudge', boss, 'huskWingRover'],
+    huskProfessor: [boss],
     reliclightSolarValkyrie: ['reliclightSparkDrone', boss, 'reliclightChimeMoth'],
     reliclightGrandOrrery: ['reliclightPrismTurret', boss, 'reliclightScribeAutomaton'],
     reliclightSovereignAutomaton: ['reliclightAegisPawn', boss, 'reliclightHalberdSentry'],

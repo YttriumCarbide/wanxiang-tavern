@@ -344,6 +344,135 @@
         "patches": 1,
         "boxes": 232
       }
+    },
+    {
+      "id": "mistgrave-town",
+      "name": "暮雾墓镇",
+      "boxes": 1330,
+      "components": 47,
+      "file": "mistgrave-town.glb",
+      "preview": "preview-mistgrave-town.glb",
+      "layout": {
+        "mode": "authored-large",
+        "uniqueSpan": [
+          7.9,
+          19.1
+        ],
+        "uniqueBounds": {
+          "x": [
+            -14.5,
+            -6.6
+          ],
+          "z": [
+            -9.55,
+            9.55
+          ]
+        },
+        "zones": [
+          "fogbound old street",
+          "collapsed burial wall",
+          "overgrown graveyard",
+          "abandoned chapel",
+          "bell-keeper's tower"
+        ],
+        "mirroredRight": true,
+        "repeatSpan": [
+          8.2,
+          19.2
+        ],
+        "bounds": {
+          "x": 24,
+          "z": 29
+        },
+        "patches": 1,
+        "boxes": 1330
+      }
+    },
+    {
+      "id": "dragonhusk-sanctum",
+      "name": "赤曜龙蜕圣堂",
+      "boxes": 999,
+      "components": 37,
+      "file": "dragonhusk-sanctum.glb",
+      "preview": "preview-dragonhusk-sanctum.glb",
+      "layout": {
+        "mode": "authored-large",
+        "uniqueSpan": [
+          7.9,
+          19.1
+        ],
+        "uniqueBounds": {
+          "x": [
+            -14.5,
+            -6.6
+          ],
+          "z": [
+            -9.55,
+            9.55
+          ]
+        },
+        "zones": [
+          "red welcome nave",
+          "candle-machine gallery",
+          "scripture gear chapel",
+          "dragon-husk conduit altar",
+          "crimson resonance court"
+        ],
+        "mirroredRight": true,
+        "repeatSpan": [
+          8.2,
+          19.2
+        ],
+        "bounds": {
+          "x": 24,
+          "z": 29
+        },
+        "patches": 1,
+        "boxes": 999
+      }
+    },
+    {
+      "id": "dragonhusk-laboratory",
+      "name": "龙蜕废弃研究所",
+      "boxes": 749,
+      "components": 39,
+      "file": "dragonhusk-laboratory.glb",
+      "preview": "preview-dragonhusk-laboratory.glb",
+      "layout": {
+        "mode": "authored-large",
+        "uniqueSpan": [
+          7.9,
+          19.1
+        ],
+        "uniqueBounds": {
+          "x": [
+            -14.5,
+            -6.6
+          ],
+          "z": [
+            -9.55,
+            9.55
+          ]
+        },
+        "zones": [
+          "sealed entry hall",
+          "abandoned breeding wing",
+          "scale-sample vault",
+          "broken conduit spine",
+          "chief research cavern"
+        ],
+        "mirroredRight": true,
+        "repeatSpan": [
+          8.2,
+          19.2
+        ],
+        "bounds": {
+          "x": 24,
+          "z": 29
+        },
+        "patches": 1,
+        "boxes": 749
+      }
     }
   ]
 }

@@ -23,6 +23,9 @@ const COLORS = Object.freeze({
   'clocktower-gallery': ['#ded7c6', '#353a46', '#c49c48', '#ffe094'],
   'clocktower-radiant': ['#f5efe0', '#c8b99d', '#e8bf5a', '#fff3c4'],
   'firmament-cascade': ['#e4eaef', '#4c9eb8', '#d9b560', '#9ef0ff'],
+  'mistgrave-town': ['#272131', '#554665', '#83728f', '#c1a4d3'],
+  'dragonhusk-sanctum': ['#efe2cb', '#973b39', '#c3a366', '#f3c97c'],
+  'dragonhusk-laboratory': ['#d0c0ac', '#493438', '#9c6152', '#d78c62'],
 });
 
 function woodlandGrowth(box, random, variant, colors, mill) {
@@ -395,6 +398,68 @@ export function planPeriphery(map, occupied = () => false) {
         } else {
           rocks(color(0), 0.28);
           box(0.24, 0.16, -0.18, 0.42, 0.18, 0.42, color(2));
+        }
+        break;
+      case 'mistgrave-town':
+        box(0, 0.09, 0, 1.48, 0.08, 1.48, color(0));
+        if (variant === 0) {
+          for (const side of [-1, 1]) box(side * 0.28, 0.17, -0.1, 0.12, 0.55, 0.12, color(1));
+          box(0, 0.72, -0.1, 0.72, 0.12, 0.38, color(2));
+        } else if (variant === 1) {
+          box(0, 0.17, -0.12, 0.9, 0.22, 0.8, color(1));
+          box(-0.08, 0.4, -0.12, 0.6, 0.56, 0.42, color(2));
+          box(0.02, 0.99, -0.12, 0.24, 0.16, 0.24, color(3), true);
+        } else if (variant === 2) {
+          for (let row = 0; row < 3; row++) {
+            box(0, 0.17 + row * 0.14, -0.28 + row * 0.2, 1.2 - row * 0.16, 0.12, 0.28, color(row % 2));
+          }
+        } else {
+          box(-0.24, 0.17, -0.1, 0.2, 0.64, 0.2, color(1));
+          box(0.25, 0.17, -0.1, 0.2, 0.46, 0.2, color(2));
+          box(0, 0.58, 0.18, 0.62, 0.08, 0.12, color(3), true);
+        }
+        break;
+      case 'dragonhusk-sanctum':
+        box(0, 0.09, 0, 1.48, 0.08, 1.48, color(0));
+        if (variant === 0) {
+          box(-0.35, 0.17, -0.12, 0.18, 0.94, 0.18, color(1));
+          box(0.35, 0.17, -0.12, 0.18, 0.94, 0.18, color(1));
+          box(0, 1.03, -0.12, 0.82, 0.14, 0.22, color(2), true);
+        } else if (variant === 1) {
+          for (let level = 0; level < 3; level++) {
+            box(0, 0.17 + level * 0.22, 0, 1.15 - level * 0.2, 0.18, 0.86 - level * 0.14, level % 2 ? color(2) : color(1));
+          }
+          box(0, 0.89, 0, 0.28, 0.24, 0.28, color(3), true);
+        } else if (variant === 2) {
+          box(0, 0.17, 0, 0.78, 0.16, 0.78, color(2));
+          box(0, 0.32, 0, 0.28, 0.55, 0.28, color(1));
+          box(0, 0.89, 0, 0.3, 0.22, 0.3, color(3), true);
+        } else {
+          rocks(color(1), 0.22);
+          box(0.18, 0.52, -0.12, 0.16, 0.72, 0.16, color(2));
+          box(0.18, 0.98, -0.12, 0.54, 0.1, 0.54, color(3), true);
+        }
+        break;
+      case 'dragonhusk-laboratory':
+        box(0, 0.09, 0, 1.48, 0.08, 1.48, color(0));
+        if (variant === 0) {
+          box(0, 0.17, 0, 0.98, 0.86, 0.68, color(1));
+          box(0, 0.98, 0, 1.12, 0.12, 0.8, color(2));
+          box(0.22, 0.52, 0.35, 0.16, 0.48, 0.08, color(3), true);
+        } else if (variant === 1) {
+          box(-0.36, 0.17, -0.12, 0.16, 0.75, 0.16, color(1));
+          box(0, 0.17, -0.12, 0.16, 0.55, 0.16, color(2));
+          box(0.36, 0.17, -0.12, 0.16, 0.84, 0.16, color(1));
+          box(0, 0.94, -0.12, 1.02, 0.13, 0.2, color(2));
+        } else if (variant === 2) {
+          box(-0.24, 0.17, 0, 0.38, 0.58, 0.38, color(1));
+          box(-0.24, 0.77, 0, 0.45, 0.1, 0.45, color(2));
+          box(0.28, 0.17, 0.18, 0.4, 0.42, 0.4, color(0));
+          box(0.28, 0.6, 0.18, 0.14, 0.28, 0.14, color(3), true);
+        } else {
+          rocks(color(1), 0.26);
+          box(-0.3, 0.45, -0.12, 0.72, 0.1, 0.18, color(2));
+          box(0.26, 0.17, 0.2, 0.14, 0.76, 0.14, color(3), true);
         }
         break;
       case 'castle':

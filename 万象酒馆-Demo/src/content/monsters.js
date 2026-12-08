@@ -5,6 +5,7 @@ import { COMMON_ENEMIES, COMMON_BOSSES } from './common-adversaries.js';
 import { ELEMENTAL_SPIRIT_ENEMIES } from './elemental-spirits.js';
 import { WILDERNESS_ENEMIES, WILDERNESS_BOSSES } from './wilderness-adversaries.js';
 import { EROSION_ENEMIES, EROSION_BOSSES } from './erosion-adversaries.js';
+import { NEW_DUNGEON_MONSTER_LORE } from './new-dungeon-lore.js';
 import { monsterNarrativeText } from '../ai/monster-narrative.js';
 /** Narrative setting only. Encounter identities and combat capabilities come from data.js. */
 export const MONSTER_LORE = Object.freeze({
@@ -572,6 +573,7 @@ export const ALL_MONSTER_LORE = Object.freeze({
   ...QUARRY_MONSTER_LORE,
   ...RELICLIGHT_MONSTER_LORE,
   ...FIRMAMENT_MONSTER_LORE,
+  ...NEW_DUNGEON_MONSTER_LORE,
   ...buildGeneratedLore([
     ...FROST_ENEMIES,
     ...FROST_BOSSES,

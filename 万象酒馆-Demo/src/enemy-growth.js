@@ -23,6 +23,9 @@ const MAP_LEVELS = Object.freeze({
   'clocktower-gallery': 17,
   'clocktower-radiant': 20,
   'firmament-cascade': 11,
+  'mistgrave-town': 13,
+  'dragonhusk-sanctum': 21,
+  'dragonhusk-laboratory': 23,
   wilderness: WILDERNESS_LEVEL_RANGE[0],
 });
 const MAIN_OFFSETS = [0, 1, 1, 2, 2, 3];

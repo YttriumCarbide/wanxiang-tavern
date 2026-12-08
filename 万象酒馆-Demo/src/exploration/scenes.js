@@ -250,6 +250,9 @@ const dungeonTrailImages = Object.freeze({
   'clocktower-gallery': 'road-downs-wide',
   'clocktower-radiant': 'road-downs-wide',
   'firmament-cascade': 'road-aqueduct-wide',
+  'mistgrave-town': 'road-orchard-wide',
+  'dragonhusk-sanctum': 'road-aqueduct-wide',
+  'dragonhusk-laboratory': 'road-aqueduct-wide',
   wilderness: 'road-meadow-wide',
 });
 

@@ -11,6 +11,7 @@ import { BLACK_MARKET_WORLDBOOK_ENTRIES } from '../src/content/black-market-lore
 import { CITY_AND_FACTION_WORLDBOOK_ENTRIES } from '../src/content/city-and-faction-lore.js';
 import { CLOCKTOWER_WORLDBOOK_ENTRIES } from '../src/content/clocktower-lore.js';
 import { FIRMAMENT_WORLDBOOK_ENTRIES } from '../src/content/firmament-lore.js';
+import { NEW_DUNGEON_WORLDBOOK_ENTRIES } from '../src/content/new-dungeon-lore.js';
 import { WILDERNESS_WORLDBOOK_ENTRIES } from '../src/content/wilderness-lore.js';
 import { MAIN_WORLD_LORE } from '../src/content/main-world-lore.js';
 import { LADDER_ENEMIES, LADDER_BOSSES } from '../src/content/ladder-adversaries.js';
@@ -124,6 +125,27 @@ const MONSTER_GROUPS = [
     aliases: ['亡灵', '幽魂', '蚀鳞异体', '蚀鳞'],
     ecology:
       '古墓执念或裂隙暗气催生的诡异实体，自带低语或腐毒；蚀鳞仅由暗气侵蚀生成，不靠抓咬传染。',
+  },
+  {
+    id: 'mistgrave-spirit',
+    name: '暮雾亡灵与墓园幽魂',
+    aliases: ['暮雾亡灵', '墓园幽魂', '墓镇游魂'],
+    ecology:
+      '暮雾墓镇的墓志、丧钟与未竟葬仪滋生的幽灵和尸骸，依循残存守墓命令巡游街巷与坟坡。',
+  },
+  {
+    id: 'dragonhusk-construct',
+    name: '龙蜕圣堂构装',
+    aliases: ['龙蜕构装', '圣堂机械', '龙蜕圣堂机兵'],
+    ecology:
+      '赤曜圣堂以魔法回路和机械结构制造的龙蜕研究产物，仍执行迎礼、审阅、守卫与圣咏等旧指令。',
+  },
+  {
+    id: 'dragonhusk-lizard',
+    name: '龙蜕鳞化体',
+    aliases: ['鳞化研究员', '亚龙研究员', '龙蜕试验体'],
+    ecology:
+      '龙蜕研究所事故中受反噬的研究员与实验体，逐渐长出亚龙鳞、角、爪或尾，仍被残存职责驱使。',
   },
   {
     id: 'goblin-bandit',
@@ -379,6 +401,9 @@ function isStandaloneMonster(id, def) {
 function classifyMinionGroup(def) {
   const { id, baseSpecies, category, name = '' } = def;
   if (EXPLICIT_MINION_GROUP[id]) return EXPLICIT_MINION_GROUP[id];
+  if (/^grave/.test(id)) return 'mistgrave-spirit';
+  if (/^shed/.test(id)) return 'dragonhusk-construct';
+  if (/^husk/.test(id)) return 'dragonhusk-lizard';
   if (/^reliclight/.test(id)) return 'reliclight-automaton';
   if (/^(?:basic|abundant).*Spirit$/.test(id) || /Elemental$/.test(id) || baseSpecies === '魔灵') {
     return 'elemental-spirit';
@@ -983,6 +1008,7 @@ export async function buildBuiltinWorld() {
     [CITY_AND_FACTION_WORLDBOOK_ENTRIES, 'cityFactionLore'],
     [CLOCKTOWER_WORLDBOOK_ENTRIES, 'clocktowerLore'],
     [FIRMAMENT_WORLDBOOK_ENTRIES, 'firmamentLore'],
+    [NEW_DUNGEON_WORLDBOOK_ENTRIES, 'newDungeonLore'],
     [WILDERNESS_WORLDBOOK_ENTRIES, 'wildernessLore'],
   ]) {
     for (const lore of entries) {

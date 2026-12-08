@@ -72,6 +72,9 @@ const STOP_LABELS = Object.freeze({
   'astral-sanctum': { dungeon: true },
   'clocktower-gallery': { dungeon: true },
   'firmament-cascade': { dungeon: true },
+  'mistgrave-town': { dungeon: true },
+  'dragonhusk-sanctum': { dungeon: true },
+  'dragonhusk-laboratory': { dungeon: true },
   wilderness: { dungeon: true, above: true },
 });
 const LEG_ANCHORS = Object.freeze({
@@ -190,6 +193,9 @@ export function createAtlasTravel({ dialog, events, scene, onTravel }) {
     'clocktower-gallery': 'Lv.17-22',
     'clocktower-radiant': 'Lv.20-22',
     'firmament-cascade': 'Lv.11-16',
+    'mistgrave-town': 'Lv.13-16',
+    'dragonhusk-sanctum': 'Lv.21-24',
+    'dragonhusk-laboratory': 'Lv.23-26',
     wilderness: `Lv.${WILDERNESS_LEVEL_RANGE.join('-')}`,
   });
 
