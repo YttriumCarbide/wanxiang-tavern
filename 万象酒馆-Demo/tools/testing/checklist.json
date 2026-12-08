@@ -1,5 +1,5 @@
 {
-  "scopes": ["quality", "core", "models"],
+  "scopes": ["quality", "core", "models", "onboarding"],
   "coreFiles": [
     "tests/enemy-taxonomy.test.js",
     "tests/monsters-overlords.test.js",
