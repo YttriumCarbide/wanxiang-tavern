@@ -801,6 +801,71 @@ test('Node 2 and Node 4 old modes preserve classic confirmation and commonState 
   const new2Old4 = adventureScriptRules({ node2Mode: 'new', node4Mode: 'old' });
   assert.match(old2New4, /旧版实时对话判定/);
   assert.match(new2Old4, /commonState/);
+  assert.match(new2Old4, /obstacle/);
+  assert.match(new2Old4, /hiddenFact/);
+  assert.match(new2Old4, /严禁写出具体解法步骤/);
+  assert.match(new2Old4, /反抄题\/反结果声明/);
+});
+
+test('node4 free mode goal obstacle and hiddenFact normalize, validate, pass through context, and guide rules', () => {
+  const schema = adventureDefinitionSchema({ node4Mode: 'old' });
+  const questWithSecrets = {
+    title: '暗巷突围',
+    description: '守卫封锁了两侧通道，现场暗流涌动。',
+    overview: [
+      { location: '侧门', detail: '门闩上挂着未干的油渍与铜铃。' },
+      { location: '酒窖', detail: '木桶后隐约传出低语。' },
+      { location: '哨岗', detail: '值守卫兵正焦躁地摩挲火把。' },
+      { location: '暗渠', detail: '栅栏缝隙透出微弱反光。' },
+    ],
+    commonState: '通道已被打通，众人准备迎战首领。',
+    goals: [
+      {
+        objective: '设法绕开哨岗进入后院',
+        required: true,
+        obstacle: '哨兵紧盯正门且火把充足，硬闯会惊动援军',
+        hiddenFact: '后厨通风口可通往后院，但需先引开守卫注意力',
+      },
+      {
+        objective: '查明幕后联络人身份',
+        required: false,
+        obstacle: '   ',
+        hiddenFact: '',
+      },
+    ],
+  };
+  checkOutputSchema(questWithSecrets, schema.properties.quest, 'quest');
+
+  const f = fixture();
+  const normalized = normalizeAdventureDefinition({
+    ...f.book.adventure,
+    quest: questWithSecrets,
+  });
+  assert.equal(normalized.quest.goals[0].obstacle, '哨兵紧盯正门且火把充足，硬闯会惊动援军');
+  assert.equal(normalized.quest.goals[0].hiddenFact, '后厨通风口可通往后院，但需先引开守卫注意力');
+  assert.equal('obstacle' in normalized.quest.goals[1], false);
+  assert.equal('hiddenFact' in normalized.quest.goals[1], false);
+  assert.deepEqual(Object.keys(normalized.quest.goals[1]).sort(), [
+    'description',
+    'id',
+    'required',
+    'title',
+  ]);
+
+  f.book.adventure = normalized;
+  f.state.goals = Object.fromEntries(
+    normalized.quest.goals.map((g) => [g.id, { status: 'pending', evidence: '' }]),
+  );
+  f.expedition.index = 3;
+  const turn = adventureTurnContext(f.expedition, f.book, '看看哨岗和后厨');
+  assert.equal(turn.goals[0].obstacle, normalized.quest.goals[0].obstacle);
+  assert.equal(turn.goals[0].hiddenFact, normalized.quest.goals[0].hiddenFact);
+  assert.equal('obstacle' in turn.goals[1], false);
+
+  const chatPrompt = adventureChatRules(turn);
+  assert.match(chatPrompt, /自由任务保密与反抄题裁定/);
+  assert.match(chatPrompt, /pending/);
+  assert.match(chatPrompt, /completed/);
 });
 
 test('pure story acts (Form A) and whole story nodes (Form B) support zero-check RP progression and schema adaptation', async () => {

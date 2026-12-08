@@ -183,13 +183,18 @@ test('black market exploration advances through authored bosses and ends at leve
 
 test('graystone quarry exploration advances through authored bosses to level 10', () => {
   const routes = newExploration(731);
-  const expected = ['erosionHound', 'erosionJuggernaut', 'erosionRiftTyrant', 'darkscaleWarlord'];
+  const expected = [
+    'erosionAlphaHound',
+    'erosionJuggernaut',
+    'erosionRiftTyrant',
+    'darkscaleWarlord',
+  ];
 
   for (let i = 0; i < expected.length; i++) {
     const id = expected[i];
-    const entry = availableExplorations(routes['graystone-quarry'])[0];
+    const entry = availableExplorations(routes['graystone-quarry']).find((node) => !node.branch);
     const spec = explorationSpec(entry, 4);
-    assert.ok(spec.enemyIds.includes(id));
+    assert.ok(spec.enemyIds.includes(id), `expected ${id} in ${spec.enemyIds.join(',')}`);
 
     if (i === expected.length - 1) {
       assert.equal(spec.level, 10);

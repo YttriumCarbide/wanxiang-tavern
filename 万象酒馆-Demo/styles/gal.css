@@ -347,10 +347,12 @@ dialog:has(> #gal-stage:not([hidden])) > :not(.gal-stage, #dc-stage) {
   pointer-events: none;
 }
 .gal-portrait-slot {
+  --gal-slot-width: min(42vw, 84dvh);
+  --gal-slot-height: 84dvh;
   position: absolute;
   bottom: 0;
-  width: min(42vw, 84dvh);
-  height: 84dvh;
+  width: var(--gal-slot-width);
+  height: var(--gal-slot-height);
   translate: -50% 0;
   transition: left 500ms ease;
 }
@@ -387,6 +389,21 @@ dialog:has(> #gal-stage:not([hidden])) > :not(.gal-stage, #dc-stage) {
   object-position: 50% var(--gal-pos-y, 0%);
   transform-origin: 50% 0%;
   scale: var(--gal-scale, 1);
+}
+.gal-cast img[data-headroom='true'] {
+  --gal-top-crop: calc(
+    (var(--gal-slot-width) / var(--gal-aspect) - var(--gal-slot-height)) * var(--gal-anchor-y)
+  );
+  --gal-headroom: clamp(
+    0px,
+    var(--gal-top-crop),
+    (100dvh - var(--gal-slot-height)) / var(--gal-scale)
+  );
+  position: absolute;
+  bottom: 0;
+  height: calc(100% + var(--gal-headroom));
+  object-position: center top;
+  transform-origin: 50% var(--gal-headroom);
 }
 .gal-cast img[data-card-standin='true'] {
   object-fit: cover;

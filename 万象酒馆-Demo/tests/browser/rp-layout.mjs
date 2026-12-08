@@ -28,6 +28,20 @@ export async function rpLayoutChecks({ browser, baseURL, output }) {
     library.history.push({ runId: trip.id, lines: [], played: [], title: book.title });
     trip.adventure = createAdventureState(book);
     trip.index = node;
+    if (node === 3) {
+      trip.adventure.questSpots = {
+        status: 'ready',
+        items: [
+          {
+            label: '岗亭',
+            attr: 'wis',
+            successText: '【对白:伊蒂丝】我找到线索了。',
+            failText: '【对白:伊蒂丝】这里查不下去了。',
+          },
+        ],
+        investigated: {},
+      };
+    }
     const snapshot = adventureSnapshot({
       runtime: { mode: 'event' },
       journey: { expedition: trip },
@@ -44,7 +58,9 @@ export async function rpLayoutChecks({ browser, baseURL, output }) {
         JSON.stringify({ developerMode: true, allowRetreat: false, skipAiGeneration: false }),
       );
     }, snapshot);
-    const rawReply = `<wanxiang_chat>【对白:伊蒂丝】这次交流已被记下。</wanxiang_chat>${node === 3 ? '<wanxiang_adventure>本次任务原始标签</wanxiang_adventure>' : ''}`;
+    const replyText =
+      '【对白:伊蒂丝】这次交流已被记下。' + (node === 1 ? '【对白:罗德里斯】我知道了。' : '');
+    const rawReply = `<wanxiang_chat>${replyText}</wanxiang_chat>${node === 3 ? '<wanxiang_adventure>本次任务原始标签</wanxiang_adventure>' : ''}`;
     let releaseReply;
     const replyReady = new Promise((resolve) => {
       releaseReply = resolve;
@@ -53,7 +69,7 @@ export async function rpLayoutChecks({ browser, baseURL, output }) {
       await replyReady;
       return route.fulfill({
         json: {
-          content: '【对白:伊蒂丝】这次交流已被记下。',
+          content: replyText,
           ...(node === 3
             ? {
                 adventure: {
@@ -109,29 +125,30 @@ export async function rpLayoutChecks({ browser, baseURL, output }) {
       assert.equal(await page.locator('#ledger-retreat-btn').isVisible(), true);
       await page.locator('#ledger-close').click();
       await page.locator('#ledger-drawer-host').waitFor({ state: 'hidden' });
+      const summary = page.locator('.rp-reward-receipt');
+      const receipt = page.locator('#dc-stage[data-style="receipt"] .dc-receipt');
+      const verdict = page.locator('#dc-stage[data-style="event"][data-ready="true"]');
       if (node === 1) {
         const dcTagText = await page.locator('.rp-dc-tag').first().textContent();
         assert.equal(/%/.test(dcTagText), false, 'raw percentage is hidden from DC UI');
         assert.match(dcTagText, /(从容|稳妥|均势|险招|绝境)/);
         await page.locator('[data-rp-choice="choice-1"]').click();
         await page.locator('[data-rp="confirm-choice"]').click();
-        await page.locator('#dc-stage[data-ready="true"] [data-dc-continue]').click();
-        for (
-          let index = 0;
-          index < 20 && (await page.locator('#gal-stage').getAttribute('data-playing')) === 'true';
-          index++
-        ) {
-          if ((await page.locator('#gal-stage').getAttribute('data-leaving')) === 'true')
-            await page.waitForFunction(
-              () => document.querySelector('#gal-stage').dataset.leaving !== 'true',
-            );
-          else await page.locator('.gal-page').click();
-        }
+        await verdict.waitFor();
+        assert(await summary.isHidden());
+        assert(await receipt.isHidden());
+        await verdict.locator('[data-dc-continue]').click();
+        await readUntilReceipt(page);
         await page.waitForFunction(() => demo.getExpedition().adventure.event.resolved);
         const reward = await page.evaluate(() => demo.getExpedition().adventure.event.reward);
-        const receiptText = await page.locator('.rp-reward-receipt').textContent();
-        assert(receiptText.includes(eventRewardText(reward)));
+        assert(await summary.isHidden());
+        const rewards = await receipt.locator('.dc-receipt-gain').allTextContents();
+        assert.deepEqual(
+          rewards.slice(0, eventRewardText(reward).split(' · ').length),
+          eventRewardText(reward).split(' · '),
+        );
         await page.screenshot({ path: path.join(output, 'event-reward-receipt.png') });
+        await receipt.locator('[data-dc-continue]').click();
         await page.locator('[data-rp="compose"]').click();
         await page.locator('#gal-stage[data-workspace="adventure"]').waitFor();
       } else {
@@ -149,7 +166,10 @@ export async function rpLayoutChecks({ browser, baseURL, output }) {
           true,
           'a short event introduction appears below the title',
         );
-        assert((await page.locator('.rp-event-introduction').textContent()).length >= 100);
+        assert.equal(
+          await page.locator('.rp-event-introduction').textContent(),
+          book.adventure.quest.description,
+        );
         assert(await page.locator('h1 + .rp-event-introduction').count());
         assert(
           await page.locator('.rp-event-introduction ~ .rp-goals ~ .rp-environment').count(),
@@ -271,9 +291,22 @@ export async function rpLayoutChecks({ browser, baseURL, output }) {
       await page.locator('#ai-close').click();
       assert.equal(await page.locator('.gal-speaker span').textContent(), '伊蒂丝');
       await page.screenshot({ path: path.join(output, `reply-${node}-mobile.png`) });
+      assert.equal(await portrait.evaluate((image) => getComputedStyle(image).objectFit), 'cover');
       await page.setViewportSize({ width: 1193, height: 800 });
       assert(await portrait.isVisible(), 'speaker with a Gal portrait is visible on desktop');
       await page.screenshot({ path: path.join(output, `reply-${node}-desktop.png`) });
+      if (node === 1) {
+        const king = page.locator('.gal-cast img[data-actor="king-rodris"].speaking');
+        for (let index = 0; index < 4 && !(await king.isVisible()); index++) {
+          await page.locator('.gal-page').click();
+        }
+        await king.locator('xpath=self::*[@data-headroom="true"]').waitFor();
+        await assertPortraitHeadroom(king);
+        await page.setViewportSize({ width: 667, height: 375 });
+        await assertPortraitHeadroom(king);
+        await page.screenshot({ path: path.join(output, 'portrait-headroom-mobile.png') });
+        await page.setViewportSize({ width: 1193, height: 800 });
+      }
       for (
         let index = 0;
         index < 30 && (await page.locator('#gal-stage').getAttribute('data-playing')) === 'true';
@@ -308,6 +341,15 @@ export async function rpLayoutChecks({ browser, baseURL, output }) {
             bounds.y + bounds.height <= 375,
         );
         await page.screenshot({ path: path.join(output, 'boss-shortcut-mobile.png') });
+        await page.locator('[data-rp-spot="0"]').click();
+        await verdict.waitFor();
+        assert(await summary.isHidden());
+        assert(await receipt.isHidden());
+        await verdict.locator('[data-dc-continue]').click();
+        await readUntilReceipt(page);
+        assert(await summary.isHidden());
+        assert((await receipt.locator('.dc-receipt-lines li').count()) > 0);
+        await receipt.locator('[data-dc-continue]').click();
       }
       await page.locator('#ledger-handle').click();
       await page.locator('#ledger-drawer').waitFor({ state: 'visible' });
@@ -333,4 +375,51 @@ export async function rpLayoutChecks({ browser, baseURL, output }) {
     }
   }
   return results;
+}
+
+async function readUntilReceipt(page) {
+  const gal = page.locator('#gal-stage');
+  await gal.locator('.gal-page').waitFor({ state: 'visible' });
+  for (let index = 0; index < 20 && (await gal.getAttribute('data-playing')) === 'true'; index++) {
+    if ((await gal.getAttribute('data-leaving')) === 'true') {
+      await page.waitForFunction(
+        () => document.querySelector('#gal-stage').dataset.leaving !== 'true',
+      );
+    } else {
+      await gal.locator('.gal-page').click();
+    }
+  }
+  await page.locator('.dc-receipt').waitFor();
+}
+
+async function assertPortraitHeadroom(portrait) {
+  const geometry = await portrait.evaluate(async (image) => {
+    const slot = image.closest('.gal-portrait-slot');
+    await Promise.allSettled(
+      [...image.getAnimations(), ...slot.getAnimations()].map((animation) => animation.finished),
+    );
+    const style = getComputedStyle(image);
+    const bounds = image.getBoundingClientRect();
+    const frame = slot.getBoundingClientRect();
+    const originalCrop =
+      (frame.width * (image.naturalHeight / image.naturalWidth) - frame.height) * 0.34;
+    return {
+      fit: style.objectFit,
+      widthDelta: bounds.width - frame.width * 1.15,
+      centerDelta: bounds.left + bounds.width / 2 - (frame.left + frame.width / 2),
+      bottomDelta: bounds.bottom - (frame.top + frame.height * 1.15),
+      topDelta: bounds.top - Math.max(0, frame.top - originalCrop * 1.15),
+      revealed: frame.top - bounds.top,
+    };
+  });
+  assert.equal(geometry.fit, 'cover');
+  assert(geometry.revealed > 1, 'the old upper crop is revealed');
+  for (const delta of [
+    geometry.widthDelta,
+    geometry.centerDelta,
+    geometry.bottomDelta,
+    geometry.topDelta,
+  ]) {
+    assert(Math.abs(delta) < 1, 'the original portrait scale and placement are preserved');
+  }
 }

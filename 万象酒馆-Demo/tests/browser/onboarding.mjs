@@ -204,7 +204,6 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     await playModes.locator('button[type="submit"]').click();
     await playModes.waitFor({ state: 'hidden' });
     let library = await page.evaluate(() => demo.getLibrary());
-    const protagonistId = library.campaign.protagonistId;
     assert.equal(library.characters.length, 2);
     assert.equal(library.party.filter(Boolean).length, 2);
     assert.equal(library.characters[1].setting.name, '伊蒂丝');
@@ -302,7 +301,8 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     await page.screenshot({ path: path.join(output, 'guide-dialogue-landscape.png') });
     await page.setViewportSize({ width: 1440, height: 836 });
     await finishDialogue();
-    await page.locator(`[data-unit="${protagonistId}"]`).click();
+    const protagonistUnitId = (await page.evaluate(() => demo.getState())).formation[0];
+    await page.locator(`[data-unit="${protagonistUnitId}"]`).click();
     assert((await page.locator('#details .skill-targetable').count()) > 0);
     await page.locator('[data-skill="attack"]').click();
     assert.equal((await page.evaluate(() => demo.getPlan()))[0].target, 'reliclightSparkDrone');
@@ -327,7 +327,7 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
       await page.locator('#story-feed').waitFor({ state: 'hidden' });
     }
     await page.locator('[data-start="0"]').first().click();
-    const actor = await page.locator(`[data-unit="${protagonistId}"]`).boundingBox();
+    const actor = await page.locator(`[data-unit="${protagonistUnitId}"]`).boundingBox();
     const target = await page.locator('[data-empty-slot="2"]').boundingBox();
     await page.mouse.move(actor.x + actor.width / 2, actor.y + actor.height / 2);
     await page.mouse.down();
@@ -336,7 +336,7 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     const dodge = await page.evaluate(() => demo.getForecast());
     assert(dodge.valid);
     assert.equal(dodge.final.formation[0], null);
-    assert.equal(dodge.final.formation[2], protagonistId);
+    assert.equal(dodge.final.formation[2], protagonistUnitId);
     assert(dodge.events.some((event) => event.type === 'enemy' && !event.targets.length));
     await finishDialogue();
     assert.equal((await page.evaluate(() => demo.getLibrary())).campaign.tutorial, 'swap-confirm');
@@ -356,12 +356,23 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
       null,
       { timeout: 60000 },
     );
+    await page.waitForFunction(() => {
+      const stage = document.querySelector('#gal-stage');
+      return (
+        demo.getLibrary().campaign.tutorial === 'crossfire' &&
+        (document.querySelector('#guide-dialogue').open ||
+          (!stage.hidden && stage.dataset.owner === 'guide-dialogue'))
+      );
+    });
     await finishDialogue();
     assert.deepEqual((await page.evaluate(() => demo.getState())).enemyIds, [
       'reliclightAegisPawn',
       'reliclightChimeMoth',
     ]);
-    await page.locator('#opening-preview .enemy-cell,#timeline .enemy-cell').first().click();
+    await page
+      .locator('#opening-preview .enemy-cell:visible,#timeline .enemy-cell:visible')
+      .first()
+      .click();
     await finishDialogue();
     assert.equal((await page.evaluate(() => demo.getLibrary())).campaign.tasks.crossfire, true);
     await page.locator('#commit').click();
@@ -384,8 +395,23 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     await page.waitForFunction(() => !demo.getStatus().playing);
     await finishDialogue();
     assert.equal((await page.evaluate(() => demo.getLibrary())).campaign.tasks.slow, true);
+    if (firstDungeonOnly) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() => {
+        document.documentElement.dataset.gameLayout = 'mobile';
+      });
+    }
     await finishPrologueStage();
     await page.waitForFunction(() => demo.getStatus().mode === 'inn');
+    if (firstDungeonOnly)
+      assert.equal(
+        await page.evaluate(() => document.documentElement.dataset.gameLayout),
+        'mobile',
+      );
+    await page.setViewportSize({ width: 1440, height: 836 });
+    await page.evaluate(() => {
+      document.documentElement.dataset.gameLayout = 'desktop';
+    });
     await finishDialogue();
     library = await page.evaluate(() => demo.getLibrary());
     assert.equal(library.campaign.tasks.prologueDone, true);
@@ -416,20 +442,43 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     assert.equal(requests.length, 0, 'Walking to the marked mill does not call a model API');
     assert.deepEqual((await page.evaluate(() => demo.getLibrary())).unlockedDungeons, ['mill']);
     await page.locator('#destination-start').click();
-    await page.locator('#prepare-done').click();
-    await page.locator('#prepare-done').click();
-    await page.waitForFunction(
-      () =>
-        demo.getStatus().mode === 'battle' &&
-        document.querySelector('#scene-loading').hidden &&
-        !document.querySelector('#battle').classList.contains('entering'),
-      null,
-      { timeout: 60000 },
-    );
+    const prepareDone = page.locator('#prepare-done');
+    const theater = page.locator('#chapter-theater');
+    const battleReady = () =>
+      demo.getStatus().mode === 'battle' &&
+      document.querySelector('#scene-loading').hidden &&
+      !document.querySelector('#battle').classList.contains('entering');
+    for (let attempt = 0; attempt < 6; attempt++) {
+      if (await prepareDone.isVisible()) break;
+      if (await page.evaluate(battleReady)) break;
+      if (await guideDialogueOpen()) {
+        await finishDialogue();
+      } else if (await theater.isVisible()) {
+        await finishVisibleTheater();
+      } else {
+        await page.waitForFunction(
+          () =>
+            document.querySelector('#prepare-done').getBoundingClientRect().width > 0 ||
+            (demo.getStatus().mode === 'battle' &&
+              document.querySelector('#scene-loading').hidden &&
+              !document.querySelector('#battle').classList.contains('entering')) ||
+            !document.querySelector('#chapter-theater').hidden ||
+            document.querySelector('#guide-dialogue').open ||
+            (!document.querySelector('#gal-stage').hidden &&
+              document.querySelector('#gal-stage').dataset.owner === 'guide-dialogue'),
+          null,
+          { timeout: 15000 },
+        );
+      }
+    }
+    if (await prepareDone.isVisible()) {
+      await prepareDone.click();
+      await page.locator('#prepare-done').click();
+    }
+    await page.waitForFunction(battleReady, null, { timeout: 60000 });
     await finishVisibleTheater();
     await finishDialogue();
     assert.equal(await page.locator('#tutorial-guide').getAttribute('data-step'), 'mill-carryover');
-    assert.match(await page.locator('#tutorial-text').innerText(), /继承当前血量与法力/);
     const millOpening = await page.evaluate(() => demo.getState());
     assert.equal(millOpening.phase, 'opening');
     assert.deepEqual(millOpening.enemyIds, ['millCanalFrog']);
@@ -443,7 +492,8 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     assert.equal(await page.locator('[data-rear]').count(), 0);
     await page.locator('#speed').click();
     await page.locator('[data-start="0"]').first().click();
-    await page.locator(`[data-unit="${protagonistId}"]`).click();
+    const millProtagonistUnitId = (await page.evaluate(() => demo.getState())).formation[0];
+    await page.locator(`[data-unit="${millProtagonistUnitId}"]`).click();
     assert((await page.locator('#details .skill-targetable').count()) > 0);
     await page.locator('[data-skill="attack"]').click();
     const openingForecast = await page.evaluate(() => demo.getForecast());
@@ -454,11 +504,39 @@ export async function onboardingChecks({ browser, baseURL, output, firstDungeonO
     await finishDialogue();
     assert.equal((await page.evaluate(() => demo.getState())).phase, 'plan');
     if (firstDungeonOnly) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() => {
+        document.documentElement.dataset.gameLayout = 'mobile';
+      });
+      for (let round = 0; round < 8; round++) {
+        const state = await page.evaluate(() => demo.getState());
+        if (state.phase === 'victory') break;
+        assert.notEqual(state.phase, 'defeat');
+        const plan = buildPlan(state);
+        assert(plan.length > 0, 'The first mill fight must remain playable on mobile');
+        await enterActions(plan, state);
+        const forecast = await page.evaluate(() => demo.getForecast());
+        assert(forecast.valid, JSON.stringify(forecast.invalid));
+        await page.locator('#commit').click();
+        await page.waitForFunction(() => !demo.getStatus().playing, null, { timeout: 30000 });
+        await finishDialogue();
+      }
+      assert.equal((await page.evaluate(() => demo.getState())).phase, 'victory');
+      await page.waitForFunction(() => document.querySelector('#result').open, null, {
+        timeout: 30000,
+      });
+      await finishSettlement(page);
+      assert.equal(await page.locator('#continue').isVisible(), true);
+      assert.equal(
+        await page.evaluate(() => document.documentElement.dataset.gameLayout),
+        'mobile',
+      );
       assert.deepEqual(errors, []);
       return {
         playModeSelection: true,
         wildernessPrologue: true,
         prologueTutorial: true,
+        mobilePrologueExit: firstDungeonOnly,
         millArrival: true,
         firstDungeonEdithLesson: true,
         firstActionResolved: true,

@@ -571,13 +571,17 @@ export function createJourney(context) {
   }
   function returnInn({ developerReset = false, skirmishRetreat = null } = {}) {
     if (session.battle.playing) return;
+    const expedition = session.journey.expedition;
+    const prologueComplete =
+      expedition?.prologueBattle?.stage === PROLOGUE_ENCOUNTERS.length - 1 &&
+      session.battle.state?.phase === 'victory';
     const reset = developerReset === true && session.runtime.developerSandbox;
     const settled =
+      prologueComplete ||
       (['victory', 'defeat'].includes(session.battle.state?.phase) &&
         (session.journey.expedition?.status === 'complete' ||
           session.battle.state?.phase === 'defeat')) ||
       (session.runtime.mode === 'event' && session.journey.expedition?.status === 'complete');
-    const expedition = session.journey.expedition;
     const retreating =
       skirmishRetreat &&
       expedition === skirmishRetreat &&

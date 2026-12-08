@@ -262,6 +262,15 @@ export function createAdventure(context) {
       },
     });
   }
+  function adventureReceipt(expedition, dcReceipt, event = false) {
+    const base = event ? claimedEventRewardText(expedition) : '';
+    const summary = formatDcEffectSummary(dcReceipt?.reward, dcReceipt?.penalty);
+    return {
+      gains: [...(base ? base.split(' · ') : []), ...summary.gains],
+      losses: summary.losses,
+    };
+  }
+
   function render() {
     if (!sceneActive() || !state()) return;
     const nodeType = expeditionNodeType(trip());
@@ -294,21 +303,13 @@ export function createAdventure(context) {
     find('.rp-description').hidden = false;
     find('.rp-description').classList.toggle('rp-event-introduction', !event);
     find('.rp-options').hidden = storyOnly || !event;
+    const replyBusy = !!(request || replyPlayback || resolvingSpotIndex >= 0);
     const receipt = find('.rp-reward-receipt');
     const dcReceipt = storyOnly ? null : event ? state().event.dcReceipt : state().questLastDc;
-    const baseRewardText = event ? claimedEventRewardText(trip()) : '';
-    const dcSummary = dcReceipt ? formatDcEffectSummary(dcReceipt.reward, dcReceipt.penalty) : null;
+    const { gains: gainChips, losses: lossChips } = replyBusy
+      ? { gains: [], losses: [] }
+      : adventureReceipt(trip(), dcReceipt, event);
     const receiptParts = [];
-    const gainChips = [
-      ...(baseRewardText
-        ? baseRewardText
-            .split(/[·、]/)
-            .map((part) => part.trim())
-            .filter(Boolean)
-        : []),
-      ...(dcSummary?.gains || []),
-    ];
-    const lossChips = dcSummary?.losses || [];
     if (gainChips.length) {
       receiptParts.push(
         html`<div class="rp-receipt-group rp-receipt-group-gain">
@@ -328,7 +329,7 @@ export function createAdventure(context) {
           </div>
         </div>`,
       );
-    } else if (event && state().event.rewardClaimed && !receiptParts.length) {
+    } else if (event && !replyBusy && state().event.rewardClaimed && !receiptParts.length) {
       receiptParts.push(
         '<div class="rp-receipt-group rp-receipt-group-gain"><span class="rp-receipt-chip is-gain">本次事件已结算</span></div>',
       );
@@ -361,8 +362,6 @@ export function createAdventure(context) {
     const members = partyMembers();
     const pickedChoice = event ? scene.choices.find((item) => item.id === selected) : null;
     const mapOrLevel = trip()?.exploration?.map || trip()?.exploration?.level || null;
-    const replyBusy = !!(request || replyPlayback || resolvingSpotIndex >= 0);
-
     const spotsActorsBox = find('.rp-spot-actors');
     const spotsNoticeEl = find('.rp-spot-notice');
     const spotsGrid = find('.rp-spots-grid');
@@ -565,7 +564,12 @@ export function createAdventure(context) {
     find('.rp-locked-choice').textContent = choice ? `已选：${choice.label}` : '';
     find('[data-rp="send"]').setAttribute('aria-label', event && !resolved ? '确认选择' : '发送');
     find('[data-rp="send"]').disabled = replyBusy || (event && !resolved && !selected);
-    find('#rp-input').disabled = replyBusy;
+    const inputEl = find('#rp-input');
+    inputEl.placeholder =
+      !storyOnly && !event && isOldNode4()
+        ? '结合周围线索，写下让谁出手、用什么办法破局或怎么套话……'
+        : '输入你想说的话，或想做的事……';
+    inputEl.disabled = replyBusy;
     const nextReady = storyOnly ? true : event ? resolved : adventureReady(definition, state());
     find('[data-rp="next"]').hidden = !nextReady;
     find('[data-rp="next"]').disabled = replyBusy;
@@ -772,6 +776,12 @@ export function createAdventure(context) {
       save();
       render();
       await play(narrative, claimId);
+      if (isSpotScene()) {
+        await context.dice?.playReceipt?.(
+          adventureReceipt(expedition, dcReceipt),
+          controller.signal,
+        );
+      }
       if (isSpotScene()) ready();
     } finally {
       if (replyPlayback === controller) replyPlayback = null;
@@ -924,6 +934,12 @@ export function createAdventure(context) {
           save();
           render();
           await play(narrative, claimId);
+          if (!local && isLocalActive()) {
+            await context.dice?.playReceipt?.(
+              adventureReceipt(expedition, dcReceipt, true),
+              controller.signal,
+            );
+          }
           if (!local && tierResult.ambush && isLocalActive()) {
             context.shell?.toast?.('惊动了附近伏兵，准备迎战！');
             replyPlayback = null;
@@ -1119,10 +1135,12 @@ export function createAdventure(context) {
         turn.mode === 'event' ? turn.choiceCheck?.actorId : result.dcOutcome?.actorId;
       const chosenMember = members.find((m) => m.id === actorRefId) || members[0] || null;
       if ((turn.mode === 'event' || turn.mode === 'quest') && context.dice?.playReply) {
+        const isEvent = turn.mode === 'event';
         const replyReceipt = await context.dice.playReply(result, playOptions, {
-          style: turn.mode === 'event' ? 'event' : 'free',
+          style: isEvent ? 'event' : 'free',
           actionText: turn.choice?.label || turn.playerText || '',
-          fixedCheck: turn.mode === 'event' ? turn.choiceCheck || null : null,
+          fixedCheck: isEvent && !local ? turn.choiceCheck || null : null,
+          showEffects: false,
           member: chosenMember,
           claimId: turn.responseId,
           expedition,
@@ -1144,6 +1162,12 @@ export function createAdventure(context) {
             render();
           },
         });
+        if (!local && isCurrentReply()) {
+          await context.dice.playReceipt?.(
+            adventureReceipt(expedition, replyReceipt, isEvent),
+            controller.signal,
+          );
+        }
         if (!local && replyReceipt?.ambush && isCurrentReply()) {
           context.shell?.toast?.('惊动了附近伏兵，准备迎战！');
           replyPlayback = null;

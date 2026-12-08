@@ -306,7 +306,7 @@ test('editable canon and all six official outlines migrate once and only match t
   const canon = Object.values(book.entries).find(
     (entry) => entry.extensions?.wanxiang?.canon === 'tavern',
   );
-  assert(canon.content.includes('泛生界 1463 年'));
+  assert.doesNotMatch(canon.content, /1463\s*年/u);
   assert(canon.content.includes('效忠于<user>'));
   assert(!canon.content.includes('多元宇宙'));
   assert(!canon.content.includes('没有已确认的酒馆主人'));

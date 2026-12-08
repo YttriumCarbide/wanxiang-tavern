@@ -218,6 +218,7 @@ async function verifyResult(
   const proceed = ready.locator('> .dc-continue');
   await proceed.waitFor();
   assert.equal(await ready.locator('.dc-impact-ring').count(), reducedMotion ? 0 : 1);
+  assert.equal(await ready.locator('.dc-verdict-burst').count(), reducedMotion ? 0 : 1);
   assert.equal(await ready.locator('.dc-shake, .dc-shake-strong').count(), reducedMotion ? 0 : 1);
   assert(
     await page.evaluate(() =>

@@ -10,17 +10,23 @@ export const ENEMY_ARCHIVE_TIERS = Object.freeze([
   { id: 'overlord', label: '霸主', badge: '灾厄霸主' },
 ]);
 
-/** Hide fixed level-one damage and fixed poison/bleed figures in the codex while keeping weak/vulnerable/regen and shield values. */
+/** Hide fixed level-one damage, poison/bleed, and flat heal figures in the codex while keeping weak/vulnerable/regen and shield values. */
 export function enemyArchiveIntentText(move) {
   return enemyIntentText(move)
     .replace(
-      /(?<![\d.])\d+(?:,\d{3})*(?:\.\d+)?(?:\/\d+(?:\.\d+)?)*\s*(?:点\s*)?(?=(?:(?:爆发|穿透|直击|直接)\s*)?伤害)/gu,
+      /(?<![\d.])\d+(?:,\d{3})*(?:\.\d+)?(?:\/\d+(?:\.\d+)?)*\s*(?:点\s*)?(?=(?:(?:暗影|暗蚀|火焰|烈焰|寒冰|冰霜|雷电|风暴|疾风|圣光|光明|物理|法术|元素|真实|水系|火系|风系|雷系|光系|暗系|斩击|穿刺|钝击|爆发|穿透|直击|直接)\s*)?伤害|暗伤|火伤|冰伤|雷伤|风伤|光伤|水伤)/gu,
       '',
     )
     .replace(
       /(?<![\d.])\d+(?:,\d{3})*(?:\.\d+)?(?:\/\d+(?:\.\d+)?)*\s*(?:层\s*)?(?=中毒|流血)/gu,
       '',
-    );
+    )
+    .replace(
+      /(回复|汲取|恢复)\s*\d+(?:,\d{3})*(?:\.\d+)?(?![\d.%])\s*(?:点\s*)?(?=hp|HP|生命)/gu,
+      '$1',
+    )
+    .replace(/([\u4e00-\u9fa5、，；：])\s+(?=[\u4e00-\u9fa5hpHP])/gu, '$1')
+    .trim();
 }
 
 const MOON_TREE_PART_ORDER = ['moonCrown', 'moonEye', 'moonRoot'];

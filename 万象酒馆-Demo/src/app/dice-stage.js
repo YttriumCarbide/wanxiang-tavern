@@ -319,10 +319,16 @@ function displayWinOutcome(outcome) {
 
 export function playDcImpact(frame, result, outcome, audio) {
   const won = displayWinOutcome(outcome);
+  const extreme = outcome === 'crit' || outcome === 'fumble';
   audio?.play(won ? 'dc-impact-win' : 'dc-impact-loss');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   result.classList.add('dc-impact-ring', won ? 'dc-impact-win' : 'dc-impact-loss');
-  frame.classList.add(outcome === 'crit' || outcome === 'fumble' ? 'dc-shake-strong' : 'dc-shake');
+  frame.classList.add(extreme ? 'dc-shake-strong' : 'dc-shake');
+  const burst = document.createElement('div');
+  burst.className = `dc-verdict-burst ${won ? 'dc-impact-win' : 'dc-impact-loss'}`;
+  burst.dataset.extreme = String(extreme);
+  burst.setAttribute('aria-hidden', 'true');
+  frame.before(burst);
 }
 
 /** Shared theatrical 2D6 dice stage & [[DC_CHECK]] split playback coordinator. */
@@ -491,7 +497,7 @@ export function createDiceStage(context) {
             ? freeStageMarkup(currentCheck, actionText)
             : style === 'gal'
               ? galStageMarkup(currentCheck, modText)
-              : eventStageMarkup(currentCheck, modText, reduced || replaying ? 0 : 700);
+              : eventStageMarkup(currentCheck, modText, reduced ? 0 : replaying ? 120 : 700);
 
         const freePending = style === 'free' && !replaying;
         const headerAttrText = freePending
@@ -785,18 +791,21 @@ export function createDiceStage(context) {
 
         if (style === 'event') {
           const groundShake = () => {
-            const ground = overlay.querySelector('.ev-ground');
+            const ground = overlay.querySelector('.ev-arena');
             if (!ground || reduced) return;
             ground.classList.remove('dc-ground-shake');
             void ground.offsetWidth;
             ground.classList.add('dc-ground-shake');
+            context.audio?.play('dc-dice-land');
           };
           const throwDelay = reduced ? 10 : replaying ? 120 : 700;
           schedule(throwDelay, () => {
             overlay.dataset.phase = 'throw';
           });
-          schedule(throwDelay + (reduced ? 10 : 780), groundShake);
-          schedule(throwDelay + (reduced ? 15 : 1220), groundShake);
+          if (!reduced) {
+            schedule(throwDelay + 780, groundShake);
+            schedule(throwDelay + 920, groundShake);
+          }
           schedule(reduced ? 30 : replaying ? 1750 : 2350, () => {
             overlay.dataset.phase = 'landed';
           });
@@ -837,6 +846,36 @@ export function createDiceStage(context) {
     });
   }
 
+  function playReceipt({ gains, losses }, signal) {
+    if (signal?.aborted || (!gains.length && !losses.length)) return Promise.resolve();
+    if (activeResolver || stageExitAnimation) closeStage(false);
+    const lines = (entries, tone) =>
+      entries.map((entry) => `<li class="dc-receipt-${tone}">${escapeText(entry)}</li>`).join('');
+    return new Promise((resolve) => {
+      const abort = () => closeStage(false);
+      activeResolver = () => {
+        signal?.removeEventListener('abort', abort);
+        resolve();
+      };
+      signal?.addEventListener('abort', abort, { once: true });
+      overlay.dataset.style = 'receipt';
+      overlay.dataset.phase = 'receipt';
+      overlay.dataset.ready = 'true';
+      overlay.innerHTML = `<div class="dc-backdrop"></div>
+        <section class="dc-receipt" role="dialog" aria-modal="true" aria-labelledby="dc-receipt-title" data-tone="${gains.length ? 'gain' : 'loss'}">
+          <div class="dc-receipt-seal" aria-hidden="true">◆</div>
+          <h2 id="dc-receipt-title">${gains.length && losses.length ? '结算' : gains.length ? '本次收获' : '本次代价'}</h2>
+          <ul class="dc-receipt-lines">${lines(gains, 'gain')}${lines(losses, 'loss')}</ul>
+          <button type="button" class="dc-continue" data-dc-continue>继续 ›</button>
+        </section>`;
+      (activeModal(document) || document.body).append(overlay);
+      overlay.hidden = false;
+      surface.show();
+      context.audio?.play(gains.length ? 'dc-receipt-gain' : 'dc-receipt-loss');
+      overlay.querySelector('[data-dc-continue]')?.focus({ preventScroll: true });
+    });
+  }
+
   /** Settle rewards/penalties once and play [[DC_CHECK]] split narrative around the dice animation. */
   async function playReply(
     result,
@@ -845,6 +884,7 @@ export function createDiceStage(context) {
       style = 'free',
       actionText = '',
       fixedCheck = null,
+      showEffects = true,
       member = null,
       claimId = crypto.randomUUID(),
       expedition = null,
@@ -897,8 +937,8 @@ export function createDiceStage(context) {
         style,
         displayCheck,
         actionText,
-        reward: settledReward,
-        penalty: settledPenalty,
+        reward: showEffects ? settledReward : null,
+        penalty: showEffects ? settledPenalty : null,
         signal,
       };
       let dicePlayback;
@@ -928,6 +968,8 @@ export function createDiceStage(context) {
         playOptions.onComplete?.();
       }
     } else {
+      if (fixedCheck) await playCheck({ style, displayCheck: fixedCheck, actionText, signal });
+      if (signal?.aborted) return null;
       await context.gal.play(result.display || result.content, playOptions);
     }
 
@@ -937,6 +979,7 @@ export function createDiceStage(context) {
   return {
     playCheck,
     playReply,
+    playReceipt,
     dispose() {
       closeStage(false);
       overlay.remove();

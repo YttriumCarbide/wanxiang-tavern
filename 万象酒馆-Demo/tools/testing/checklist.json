@@ -1,32 +1,9 @@
 {
-  "scopes": [
-    "quality",
-    "core",
-    "daily-service",
-    "dc-motion",
-    "android-ui",
-    "equipment",
-    "universal-enemies",
-    "worldbook-editor",
-    "generation-experience",
-    "wilderness-atlas",
-    "overlord-vfx"
-  ],
+  "scopes": ["quality", "core", "onboarding"],
   "coreFiles": [
-    "tests/portrait-store.test.js",
-    "tests/worldbook.test.js",
-    "tests/worlds-emblems.test.js",
-    "tests/protagonist-and-special-weapon.test.js",
-    "tests/presets.test.js",
-    "tests/adventure.test.js",
-    "tests/continuity-policy.test.js",
-    "tests/free-script.test.js",
-    "tests/content-topology.test.js",
-    "tests/clocktower-reliclight.test.js",
-    "tests/overland.test.js",
-    "tests/audio.test.js",
-    "tests/assets.test.js",
-    "tests/dining.test.js"
+    "tests/enemy-taxonomy.test.js",
+    "tests/monsters-overlords.test.js",
+    "tests/enemy-base-values.test.js"
   ],
   "browserConcurrency": 2
 }

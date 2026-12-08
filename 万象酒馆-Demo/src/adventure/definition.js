@@ -156,11 +156,21 @@ export function normalizeAdventureDefinition(
       throw Error('第四节点需要2～6个目标');
     const goals = quest.goals.map((goal, index) => {
       if (typeof goal.required !== 'boolean') throw Error('任务必须标明是否必选');
+      const obstacle =
+        typeof goal.obstacle === 'string' && goal.obstacle.trim()
+          ? goal.obstacle.trim().slice(0, 220)
+          : '';
+      const hiddenFact =
+        typeof goal.hiddenFact === 'string' && goal.hiddenFact.trim()
+          ? goal.hiddenFact.trim().slice(0, 220)
+          : '';
       return {
         id: `goal-${index + 1}`,
         title: text(goal.objective ?? goal.title, '一句话目标', 180),
         description: text(goal.description ?? goal.objective ?? goal.title, '任务说明', 600),
         required: goal.required,
+        ...(obstacle ? { obstacle } : {}),
+        ...(hiddenFact ? { hiddenFact } : {}),
       };
     });
     if (!goals.some((goal) => goal.required)) throw Error('第四节点至少有一个必选目标');
@@ -262,10 +272,15 @@ export function adventureDefinitionSchema({
       type: 'array',
       minItems: 2,
       maxItems: 6,
-      items: object({
-        objective: string(180),
-        required: { type: 'boolean' },
-      }),
+      items: object(
+        {
+          objective: string(180),
+          required: { type: 'boolean' },
+          obstacle: { type: 'string', maxLength: 220 },
+          hiddenFact: { type: 'string', maxLength: 220 },
+        },
+        ['objective', 'required'],
+      ),
     },
     dcHints: {
       type: 'array',

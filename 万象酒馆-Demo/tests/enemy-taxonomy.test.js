@@ -7,6 +7,7 @@ import {
   reconcileLegacyMonsterNames,
 } from '../tools/build-builtin-world.mjs';
 import { ARENA_ARCHIVE_DEFINITIONS } from '../src/content/arena-adversaries.js';
+import { EROSION_ENEMIES, EROSION_BOSSES } from '../src/content/erosion-adversaries.js';
 import { ARENA_QUALIFIER_ARCHIVE_DEFINITIONS } from '../src/content/arena-qualifier-adversaries.js';
 import { SILVER_CROWN_SYNDICATE_ARCHIVE_DEFINITIONS } from '../src/content/silver-crown-syndicate-adversaries.js';
 import {
@@ -47,9 +48,9 @@ function monsterEntriesById(book) {
 test('the official enemy pools use 14 standard species and six categories, with protected names unchanged', () => {
   assert.deepEqual(
     officialEnemyPools.map((pool) => Object.keys(pool).length),
-    [252, 7, 27, 7],
+    [262, 7, 27, 7],
   );
-  assert.equal(new Set(officialEnemyPools.flatMap((pool) => Object.keys(pool))).size, 259);
+  assert.equal(new Set(officialEnemyPools.flatMap((pool) => Object.keys(pool))).size, 269);
   assert.deepEqual(
     ENEMY_ARCHIVE_CATEGORIES.map(({ label }) => label),
     ['野兽/魔兽', '虫甲/奇异', '构装/机械', '人形阵营', '灵体/能量', '其他'],
@@ -81,12 +82,12 @@ test('the official enemy pools use 14 standard species and six categories, with 
     counts[enemy.category] += 1;
   }
   assert.deepEqual(counts, {
-    beast: 48,
-    insect: 31,
+    beast: 49,
+    insect: 32,
     construct: 46,
     humanoid: 38,
-    spirit: 25,
-    other: 71,
+    spirit: 26,
+    other: 78,
   });
   assert.equal(speciesCount, 116);
 
@@ -291,6 +292,24 @@ test('codex hides fixed damage, poison, and bleed values while retaining weak, v
   assert(!/\d/.test(slashText.replace('10护盾', '').replace('5再生', '')));
   assert(slashText.includes('10护盾'));
   assert(slashText.includes('5再生'));
+
+  const elementalAndHealText = enemyArchiveIntentText({
+    text: '造成 16 点暗影伤害、12点火焰伤害，自身回复 20 点生命并汲取22hp，友方回复10%hp。',
+  });
+  assert(!/\d/.test(elementalAndHealText.replace('10%hp', '')));
+  assert(!/\s{2,}|[\u4e00-\u9fa5]\s+[\u4e00-\u9fa5hp]/u.test(elementalAndHealText));
+  assert(elementalAndHealText.includes('暗影伤害'));
+  assert(elementalAndHealText.includes('回复10%hp'));
+
+  for (const enemy of [...EROSION_ENEMIES, ...EROSION_BOSSES]) {
+    for (const move of [...(enemy.intents || []), ...(enemy.enragedIntents || [])]) {
+      const archiveText = enemyArchiveIntentText(move);
+      assert(
+        !/\d/.test(archiveText),
+        `${enemy.id}.${move.name} codex text leaked digits: ${archiveText}`,
+      );
+    }
+  }
 });
 
 test('new map metadata survives both compilation paths and old saves default to other', () => {

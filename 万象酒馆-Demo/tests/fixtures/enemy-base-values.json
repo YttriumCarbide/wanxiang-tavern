@@ -3426,5 +3426,149 @@
         25
       ]
     ]
+  },
+  {
+    "id": "erosionSapper",
+    "hp": 72,
+    "intents": [
+      [
+        14
+      ],
+      [
+        11
+      ]
+    ]
+  },
+  {
+    "id": "erosionStalker",
+    "hp": 66,
+    "intents": [
+      [
+        16
+      ],
+      [
+        11
+      ]
+    ]
+  },
+  {
+    "id": "erosionWeaver",
+    "hp": 64,
+    "intents": [
+      [
+        9
+      ],
+      [
+        13
+      ]
+    ]
+  },
+  {
+    "id": "erosionVanguard",
+    "hp": 134,
+    "intents": [
+      [
+        23
+      ],
+      [
+        12
+      ]
+    ]
+  },
+  {
+    "id": "erosionCrystallizer",
+    "hp": 126,
+    "intents": [
+      [
+        11
+      ],
+      [
+        18
+      ]
+    ]
+  },
+  {
+    "id": "erosionRavager",
+    "hp": 152,
+    "intents": [
+      [
+        24
+      ],
+      [
+        15
+      ]
+    ]
+  },
+  {
+    "id": "erosionAlphaHound",
+    "hp": 228,
+    "intents": [
+      [
+        18
+      ],
+      [
+        10
+      ],
+      [
+        14
+      ],
+      [
+        26
+      ]
+    ]
+  },
+  {
+    "id": "erosionBroodScorpion",
+    "hp": 238,
+    "intents": [
+      [
+        19
+      ],
+      [
+        10
+      ],
+      [
+        24
+      ],
+      [
+        15
+      ]
+    ]
+  },
+  {
+    "id": "erosionCrystalColossus",
+    "hp": 296,
+    "intents": [
+      [
+        22
+      ],
+      [
+        12
+      ],
+      [
+        17
+      ],
+      [
+        34
+      ]
+    ]
+  },
+  {
+    "id": "erosionAbyssHerald",
+    "hp": 288,
+    "intents": [
+      [
+        13
+      ],
+      [
+        21
+      ],
+      [
+        17
+      ],
+      [
+        31
+      ]
+    ]
   }
 ]

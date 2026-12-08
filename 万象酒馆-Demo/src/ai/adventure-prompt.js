@@ -2,7 +2,8 @@ export const OBJECTIVE_RP_RULES = `【客观任务裁定】
 1. 只回应玩家实际行动：只回应玩家本轮实际提出的行动，不替玩家补说关键台词、主动作出承诺、选择方案或连续执行未提出的步骤。队友可以反应、讨论、协助已明确提出的行动，不能抢走玩家的决定权。
 2. 尊重NPC立场与事实门槛：NPC 有自身立场和信息边界，不为赶进度主动送出答案、接受交易、交出证据或宣布问题解决。调查要有可核实的发现，交易要有双方达成一致和实际交换，修复要有实施与检验，协商要有明确回应；仅表达意愿、提出建议、靠近地点或口头自称成功都不等于完成。
 3. 允许分步推进：一次回复可以只取得部分进展或引出新情况，不必一次完成任何目标，更不能一次包办全部目标；保留 pending 是正常结果，但也不无视已经充分成立的事实。
-4. 环境观察固定四条：环境信息固定四条，每条只写某处客观可见的具体事物或动静，线索有用但不解释用途，也不直接把完成主线的方法写在场景说明里。`;
+4. 环境观察固定四条：环境信息固定四条，周围 4 条观察必须埋入可供玩家自行发现并利用的具体物象线索或 NPC 反常细节，不解释用途、不给操作攻略，也不直接把完成主线的方法写在场景说明里。
+5. 反抄题/反结果声明：若玩家仅复述任务栏原文或只声明笼统结果（如直接宣布“截断暗气”“救下某人并拿到账单”），未写明具体执行人、手段、对环境线索的利用或应对 NPC 心防的做法，严禁直接批准 completed，必须以现场阻力、反噬或 NPC 回避/反问打断，将具体难题抛回给玩家。`;
 
 const NODE2_NEW_SCRIPT_RULE = `2. 第二节点：选择事件（story[1] + data.adventure.event · 新版预设判定）
 - story[1] 停在玩家做决定前；data.adventure.event 提供 title、description 与 2～4 个 choices（每项含 label、detail、tier:"steady|standard|risky"、attr:"str|dex|con|int|wis|cha"、actors:["角色名"]（1～2位最契合该行动的角色名，依据其设定与特质指定；仅1人时该选项锁定由其执行，2人时允许二选一），以及简短的 successText 与 failText 供游戏本地直接演出成败结果；绝不生成 reward 字段；dc 由代码按地图等级与档位自动裁定）。
@@ -16,13 +17,13 @@ const NODE4_NEW_SCRIPT_RULE = `3. 第四节点：自由任务事件（story[3] +
 - story[3] 只演出开场，把行动权留给玩家，不演完任务或透露解法。
 - quest.description：约 120～180 字的一段事件介绍，固定展示在第四阶段标题下方，简要回顾当前处境、在场人物与事件缘由（不逐句复制 story[3]）。
 - quest.overview：环境观察数组，固定4项，每项为 {location:"所在位置",detail:"那里可观察到什么"}，只列客观观察，不写长对话或解谜攻略。
-- quest.goals：2～6 项（至少一个 required:true），每项只含 objective（一句普通人能看懂的话，说明需要达成的明确结果）与 required，允许多种合理做法；可选 dcHints；无需生成 commonState，第五段 story[4] 直接承接完成第四幕目标后的局面。`;
+- quest.goals：2～6 项（至少一个 required:true），每项只含 objective（一句普通人能看懂的话，说明需要达成的明确结果，不剧透具体解法）与 required，允许多种合理做法；可选 dcHints；无需生成 commonState，第五段 story[4] 直接承接完成第四幕目标后的局面。`;
 
 const NODE4_OLD_SCRIPT_RULE = `3. 第四节点：自由任务事件（story[3] + data.adventure.quest · 旧版自由RP）
 - story[3] 只演出开场，把行动权留给玩家，不演完任务或透露解法。
 - quest.description：约 120～180 字的一段事件介绍，固定展示在第四阶段标题下方，简要回顾当前处境、在场人物与事件缘由（不逐句复制 story[3]）。
 - quest.overview：环境观察数组，固定4项，每项为 {location:"所在位置",detail:"那里可观察到什么"}，只列客观观察，不写长对话或解谜攻略。
-- quest.goals 与 commonState：goals 为 2～6 项（至少一个 required:true），每项只含 objective（一句普通人能看懂的话，说明需要达成的明确结果）与 required，允许多种合理做法；可选 dcHints（[{"action":"情形","attr":"...","dc":10,"actor?":""}]）给实时裁判参考检定方向；必须填写 commonState（说明完成第4幕必选目标后通往Boss战前的共同局面），第五段 story[4] 从 commonState 开始承接。`;
+- quest.goals 与 commonState：goals 为 2～6 项（至少一个 required:true），每项含 objective（展示给玩家，只能写肉眼可见的当前困局、局势压力或大方向，严禁写出具体解法步骤，严禁剧透未发现的隐藏物品/秘密）与 required，允许多种合理做法；在自由模式下建议为每个 goal 填写仅 AI 裁判可见的可选字段 obstacle（≤220字，说明为何不能一步做成：物理障碍、风险反冲或 NPC 戒心）与 hiddenFact（≤220字，说明隐藏道具、暗线或真实机制，留待互动中暴露）；可选 dcHints（[{"action":"情形","attr":"...","dc":10,"actor?":""}]）给实时裁判参考检定方向；必须填写 commonState（说明完成第4幕必选目标后通往Boss战前的共同局面），第五段 story[4] 从 commonState 开始承接。`;
 
 export function adventureScriptRules({ node2Mode = 'new', node4Mode = 'new' } = {}) {
   return `【五节点冒险 · 三战与两次RP】
@@ -63,6 +64,10 @@ export function adventureChatRules(turn, dialogueScenes = false) {
     common +
     `
 这是第四节点自由任务RP。不要直接用NPC或旁白告诉玩家标准解法，给观察和尝试合理的反馈，可以让队友提出不唯一的意见，保留思考空间。
+【自由任务保密与反抄题裁定】
+- goals 里的 obstacle 与 hiddenFact 属于仅裁判可见的幕后设定，在玩家主动观察、试探或交涉前，严禁通过旁白或队友直接泄密；
+- 玩家只复读任务目标、未提出具体手段或尚未克服 obstacle（物理阻力/NPC 心防）时，本轮必须保持 pending 并演出受阻与新线索，自然形成“探查/破阻 → 兑现”的多拍互动；
+- 一旦玩家结合环境线索或角色特长提出具体可行方案并跨越阻力（即使 DC 失败但承受代价后在剧情上确实达成目的），仍果断批准 completed。
 【关键裁定原则：DC检定与任务完成互相独立】
 - 每次玩家行动都会伴随一次 2D6 命运裁定（请据实根据玩家行动描述选择最合适的属性：力量/敏捷/体质/智力/感知/魅力，禁止连续回合机械重复同一属性与同一固定桥段）；请在 <wanxiang_output> 正文爆发句单独另起一行插入 [[DC_CHECK]]，并在 <wanxiang_dc> 中填写触发的判定角色、属性与成败；失败时务必写出具体代价并填写 penalty.summary 说明失落了什么。
 - **DC 失败不等于任务失败！** DC 仅决定行动过程是否顺遂、是否遭遇阻力/掉血/耗蓝/失落金币等代价；自由任务各 goal 是否标记为 completed，**完全以剧情上是否达成了该目标目的为准**。即使检定失败，只要玩家通过变通策略、多次推进或承担代价后在剧情上确实实现了目标要求，仍应果断批准 completed。

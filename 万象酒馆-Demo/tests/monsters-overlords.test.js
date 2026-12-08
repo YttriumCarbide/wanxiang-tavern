@@ -8,6 +8,8 @@ import { DEFINITIONS, encounterSpec } from '../src/data.js';
 import { WORLD_PHENOMENA } from '../src/content/world-phenomena.js';
 import { LADDER_ENEMIES, LADDER_BOSSES } from '../src/content/ladder-adversaries.js';
 import { COMMON_ENEMIES, COMMON_BOSSES } from '../src/content/common-adversaries.js';
+import { EROSION_ENEMIES, EROSION_BOSSES } from '../src/content/erosion-adversaries.js';
+import { REGIONS } from '../src/content/regions.js';
 import { DROP_GROUPS } from '../src/content/enemy-drops.js';
 import { ALL_MONSTER_LORE, monsterWorldbook } from '../src/content/monsters.js';
 import { SKIRMISH_ECOLOGIES } from '../src/skirmishes.js';
@@ -217,7 +219,14 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
   const bossTris = [];
   const overlordTris = [];
 
-  for (const enemy of [...LADDER_ENEMIES, ...LADDER_BOSSES, ...COMMON_ENEMIES, ...COMMON_BOSSES]) {
+  for (const enemy of [
+    ...LADDER_ENEMIES,
+    ...LADDER_BOSSES,
+    ...COMMON_ENEMIES,
+    ...COMMON_BOSSES,
+    ...EROSION_ENEMIES,
+    ...EROSION_BOSSES,
+  ]) {
     const svg = await readFile(path.join(ASSETS, 'portraits', `${enemy.portrait}.svg`), 'utf8');
     assert.match(svg, /width="600"\s+height="900"/, `${enemy.portrait}.svg portrait dimensions`);
     const info = await inspectGlb(enemy.model);
@@ -309,9 +318,9 @@ test('Overlord formations, standOnCard flags, and non-voxel vs 3-tier voxel GLB 
       overlordTris.push(info.triangles);
   }
 
-  assert.equal(mobTris.length, 21);
-  assert.equal(eliteTris.length, 9);
-  assert.equal(bossTris.length, 8);
+  assert.equal(mobTris.length, 24);
+  assert.equal(eliteTris.length, 12);
+  assert.equal(bossTris.length, 12);
   assert.equal(overlordTris.length, 12);
   assert(Math.max(...mobTris) < Math.min(...eliteTris), 'Mobs must have fewer tris than elites');
   assert(
@@ -767,5 +776,42 @@ test('reliclightPatroller with all 6 legs broken only returns laser intents and 
         assert.ok(/激光|日冕/.test(m.name), `expected laser intent, got ${m.name}`);
       }
     }
+  }
+});
+
+test('graystone-quarry enemy pool, node bosses, and erosion skirmish ecology are wired', async () => {
+  const { buildSkirmishEncounterPlan } = await import('../src/skirmishes.js');
+  const quarry = REGIONS['graystone-quarry'];
+  assert.ok(quarry, 'Missing graystone-quarry region');
+  assert.ok(!quarry.enemies.includes('pebble'), 'graystone-quarry must not include pebble');
+  const elites = quarry.enemies.filter((id) => DEFINITIONS[id]?.elite && !DEFINITIONS[id]?.boss);
+  assert.ok(elites.length >= 3, `expected >= 3 quarry elites, got ${elites.length}`);
+
+  for (const node of quarry.nodes || []) {
+    const bossDef = DEFINITIONS[node.boss];
+    assert.ok(bossDef, `Missing definition for node boss ${node.boss}`);
+    assert.ok(
+      bossDef.elite || bossDef.boss,
+      `Node ${node.id} boss ${node.boss} must be elite or boss`,
+    );
+  }
+
+  assert.ok(SKIRMISH_ECOLOGIES.erosion, 'Missing erosion ecology in SKIRMISH_ECOLOGIES');
+  const plan = buildSkirmishEncounterPlan({
+    nodeId: 'graystone-quarry',
+    ecology: 'erosion',
+    tier: 'boss',
+    waveCount: 3,
+    level: 5,
+    seed: 731,
+  });
+  assert.equal(plan.ecology, 'erosion');
+  const spawnedIds = plan.encounters.flatMap((wave) => wave.enemies);
+  assert.ok(spawnedIds.length > 0, 'Expected skirmish plan enemies for graystone-quarry');
+  for (const id of spawnedIds) {
+    assert.ok(
+      /^erosion/u.test(id) || id === 'darkscaleWarlord',
+      `Expected erosion enemy in graystone-quarry skirmish, got ${id}`,
+    );
   }
 });

@@ -503,6 +503,7 @@ export async function adventureChecks({ browser, baseURL, output }) {
     await page.locator('[data-rp="confirm-choice"]').click();
     await page.locator('#dc-stage[data-ready="true"] [data-dc-continue]').click();
     await read();
+    await page.locator('#dc-stage[data-style="receipt"] [data-dc-continue]').click();
     await page.waitForFunction(() => demo.getExpedition().adventure.event.resolved);
     assert.equal(
       requests.filter((item) => item.kind === 'quick-chat').length,

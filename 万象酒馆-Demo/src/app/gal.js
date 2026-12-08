@@ -602,19 +602,12 @@ export function createGalPlayer(context) {
         image.dataset.actor = id;
         image.dataset.full = String(actor.fullSprite === true);
         image.dataset.cardStandin = String(actor.cardStandin === true);
-        if (actor.fullSprite === true) {
-          const framing = galSpriteFraming(actor.sprite);
+        const framing = actor.fullSprite === true ? galSpriteFraming(actor.sprite) : null;
+        if (framing) {
           image.style.setProperty('--gal-pos-y', `${framing.posY}%`);
           image.style.setProperty('--gal-scale', String(framing.scale));
           if (framing.fit) image.style.objectFit = framing.fit;
-          else image.style.removeProperty('object-fit');
           if (framing.origin) image.style.transformOrigin = framing.origin;
-          else image.style.removeProperty('transform-origin');
-        } else {
-          image.style.removeProperty('--gal-pos-y');
-          image.style.removeProperty('--gal-scale');
-          image.style.removeProperty('object-fit');
-          image.style.removeProperty('transform-origin');
         }
         image.alt = actor.name;
         if (previous) previous.replaceWith(image);
@@ -622,7 +615,15 @@ export function createGalPlayer(context) {
         portraitReady.set(
           image,
           context.assets.attach(image, actor.sprite).then(
-            () => image.isConnected && image.naturalWidth > 0,
+            () => {
+              if (!image.isConnected || !image.naturalWidth) return false;
+              if (framing?.posY > 0 && !framing.fit) {
+                image.style.setProperty('--gal-aspect', image.naturalWidth / image.naturalHeight);
+                image.style.setProperty('--gal-anchor-y', framing.posY / 100);
+                image.dataset.headroom = 'true';
+              }
+              return true;
+            },
             () => {
               if (slot.contains(image)) slot.remove();
               return false;

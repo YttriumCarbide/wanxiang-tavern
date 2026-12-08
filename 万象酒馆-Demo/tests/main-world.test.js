@@ -47,7 +47,7 @@ test('public worldbook migrates the actual canon and preserves unrelated custom 
   };
   const migrated = syncBuiltinWorldbook(original, builtin);
   assert.equal(migrated.entries[1].content, tavernCanonText());
-  assert(migrated.entries[1].content.includes('1463'));
+  assert.doesNotMatch(migrated.entries[1].content, /1463\s*年/u);
   assert(!migrated.entries[1].content.includes('1340'));
   assert(!migrated.entries[1].content.includes('多元宇宙'));
   assert(!migrated.entries[1].content.includes('以太'));

@@ -26,6 +26,7 @@ import {
   RUINS_ADVERSARIES,
   RUINS_BOSSES,
 } from './content/new-adversaries.js';
+import { EROSION_ENEMIES, EROSION_BOSSES } from './content/erosion-adversaries.js';
 
 const OVERLORD_MODEL_OVERRIDES = Object.freeze({
   apepLamb: { model: 'apep-lamb.glb' },
@@ -455,6 +456,7 @@ export const ENEMIES = [
   ...FROST_ENEMIES,
   ...MILL_ENEMIES,
   ...QUARRY_ENEMIES,
+  ...EROSION_ENEMIES,
   ...ARENA_QUALIFIER_ENEMIES,
   ...SILVER_CROWN_SYNDICATE_ENEMIES,
   ...RELICLIGHT_ENEMIES,
@@ -596,6 +598,7 @@ export const BOSSES = [
   ...FROST_BOSSES,
   ...MILL_BOSSES,
   ...QUARRY_BOSSES,
+  ...EROSION_BOSSES,
   ...ARENA_QUALIFIER_BOSSES,
   ...SILVER_CROWN_SYNDICATE_BOSSES,
   ...RELICLIGHT_BOSSES,
@@ -722,7 +725,11 @@ const bossSquadFor = (boss) => {
     arenaQualifierIronCoach: [boss],
     silverCrownSyndicateArchon: [boss],
     goblinKingGorg: ['goblinShaman', boss, 'goblinSapper'],
+    erosionAlphaHound: ['erosionHound', boss, 'erosionWing'],
+    erosionBroodScorpion: ['erosionSapper', boss, 'erosionSpitter'],
     erosionRiftTyrant: ['erosionSpitter', boss, 'erosionWing'],
+    erosionCrystalColossus: ['erosionSapper', boss, 'erosionWeaver'],
+    erosionAbyssHerald: ['erosionStalker', boss, 'erosionWeaver'],
     reliclightSolarValkyrie: ['reliclightSparkDrone', boss, 'reliclightChimeMoth'],
     reliclightGrandOrrery: ['reliclightPrismTurret', boss, 'reliclightScribeAutomaton'],
     reliclightSovereignAutomaton: ['reliclightAegisPawn', boss, 'reliclightHalberdSentry'],
