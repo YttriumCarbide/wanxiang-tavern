@@ -17,8 +17,11 @@ export function createAssetStore({ base = new URL('../../', import.meta.url) } =
       try {
         const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
         if (!response.ok) throw Error('资源目录读取失败');
-        if (storage) await storage.put(url.href, response.clone()).catch(() => {});
-        return response.json();
+        const fresh = await response.json();
+        if (!fresh?.files || typeof fresh.files !== 'object' || Array.isArray(fresh.files))
+          throw Error('资源目录读取失败');
+        if (storage) await storage.put(url.href, Response.json(fresh)).catch(() => {});
+        return fresh;
       } catch (error) {
         if (controller.signal.aborted) throw error;
         const saved = storage && (await storage.match(url.href).catch(() => null));

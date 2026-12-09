@@ -122,6 +122,42 @@ test('content-addressed asset cache deduplicates reads, measures bytes and inval
   fallback.dispose();
 });
 
+test('a bad catalog response preserves the last usable offline scene catalog', async (t) => {
+  const previous = { fetch: globalThis.fetch, caches: globalThis.caches };
+  t.after(() => Object.assign(globalThis, previous));
+  const files = { 'assets/inn.glb': { bytes: 3, hash: 'abc' } };
+  let cached = null;
+  globalThis.caches = {
+    async open() {
+      return {
+        async put(key, response) {
+          cached = response;
+        },
+        async match() {
+          return cached?.clone();
+        },
+      };
+    },
+  };
+  async function load(response) {
+    globalThis.fetch = async () => {
+      if (!response) throw Error('offline');
+      return response;
+    };
+    const store = createAssetStore({ base: new URL('https://test.invalid/game/') });
+    try {
+      return await store.manifest();
+    } finally {
+      store.dispose();
+    }
+  }
+  await assert.rejects(load(new Response('incomplete')));
+  assert.deepEqual(await load(Response.json({ files })), { files });
+  assert.deepEqual(await load(new Response('{')), { files });
+  assert.deepEqual(await load(Response.json({ files: [] })), { files });
+  assert.deepEqual(await load(null), { files });
+});
+
 test('eight characters share full-body originals with Gal, and every scene has independent spawn points', async () => {
   assert.equal(TAVERN_VISITORS.length, 8);
   const manifest = JSON.parse(
